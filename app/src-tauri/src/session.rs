@@ -228,6 +228,8 @@ pub struct DocInfo {
     pub version: u64,
     pub earliest_version: u64,
     pub history_bytes: u64,
+    /// Of `history_bytes`, the images (ADR-0031), each stored once.
+    pub assets_bytes: u64,
     /// Stored code-cell results (ADR-0018), counted apart from history.
     pub results_bytes: u64,
     /// The document's own policy; `None` means it uses the app default.
@@ -1258,6 +1260,7 @@ impl Session {
             version: s.version(),
             earliest_version: earliest,
             history_bytes: s.history_size_bytes().map_err(err)?,
+            assets_bytes: s.assets_size_bytes().map_err(err)?,
             results_bytes: s.results_size_bytes().map_err(err)?,
             retention: s.retention().cloned(),
             effective_retention: self.effective_retention(s),

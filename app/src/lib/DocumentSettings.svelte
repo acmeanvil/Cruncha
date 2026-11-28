@@ -218,7 +218,7 @@
       <label class="check"><input type="checkbox" bind:checked={settings.report.options.showCode} /> Python source (output is always printed)</label>
     {:else}
       <p class="small muted">
-        History on disk {bytes(doc.historyBytes)} · versions {doc.earliestVersion}–{doc.version} available
+        History on disk {bytes(doc.historyBytes)}{#if doc.assetsBytes > 0} (images {bytes(doc.assetsBytes)}, each stored once){/if} · versions {doc.earliestVersion}–{doc.version} available
       </p>
       {#if longHistory && !confirm}
         <p class="small offer">

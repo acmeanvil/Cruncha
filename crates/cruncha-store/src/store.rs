@@ -52,6 +52,7 @@ use serde_json::{Value, json};
 use url::Url;
 
 use crate::archive::{self, ArchivedSave};
+use crate::assets::Assets;
 use crate::blobs::{self, Blobs};
 use crate::cell::{Cell, CellDiff, Change};
 use crate::error::{Error, Result};
@@ -69,7 +70,10 @@ pub const FORMAT: &str = "cruncha-container";
 /// prune would delete.
 /// 6: prunes and archives record every save they remove in `archive/` (ADR-0023); an older
 /// Cruncha would prune without that record, so it must refuse the container.
-pub const FORMAT_VERSION: u32 = 6;
+/// 7: cells may use binary assets in `assets/` (ADR-0031), listed in `doc/` and `pins/`
+/// rows' `assets` column; an older Cruncha's squash would drop the column and its prune
+/// would then lose track of them.
+pub const FORMAT_VERSION: u32 = 7;
 /// Squash the revision log after this many commits (spike S3b: 50 balances commit latency,
 /// read latency and growth).
 pub const DEFAULT_SQUASH_EVERY: u64 = 50;
@@ -161,6 +165,8 @@ pub struct PruneReport {
     pub log_files_deleted: usize,
     /// Blobs no remaining version or pin references.
     pub blobs_deleted: usize,
+    /// Assets no remaining version or pin lists (ADR-0031).
+    pub assets_deleted: usize,
     /// Decided proposals older than the cutoff (ADR-0016).
     pub proposals_deleted: usize,
 }
@@ -224,6 +230,11 @@ pub struct Store {
     clock_offset_us: i64,
     /// Out-of-line sources.
     blobs: Blobs,
+    /// Binary assets (ADR-0031).
+    assets: Assets,
+    /// Assets stored since the last commit, with the bytes each newly wrote: counted by the
+    /// commit that first lists them, and never deleted by a prune before then.
+    fresh_assets: std::sync::Mutex<HashMap<String, u64>>,
     /// Sources at least this many bytes go to `blobs/`.
     blob_threshold: usize,
     /// Edit commits since the last squash.
@@ -394,6 +405,47 @@ fn referenced_blobs(dir: &Path, out: &mut HashSet<String>) -> Result<()> {
     Ok(())
 }
 
+/// Every asset hash listed by a data file under `dir` (recursively, skipping `_delta_log`),
+/// like [`referenced_blobs`].
+fn referenced_assets(dir: &Path, out: &mut HashSet<String>) -> Result<()> {
+    use deltalake::parquet::arrow::ProjectionMask;
+    use deltalake::parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+    let Ok(rd) = fs::read_dir(dir) else {
+        return Ok(());
+    };
+    for e in rd {
+        let e = e?;
+        let path = e.path();
+        if e.file_type()?.is_dir() {
+            if e.file_name() != "_delta_log" {
+                referenced_assets(&path, out)?;
+            }
+            continue;
+        }
+        if path.extension().is_none_or(|x| x != "parquet") {
+            continue;
+        }
+        let builder = ParquetRecordBatchReaderBuilder::try_new(File::open(&path)?)
+            .map_err(|e| Error::Corrupt(format!("{}: {e}", path.display())))?;
+        let schema = builder.parquet_schema();
+        let leaves: Vec<usize> = (0..schema.num_columns())
+            .filter(|&i| schema.column(i).path().parts().first().is_some_and(|p| p == schema::ASSETS_COLUMN))
+            .collect();
+        if leaves.is_empty() {
+            continue; // written before format 7, or no rows with assets
+        }
+        let mask = ProjectionMask::leaves(schema, leaves);
+        let reader = builder
+            .with_projection(mask)
+            .build()
+            .map_err(|e| Error::Corrupt(format!("{}: {e}", path.display())))?;
+        for batch in reader {
+            out.extend(schema::asset_hashes(&batch?)?);
+        }
+    }
+    Ok(())
+}
+
 impl Store {
     /// Create a new, empty container at `root` (which must not exist) and open it for writing.
     pub async fn create(root: impl AsRef<Path>, actor: &str) -> Result<Store> {
@@ -425,6 +477,8 @@ impl Store {
 
         Ok(Store {
             blobs: Blobs::new(&root),
+            assets: Assets::new(&root),
+            fresh_assets: Default::default(),
             root,
             manifest,
             doc,
@@ -491,6 +545,8 @@ impl Store {
         let since_squash = live_files(&doc)?.saturating_sub(1);
         let mut store = Store {
             blobs: Blobs::new(&root),
+            assets: Assets::new(&root),
+            fresh_assets: Default::default(),
             blob_threshold: blobs::DEFAULT_BLOB_THRESHOLD,
             root,
             manifest,
@@ -530,7 +586,7 @@ impl Store {
     }
 
     /// Bring an older container up to [`FORMAT_VERSION`] by adding the nullable columns it
-    /// lacks: `rev`/`deleted` (format 2) and `source_hash` (format 3). Older rows read as
+    /// lacks: `rev`/`deleted` (format 2), `source_hash` (format 3) and `assets` (format 7). Older rows read as
     /// rev -1, not deleted, source inline, so no data is rewritten and all history stays
     /// readable. One maintenance commit per table at most; idempotent if interrupted before
     /// the manifest update.
@@ -539,12 +595,12 @@ impl Store {
         let message = format!("migrate container to format {FORMAT_VERSION}");
         let mut wanted = schema::log_extra_fields();
         wanted.extend(schema::blob_fields());
+        wanted.extend(schema::asset_fields());
         self.doc = self.add_missing_columns(self.doc.clone(), wanted, &message).await?;
         if let Some(pins) = self.pins.clone() {
-            self.pins = Some(
-                self.add_missing_columns(pins, schema::blob_fields(), &message)
-                    .await?,
-            );
+            let mut wanted = schema::blob_fields();
+            wanted.extend(schema::asset_fields());
+            self.pins = Some(self.add_missing_columns(pins, wanted, &message).await?);
         }
         debug_assert!(from < FORMAT_VERSION);
         self.manifest.format_version = FORMAT_VERSION;
@@ -709,6 +765,23 @@ impl Store {
         // The single-writer lock means the next Delta version is known before committing.
         let rev = self.version() + 1;
         let at = self.now_us();
+        // Assets were stored before (`put_asset`); a row may only list ones that exist.
+        let mut asset_bytes = 0;
+        let mut counted = Vec::new();
+        for c in changes {
+            let Change::Upsert(cell) = c else { continue };
+            for a in &cell.assets {
+                if !self.assets.exists(a).await? {
+                    return Err(Error::MissingAsset { cell: cell.id.clone(), asset: a.clone() });
+                }
+                if let Some(n) = self.fresh_assets.lock().expect("fresh assets").get(a)
+                    && !counted.contains(a)
+                {
+                    asset_bytes += n;
+                    counted.push(a.clone());
+                }
+            }
+        }
         // Blobs first: a crash between here and the commit leaves only unreferenced blobs.
         let (hashes, blob_bytes) = self
             .externalize(changes.iter().map(|c| match c {
@@ -718,8 +791,8 @@ impl Store {
             .await?;
         let batch = schema::changes_to_log_batch(changes, &hashes, actor, at, rev as i64)?;
         let mut meta: Vec<(&str, Value)> = extra.into_iter().collect();
-        if blob_bytes > 0 {
-            meta.push((META_BLOB_BYTES, json!(blob_bytes)));
+        if blob_bytes + asset_bytes > 0 {
+            meta.push((META_BLOB_BYTES, json!(blob_bytes + asset_bytes)));
         }
         let table = self
             .doc
@@ -729,6 +802,12 @@ impl Store {
             .with_commit_properties(commit_props(kind, actor, message, at, &meta))
             .await?;
         self.doc = table;
+        {
+            let mut fresh = self.fresh_assets.lock().expect("fresh assets");
+            for a in &counted {
+                fresh.remove(a);
+            }
+        }
         if self.version() != rev {
             // Only possible if something other than this Store wrote to `doc/`: the rows just
             // written carry the wrong `rev`, so stop before compounding it.
@@ -976,10 +1055,10 @@ impl Store {
         self.write_manifest()
     }
 
-    /// Bytes of history on disk: `doc/` data and log, and blobs (pins and stored results
-    /// excluded).
+    /// Bytes of history on disk: `doc/` data and log, blobs and assets (pins and stored
+    /// results excluded).
     pub fn history_size_bytes(&self) -> Result<u64> {
-        let all = blobs::dir_size(&self.root.join("doc"))? + self.blobs.size_bytes()?;
+        let all = blobs::dir_size(&self.root.join("doc"))? + self.blobs.size_bytes()? + self.assets.size_bytes()?;
         Ok(all.saturating_sub(self.blobs.size_of(&self.result_blobs)))
     }
 
@@ -1200,6 +1279,8 @@ impl Store {
         // 6. Delete blobs that no remaining data file (of any available version), pin or
         //    stored result references.
         let blobs_deleted = self.gc_blobs().await?;
+        // 6a. And assets no remaining data file lists (ADR-0031).
+        let assets_deleted = self.gc_assets().await?;
 
         // 6b. Decided proposals older than the cutoff go too (ADR-0016); those accepted into a
         //     pinned version stay with the pin.
@@ -1228,6 +1309,7 @@ impl Store {
             data_files_deleted: metrics.files_deleted.len(),
             log_files_deleted,
             blobs_deleted,
+            assets_deleted,
             proposals_deleted,
         })
     }
@@ -1692,6 +1774,58 @@ impl Store {
         .await
         .map_err(|e| Error::Corrupt(format!("blob scan: {e}")))??;
         Ok(self.blobs.retain(&keep).await?.0)
+    }
+
+    /// Delete every asset that no data file left in `doc/` or `pins/` lists, except those stored
+    /// since the last commit (an import the editor hasn't committed yet). Returns the number
+    /// deleted.
+    async fn gc_assets(&self) -> Result<usize> {
+        let dirs = ["doc", "pins"].map(|d| self.root.join(d));
+        let mut keep = tokio::task::spawn_blocking(move || -> Result<HashSet<String>> {
+            let mut keep = HashSet::new();
+            for d in &dirs {
+                referenced_assets(d, &mut keep)?;
+            }
+            Ok(keep)
+        })
+        .await
+        .map_err(|e| Error::Corrupt(format!("asset scan: {e}")))??;
+        keep.extend(self.fresh_assets.lock().expect("fresh assets").keys().cloned());
+        Ok(self.assets.retain(&keep).await?.0)
+    }
+
+    /// Store an asset's bytes (ADR-0031) and return its hash. Call before committing a cell
+    /// that lists it. Storing the same bytes again writes nothing.
+    pub async fn put_asset(&self, bytes: &[u8]) -> Result<String> {
+        let (h, written) = self.assets.put(bytes).await?;
+        if written > 0 {
+            self.fresh_assets.lock().expect("fresh assets").insert(h.clone(), written);
+        }
+        Ok(h)
+    }
+
+    /// The bytes of asset `hash`, checked against it.
+    pub async fn read_asset(&self, hash: &str) -> Result<Vec<u8>> {
+        self.assets.get(hash).await
+    }
+
+    /// The file holding asset `hash`, if it's stored. Assets are immutable, so a reader (a
+    /// rendition, a copy into another document) may open it without the store.
+    pub async fn asset_path(&self, hash: &str) -> Result<Option<PathBuf>> {
+        Ok(match self.assets.path(hash) {
+            Some(p) if tokio::fs::try_exists(&p).await? => Some(p),
+            _ => None,
+        })
+    }
+
+    /// Bytes of assets on disk (also part of [`Store::history_size_bytes`]).
+    pub fn assets_size_bytes(&self) -> Result<u64> {
+        self.assets.size_bytes()
+    }
+
+    /// Bytes on disk of asset `hash` (0 if it isn't stored).
+    pub fn asset_size(&self, hash: &str) -> u64 {
+        self.assets.size_of(hash)
     }
 
     async fn result_rows(&self) -> Result<Vec<results::Row>> {

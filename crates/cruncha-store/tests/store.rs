@@ -523,6 +523,15 @@ async fn format_1_container_migrates_with_history() {
         vec!["x = 10", "y = 2"]
     );
 
+    // Migrated rows list no assets; a new row can (format 7, ADR-0031).
+    assert!(store.cells_at(2).await.unwrap().iter().all(|c| c.assets.is_empty()));
+    let h = store.put_asset(b"an image").await.unwrap();
+    let mut img = calc("a2", "", &[], &[]);
+    img.kind = cruncha_store::CellKind::Prose;
+    img.assets = vec![h.clone()];
+    store.commit(&[Change::Upsert(img)], "user:test", "image").await.unwrap();
+    assert_eq!(store.cells().await.unwrap()[1].assets, [h]);
+
     // Reopening a migrated container doesn't migrate again.
     let v = store.version();
     drop(store);

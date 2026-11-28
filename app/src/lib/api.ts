@@ -305,6 +305,8 @@ export interface DocInfo {
   version: number;
   earliestVersion: number;
   historyBytes: number;
+  /** Of historyBytes, the images (ADR-0031), each stored once. */
+  assetsBytes: number;
   /** Stored code-cell results, counted apart from history. */
   resultsBytes: number;
   retention: Retention | null;

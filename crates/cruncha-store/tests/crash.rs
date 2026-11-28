@@ -20,7 +20,9 @@ fn tight_policy() -> Retention {
     }
 }
 
-fn pair(n: u64) -> [Change; 2] {
+/// `a = n` and `b = n`; `b` also uses an image of its own (ADR-0031), stored before the
+/// commit, so kills land around asset writes and asset cleanup too.
+async fn pair(store: &Store, n: u64) -> [Change; 2] {
     let mut a = Cell::new(CellKind::Calc, "a0", format!("a = {n}"));
     a.id = "PAIR_A".into();
     // `b` is large enough to be stored out of line (ADR-0013), so kills also land around blob
@@ -28,6 +30,9 @@ fn pair(n: u64) -> [Change; 2] {
     let pad = "lorem ipsum dolor ".repeat(80);
     let mut b = Cell::new(CellKind::Prose, "a1", format!("b = {n} {pad}"));
     b.id = "PAIR_B".into();
+    let mut image = format!("image {n} ").into_bytes();
+    image.resize(16 * 1024, (n % 251) as u8);
+    b.assets = vec![store.put_asset(&image).await.unwrap()];
     [Change::Upsert(a), Change::Upsert(b)]
 }
 
@@ -43,7 +48,7 @@ fn crash_child() {
         let mut store = Store::open(&dir).await.expect("child opens store");
         loop {
             let n = store.version() + 1;
-            store.commit(&pair(n), "user:child", "pair").await.unwrap();
+            store.commit(&pair(&store, n).await, "user:child", "pair").await.unwrap();
         }
     });
 }
@@ -62,7 +67,7 @@ fn prune_child() {
         loop {
             for _ in 0..4 {
                 let n = store.version() + 1;
-                store.commit(&pair(n), "user:child", "pair").await.unwrap();
+                store.commit(&pair(&store, n).await, "user:child", "pair").await.unwrap();
             }
             let v = store.version();
             if v % 3 == 0 {
@@ -81,6 +86,13 @@ fn prune_child() {
             }
         }
     });
+}
+
+/// Every asset `cells` list is stored and intact.
+async fn readable_assets(store: &Store, cells: &[Cell], at: &str) {
+    for a in cells.iter().flat_map(|c| &c.assets) {
+        store.read_asset(a).await.unwrap_or_else(|e| panic!("{at}: asset {a}: {e}"));
+    }
 }
 
 async fn check(path: &Path, min_version: u64) -> u64 {
@@ -113,6 +125,7 @@ async fn check(path: &Path, min_version: u64) -> u64 {
             .collect();
         assert_eq!(cells.len(), 2, "v{version}: {cells:?}");
         assert_eq!(nums[0], nums[1], "torn commit visible at v{version}");
+        readable_assets(&store, &cells, &format!("v{version}")).await;
     }
     // Named versions stay readable, pruned or not.
     for r in store.refs().await.unwrap() {
@@ -121,6 +134,7 @@ async fn check(path: &Path, min_version: u64) -> u64 {
             .await
             .unwrap_or_else(|e| panic!("ref {} (v{}): {e}", r.name, r.doc_version));
         assert_eq!(cells.len(), 2, "ref {}", r.name);
+        readable_assets(&store, &cells, &r.name).await;
     }
     // The save log (ADR-0023) lists only removed versions, each save with both its cells.
     for save in store.archived(None).await.unwrap() {
@@ -149,7 +163,7 @@ async fn survives_sigkill_mid_commit() {
     let path = dir.path().join("crash.cruncha");
     {
         let mut store = Store::create(&path, "user:test").await.unwrap();
-        store.commit(&pair(1), "user:test", "init").await.unwrap();
+        store.commit(&pair(&store, 1).await, "user:test", "init").await.unwrap();
     }
     let exe = std::env::current_exe().unwrap();
     let mut version = 1;
@@ -173,7 +187,7 @@ async fn survives_sigkill_mid_prune() {
     let path = dir.path().join("prune.cruncha");
     {
         let mut store = Store::create(&path, "user:test").await.unwrap();
-        store.commit(&pair(1), "user:test", "init").await.unwrap();
+        store.commit(&pair(&store, 1).await, "user:test", "init").await.unwrap();
     }
     let exe = std::env::current_exe().unwrap();
     let mut version = 1;

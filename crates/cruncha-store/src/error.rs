@@ -38,6 +38,8 @@ pub enum Error {
     NoSuchProposal(String),
     #[error("proposal {id} is {status}, not open")]
     ProposalDecided { id: String, status: &'static str },
+    #[error("cell {cell} uses asset {asset}, which isn't stored (put it first)")]
+    MissingAsset { cell: String, asset: String },
     #[error("corrupt container: {0}")]
     Corrupt(String),
 }

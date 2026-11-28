@@ -94,12 +94,22 @@ pub fn blob_fields() -> Vec<Field> {
     vec![Field::new(SOURCE_HASH_COLUMN, DataType::Utf8, true)]
 }
 
+/// Asset column (format 7, ADR-0031): the hashes of the assets a cell uses. The backend fills
+/// it; prune keeps every asset some data file lists. Null reads as none.
+pub const ASSETS_COLUMN: &str = "assets";
+
+/// The column format 7 adds, after format 3's, for the same reason.
+pub fn asset_fields() -> Vec<Field> {
+    vec![Field::new(ASSETS_COLUMN, str_list(), true)]
+}
+
 /// Schema of the `doc` table: an append-only log of cell revisions (ADR-0010), with large
-/// sources out of line (ADR-0013).
+/// sources out of line (ADR-0013) and the assets each cell uses (ADR-0031).
 pub static DOC_LOG_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
     let mut fields = doc_fields();
     fields.extend(log_extra_fields());
     fields.extend(blob_fields());
+    fields.extend(asset_fields());
     Arc::new(Schema::new(fields))
 });
 
@@ -128,8 +138,14 @@ pub static PINS_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
             .map(|f| if f.name() == "id" { f.with_nullable(true) } else { f }),
     );
     fields.extend(blob_fields());
+    fields.extend(asset_fields());
     Arc::new(Schema::new(fields))
 });
+
+/// A cell's `assets` as a list entry: null when it uses none, which is most cells.
+fn assets_entry(c: &Cell) -> Option<Vec<String>> {
+    (!c.assets.is_empty()).then(|| c.assets.clone())
+}
 
 fn list_array(rows: impl Iterator<Item = Option<Vec<String>>>) -> ListArray {
     let mut b = ListBuilder::new(StringBuilder::new());
@@ -238,6 +254,10 @@ pub fn changes_to_log_batch(
             .collect::<BooleanArray>(),
     ));
     columns.push(Arc::new(hashes.iter().cloned().collect::<StringArray>()));
+    columns.push(Arc::new(list_array(changes.iter().map(|c| match c {
+        Change::Upsert(cell) => assets_entry(cell),
+        Change::Delete(_) => None,
+    }))));
     Ok(RecordBatch::try_new(DOC_LOG_SCHEMA.clone(), columns)?)
 }
 
@@ -299,6 +319,7 @@ pub fn cells_to_pin_batch(
                 .with_timezone("UTC"),
         ),
         Arc::new(hashes.iter().cloned().collect::<StringArray>()),
+        Arc::new(list_array(cells.iter().map(assets_entry))),
     ];
     Ok(RecordBatch::try_new(PINS_SCHEMA.clone(), columns)?)
 }
@@ -433,6 +454,23 @@ pub fn blob_hashes(batch: &RecordBatch) -> Result<Vec<String>> {
     Ok(col.iter().flatten().map(str::to_owned).collect())
 }
 
+/// The asset hashes listed by `batch` (any table with an `assets` column; none without one).
+pub fn asset_hashes(batch: &RecordBatch) -> Result<Vec<String>> {
+    let Some(col) = batch.column_by_name(ASSETS_COLUMN) else {
+        return Ok(Vec::new());
+    };
+    let col = deltalake::arrow::compute::cast(col, &str_list())?;
+    let list = col
+        .as_any()
+        .downcast_ref::<ListArray>()
+        .ok_or_else(|| Error::Corrupt("assets column is not a list".into()))?;
+    let mut out = Vec::new();
+    for i in 0..list.len() {
+        out.extend(str_vec(list, i)?);
+    }
+    Ok(out)
+}
+
 /// Decode `doc` table rows whose sources are all inline. Column lookup is by name, so column
 /// order on disk doesn't matter.
 pub fn batch_to_cells(batch: &RecordBatch, out: &mut Vec<Cell>) -> Result<()> {
@@ -453,6 +491,13 @@ pub fn batch_to_cells_with(
     let hashes = hashes
         .as_ref()
         .map(|c| c.as_any().downcast_ref::<StringArray>().expect("Utf8"));
+    let assets = match batch.column_by_name(ASSETS_COLUMN) {
+        Some(c) => Some(deltalake::arrow::compute::cast(c, &str_list())?),
+        None => None,
+    };
+    let assets = assets
+        .as_ref()
+        .map(|c| c.as_any().downcast_ref::<ListArray>().expect("a list"));
     let batch = &conform(batch, &DOC_SCHEMA)?;
     let id = column::<StringArray>(batch, "id")?;
     let kind = column::<StringArray>(batch, "kind")?;
@@ -486,6 +531,10 @@ pub fn batch_to_cells_with(
             defines: str_vec(defines, i)?,
             reads: str_vec(reads, i)?,
             provenance: Provenance::from_json(provenance.value(i))?,
+            assets: match assets {
+                Some(a) => str_vec(a, i)?,
+                None => Vec::new(),
+            },
             modified_by: modified_by.value(i).to_owned(),
             modified_at_us: if modified_at.is_valid(i) {
                 modified_at.value(i)
