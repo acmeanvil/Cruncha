@@ -1,6 +1,6 @@
 # ADR-0032: A design review of Cruncha to date: one lead agent and two reviewers, findings with reproductions, fixes as work packages
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-28, by the owner: run it once the major design work is done, after ADR-0031 items 9–13, and before the help documentation of ADR-0033 is written)
 **Date:** 2026-11-28
 **Deciders:** acmeanvil
 

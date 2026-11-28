@@ -35,7 +35,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0029](0029-debug-log-and-viewer.md) | A debug log of interface actions and backend operations (one file, a ring buffer), a session-lock watchdog and a page stall watch, and a Log viewer in the bottom panel | Accepted |
 | [0030](0030-windows-port.md) | Windows: interrupts by message, no Python runs until an AppContainer + Job Object sandbox, packaging | Accepted |
 | [0031](0031-image-blocks.md) | Image blocks: originals stored once in `assets/` (format 7), edited by attributes (crop, rotation, width, dpi), previewed and printed from cached renditions; crop dialog on Cropper.js; agents view them | Accepted |
-| [0032](0032-design-review.md) | A design review of Cruncha to date (after Puzzle's ADR-0090): one lead agent and two reviewers, findings with reproductions and tests, fixes as work packages | Proposed |
+| [0032](0032-design-review.md) | A design review of Cruncha to date (after Puzzle's ADR-0090): one lead agent and two reviewers, findings with reproductions and tests, fixes as work packages | Accepted (runs after the major design work, before ADR-0033's help) |
 | [0033](0033-help-documentation.md) | Full help documentation: one Markdown source, a searchable tagged PDF manual in the Help menu, contextual help from the standard OS keys (F1, ⌃⌘?, Shift+F1) and native right-click menus ending in "Help on …"; one command table (supersedes 0026) | Proposed |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
