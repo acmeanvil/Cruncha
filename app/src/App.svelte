@@ -477,10 +477,16 @@
     });
 
   // The open document may follow the default, so its effective policy can change.
+  // A new number display (ADR-0034) re-evaluates: the results shown are fetched again.
   const prefsSaved = (p: Prefs) =>
     attempt(async () => {
+      const numbers = JSON.stringify(p.numbers) !== JSON.stringify(prefs.numbers);
       prefs = p;
       if (doc) doc = await api.documentInfo();
+      if (doc && numbers) {
+        const s = selected;
+        results = await api.results(s.kind === "ref" ? { ref: s.name } : { version: s.kind === "version" ? s.version : null });
+      }
     });
 
   const heading = $derived.by(() => {

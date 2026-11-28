@@ -52,6 +52,7 @@ impl Backend for Fake {
                 cell("P", "calc", "Fy_ = 50 ksi", &["Fy_"], &["nope"]),
             ],
             results,
+            numbers: None,
         })
     }
 

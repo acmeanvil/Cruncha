@@ -105,6 +105,10 @@ pub struct Prefs {
     /// Settings → Images (ADR-0031): large imports, the rendition cache.
     #[serde(default)]
     pub images: crate::images::ImagePrefs,
+    /// Settings → Numbers (ADR-0034): decimal places and separators for documents that don't
+    /// set their own.
+    #[serde(default)]
+    pub numbers: crate::engine::NumberFormat,
 }
 
 /// An image stored in a document (ADR-0031): what the editor puts in the new block.
@@ -233,6 +237,20 @@ pub struct DocumentSettings {
     pub report: ReportSettings,
     /// Type sizes for this document (`None`: the app's).
     pub text_sizes: Option<TextSizes>,
+    /// How this document shows numbers (ADR-0034); each `None` is the app's.
+    #[serde(default)]
+    pub numbers: DocumentNumbers,
+}
+
+/// A document's own number display (meta cell `attrs.numbers`): each setting, or `None` for the
+/// app's.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentNumbers {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub separators: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
 }
 
 /// The Python environment, independent of any document.
@@ -1224,6 +1242,7 @@ impl Session {
         let python = Python::new(&self.python_base, &self.worker_dir);
         let rust = self.rust_cells();
         let mut engine = Engine::new();
+        engine.numbers = self.prefs.numbers.clone();
         engine.python_available = python.interpreter().is_some();
         engine.rust_available = rust.is_some();
         engine.rust_env = rust.as_ref().map(|r| r.env_label()).unwrap_or_default();
@@ -1983,7 +2002,13 @@ impl Session {
             .find(|c| c.kind == CellKind::Meta)
             .and_then(|c| c.attrs.get("textSizes"))
             .and_then(|v| serde_json::from_value(v.clone()).ok());
-        Ok(DocumentSettings { report: report::settings_of(&cells), text_sizes })
+        let numbers = cells
+            .iter()
+            .find(|c| c.kind == CellKind::Meta)
+            .and_then(|c| c.attrs.get("numbers"))
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default();
+        Ok(DocumentSettings { report: report::settings_of(&cells), text_sizes, numbers })
     }
 
     /// Save the document's settings into its meta cell (created if it has none), as one
@@ -2007,6 +2032,18 @@ impl Session {
             None => {
                 cell.attrs.as_object_mut().map(|o| o.remove("textSizes"));
             }
+        }
+        let n = &settings.numbers;
+        if let Some(sep) = n.separators.as_deref().filter(|s| !crate::engine::SEPARATORS.contains(s)) {
+            return Err(format!("unknown separator style {sep:?}"));
+        }
+        if let Some(f) = n.format.as_deref().filter(|f| !crate::engine::valid_format(f)) {
+            return Err(format!("unknown number format {f:?}"));
+        }
+        if n == &DocumentNumbers::default() {
+            cell.attrs.as_object_mut().map(|o| o.remove("numbers"));
+        } else {
+            cell.attrs["numbers"] = serde_json::to_value(n).map_err(|e| e.to_string())?;
         }
         self.commit(vec![ChangeView::Upsert { cell }], "edit document settings")
             .await
@@ -2102,7 +2139,15 @@ impl Session {
         &self.prefs
     }
 
-    pub fn set_prefs(&mut self, prefs: Prefs) -> Result<()> {
+    pub fn set_prefs(&mut self, mut prefs: Prefs) -> Result<()> {
+        // Only styles and codes the engine knows (ADR-0034).
+        let n = &mut prefs.numbers;
+        if !crate::engine::SEPARATORS.contains(&n.separators.as_str()) {
+            n.separators = crate::engine::NumberFormat::default().separators;
+        }
+        if !crate::engine::valid_format(&n.format) {
+            n.format = crate::engine::NumberFormat::default().format;
+        }
         if let Some(path) = &self.prefs_path {
             if let Some(dir) = path.parent() {
                 fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -2113,6 +2158,10 @@ impl Session {
             fs::rename(&tmp, path).map_err(|e| e.to_string())?;
         }
         self.renditions.set_max_mb(prefs.images.cache_mb);
+        // Open documents show numbers the new way at their next evaluation (ADR-0034).
+        for d in &self.docs {
+            d.engine.lock().unwrap().numbers = prefs.numbers.clone();
+        }
         self.prefs = prefs;
         Ok(())
     }
@@ -2951,6 +3000,45 @@ mod tests {
         assert_eq!(r.status, ProposalStatus::Rejected);
         assert_eq!(r.decision_note.as_deref(), Some("keep 21 ft"));
         assert!(r.effects.is_empty());
+    }
+
+    #[tokio::test]
+    async fn numbers_show_as_the_document_says_else_as_the_app_says() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("n.cruncha")).await.unwrap();
+        let mut c = Cell::new(CellKind::Calc, "a0", "A = 1234.5678 * 2 = ??");
+        c.id = "A".into();
+        let v1 = session.commit(vec![ChangeView::Upsert { cell: c }], "a").await.unwrap().info.version;
+        let text = |r: &HashMap<String, CellResult>| r["A"].text.clone();
+        assert!(text(&session.results(&At::default()).await.unwrap()).contains("2,469.1356"), "{}", text(&session.results(&At::default()).await.unwrap()));
+
+        // The app's setting: two places, European separators.
+        let mut prefs = session.prefs().clone();
+        prefs.numbers = crate::engine::NumberFormat { separators: "1.000.000,".into(), format: "f2".into() };
+        session.set_prefs(prefs).unwrap();
+        let r = session.results(&At::default()).await.unwrap();
+        assert!(text(&r).contains("2.469,14"), "{}", text(&r));
+        assert!(r["A"].tex.contains("1{.}234{,}5678") || r["A"].tex.contains("1.234,5678") || r["A"].tex.contains("234{,}5678"), "inputs echo the separators too: {}", r["A"].tex);
+
+        // The document's own setting wins: four places, its separators kept from the app.
+        let mut d = session.document_settings().await.unwrap();
+        d.numbers.format = Some("f4".into());
+        session.set_document_settings(d.clone()).await.unwrap();
+        assert!(text(&session.results(&At::default()).await.unwrap()).contains("2.469,1356"), "{}", text(&session.results(&At::default()).await.unwrap()));
+        assert_eq!(session.document_settings().await.unwrap().numbers, d.numbers);
+        // A version from before it shows the app's setting; nonsense is refused.
+        let past = session.results(&At { version: Some(v1), ref_name: None }).await.unwrap();
+        assert!(text(&past).contains("2.469,14"), "{}", text(&past));
+        d.numbers.separators = Some("1;000;000:".into());
+        assert!(session.set_document_settings(d).await.unwrap_err().contains("separator"));
+        // Back to the app's: no `numbers` left in the meta cell.
+        let mut d = session.document_settings().await.unwrap();
+        d.numbers = DocumentNumbers::default();
+        session.set_document_settings(d).await.unwrap();
+        let meta = session.cells(None).await.unwrap().into_iter().find(|c| c.kind == CellKind::Meta).unwrap();
+        assert!(meta.attrs.get("numbers").is_none());
+        assert!(text(&session.results(&At::default()).await.unwrap()).contains("2.469,14"));
     }
 
     #[tokio::test]

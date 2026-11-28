@@ -32,6 +32,11 @@ pub fn render(doc: &DocSnapshot, range: &Range) -> String {
         doc.cells.iter().filter(|c| c.kind != "meta").count(),
         doc.id
     );
+    if let Some(n) = &doc.numbers {
+        out.push_str(&format!(
+            "<!-- numbers are shown as {n} (this document's separators); write them in sources with a dot: 1234.56 -->\n\n"
+        ));
+    }
     let start = range
         .from
         .as_ref()
@@ -252,7 +257,16 @@ mod tests {
                 ),
             ],
             results,
+            numbers: None,
         }
+    }
+
+    #[test]
+    fn mirror_names_a_documents_separators() {
+        let mut d = doc();
+        assert!(!render(&d, &Range::default()).contains("numbers are shown"));
+        d.numbers = Some("1.234.567,89".into());
+        assert!(render(&d, &Range::default()).contains("numbers are shown as 1.234.567,89"));
     }
 
     #[test]

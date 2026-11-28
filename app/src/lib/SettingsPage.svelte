@@ -35,6 +35,7 @@
   import RetentionControl from "./RetentionControl.svelte";
   import TextSizeFields from "./TextSizeFields.svelte";
   import { bytes, describeRetention, isKeepEverything } from "./format";
+  import { DEFAULT_NUMBERS, FORMATS, SEPARATORS, type NumberFormat } from "./numbers";
 
   let {
     prefs: initial,
@@ -176,6 +177,8 @@
   });
 
   const sizes = $derived({ ...DEFAULT_TEXT_SIZES, ...prefs.textSizes });
+  const numbers = $derived<NumberFormat>({ ...DEFAULT_NUMBERS, ...prefs.numbers });
+  const setNumbers = (change: Partial<NumberFormat>) => persist({ ...$state.snapshot(prefs), numbers: { ...numbers, ...change } });
   // ---- Images (ADR-0031) ----
 
   const imagePrefs = $derived({ ...DEFAULT_IMAGE_PREFS, ...prefs.images });
@@ -495,6 +498,18 @@
           sizes={sizes}
           onchange={(t: TextSizes) => persist({ ...$state.snapshot(prefs), textSizes: t })}
         />
+        <h3>Numbers</h3>
+        <p class="hint">How results show numbers. You always type numbers in calcs with a dot: <code>1234.56</code>.</p>
+        <div class="fields">
+          <label for="num-places">Decimal places</label>
+          <select id="num-places" value={numbers.format} onchange={(e) => setNumbers({ format: (e.currentTarget as HTMLSelectElement).value })}>
+            {#each FORMATS as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
+          </select>
+          <label for="num-seps">Separators</label>
+          <select id="num-seps" value={numbers.separators} onchange={(e) => setNumbers({ separators: (e.currentTarget as HTMLSelectElement).value })}>
+            {#each SEPARATORS as sep (sep.value)}<option value={sep.value}>{sep.label}</option>{/each}
+          </select>
+        </div>
         <h3>History</h3>
         <p class="hint">
           Every change is saved as a version. Now: {describeRetention(prefs.defaultRetention).toLowerCase()}.

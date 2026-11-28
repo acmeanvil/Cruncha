@@ -44,6 +44,7 @@ impl Backend for Doc {
                 cell("M", "M = w L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
             ],
             results,
+            numbers: None,
         })
     }
     async fn history(&self) -> Result<Vec<VersionInfo>, String> {

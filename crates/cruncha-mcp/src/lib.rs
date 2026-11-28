@@ -73,6 +73,8 @@ pub struct DocSnapshot {
     /// In document order.
     pub cells: Vec<CellView>,
     pub results: HashMap<String, ResultView>,
+    /// How results show numbers (ADR-0034), when it isn't `1,234.56`: e.g. `1.234,56`.
+    pub numbers: Option<String>,
 }
 
 /// One version in the history.

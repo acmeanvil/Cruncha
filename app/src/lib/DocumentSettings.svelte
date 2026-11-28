@@ -24,6 +24,7 @@
   import { isKeepEverything } from "./format";
   import TextSizeFields from "./TextSizeFields.svelte";
   import { bytes, describeRetention } from "./format";
+  import { DEFAULT_NUMBERS, FORMATS, SEPARATORS, formatLabel, separatorLabel } from "./numbers";
 
   let {
     doc,
@@ -56,6 +57,15 @@
   let settings = $state<DocumentSettings | null>(null);
   let loaded: string = "";
   const appSizes = $derived({ ...DEFAULT_TEXT_SIZES, ...prefs.textSizes });
+  const appNumbers = $derived({ ...DEFAULT_NUMBERS, ...prefs.numbers });
+  /** A document's number setting: a value, or "" for the app's (the field is then removed). */
+  function setNumber(key: "format" | "separators", value: string) {
+    if (!settings) return;
+    const n = { ...(settings.numbers ?? {}) };
+    if (value) n[key] = value;
+    else delete n[key];
+    settings.numbers = n;
+  }
 
   let useDefault = $state(untrack(() => doc.retention == null));
   let policy = $state($state.snapshot(untrack(() => doc.retention ?? prefs.defaultRetention)));
@@ -196,6 +206,23 @@
         </div>
       {/if}
       <p class="small muted note">Saved in the document, so everyone who opens it sees the same sizes.</p>
+      <h3>Numbers</h3>
+      <div class="numbers">
+        <label for="doc-places">Decimal places</label>
+        <select id="doc-places" value={settings.numbers?.format ?? ""} onchange={(e) => setNumber("format", (e.currentTarget as HTMLSelectElement).value)}>
+          <option value="">The app's: {formatLabel(appNumbers.format)}</option>
+          {#each FORMATS as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
+        </select>
+        <label for="doc-seps">Separators</label>
+        <select id="doc-seps" value={settings.numbers?.separators ?? ""} onchange={(e) => setNumber("separators", (e.currentTarget as HTMLSelectElement).value)}>
+          <option value="">The app's: {separatorLabel(appNumbers.separators)}</option>
+          {#each SEPARATORS as sep (sep.value)}<option value={sep.value}>{sep.label}</option>{/each}
+        </select>
+      </div>
+      <p class="small muted note">
+        How results show numbers here; the document's choice wins over the app's (Settings → New documents). Calcs are always
+        typed with a dot (<code>1234.56</code>). A <code>format = "f3"</code> calc changes the places for the calcs after it.
+      </p>
     {:else if tab === "report"}
       <h3>Title block</h3>
       <div class="fields">
@@ -302,4 +329,5 @@
   .check { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
   .message { background: var(--sunken); border-radius: 6px; padding: 6px 10px; }
   .offer { background: var(--sunken); border-radius: 6px; padding: 6px 10px; }
+  .numbers { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; max-width: 520px; }
 </style>

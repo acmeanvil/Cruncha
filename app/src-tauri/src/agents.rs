@@ -193,8 +193,12 @@ fn doc_snapshot(
     version: u64,
     cells: &[cruncha_store::Cell],
     results: &HashMap<String, crate::engine::CellResult>,
+    numbers: &crate::engine::NumberFormat,
 ) -> DocSnapshot {
+    let shown = numbers.with_document(cells.iter().find(|c| c.kind == CellKind::Meta).and_then(|c| c.attrs.get("numbers")));
     DocSnapshot {
+        numbers: (shown.separators != crate::engine::NumberFormat::default().separators)
+            .then(|| cruncha_lang::hurmet::formatted_decimal("1234567.89", &shown.separators)),
         name,
         id,
         version,
@@ -281,7 +285,7 @@ impl Backend for AppBackend {
         let cells = s.cells(None).await?;
         let results = s.results(&Default::default()).await?;
         let info = s.info().await?;
-        Ok(doc_snapshot(info.name, info.id, info.version, &cells, &results))
+        Ok(doc_snapshot(info.name, info.id, info.version, &cells, &results, &s.prefs().numbers))
     }
 
     async fn documents(&self) -> Result<Vec<DocumentInfo>, String> {
@@ -448,7 +452,7 @@ impl Backend for AppBackend {
         let cells = s.cells_at_ref(&name).await?;
         let at = crate::session::At { version: None, ref_name: Some(name) };
         let results = s.results(&at).await?;
-        Ok(doc_snapshot(info.name, info.id, version, &cells, &results))
+        Ok(doc_snapshot(info.name, info.id, version, &cells, &results, &s.prefs().numbers))
     }
 
     async fn archive(&self, cell: Option<String>) -> Result<ArchiveView, String> {

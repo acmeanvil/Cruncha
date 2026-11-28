@@ -13,6 +13,8 @@ export interface Retention {
 
 export const KEEP_EVERYTHING: Retention = { floor: 100 };
 
+import type { DocumentNumbers, NumberFormat } from "./numbers";
+
 export interface Prefs {
   defaultRetention: Retention;
   /** Recently opened documents, most recent first (kept by the backend). */
@@ -34,6 +36,8 @@ export interface Prefs {
   hiddenTemplates?: string[];
   /** Settings → Images (ADR-0031; the backend fills in defaults). */
   images?: ImagePrefs;
+  /** Settings → New documents → Numbers (ADR-0034; the backend fills in defaults). */
+  numbers?: NumberFormat;
 }
 
 /** Settings → Images: what a large import does, and the rendition cache (ADR-0031 §3, §4). */
@@ -221,6 +225,8 @@ export interface DocumentSettings {
   report: ReportSettings;
   /** This document's type sizes; null: the app's. */
   textSizes: TextSizes | null;
+  /** How this document shows numbers (ADR-0034); an absent field is the app's. */
+  numbers: DocumentNumbers;
 }
 
 /** The office's look for reports (Preferences; the same for every document here). */
