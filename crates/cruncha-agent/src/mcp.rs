@@ -13,6 +13,25 @@ const PROTOCOL: &str = "2025-06-18";
 /// Cap on what one tool returns to the model.
 const MAX_RESULT_CHARS: usize = 40_000;
 
+/// Cap on one image's base64 data passed to the model (Claude takes up to 5 MB per image).
+const MAX_IMAGE_B64: usize = 5_000_000;
+
+/// An image a tool returned (`view_image`), as MCP gives it: base64 data and its MIME type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Image {
+    pub mime: String,
+    pub data: String,
+}
+
+/// What a tool call returned.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CallResult {
+    pub text: String,
+    /// The server marked it an error.
+    pub error: bool,
+    pub images: Vec<Image>,
+}
+
 /// A tool a server offers.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tool {
@@ -71,13 +90,23 @@ impl Client {
         Ok((c, tools))
     }
 
-    /// Call a tool. Returns its text and whether the server marked it an error.
-    pub fn call(&mut self, name: &str, args: Value) -> Result<(String, bool), String> {
+    /// Call a tool: its text, whether the server marked it an error, and any images.
+    pub fn call(&mut self, name: &str, args: Value) -> Result<CallResult, String> {
         let r = self.rpc("tools/call", json!({"name": name, "arguments": args}))?;
         let mut text = String::new();
+        let mut images = Vec::new();
         for c in r["content"].as_array().into_iter().flatten() {
             match c["type"].as_str() {
                 Some("text") => text.push_str(c["text"].as_str().unwrap_or_default()),
+                Some("image") => {
+                    let mime = c["mimeType"].as_str().unwrap_or_default();
+                    let data = c["data"].as_str().unwrap_or_default();
+                    if matches!(mime, "image/png" | "image/jpeg" | "image/gif" | "image/webp") && !data.is_empty() && data.len() <= MAX_IMAGE_B64 {
+                        images.push(Image { mime: mime.to_owned(), data: data.to_owned() });
+                    } else {
+                        text.push_str("\n[an image that couldn't be passed on]");
+                    }
+                }
                 Some(other) => text.push_str(&format!("[{other} content]")),
                 None => {}
             }
@@ -90,7 +119,7 @@ impl Client {
         if text.chars().count() > MAX_RESULT_CHARS {
             text = text.chars().take(MAX_RESULT_CHARS).collect::<String>() + "\n… (truncated)";
         }
-        Ok((text, r["isError"].as_bool().unwrap_or(false)))
+        Ok(CallResult { text, error: r["isError"].as_bool().unwrap_or(false), images })
     }
 
     fn request(&self) -> ureq::RequestBuilder<ureq::typestate::WithBody> {

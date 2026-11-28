@@ -33,6 +33,19 @@ pub struct ReadDocRequest {
 }
 
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
+pub struct ViewImageRequest {
+    /// The image block's cell ID (an `[image: …]` line in read_doc).
+    pub cell_id: String,
+    /// A past version to view it at. Omit for the latest.
+    pub version: Option<u64>,
+    /// A snapshot (e.g. "Rev A") to view it at, archived ones too. Omit for the latest.
+    pub snapshot: Option<String>,
+    /// The open document to act on: its ID or name, as `documents` lists them. Omit for this
+    /// conversation's document (the app's active tab for agents outside Cruncha).
+    pub document: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 pub struct RunRequest {
     /// Cell IDs to report. Omit for every cell with a result.
     pub cell_ids: Option<Vec<String>>,
@@ -224,6 +237,35 @@ impl<B: Backend> CrunchaTools<B> {
                 )),
                 Err(e) => fail(e),
             },
+        }
+    }
+
+    #[tool(description = "Look at an image block: the picture as the document shows it (turned, \
+        mirrored and cropped; at most 1568 px on its longest edge), with its read_doc line. \
+        Use it to read a plot, a contour map or a screenshotted table the calculation relies on. \
+        Works for the latest version, a past version or a snapshot.")]
+    async fn view_image(&self, Parameters(req): Parameters<ViewImageRequest>) -> Result<CallToolResult, ErrorData> {
+        use base64::Engine;
+        let b = match self.on(req.document.as_deref()).await {
+            Ok(b) => b,
+            Err(e) => return fail(e),
+        };
+        if req.version.is_some() && req.snapshot.is_some() {
+            return fail("give a version or a snapshot, not both".into());
+        }
+        match b.view_image(req.cell_id.clone(), req.version, req.snapshot.clone()).await {
+            Ok(img) => {
+                let at = match (&req.snapshot, req.version) {
+                    (Some(s), _) => format!(" (snapshot “{s}”)"),
+                    (None, Some(v)) => format!(" (version {v})"),
+                    (None, None) => String::new(),
+                };
+                Ok(CallToolResult::success(vec![
+                    ContentBlock::text(format!("{}{at} <!-- #{} -->", img.line, req.cell_id)),
+                    ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(&img.bytes), img.mime),
+                ]))
+            }
+            Err(e) => fail(e),
         }
     }
 
@@ -592,7 +634,8 @@ impl<B: Backend> CrunchaTools<B> {
         }
     }
 
-    #[tool(description = "Propose a change to the document: insert, modify or delete cells, as one \
+    #[tool(description = "Propose a change to the document: insert, modify or delete cells, or \
+        change an image's caption, alt text, width or crop (op image), as one \
         unit a human accepts or rejects in the app. Nothing changes until they accept. The reply \
         has the proposal id, the new cells' ids, and every result the change would alter \
         (\"if accepted\"), computed by the engine. One coherent proposal per logical change.")]

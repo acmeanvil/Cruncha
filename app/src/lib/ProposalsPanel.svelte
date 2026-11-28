@@ -6,6 +6,7 @@
   import { date } from "./format";
   import { logAction } from "./log";
   import { proseText } from "./editor/cells";
+  import { imageSummary } from "./editor/imageEdit";
 
   let {
     proposals,
@@ -35,7 +36,14 @@
   /** A prose cell's ProseMirror JSON as its text; other sources as they are. */
   function shown(kind: string, src: string | null): string {
     if (src == null) return "";
-    return kind === "prose" ? proseText(src) : src;
+    if (kind !== "prose") return src;
+    try {
+      const j = JSON.parse(src);
+      if (j?.type === "image") return imageSummary(j.attrs ?? {});
+    } catch {
+      // not JSON: shown as it is
+    }
+    return proseText(src);
   }
 
   function line(r: CellResult | null, none: string): string {

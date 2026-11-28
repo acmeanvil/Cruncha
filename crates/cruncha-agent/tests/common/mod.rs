@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use cruncha_acp::McpServerSpec;
-use cruncha_mcp::{Backend, CellChange, CellView, DocSnapshot, Edit, ProposalInfo, ResultView, VersionInfo};
+use cruncha_mcp::{Backend, ImageData, CellChange, CellView, DocSnapshot, Edit, ProposalInfo, ResultView, VersionInfo};
 
 #[derive(Clone)]
 struct Doc;
@@ -60,6 +60,12 @@ impl Backend for Doc {
     }
     async fn withdraw(&self, id: String) -> Result<ProposalInfo, String> {
         Err(format!("no open proposal {id} of yours"))
+    }
+    async fn view_image(&self, cell: String, _version: Option<u64>, _snapshot: Option<String>) -> Result<ImageData, String> {
+        if cell != "IMG" {
+            return Err(format!("cell {cell} isn't an image"));
+        }
+        Ok(ImageData { mime: "image/png".into(), bytes: b"\x89PNG fake".to_vec(), line: "[image: Stress — PNG 4×2, 100 % width, asset 9f2c]".into() })
     }
 }
 

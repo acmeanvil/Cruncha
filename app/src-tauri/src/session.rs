@@ -582,6 +582,11 @@ impl Session {
         self.renditions.clone()
     }
 
+    /// The selected document's ID.
+    pub fn doc_id(&self) -> Result<String> {
+        Ok(self.doc()?.id.clone())
+    }
+
     pub fn image_sources(&self) -> crate::image_sources::Shared {
         self.image_sources.clone()
     }
@@ -1576,7 +1581,7 @@ impl Session {
         self.doc()?.store.cells_at_ref(name).await.map_err(err)
     }
 
-    async fn cells_at(&self, at: &At) -> Result<Vec<Cell>> {
+    pub async fn cells_at(&self, at: &At) -> Result<Vec<Cell>> {
         match &at.ref_name {
             Some(name) => self.cells_at_ref(name).await,
             None => self.cells(at.version).await,

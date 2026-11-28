@@ -202,6 +202,17 @@ export function swapImage(
   return { ...file, crop: scaled };
 }
 
+/** An image block's text attributes in one line, for a proposal card (agents change only
+ *  these: ADR-0031 §9). */
+export function imageSummary(a: Partial<ImageAttrs>): string {
+  const parts = [`Image “${a.caption || "no caption"}”`];
+  if (a.alt) parts.push(`alt “${a.alt}”`);
+  parts.push(`${Math.round((a.width ?? 1) * 100)} % wide`);
+  if (a.crop) parts.push(`cropped to ${a.crop[2]} × ${a.crop[3]} at (${a.crop[0]}, ${a.crop[1]})`);
+  if (a.asset) parts.push(`file ${a.asset.slice(0, 8)}`);
+  return parts.join(" · ");
+}
+
 /** Width snaps: fractions of the text width a figure is usually given. */
 export const WIDTH_SNAPS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1];
 

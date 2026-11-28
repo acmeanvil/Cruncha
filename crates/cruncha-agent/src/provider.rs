@@ -55,6 +55,9 @@ pub struct Provider {
     /// Ask for token usage in the stream (`stream_options.include_usage`).
     pub stream_usage: bool,
     pub tools: bool,
+    /// Its models take images in messages (`view_image`, ADR-0031 §9); without it the model
+    /// gets the image's text line and a note.
+    pub images: bool,
     /// Runs on this machine (no key, models come from the server).
     pub local: bool,
     /// Models offered before the server's own list arrives.
@@ -101,6 +104,7 @@ struct Profile {
     suggested: &'static [&'static str],
     echo_reasoning: bool,
     stream_usage: bool,
+    images: bool,
     list: ModelList,
 }
 
@@ -114,12 +118,14 @@ fn profile(name: &str) -> Option<Profile> {
         suggested: &[],
         echo_reasoning: false,
         stream_usage: false,
+        images: false,
         list: ModelList::OpenAi,
     };
     Some(match name {
         // Native Messages API. Default model per Anthropic's current guidance.
         "anthropic" => Profile {
             api: Api::Anthropic,
+            images: true,
             model: Some("claude-opus-5-5"),
             list: ModelList::Anthropic,
             ..openai(
@@ -131,6 +137,7 @@ fn profile(name: &str) -> Option<Profile> {
         // Model names change often; they come from GET /models.
         "openai" => Profile {
             stream_usage: true,
+            images: true,
             ..openai(
                 "OpenAI",
                 Some("https://api.openai.com/v1"),
@@ -140,6 +147,7 @@ fn profile(name: &str) -> Option<Profile> {
         // https://ai.google.dev/gemini-api/docs/openai
         "google" => Profile {
             list: ModelList::Google,
+            images: true,
             ..openai(
                 "Google",
                 Some("https://generativelanguage.googleapis.com/v1beta/openai"),
@@ -242,6 +250,7 @@ impl Provider {
             api_key_env: o.api_key_env.or(p.key.map(str::to_string)),
             echo_reasoning: p.echo_reasoning,
             stream_usage: p.stream_usage,
+            images: p.images,
             tools: !o.no_tools,
             local,
             suggested: p.suggested.iter().map(|s| ModelInfo::plain(s)).collect(),

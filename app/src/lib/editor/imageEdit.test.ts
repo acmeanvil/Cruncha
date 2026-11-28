@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import {
   afterReduce, clampRect, cropFromRect, describe as describeImage, fitAspect, flip, hasEdits, printed, rectFromCrop, resetEdits, rotate,
-  shownSize, snapWidth, cropNeedsChoice, swapImage, type Crop, type ImageAttrs, type NewImage,
+  shownSize, snapWidth, cropNeedsChoice, imageSummary, swapImage, type Crop, type ImageAttrs, type NewImage,
 } from "./imageEdit";
 
 const base: ImageAttrs = {
@@ -125,4 +125,11 @@ test("a new file for the block (reload, replace) keeps the edits that still fit"
   // A file with another own orientation shows as it is.
   expect(swapImage(a, natural, { ...img, orient: 2 })).toMatchObject({ orient: 2, flip: false, crop: null });
   expect(cropNeedsChoice(a, natural, { ...big, orient: 2 })).toBe(false);
+});
+
+test("a proposal card sums up an image's text, width and crop", () => {
+  expect(imageSummary({ ...base, caption: "Stress", alt: "Contours", width: 0.5, crop: [10, 20, 100, 300] })).toBe(
+    `Image “Stress” · alt “Contours” · 50 % wide · cropped to 100 × 300 at (10, 20) · file aaaaaaaa`,
+  );
+  expect(imageSummary({})).toBe("Image “no caption” · 100 % wide");
 });

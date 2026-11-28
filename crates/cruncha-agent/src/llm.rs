@@ -475,9 +475,20 @@ pub async fn run_turn(
             save(&messages);
             return Ok(StopReason::EndTurn);
         }
+        // Images (view_image) can't go in a tool message; they follow as one user message.
+        let mut seen: Vec<Value> = Vec::new();
         for call in &calls {
-            let result = tools::run(&ctx, &call.name, &call.args, &call.id).await?;
+            let (mut result, images) = tools::run_with_images(&ctx, &call.name, &call.args, &call.id).await?;
+            if !images.is_empty() && !provider.images {
+                result.push_str("\n(The image wasn't shown: this model connection doesn't take images. Work from the line above, and say so if the image matters.)");
+            }
             messages.push(json!({"role": "tool", "tool_call_id": call.id, "content": result}));
+            if provider.images {
+                for i in &images {
+                    seen.push(json!({"type": "text", "text": format!("The image from tool call {}:", call.id)}));
+                    seen.push(json!({"type": "image_url", "image_url": {"url": format!("data:{};base64,{}", i.mime, i.data)}}));
+                }
+            }
             if state.cancelled(&session) {
                 // Every tool call needs a result, or the next request is rejected.
                 for rest in calls.iter().skip_while(|c| c.id != call.id).skip(1) {
@@ -488,6 +499,9 @@ pub async fn run_turn(
                 save(&messages);
                 return Ok(StopReason::Cancelled);
             }
+        }
+        if !seen.is_empty() {
+            messages.push(json!({"role": "user", "content": seen}));
         }
     }
     say_text(format!("\n\nStopped after {MAX_STEPS} steps."))?;

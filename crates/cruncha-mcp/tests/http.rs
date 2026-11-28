@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use cruncha_mcp::{Backend, CellChange, CellView, DocSnapshot, Edit, Effect, ProposalInfo, ResultView, TemplateFile, TemplateInfo, TemplateInsert, VersionInfo};
+use cruncha_mcp::{Backend, ImageData, CellChange, CellView, DocSnapshot, Edit, Effect, ProposalInfo, ResultView, TemplateFile, TemplateInfo, TemplateInsert, VersionInfo};
 use rmcp::ServiceExt;
 use rmcp::model::CallToolRequestParams;
 use rmcp::transport::StreamableHttpClientTransport;
@@ -135,6 +135,14 @@ impl Backend for Fake {
         Ok(TemplateFile { info, text: "+++\nid = \"structural.beam\"\n+++\n".into(), problems: vec![], tests: vec!["PASS midspan".into()] })
     }
 
+    async fn view_image(&self, cell: String, version: Option<u64>, snapshot: Option<String>) -> Result<ImageData, String> {
+        if cell != "IMG" {
+            return Err(format!("cell {cell} isn't an image"));
+        }
+        assert_eq!((version, snapshot.as_deref()), (Some(3), None));
+        Ok(ImageData { mime: "image/png".into(), bytes: b"\x89PNG fake".to_vec(), line: "[image: Stress — PNG 4×2, 100 % width, asset 9f2c]".into() })
+    }
+
     async fn propose_template(&self, insert: TemplateInsert) -> Result<ProposalInfo, String> {
         if insert.id == "mechanical.tables.nuts" {
             assert_eq!(insert.row.as_deref(), Some("M8"));
@@ -169,7 +177,7 @@ async fn tools_over_http() {
     let client = ().serve(transport).await.expect("MCP handshake");
     let tools = client.list_all_tools().await.unwrap();
     let names: Vec<String> = tools.iter().map(|t| t.name.to_string()).collect();
-    for t in ["read_doc", "run", "explain", "check", "history", "propose_edit", "proposals", "withdraw", "templates", "propose_template"] {
+    for t in ["read_doc", "view_image", "run", "explain", "check", "history", "propose_edit", "proposals", "withdraw", "templates", "propose_template"] {
         assert!(names.contains(&t.to_string()), "{names:?}");
     }
 
@@ -237,6 +245,16 @@ async fn tools_over_http() {
         "id": "mechanical.tables.nuts", "message": "the nut", "row": "M8", "columns": ["s_max"]
     })).await);
     assert!(p.contains("Proposal P3 recorded"), "{p}");
+
+    // view_image: the line as text, the picture as MCP image content.
+    let img = call("view_image", serde_json::json!({"cell_id": "IMG", "version": 3})).await;
+    assert_eq!(text(&img), "[image: Stress — PNG 4×2, 100 % width, asset 9f2c] (version 3) <!-- #IMG -->");
+    let pic = img.content.iter().find_map(|c| c.as_image()).expect("image content");
+    assert_eq!((pic.mime_type.as_str(), pic.data.as_str()), ("image/png", "iVBORyBmYWtl"));
+    let not = call("view_image", serde_json::json!({"cell_id": "M"})).await;
+    assert_eq!(not.is_error, Some(true));
+    let both = call("view_image", serde_json::json!({"cell_id": "IMG", "version": 3, "snapshot": "Rev A"})).await;
+    assert_eq!(both.is_error, Some(true));
 
     let bad = call("explain", serde_json::json!({"cell_id": "nope"})).await;
     assert_eq!(bad.is_error, Some(true));

@@ -58,8 +58,8 @@ crates/cruncha-report/     reports (spike S6, ADR-0015): model.rs (Report, block
                            tex.rs (the engine's TeX -> Typst math; unknown commands are errors), templates/calc-package.typ (cover, summary, calcs, provenance),
                            tests/tex_corpus.rs (every golden TeX string compiles), tests/figures.rs (Plotly SVG, FIGURE NOT RENDERED), examples/report_demo.rs
 crates/cruncha-mcp/        the MCP server agents use (ADR-0009): lib.rs (Backend trait + view types; no cruncha-store dependency), mirror.rs (text mirror),
-                           tools.rs (read_doc, run, explain, check, history, propose_edit, proposals, withdraw, documents, propose_copy, templates, propose_template; rmcp), http.rs (Streamable HTTP on 127.0.0.1, bearer token, Host/Origin checks)
-crates/cruncha-agent/      the built-in agent, ported from looking_glass's lg-agent (MIT notice in LICENSE-LOOKING-GLASS): providers (anthropic.rs, llm.rs), mcp.rs (Streamable-HTTP MCP
+                           tools.rs (read_doc, view_image, run, explain, check, history, propose_edit (op image: an image's caption, alt, width, crop), proposals, withdraw, documents, propose_copy, templates, propose_template; rmcp); mirror.rs image_line, http.rs (Streamable HTTP on 127.0.0.1, bearer token, Host/Origin checks)
+crates/cruncha-agent/      the built-in agent, ported from looking_glass's lg-agent (MIT notice in LICENSE-LOOKING-GLASS): providers (anthropic.rs, llm.rs; images from view_image go to Claude in the tool result, to OpenAI-style providers flagged `images` as a user message, else a note), mcp.rs (Streamable-HTTP MCP
                            client: its tools are the session's MCP servers'), skills.rs (system prompt, AGENTS.md, skills index, load_skill), demo.rs; the app runs it as
                            `cruncha-app --acp-agent`; tests/ drive it through cruncha-acp against a real cruncha-mcp
 crates/cruncha-acp/        ACP client for the agent panel, ported from looking_glass's lg-acp (MIT notice in LICENSE-LOOKING-GLASS): no fs/terminal, sessions get MCP servers;

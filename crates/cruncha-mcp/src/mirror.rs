@@ -46,6 +46,10 @@ pub fn render(doc: &DocSnapshot, range: &Range) -> String {
         let r = doc.results.get(&c.id).unwrap_or(&empty);
         match c.kind.as_str() {
             "prose" => {
+                if let cruncha_prose::Block::Image(i) = cruncha_prose::parse_json(&c.source) {
+                    out.push_str(&format!("{} <!-- #{} -->\n\n", image_line(&i), c.id));
+                    continue;
+                }
                 let text = prose_markdown(&c.source);
                 if !text.trim().is_empty() {
                     out.push_str(&format!("{text} <!-- #{} -->\n\n", c.id));
@@ -167,6 +171,39 @@ fn indent(s: &str) -> String {
     s.lines().map(|l| format!("  {l}\n")).collect()
 }
 
+/// An image block as one line (ADR-0031 §9); no pixels. `view_image` shows the image.
+///
+/// `[image: Von Mises stress — PNG 3840×2160, cropped to 2900×1700, 75 % width, asset 9f2c01234567]`
+pub fn image_line(i: &cruncha_prose::Image) -> String {
+    let format = match i.mime.as_str() {
+        "image/png" => "PNG",
+        "image/jpeg" => "JPEG",
+        "image/webp" => "WebP",
+        m => m,
+    };
+    let turned = if i.orient % 2 == 1 { [i.px[1], i.px[0]] } else { i.px };
+    let mut parts = vec![format!("{format} {}×{}", turned[0], turned[1])];
+    if !i.orient.is_multiple_of(4) {
+        parts.push(format!("turned {}°", u32::from(i.orient % 4) * 90));
+    }
+    if i.flip {
+        parts.push("mirrored".into());
+    }
+    if let Some([x, y, w, h]) = i.crop {
+        parts.push(format!("cropped to {w}×{h} at ({x}, {y})"));
+    }
+    parts.push(format!("{} % width", (i.width * 100.0).round()));
+    if let Some(d) = i.dpi {
+        parts.push(format!("{d} dpi"));
+    }
+    if !i.alt.is_empty() {
+        parts.push(format!("alt {}", quoted(&i.alt)));
+    }
+    parts.push(format!("asset {}", &i.asset[..i.asset.len().min(12)]));
+    let caption = if i.caption.is_empty() { "(no caption)".to_owned() } else { i.caption.clone() };
+    format!("[image: {caption} — {}]", parts.join(", "))
+}
+
 /// A prose cell (ProseMirror JSON) as Markdown: what `propose_edit` reads back as the same cell.
 pub fn prose_markdown(source: &str) -> String {
     cruncha_prose::to_markdown(&cruncha_prose::parse_json(source))
@@ -205,6 +242,14 @@ mod tests {
                 cell("H", "prose", r#"{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Beam"}]}"#),
                 m,
                 cell("T", "calc", "@test M < 150 'kip·ft'"),
+                cell(
+                    "I",
+                    "prose",
+                    &format!(
+                        r#"{{"type":"image","attrs":{{"asset":"{}","mime":"image/png","px":[3840,2160],"orient":1,"crop":[0,100,2000,3000],"width":0.75,"caption":"Von Mises stress","alt":"Contours, peak at the fillet"}}}}"#,
+                        "9f2c".repeat(16)
+                    ),
+                ),
             ],
             results,
         }
@@ -213,11 +258,15 @@ mod tests {
     #[test]
     fn mirror_has_ids_results_and_descriptions() {
         let text = render(&doc(), &Range::default());
-        assert!(text.contains("version 7 · 3 cells"), "{text}");
+        assert!(text.contains("version 7 · 4 cells"), "{text}");
         assert!(text.contains("## Beam <!-- #H -->"), "{text}");
         assert!(text.contains("```calc {#M description=\"Midspan moment\"}\nM = w L^2 / 8 = ?? kip·ft\n```\n> ⇒ **M = w L^2 / 8 = 108 kip·ft**"), "{text}");
         assert!(text.contains("✓ (check holds)"), "{text}");
         assert!(!text.contains("META"), "the meta cell isn't part of the mirror");
+        assert!(
+            text.contains("[image: Von Mises stress — PNG 2160×3840, turned 90°, cropped to 2000×3000 at (0, 100), 75 % width, alt \"Contours, peak at the fillet\", asset 9f2c9f2c9f2c] <!-- #I -->"),
+            "{text}"
+        );
     }
 
     #[test]

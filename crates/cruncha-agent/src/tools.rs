@@ -115,13 +115,23 @@ fn title_of(name: &str, args: &Value) -> String {
 
 /// Run one tool call and return the text the model sees (`error: …` when it failed).
 pub async fn run(ctx: &Ctx<'_>, name: &str, args: &str, id: &str) -> agent_client_protocol::Result<String> {
+    Ok(run_with_images(ctx, name, args, id).await?.0)
+}
+
+/// Run one tool call: the text the model sees, and the images it returned (`view_image`).
+pub async fn run_with_images(
+    ctx: &Ctx<'_>,
+    name: &str,
+    args: &str,
+    id: &str,
+) -> agent_client_protocol::Result<(String, Vec<mcp::Image>)> {
     let args: Value = match serde_json::from_str(if args.trim().is_empty() { "{}" } else { args }) {
         Ok(v) => v,
         Err(e) => {
             ctx.send(SessionUpdate::ToolCall(
                 ToolCall::new(id.to_string(), format!("{name} (invalid arguments)")).status(ToolCallStatus::Failed),
             ))?;
-            return Ok(format!("error: arguments were not valid JSON: {e}"));
+            return Ok((format!("error: arguments were not valid JSON: {e}"), vec![]));
         }
     };
     ctx.send(SessionUpdate::ToolCall(
@@ -141,20 +151,23 @@ pub async fn run(ctx: &Ctx<'_>, name: &str, args: &str, id: &str) -> agent_clien
         (tool, skill)
     };
     if name == LOAD_SKILL {
-        return Ok(match skill {
-            Some(k) => {
-                ctx.finish(id, true, &format!("Loaded {}", k.name))?;
-                k.body
-            }
-            None => {
-                ctx.finish(id, false, "No such skill")?;
-                format!("error: there is no skill named {}", args["name"])
-            }
-        });
+        return Ok((
+            match skill {
+                Some(k) => {
+                    ctx.finish(id, true, &format!("Loaded {}", k.name))?;
+                    k.body
+                }
+                None => {
+                    ctx.finish(id, false, "No such skill")?;
+                    format!("error: there is no skill named {}", args["name"])
+                }
+            },
+            vec![],
+        ));
     }
     let Some(tool) = tool else {
         ctx.finish(id, false, &format!("Unknown tool {name}"))?;
-        return Ok(format!("error: there is no tool named {name}"));
+        return Ok((format!("error: there is no tool named {name}"), vec![]));
     };
     // The call blocks (HTTP), so it runs off the ACP loop.
     let (tx, rx) = futures::channel::oneshot::channel();
@@ -165,17 +178,18 @@ pub async fn run(ctx: &Ctx<'_>, name: &str, args: &str, id: &str) -> agent_clien
     });
     let result = rx.await.unwrap_or_else(|_| Err("the tool call was dropped".into()));
     Ok(match result {
-        Ok((text, false)) => {
-            ctx.finish(id, true, &text)?;
-            text
+        Ok(mcp::CallResult { text, error: false, images }) => {
+            let shown = if images.is_empty() { text.clone() } else { format!("{text}\n({} image(s) passed to the model)", images.len()) };
+            ctx.finish(id, true, &shown)?;
+            (text, images)
         }
-        Ok((text, true)) => {
+        Ok(mcp::CallResult { text, error: true, .. }) => {
             ctx.finish(id, false, &text)?;
-            format!("error: {text}")
+            (format!("error: {text}"), vec![])
         }
         Err(e) => {
             ctx.finish(id, false, &e)?;
-            format!("error: {e}")
+            (format!("error: {e}"), vec![])
         }
     })
 }
