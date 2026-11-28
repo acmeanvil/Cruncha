@@ -13,6 +13,8 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0014 | 7. Convert Lacewing Lab section by section; the gap templates (uncertainty, atmosphere and moist air, chemistry) | Started | Mechanical engineering done (100 of 101: the size tables are table templates, ADR-0027; the GD&T symbol page stays out); Structural engineering done (30 of 30; its four shape databases are table templates). Next: the other sections. Research 02 §5 tracks it |
 | 0025 | Engine issues found by the Mechanical templates, each worked around: exact fractions grow without reduction, so loops in functions slow down and turn NaN after ~35 steps (templates round with `roundSig`); exponent notation (`8e4`) and unit-carrying variables aren't accepted in matrix literals; a complex result with zero imaginary part becomes real, so `real`/`imag` refuse it; worked examples can't compare vector, complex or string outputs; `root` can't be a variable name; `∞` can't be part of a name; no `cP`, `cSt`, `reyn`, `μin` units | Not started | Needs a decision on the fraction growth (ADR) |
 | 0025 | Engine issues found by the Structural templates, each worked around: `max`/`min` of a plain number and a quantity (`max(0, D)`) is a unit mismatch, and an accumulator starting at `0` can't add a quantity (templates write `0 D`); `max` of a vector with units fails; a vector of quantities built inside a function fails ("Matrix elements cannot contain a unit"); `end` can't be a name and the error doesn't say it's reserved; a combining macron in a subscript (`I_z̄`) isn't part of the name; `κ = 1 ksi = ?? ksi` gives "Variable ksi not found"; no `∞` literal | Not started | |
+| 0031 | 1–8. Image blocks: store (`assets/`, format 7), `cruncha-prose`, import and renditions, editor, crop dialog, report, reload, agents (`view_image`) | Not started | Started 2026-11-28 on branch `images` |
+| 0031 | 9. Measure 300 images: open, scroll, memory; a 100-image report | Not started | |
 | 0021 | 5. Recent-version time travel: tombstone expiry (needs its own ADR) against checkpointing more often, on a quiet machine | Not started | |
 
 ## Later
@@ -39,5 +41,6 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0021 | 4. Remove checkpoints older than the newest few (disk only) | Not started | |
 | 0025 | (deferred) ∞ as a number; assigning elements inside a function | Not started | Revisit when a template can't be written without them |
 | 0029 | 3. Operation lines: each MCP tool by name, reports, archive, Rust runs, renames | **Partial** | Documents, commits, evaluation, Python runs and proposals log already |
+| 0031 | 10–13. Image annotation overlays; image rows; free rotation and brightness/contrast; SVG import, Python figures as images, images in templates | Not started | The v1 format already carries their attributes |
 | 0030 | 5. Windows packaging: WebView2 bootstrapper, standalone uv, signing, release workflow | Not started | Accepted |
 | 0030 | 6. Owner-only ACL on the agent connection file on Windows | Not started | Accepted |
