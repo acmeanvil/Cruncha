@@ -105,6 +105,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
                            src/stored.rs stored results (ADR-0018): look up before running, flush finished runs, trim after a prune,
                            src/report.rs a version (latest, past or snapshot) as a Report (title block from the meta cell, snapshots as revisions, house style from Prefs),
                            src/images.rs images (ADR-0031): import checks (limits, EXIF orientation: a kept file's tag, applied to the pixels of anything re-encoded; BMP/TIFF/GIF → PNG, reduction under Settings → Images), Reduce stored size… (`reduce`), renditions (oriented, cropped, scaled; disk cache in the app cache dir, LRU) served by the `cruncha-image` scheme without the session lock,
+                           src/image_sources.rs where imported images came from (ADR-0031 §8: full path + file hash by asset, `image-sources.json` beside preferences.json, never in a document; Reload from file),
                            src/figures.rs figures' static SVG cache for reports (keyed by spec, renderer, fonts) and the `cruncha-figure` scheme (frame page in figure/, its own CSP),
                            src/agents.rs the session as cruncha-mcp's Backend; the external server starts only from Settings → Agents outside Cruncha (src/connection.rs: its connection file),
                            src/agent_panel.rs the in-app agent (catalog, transcript, permissions, saved conversations; its own MCP server per agent;

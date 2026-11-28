@@ -36,10 +36,11 @@ const host = {
   editable: () => true,
   paper: () => "us-letter",
   dpi: () => 200,
-  info: async () => ({ bytes: 2048, orient: 0, flip: false }),
+  info: async () => ({ bytes: 2048, orient: 0, flip: false, source: "/Users/me/FEA/stress.png" }),
   bytes: (n: number) => `${n} B`,
   copy: vi.fn(),
   replace: vi.fn(),
+  reload: vi.fn(async () => "The file hasn't changed."),
   crop: vi.fn(),
   reduce: vi.fn(),
 };
@@ -93,6 +94,19 @@ test("toolbar edits and the caption are attribute changes that undo", () => {
   expect(host.copy).toHaveBeenCalledWith(expect.objectContaining({ asset: H }));
   tool(v, "Crop and rotate").click();
   expect(host.crop).toHaveBeenCalledWith(0);
+});
+
+test("Reload from file names the file this computer knows, and says when it hasn't changed", async () => {
+  const v = mount([cell("I", "a0", imageSource())]);
+  v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, 0)));
+  await new Promise((r) => setTimeout(r, 0));
+  const reload = tool(v, "Reload from file");
+  expect(reload.disabled).toBe(false);
+  expect(reload.title).toBe("Reload from file: /Users/me/FEA/stress.png");
+  reload.click();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(host.reload).toHaveBeenCalledWith(0);
+  expect((figure(v).querySelector(".image-info") as HTMLElement).textContent).toBe("The file hasn't changed.");
 });
 
 test("Reset edits goes back to the stored image's own orientation, uncropped, in one undo", async () => {

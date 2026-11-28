@@ -66,7 +66,12 @@ export interface ImageFacts {
   bytes: number;
   orient: number;
   flip: boolean;
+  /** The file it was imported from, when this computer knows it (Reload from file). */
+  source: string | null;
 }
+
+/** What Reload from file did: nothing (the file is as it was), or a new image to point at. */
+export type ReloadOutcome = { state: "unchanged" } | { state: "reloaded"; image: ImageView };
 
 /** The stored format "Reduce stored size…" writes. */
 export type ReduceFormat = "png" | "jpeg";
@@ -745,6 +750,8 @@ export const api = {
   /** The image as shown (turned, mirrored, cropped, at most `width` px wide) onto the system clipboard. */
   copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number) =>
     call<void>("copy_image", { doc, asset, orient, flip, crop, width }),
+  /** Reload from file (ADR-0031 §8): re-import the file `asset` came from. */
+  reloadImage: (asset: string, doc?: string) => call<ReloadOutcome>("reload_image", { asset, ...(doc ? { doc } : {}) }),
   decideImages: (tokens: string[], reduce: boolean) => call<ImportOutcome[]>("decide_images", { tokens, reduce }),
   imageCacheBytes: () => call<number>("image_cache_bytes"),
   clearImageCache: () => call<number>("clear_image_cache"),

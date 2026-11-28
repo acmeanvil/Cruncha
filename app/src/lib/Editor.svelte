@@ -10,7 +10,7 @@
   import type { Cell, CellResult, CommitView, ImageFacts, ImageView as StoredImage, ImportOutcome, TemplateCell, TemplateDetail } from "./api";
   import { CalcView } from "./editor/calcView";
   import { ImageView, type ImageHost } from "./editor/imageView";
-  import { afterReduce, shownSize, type ImageAttrs } from "./editor/imageEdit";
+  import { afterReduce, cropNeedsChoice, shownSize, swapImage, type ImageAttrs } from "./editor/imageEdit";
   import CropDialog from "./CropDialog.svelte";
   import ReduceDialog from "./ReduceDialog.svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -127,6 +127,7 @@
       api.copyImage(docId, a.asset, a.orient, a.flip, a.crop, Math.min(shownSize(a)[0], 4000)).catch((e) => onerror?.(`Couldn't copy the image: ${e}`));
     },
     replace: (pos) => void replaceImage(pos),
+    reload: (pos) => reloadImage(pos),
   };
 
   /** The crop or reduce dialog, for the image cell `id` (found again on apply, as the document
@@ -221,21 +222,57 @@
     }
   }
 
-  /** Replace…: another file in the same block. Caption, width and alt text stay; the crop and
-   *  orientation stay too when the new image has the same size (a re-run of the same view). */
+  /** "Keep the crop?" when a new file for an image block has another size. */
+  let cropChoice = $state<{ from: [number, number]; to: [number, number]; resolve: (c: "scale" | "reset" | null) => void } | null>(null);
+
+  /** Point the image cell `id` at a new file (Replace…, Reload from file) as one edit: the
+   *  caption, width and print resolution stay, and the crop and turns while they still fit;
+   *  a crop at another size is scaled or dropped, as the user chooses. */
+  async function pointAt(id: string, img: StoredImage, action: string) {
+    const before = imageAt(id);
+    if (!before) return;
+    const a = before.node.attrs as ImageAttrs;
+    const natural = await imageFacts(a.asset);
+    let crop: "scale" | "reset" = "reset";
+    if (cropNeedsChoice(a, natural, img)) {
+      const c = await new Promise<"scale" | "reset" | null>((resolve) => (cropChoice = { from: a.px, to: img.px, resolve }));
+      cropChoice = null;
+      if (c === null) return;
+      crop = c;
+    }
+    const at = imageAt(id); // found again: the document may have changed meanwhile
+    if (!at || !view) return;
+    logAction(action);
+    view.dispatch(view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...swapImage(at.node.attrs as ImageAttrs, natural, img, crop) }));
+  }
+
+  /** Replace…: another file in the same block. */
   async function replaceImage(pos: number) {
+    const id = view?.state.doc.nodeAt(pos)?.attrs.id;
     const picked = await openDialog({ multiple: false, filters: IMAGE_FILTERS, title: "Replace image" });
-    if (!picked || !view) return;
+    if (!picked || !id) return;
     try {
       const [img] = await settle(await api.importImageFiles([String(picked)], undefined, docId ?? undefined));
-      const node = view.state.doc.nodeAt(pos);
-      if (!img || !node || node.type !== schema.nodes.image) return;
-      const same = node.attrs.px[0] === img.px[0] && node.attrs.px[1] === img.px[1];
-      const attrs = { ...node.attrs, asset: img.asset, mime: img.mime, px: img.px, reduced: img.reduced, origin: img.origin, ...(same ? {} : { crop: null, orient: img.orient, flip: img.flip }) };
-      logAction("Replace image");
-      view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, attrs));
+      if (img) await pointAt(id, img, "Replace image");
     } catch (e) {
       onerror?.(`Couldn't replace the image: ${e}`);
+    }
+  }
+
+  /** Reload from file (ADR-0031 §8): the file the image came from, read again (another FEA
+   *  run). Resolves to a note when there's nothing to do. */
+  async function reloadImage(pos: number): Promise<string | null> {
+    const node = view?.state.doc.nodeAt(pos);
+    if (!node || node.type !== schema.nodes.image) return null;
+    logAction("Reload image…");
+    try {
+      const r = await api.reloadImage(node.attrs.asset, docId ?? undefined);
+      if (r.state === "unchanged") return "The file hasn't changed: this is the image it holds.";
+      await pointAt(node.attrs.id, r.image, "Reload image");
+      return null;
+    } catch (e) {
+      onerror?.(`Couldn't reload the image: ${e}`);
+      return null;
     }
   }
 
@@ -917,6 +954,18 @@
       onclose={() => (imageDialog = null)}
     />
   {/if}
+{/if}
+
+{#if cropChoice}
+  {@const c = cropChoice}
+  <Modal title="The new image has another size" onclose={() => c.resolve(null)} width={480}>
+    <p>It's {c.to[0]} × {c.to[1]} px; the one in the document is {c.from[0]} × {c.from[1]} px. Its crop can be scaled to the new size, or dropped to show all of it.</p>
+    {#snippet footer()}
+      <button onclick={() => c.resolve(null)}>Cancel</button>
+      <button onclick={() => c.resolve("reset")}>Show all of it</button>
+      <button class="primary" onclick={() => c.resolve("scale")}>Scale the crop</button>
+    {/snippet}
+  </Modal>
 {/if}
 
 {#if askImages}

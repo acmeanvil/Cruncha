@@ -154,6 +154,54 @@ export function afterReduce(
   return { asset: v.asset, mime: v.mime, px: v.px, orient: 0, flip: false, crop: null, reduced };
 }
 
+/** A new file for the block (Replace…, Reload from file). */
+export interface NewImage {
+  asset: string;
+  mime: string;
+  px: [number, number];
+  /** Its own orientation. */
+  orient: number;
+  flip: boolean;
+  reduced: [number, number] | null;
+  origin: string;
+}
+
+const sameOwnTurn = (natural: { orient: number; flip: boolean } | null, img: NewImage) =>
+  (natural?.orient ?? 0) === img.orient && (natural?.flip ?? false) === img.flip;
+
+/** The block's crop would need a choice: the new image has another size (a crop at the same
+ *  size stays as it is). */
+export function cropNeedsChoice(a: ImageAttrs, natural: { orient: number; flip: boolean } | null, img: NewImage): boolean {
+  return !!a.crop && sameOwnTurn(natural, img) && (a.px[0] !== img.px[0] || a.px[1] !== img.px[1]);
+}
+
+/**
+ * Point the block at another file (Replace…, Reload from file, ADR-0031 §8). The caption,
+ * alt text, width and print resolution stay. The turns and mirror stay while the new file has
+ * the same own orientation as the old (`natural`), else it shows as it is. A crop stays at the
+ * same pixel size; at another size it's scaled to the new one (`"scale"`) or dropped.
+ */
+export function swapImage(
+  a: ImageAttrs,
+  natural: { orient: number; flip: boolean } | null,
+  img: NewImage,
+  crop: "scale" | "reset" = "reset",
+): Partial<ImageAttrs> {
+  const file = { asset: img.asset, mime: img.mime, px: img.px, reduced: img.reduced, origin: img.origin || a.origin };
+  if (!sameOwnTurn(natural, img)) return { ...file, orient: img.orient, flip: img.flip, crop: null };
+  if (!a.crop || (a.px[0] === img.px[0] && a.px[1] === img.px[1])) return file;
+  if (crop === "reset") return { ...file, crop: null };
+  const [w0, h0] = turnedSize(a);
+  const [w1, h1] = turnedSize({ px: img.px, orient: a.orient });
+  const [x, y, w, h] = a.crop;
+  const sx = w1 / w0;
+  const sy = h1 / h0;
+  const nx = Math.min(w1 - 1, Math.round(x * sx));
+  const ny = Math.min(h1 - 1, Math.round(y * sy));
+  const scaled: Crop = [nx, ny, Math.max(1, Math.min(w1 - nx, Math.round(w * sx))), Math.max(1, Math.min(h1 - ny, Math.round(h * sy)))];
+  return { ...file, crop: scaled };
+}
+
 /** Width snaps: fractions of the text width a figure is usually given. */
 export const WIDTH_SNAPS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1];
 

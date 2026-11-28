@@ -18,6 +18,7 @@ mod applog;
 mod connection;
 mod engine;
 mod figures;
+mod image_sources;
 mod images;
 mod library;
 mod login_path;
@@ -359,20 +360,9 @@ async fn import_image_files(
     s: State<'_, Shared>,
 ) -> Result<Vec<session::ImportOutcome>> {
     let prefs = s.lock("import_image_files").await.on(doc.as_deref())?.image_prefs();
-    let planned = tokio::task::spawn_blocking(move || {
-        paths
-            .into_iter()
-            .map(|p| match std::fs::read(&p) {
-                Ok(bytes) => {
-                    let plan = images::plan(&bytes, &prefs, decision);
-                    (p, bytes.len(), plan)
-                }
-                Err(e) => (p, 0, Err(format!("can't read the file: {}", e.kind()))),
-            })
-            .collect::<Vec<_>>()
-    })
-    .await
-    .map_err(|e| e.to_string())?;
+    let planned = tokio::task::spawn_blocking(move || session::read_image_files(paths, &prefs, decision))
+        .await
+        .map_err(|e| e.to_string())?;
     s.lock("import_image_files").await.on(doc.as_deref())?.store_planned(planned).await
 }
 
@@ -395,7 +385,7 @@ async fn import_image_bytes(request: tauri::ipc::Request<'_>, s: State<'_, Share
     let prefs = s.lock("import_image_bytes").await.on(doc.as_deref())?.image_prefs();
     let planned = tokio::task::spawn_blocking(move || {
         let plan = images::plan(&bytes, &prefs, decision);
-        vec![(name, bytes.len(), plan)]
+        vec![session::ImportFile { name, size: bytes.len(), plan, from: None }]
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -428,6 +418,22 @@ async fn decide_images(tokens: Vec<String>, reduce: bool, s: State<'_, Shared>) 
     s.lock("decide_images").await.decide_images(tokens, reduce).await
 }
 
+/// Reload from file (ADR-0031 §8): re-import the file the image came from. The file is read
+/// and decoded off the session lock.
+#[tauri::command]
+async fn reload_image(asset: String, doc: Option<String>, s: State<'_, Shared>) -> Result<session::ReloadOutcome> {
+    let (source, prefs) = {
+        let s = s.lock("reload_image").await;
+        let source = s.image_source(&asset).ok_or("this computer doesn't know the file this image came from (it was pasted, or imported elsewhere)")?;
+        (source, s.image_prefs())
+    };
+    let file = tokio::task::spawn_blocking(move || session::read_reload(&source, &prefs)).await.map_err(|e| e.to_string())??;
+    match file {
+        None => Ok(session::ReloadOutcome::Unchanged),
+        Some(f) => s.lock("reload_image").await.on(doc.as_deref())?.store_reload(&asset, f).await,
+    }
+}
+
 /// What the info strip and Reset edits need about a stored image.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -437,16 +443,24 @@ struct ImageFacts {
     /// The image's own orientation (its EXIF tag), what Reset edits returns to.
     orient: u8,
     flip: bool,
+    /// The file it was imported from, when this computer knows it (Reload from file).
+    source: Option<String>,
 }
 
 /// An image's stored size and own orientation, read off the session lock (header only).
 #[tauri::command]
-async fn image_info(asset: String, doc: String, r: State<'_, std::sync::Arc<images::Renditions>>) -> Result<ImageFacts> {
+async fn image_info(
+    asset: String,
+    doc: String,
+    r: State<'_, std::sync::Arc<images::Renditions>>,
+    sources: State<'_, image_sources::Shared>,
+) -> Result<ImageFacts> {
     let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    let source = sources.lock().ok().and_then(|m| m.get(&asset).map(|s| s.path.clone()));
     tokio::task::spawn_blocking(move || -> Result<ImageFacts> {
         let bytes = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
         let (orient, flip) = images::natural_file(&file)?;
-        Ok(ImageFacts { bytes, orient, flip })
+        Ok(ImageFacts { bytes, orient, flip, source })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1425,6 +1439,7 @@ pub fn run() {
                 applog::warn("app", format!("couldn't open {}: {e}", PathBuf::from(&path).display()));
             }
             app.manage(session.renditions());
+            app.manage(session.image_sources());
             let shared: Shared = std::sync::Arc::new(applog::SessionLock::new(session));
             shared.watch();
             // Background tabs' Python stops after 10 idle minutes (ADR-0024), checked each minute
@@ -1490,6 +1505,7 @@ pub fn run() {
             copy_image,
             import_image_bytes,
             decide_images,
+            reload_image,
             image_cache_bytes,
             clear_image_cache,
             open_document,

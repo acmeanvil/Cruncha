@@ -24,6 +24,8 @@ export interface ImageHost {
   bytes(n: number): string;
   copy(a: ImageAttrs): void;
   replace(pos: number): void;
+  /** Reload from file (ADR-0031 §8); resolves to a note to show ("hasn't changed"), if any. */
+  reload(pos: number): Promise<string | null>;
   /** Open the crop and rotate dialog for the image at `pos`. */
   crop(pos: number): void;
   /** Open "Reduce stored size…" for the image at `pos`. */
@@ -55,6 +57,9 @@ export class ImageView implements NodeView {
   private caption: HTMLInputElement;
   private tools: HTMLElement;
   private resetButton: HTMLButtonElement;
+  private reloadButton: HTMLButtonElement;
+  private note: string | null = null;
+  private noteTimer: ReturnType<typeof setTimeout> | undefined;
   private dpiSelect: HTMLSelectElement;
   private info: HTMLElement;
   private alt: HTMLInputElement;
@@ -98,6 +103,7 @@ export class ImageView implements NodeView {
       if (pos != null && this.host.editable()) f(pos);
     };
     this.resetButton = button("Reset", "Reset edits: undo the crop, turns and mirror", () => void this.reset());
+    this.reloadButton = button("Reload", "Reload from file", at((p) => void this.reload(p)));
     this.dpiSelect = document.createElement("select");
     this.dpiSelect.title = "Print resolution: the report draws the image at this many dots per inch (never more than it has)";
     this.dpiSelect.setAttribute("aria-label", "Print resolution");
@@ -114,6 +120,7 @@ export class ImageView implements NodeView {
       button("Reduce size…", "Reduce stored size: store the image as shown, smaller", at((p) => this.host.reduce(p))),
       button("Copy image", "Copy the image as shown to the clipboard", () => this.host.copy(attrsOf(this.node))),
       button("Replace…", "Replace with another file, keeping the caption and size", at((p) => this.host.replace(p))),
+      this.reloadButton,
       this.dpiSelect,
     );
 
@@ -175,9 +182,29 @@ export class ImageView implements NodeView {
     const facts = a.asset ? await this.host.info(a.asset) : null;
     if (attrsOf(this.node) !== a) return; // edited meanwhile: that render describes it
     const d = describe(a, this.host.paper(), facts?.bytes ?? null, this.host.bytes, this.host.dpi());
-    this.info.textContent = d.text + (d.soft ? " — may print soft" : "");
-    this.info.classList.toggle("soft", d.soft);
+    this.info.textContent = this.note ?? d.text + (d.soft ? " — may print soft" : "");
+    this.info.classList.toggle("soft", !this.note && d.soft);
     this.resetButton.disabled = !hasEdits(a, facts);
+    // The path is this computer's own (never in the document), shown only here.
+    this.reloadButton.disabled = !facts?.source || !this.host.editable();
+    this.reloadButton.title = facts?.source
+      ? `Reload from file: ${facts.source}`
+      : "Reload from file: this computer doesn't know the file (the image was pasted, reduced, or imported elsewhere)";
+  }
+
+  /** Reload from file; a note ("hasn't changed") shows in the info strip for a few seconds. */
+  private async reload(pos: number) {
+    this.reloadButton.disabled = true;
+    const note = await this.host.reload(pos);
+    this.reloadButton.disabled = false;
+    if (!note) return;
+    clearTimeout(this.noteTimer);
+    this.note = note;
+    void this.describe();
+    this.noteTimer = setTimeout(() => {
+      this.note = null;
+      void this.describe();
+    }, 4000);
   }
 
   /** Reset edits: back to the stored image's own orientation, uncropped. */
@@ -276,5 +303,6 @@ export class ImageView implements NodeView {
 
   destroy() {
     this.observer?.disconnect();
+    clearTimeout(this.noteTimer);
   }
 }

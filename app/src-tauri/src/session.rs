@@ -149,12 +149,75 @@ pub enum ImportOutcome {
     Failed { name: String, reason: String },
 }
 
+/// What reloading an image from its file did (ADR-0031 §8).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "state", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum ReloadOutcome {
+    /// The file is as it was: nothing stored.
+    Unchanged,
+    /// A new image, stored; the block points at it once the editor applies it.
+    Reloaded { image: ImageView },
+}
+
+/// The file an import was read from: its full path (kept on this computer only) and the
+/// SHA-256 of its bytes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileOrigin {
+    pub path: String,
+    pub hash: String,
+}
+
+/// One image to import: its name (a path is cut to its file name), byte size, what
+/// [`crate::images::plan`] decided, and the file it came from (none when pasted).
+pub struct ImportFile {
+    pub name: String,
+    pub size: usize,
+    pub plan: std::result::Result<crate::images::Planned, String>,
+    pub from: Option<FileOrigin>,
+}
+
+/// Read and plan image files (blocking: run it off the session lock).
+pub fn read_image_files(paths: Vec<String>, prefs: &crate::images::ImagePrefs, decision: Option<bool>) -> Vec<ImportFile> {
+    paths
+        .into_iter()
+        .map(|p| match std::fs::read(&p) {
+            Ok(bytes) => ImportFile {
+                size: bytes.len(),
+                plan: crate::images::plan(&bytes, prefs, decision),
+                from: Some(FileOrigin { hash: crate::image_sources::file_hash(&bytes), path: p.clone() }),
+                name: p,
+            },
+            Err(e) => ImportFile { name: p, size: 0, plan: Err(format!("can't read the file: {}", e.kind())), from: None },
+        })
+        .collect()
+}
+
+/// Read the file an image came from for "Reload from file" (blocking): `None` when it hasn't
+/// changed. It's stored as it was the first time: reduced again if it was reduced, else kept.
+pub fn read_reload(source: &crate::image_sources::Source, prefs: &crate::images::ImagePrefs) -> Result<Option<ImportFile>> {
+    let bytes = std::fs::read(&source.path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => format!("the file isn't there any more: {}", source.path),
+        k => format!("can't read {}: {k}", source.path),
+    })?;
+    let hash = crate::image_sources::file_hash(&bytes);
+    if hash == source.file_hash {
+        return Ok(None);
+    }
+    Ok(Some(ImportFile {
+        name: source.path.clone(),
+        size: bytes.len(),
+        plan: crate::images::plan(&bytes, prefs, Some(source.reduced)),
+        from: Some(FileOrigin { path: source.path.clone(), hash }),
+    }))
+}
+
 /// An import waiting for the answer to "reduce?", both versions prepared.
 struct PendingImage {
     doc: String,
     name: String,
     original: crate::images::Prepared,
     reduced: crate::images::Prepared,
+    from: Option<FileOrigin>,
 }
 
 /// The file name of `name` without its folders (`origin` never holds a path, ADR-0031 §8).
@@ -463,6 +526,8 @@ pub struct Session {
     renditions: Arc<crate::images::Renditions>,
     /// Imports waiting for "reduce?", by token.
     pending_images: HashMap<String, PendingImage>,
+    /// Where imported images came from (ADR-0031 §8), shared with commands off the lock.
+    image_sources: crate::image_sources::Shared,
 }
 
 /// Where the template libraries are (Settings).
@@ -484,6 +549,7 @@ impl Session {
             .and_then(|p| fs::read(p).ok())
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
+        let sources_file = prefs_path.as_deref().and_then(Path::parent).map(|d| d.join("image-sources.json"));
         Session {
             docs: Vec::new(),
             current: None,
@@ -501,6 +567,7 @@ impl Session {
             library_default: std::env::temp_dir().join("cruncha-library"),
             renditions: Arc::new(crate::images::Renditions::new(std::env::temp_dir().join("cruncha-renditions"), crate::images::ImagePrefs::default().cache_mb)),
             pending_images: HashMap::new(),
+            image_sources: Arc::new(std::sync::Mutex::new(crate::image_sources::Sources::load(sources_file))),
         }
     }
 
@@ -513,6 +580,15 @@ impl Session {
     /// The rendition cache, for use off the session lock.
     pub fn renditions(&self) -> Arc<crate::images::Renditions> {
         self.renditions.clone()
+    }
+
+    pub fn image_sources(&self) -> crate::image_sources::Shared {
+        self.image_sources.clone()
+    }
+
+    /// The file `asset` was imported from, if this computer knows it.
+    pub fn image_source(&self, asset: &str) -> Option<crate::image_sources::Source> {
+        self.image_sources.lock().ok()?.get(asset).cloned()
     }
 
     pub fn image_prefs(&self) -> crate::images::ImagePrefs {
@@ -528,26 +604,23 @@ impl Session {
         let prefs = self.image_prefs();
         let planned = files
             .into_iter()
-            .map(|(name, bytes)| {
-                let plan = crate::images::plan(&bytes, &prefs, decision);
-                (name, bytes.len(), plan)
-            })
+            .map(|(name, bytes)| ImportFile { size: bytes.len(), plan: crate::images::plan(&bytes, &prefs, decision), name, from: None })
             .collect();
         self.store_planned(planned).await
     }
 
-    /// Store what [`crate::images::plan`] decided for each file (name, its byte size, plan).
-    pub async fn store_planned(&mut self, planned: Vec<(String, usize, std::result::Result<crate::images::Planned, String>)>) -> Result<Vec<ImportOutcome>> {
+    /// Store what [`crate::images::plan`] decided for each file.
+    pub async fn store_planned(&mut self, planned: Vec<ImportFile>) -> Result<Vec<ImportOutcome>> {
         let doc = self.doc()?.id.clone();
         let mut out = Vec::with_capacity(planned.len());
-        for (name, size, plan) in planned {
+        for ImportFile { name, size, plan, from } in planned {
             let name = file_name_only(&name);
             match plan {
                 Err(reason) => {
                     crate::applog::warn("image", format!("import refused ({size} bytes): {reason}"));
                     out.push(ImportOutcome::Failed { name, reason });
                 }
-                Ok(crate::images::Planned::Store(p)) => out.push(ImportOutcome::Stored { image: self.store_image(p, &name).await? }),
+                Ok(crate::images::Planned::Store(p)) => out.push(ImportOutcome::Stored { image: self.store_image(p, &name, from.as_ref()).await? }),
                 Ok(crate::images::Planned::Ask { original, reduced }) => {
                     let token = ulid::Ulid::generate().to_string();
                     out.push(ImportOutcome::Ask {
@@ -562,7 +635,7 @@ impl Session {
                     if self.pending_images.len() >= 32 {
                         self.pending_images.clear();
                     }
-                    self.pending_images.insert(token, PendingImage { doc: doc.clone(), name, original, reduced });
+                    self.pending_images.insert(token, PendingImage { doc: doc.clone(), name, original, reduced, from });
                 }
             }
         }
@@ -576,14 +649,25 @@ impl Session {
             let Some(p) = self.pending_images.remove(&t) else { continue };
             self.select(Some(&p.doc))?;
             let chosen = if reduce { p.reduced } else { p.original };
-            out.push(ImportOutcome::Stored { image: self.store_image(chosen, &p.name).await? });
+            out.push(ImportOutcome::Stored { image: self.store_image(chosen, &p.name, p.from.as_ref()).await? });
         }
         Ok(out)
     }
 
-    async fn store_image(&mut self, p: crate::images::Prepared, origin: &str) -> Result<ImageView> {
+    async fn store_image(&mut self, p: crate::images::Prepared, origin: &str, from: Option<&FileOrigin>) -> Result<ImageView> {
         let store = &self.doc()?.store;
         let asset = store.put_asset(&p.bytes).await.map_err(err)?;
+        if let Some(f) = from
+            && let Ok(mut sources) = self.image_sources.lock()
+        {
+            let source = crate::image_sources::Source {
+                path: f.path.clone(),
+                file_hash: f.hash.clone(),
+                reduced: p.reduced.is_some(),
+                at_ms: crate::image_sources::now_ms(),
+            };
+            sources.set(&asset, source);
+        }
         crate::applog::info(
             "image",
             format!(
@@ -611,9 +695,24 @@ impl Session {
     /// Store "Reduce stored size…"'s image in the selected document (the old asset `from` stays
     /// while any kept version uses it; prune removes it after that).
     pub async fn store_reduced(&mut self, p: crate::images::Prepared, from: &str) -> Result<ImageView> {
-        let v = self.store_image(p, "").await?;
+        let v = self.store_image(p, "", None).await?;
         crate::applog::info("image", format!("reduced {} to {} ({} bytes)", &from[..from.len().min(12)], &v.asset[..12], v.bytes));
         Ok(v)
+    }
+
+    /// Store a reloaded file ([`read_reload`]) for the image `old`. A file whose image is the
+    /// one already stored is unchanged too.
+    pub async fn store_reload(&mut self, old: &str, file: ImportFile) -> Result<ReloadOutcome> {
+        let p = match file.plan? {
+            crate::images::Planned::Store(p) => p,
+            crate::images::Planned::Ask { original, .. } => original, // not asked: the decision is given
+        };
+        let image = self.store_image(p, &file_name_only(&file.name), file.from.as_ref()).await?;
+        if image.asset == old {
+            return Ok(ReloadOutcome::Unchanged);
+        }
+        crate::applog::info("image", format!("reloaded {} as {} ({} bytes)", &old[..old.len().min(12)], &image.asset[..12], image.bytes));
+        Ok(ReloadOutcome::Reloaded { image })
     }
 
     /// Bytes of renditions in the cache, and "Clear image cache".
@@ -3099,6 +3198,62 @@ mod tests {
             ImportOutcome::Stored { image } => image,
             other => panic!("not stored: {other:?}"),
         }
+    }
+
+    #[tokio::test]
+    async fn images_reload_from_their_file_kept_on_this_computer_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(Some(dir.path().join("config/preferences.json"))).with_image_cache(dir.path().join("cache"));
+        session.create(&dir.path().join("a.cruncha")).await.unwrap();
+        let file = dir.path().join("FEA/stress.png");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, png(320, 200)).unwrap();
+        let path = file.to_string_lossy().into_owned();
+        let prefs = session.image_prefs();
+
+        // Imported from a file: the block gets its name, this computer keeps the path.
+        let out = session.store_planned(read_image_files(vec![path.clone()], &prefs, None)).await.unwrap();
+        let first = stored(&out[0]).clone();
+        assert_eq!(first.origin, "stress.png");
+        let source = session.image_source(&first.asset).expect("the path is kept");
+        assert_eq!((source.path.as_str(), source.reduced), (path.as_str(), false));
+        let kept = std::fs::read_to_string(dir.path().join("config/image-sources.json")).unwrap();
+        assert!(kept.contains(&first.asset) && kept.contains("stress.png"));
+        let doc_files: Vec<_> = walk(&dir.path().join("a.cruncha"));
+        assert!(doc_files.iter().all(|f| !std::fs::read(f).unwrap().windows(4).any(|w| w == b"FEA/")), "no path in the document");
+
+        // An unchanged file is a no-op.
+        assert!(read_reload(&source, &prefs).unwrap().is_none());
+        // A new run: a new image, and the path follows it.
+        std::fs::write(&file, png(320, 201)).unwrap();
+        let f = read_reload(&source, &prefs).unwrap().expect("changed");
+        let ReloadOutcome::Reloaded { image } = session.store_reload(&first.asset, f).await.unwrap() else { panic!() };
+        assert_ne!(image.asset, first.asset);
+        assert_eq!(image.px, [320, 201]);
+        assert_eq!(session.image_source(&image.asset).unwrap().path, path);
+        // A changed file whose image is the one stored (here: the same pixels again) is unchanged.
+        let again = session.image_source(&image.asset).unwrap();
+        std::fs::write(&file, png(320, 201)).unwrap();
+        let f = read_reload(&crate::image_sources::Source { file_hash: "0".into(), ..again.clone() }, &prefs).unwrap().unwrap();
+        assert_eq!(session.store_reload(&image.asset, f).await.unwrap(), ReloadOutcome::Unchanged);
+        // A moved file says where it was looked for; a pasted image has no file.
+        std::fs::remove_file(&file).unwrap();
+        let Err(e) = read_reload(&again, &prefs) else { panic!("read a deleted file") };
+        assert!(e.contains("isn't there any more"), "{e}");
+        let pasted = session.import_images(vec![("shot.png".into(), png(10, 10))], None).await.unwrap();
+        assert!(session.image_source(&stored(&pasted[0]).asset).is_none());
+        // The kept paths outlive the session.
+        let later = Session::new(Some(dir.path().join("config/preferences.json")));
+        assert_eq!(later.image_source(&image.asset).unwrap().path, path);
+    }
+
+    fn walk(dir: &Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() { out.extend(walk(&p)) } else { out.push(p) }
+        }
+        out
     }
 
     #[tokio::test]

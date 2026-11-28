@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import {
   afterReduce, clampRect, cropFromRect, describe as describeImage, fitAspect, flip, hasEdits, printed, rectFromCrop, resetEdits, rotate,
-  shownSize, snapWidth, type Crop, type ImageAttrs,
+  shownSize, snapWidth, cropNeedsChoice, swapImage, type Crop, type ImageAttrs, type NewImage,
 } from "./imageEdit";
 
 const base: ImageAttrs = {
@@ -107,4 +107,22 @@ test("reset returns to the stored image's own orientation; reduce leaves nothing
   // A re-encode at the same size of an untouched image keeps what the import said.
   const imported = { ...base, reduced: [8000, 4000] as [number, number] };
   expect(afterReduce(imported, { ...v, px: [400, 200], reduced: [400, 200] }).reduced).toEqual([8000, 4000]);
+});
+
+test("a new file for the block (reload, replace) keeps the edits that still fit", () => {
+  const a: ImageAttrs = { ...base, orient: 1, flip: true, crop: [20, 40, 100, 200], width: 0.5, caption: "Stress", dpi: 300, origin: "run1.png" };
+  const img: NewImage = { asset: "b".repeat(64), mime: "image/png", px: [400, 200], orient: 0, flip: false, reduced: null, origin: "run1.png" };
+  const natural = { orient: 0, flip: false };
+  // The same size: everything stays, only the file changes.
+  expect(cropNeedsChoice(a, natural, img)).toBe(false);
+  expect(swapImage(a, natural, img)).toEqual({ asset: img.asset, mime: "image/png", px: [400, 200], reduced: null, origin: "run1.png" });
+  // Another size: the crop is scaled to it (in the turned image's pixels: 200 × 400 → 300 × 800), or dropped.
+  const big = { ...img, px: [800, 300] as [number, number] };
+  expect(cropNeedsChoice(a, natural, big)).toBe(true);
+  expect(swapImage(a, natural, big, "scale").crop).toEqual([30, 80, 150, 400]);
+  expect(swapImage(a, natural, big, "reset")).toMatchObject({ crop: null, px: [800, 300] });
+  expect(swapImage(a, natural, big, "reset")).not.toHaveProperty("orient");
+  // A file with another own orientation shows as it is.
+  expect(swapImage(a, natural, { ...img, orient: 2 })).toMatchObject({ orient: 2, flip: false, crop: null });
+  expect(cropNeedsChoice(a, natural, { ...big, orient: 2 })).toBe(false);
 });
