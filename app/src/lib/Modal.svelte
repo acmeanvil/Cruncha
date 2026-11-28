@@ -9,11 +9,18 @@
     footer,
     width = 560,
   }: { title: string; onclose: () => void; children: Snippet; footer?: Snippet; width?: number } = $props();
+
+  /** Shown over the whole window, wherever it's opened from: a dialog opened inside the
+   *  document's pane (`main`: overflow, isolation) would otherwise be clipped to that pane. */
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return { destroy: () => node.remove() };
+  }
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
 
-<div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
+<div class="backdrop" use:portal role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={title} style="width: min({width}px, 100%)">
     <header>
       <h2>{title}</h2>
