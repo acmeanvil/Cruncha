@@ -118,6 +118,20 @@ pub fn print_view(i: &cruncha_prose::Image, paper: &str, default_dpi: u32) -> cr
     crate::images::View { orient: i.orient % 4, flip: i.flip, crop: i.crop, width: (inches * f64::from(dpi)).ceil() as u32, print: true }
 }
 
+/// Every image block's print rendition, as [`build`] will ask for them: (asset, view).
+pub fn print_renditions(cells: &[Cell], style: &ReportStyle) -> Vec<(String, crate::images::View)> {
+    let dpi = settings_of(cells).options.image_dpi;
+    let paper = if style.paper == "a4" { "a4" } else { "us-letter" };
+    cells
+        .iter()
+        .filter(|c| c.parent_id.is_none() && c.kind == CellKind::Prose)
+        .filter_map(|c| match cruncha_prose::parse_json(&c.source) {
+            cruncha_prose::Block::Image(i) if cruncha_store::valid_asset_hash(&i.asset) => Some((i.asset.clone(), print_view(&i, paper, dpi))),
+            _ => None,
+        })
+        .collect()
+}
+
 /// Makes an image's print rendition: (asset, view) → bytes and MIME type, or why it can't.
 pub type ImageSource<'a> = &'a dyn Fn(&str, &crate::images::View) -> Result<(Vec<u8>, &'static str), String>;
 

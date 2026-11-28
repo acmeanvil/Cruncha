@@ -103,6 +103,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
                            src/rename.rs renames in pasted or copied cells (ADR-0024: calcs lexically, Python by the worker's tokenizer, Rust by proc_macro2; every rename re-scanned and checked),
                            src/proposals.rs agents' edits → proposals, apply/what-if, staleness, key_between (the editor's keyBetween), cards,
                            src/stored.rs stored results (ADR-0018): look up before running, flush finished runs, trim after a prune,
+                           src/bench.rs ADR-0031 item 9's benchmarks (ignored tests: images_at_scale, serve_renditions; see docs/spikes/S8-images.md),
                            src/report.rs a version (latest, past or snapshot) as a Report (title block from the meta cell, snapshots as revisions, house style from Prefs),
                            src/images.rs images (ADR-0031): import checks (limits, EXIF orientation: a kept file's tag, applied to the pixels of anything re-encoded; BMP/TIFF/GIF → PNG, reduction under Settings → Images), Reduce stored size… (`reduce`), renditions (oriented, cropped, scaled; disk cache in the app cache dir, LRU) served by the `cruncha-image` scheme without the session lock,
                            src/image_sources.rs where imported images came from (ADR-0031 §8: full path + file hash by asset, `image-sources.json` beside preferences.json, never in a document; Reload from file),
@@ -112,7 +113,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
                            AgentSettings and launch_def: default agent, per-agent model and connection, provider accounts),
                            src/secrets.rs API keys in the Keychain (`keyring`, service "cruncha"; ported from looking_glass),
                            src/login_path.rs the login shell's PATH when opened from Finder (ported from looking_glass); src/main.rs also runs `--acp-agent` and `--mcp-stdio`
-docs/spikes/               spike write-ups with measured numbers (s7/: the WKWebView figure harness)
+docs/spikes/               spike write-ups with measured numbers (s7/: the WKWebView figure harness; s8/: the image-scroll harness, the app's editor in WKWebView)
 docs/adr/  docs/design/  docs/research/
 skills/                    Agent Skills (SKILL.md) for AI agents working inside Cruncha documents
 scripts/run-app.sh         launch the app for review (deps check, npm ci if needed, tauri dev)

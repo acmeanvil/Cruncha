@@ -2128,6 +2128,21 @@ impl Session {
         // Image blocks' print renditions: from the rendition cache, else made from the asset.
         let doc = self.doc()?.id.clone();
         let renditions = self.renditions.clone();
+        // Made four at a time first, so the build below finds them cached (ADR-0031 item 9:
+        // one at a time, 100 images not yet cached took 17 s; a failure shows up there).
+        let wanted = report::print_renditions(&cells, &self.prefs.report_style);
+        std::thread::scope(|s| {
+            for chunk in wanted.chunks(wanted.len().div_ceil(4).max(1)) {
+                let (renditions, doc) = (&renditions, &doc);
+                s.spawn(move || {
+                    for (asset, view) in chunk {
+                        if let Some(file) = renditions.asset_file(doc, asset) {
+                            let _ = renditions.get(asset, &file, view);
+                        }
+                    }
+                });
+            }
+        });
         let image = |asset: &str, view: &crate::images::View| {
             let file = renditions.asset_file(&doc, asset).ok_or("the image file isn't in this document")?;
             renditions.get(asset, &file, view)

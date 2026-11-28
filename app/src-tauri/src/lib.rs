@@ -14,6 +14,8 @@
 
 mod agent_panel;
 mod agents;
+#[cfg(test)]
+mod bench;
 mod applog;
 mod connection;
 mod engine;
