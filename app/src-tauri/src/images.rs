@@ -321,6 +321,8 @@ pub struct View {
     pub crop: Option<[u32; 4]>,
     /// Width in pixels (0: the cropped image's own); never more than that.
     pub width: u32,
+    /// For a report (ADR-0031 §6): a JPEG comes out at the stored quality, not the screen's.
+    pub print: bool,
 }
 
 impl View {
@@ -354,7 +356,8 @@ pub fn render(src: &[u8], view: &View) -> Result<(Vec<u8>, &'static str), String
     if png {
         Ok((encode(&img, ImageFormat::Png, 0)?, "image/png"))
     } else {
-        Ok((encode(&img, ImageFormat::Jpeg, SHOWN_JPEG_QUALITY)?, "image/jpeg"))
+        let q = if view.print { STORED_JPEG_QUALITY } else { SHOWN_JPEG_QUALITY };
+        Ok((encode(&img, ImageFormat::Jpeg, q)?, "image/jpeg"))
     }
 }
 
@@ -415,7 +418,7 @@ impl Renditions {
     fn key(asset: &str, view: &View) -> String {
         let mut h = Sha256::new();
         h.update(RENDER_VERSION.as_bytes());
-        h.update(format!("\0{asset}\0{}\0{}\0{:?}\0{}", view.orient, view.flip, view.crop, view.width).as_bytes());
+        h.update(format!("\0{asset}\0{}\0{}\0{:?}\0{}\0{}", view.orient, view.flip, view.crop, view.width, view.print).as_bytes());
         h.finalize().iter().map(|b| format!("{b:02x}")).collect()
     }
 
@@ -584,7 +587,7 @@ mod tests {
     fn reduce_writes_the_image_as_shown_smaller() {
         // 400 × 200, a quarter turn (200 × 400), the top half cropped (200 × 200), at most 100.
         let src = file(&picture(400, 200), ImageFormat::Png);
-        let v = View { orient: 1, flip: true, crop: Some([0, 0, 200, 200]), width: 0 };
+        let v = View { orient: 1, flip: true, crop: Some([0, 0, 200, 200]), width: 0, print: false };
         let p = reduce(&src, &v, 100, ReduceFormat::Png, 0).unwrap();
         assert_eq!((p.mime, p.px, p.orient, p.flip, p.reduced), ("image/png", [100, 100], 0, false, Some([200, 200])));
         // The same pixels as the rendition of that view at that width, so the block shows the same.
@@ -610,7 +613,7 @@ mod tests {
     fn a_rendition_is_oriented_cropped_and_scaled() {
         let src = file(&picture(400, 200), ImageFormat::Png);
         // A quarter turn makes it 200 × 400; the crop takes the top half; width 64 → 64 × 64.
-        let v = View { orient: 1, flip: false, crop: Some([0, 0, 200, 200]), width: 64 };
+        let v = View { orient: 1, flip: false, crop: Some([0, 0, 200, 200]), width: 64, print: false };
         let (out, mime) = render(&src, &v).unwrap();
         assert_eq!(mime, "image/png");
         let img = image::load_from_memory(&out).unwrap();
@@ -628,7 +631,7 @@ mod tests {
     #[test]
     fn query_widths_round_up_so_resizes_share_renditions() {
         let v = View::from_query("o=5&f=1&c=1,2,3,4&w=900&x=y");
-        assert_eq!(v, View { orient: 1, flip: true, crop: Some([1, 2, 3, 4]), width: 1024 });
+        assert_eq!(v, View { orient: 1, flip: true, crop: Some([1, 2, 3, 4]), width: 1024, print: false });
         assert_eq!(View::from_query("c=1,2").crop, None);
     }
 

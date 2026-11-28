@@ -638,7 +638,7 @@
   {:else if exported}
     {@const e = exported}
     <div class="notice" role="status">
-      <span>Report saved: {e.pages} {e.pages === 1 ? "page" : "pages"}{#if e.problems} · <strong>{e.problems} {e.problems === 1 ? "cell needs" : "cells need"} attention</strong> (see its summary){/if}{#if e.timedOut} · Python was still running{/if}{#if e.figuresMissing} · {e.figuresMissing} {e.figuresMissing === 1 ? "figure" : "figures"} not rendered{/if}</span>
+      <span>Report saved: {e.pages} {e.pages === 1 ? "page" : "pages"}{#if e.problems} · <strong>{e.problems} {e.problems === 1 ? "cell needs" : "cells need"} attention</strong> (see its summary){/if}{#if e.timedOut} · Python was still running{/if}{#if e.figuresMissing} · {e.figuresMissing} {e.figuresMissing === 1 ? "figure" : "figures"} not rendered{/if}{#if e.imagesMissing} · <strong>{e.imagesMissing} {e.imagesMissing === 1 ? "image" : "images"} missing</strong>{/if}</span>
       <button onclick={() => void attempt(() => api.openPath(e.path))}>Open</button>
       <button class="link" onclick={() => (exported = null)}>Dismiss</button>
     </div>

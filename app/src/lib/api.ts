@@ -246,6 +246,8 @@ export interface ReportOptions {
   showCode: boolean;
   checkSummary: boolean;
   tableOfContents: boolean;
+  /** Resolution of printed images that don't set their own (ADR-0031 §5). */
+  imageDpi: number;
 }
 
 export interface ReportSettings {
@@ -340,6 +342,8 @@ export interface ExportView {
   timedOut: boolean;
   /** Figures printed as FIGURE NOT RENDERED. */
   figuresMissing: number;
+  /** Image blocks printed as IMAGE MISSING. */
+  imagesMissing: number;
 }
 
 /** Editor type sizes in CSS pixels. Headings scale with `text` (H1 2×, H2 1.5×, …). */

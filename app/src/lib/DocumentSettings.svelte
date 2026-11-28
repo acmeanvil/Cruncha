@@ -216,6 +216,14 @@
       <label class="check"><input type="checkbox" bind:checked={settings.report.options.checkSummary} /> Summary of checks and problems on the cover</label>
       <label class="check"><input type="checkbox" bind:checked={settings.report.options.tableOfContents} /> Table of contents</label>
       <label class="check"><input type="checkbox" bind:checked={settings.report.options.showCode} /> Python source (output is always printed)</label>
+      <h3>Images</h3>
+      <label class="check">
+        Print images at
+        <select bind:value={settings.report.options.imageDpi}>
+          {#each [150, 200, 300, 600] as d (d)}<option value={d}>{d} dpi{d === 200 ? " (usual)" : d === 300 ? " (line art, tables)" : ""}</option>{/each}
+        </select>
+        unless an image sets its own. Never more than an image's own pixels.
+      </label>
     {:else}
       <p class="small muted">
         History on disk {bytes(doc.historyBytes)}{#if doc.assetsBytes > 0} (images {bytes(doc.assetsBytes)}, each stored once){/if} · versions {doc.earliestVersion}–{doc.version} available

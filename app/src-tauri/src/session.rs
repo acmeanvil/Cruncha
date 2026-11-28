@@ -1984,7 +1984,14 @@ impl Session {
         };
         let fonts = crate::figures::report_fonts();
         let figure_svg = |mime: &str, spec: &str| self.figures.get(&crate::figures::static_key(mime, spec, &fonts));
-        Ok(report::build(&cells, &results, &facts, &self.prefs.report_style, &figure_svg))
+        // Image blocks' print renditions: from the rendition cache, else made from the asset.
+        let doc = self.doc()?.id.clone();
+        let renditions = self.renditions.clone();
+        let image = |asset: &str, view: &crate::images::View| {
+            let file = renditions.asset_file(&doc, asset).ok_or("the image file isn't in this document")?;
+            renditions.get(asset, &file, view)
+        };
+        Ok(report::build(&cells, &results, &facts, &self.prefs.report_style, &figure_svg, &image))
     }
 
     pub fn prefs(&self) -> &Prefs {
@@ -3158,7 +3165,7 @@ mod tests {
         // Reduce stored size…: a new asset (the image as shown, smaller) that a commit can list,
         // while the old one stays for the versions that use it.
         let src = session.doc().unwrap().store.read_asset(&img.asset).await.unwrap();
-        let view = crate::images::View { orient: 1, flip: false, crop: Some([0, 0, 200, 100]), width: 0 };
+        let view = crate::images::View { orient: 1, flip: false, crop: Some([0, 0, 200, 100]), width: 0, print: false };
         let p = crate::images::reduce(&src, &view, 50, crate::images::ReduceFormat::Jpeg, 80).unwrap();
         let small = session.store_reduced(p, &img.asset).await.unwrap();
         assert_eq!((small.mime.as_str(), small.px, small.orient, small.reduced), ("image/jpeg", [50, 25], 0, Some([200, 100])));

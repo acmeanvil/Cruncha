@@ -85,11 +85,16 @@ pub struct Options {
     /// A summary of every check and problem on the cover page.
     pub check_summary: bool,
     pub table_of_contents: bool,
+    /// Resolution of printed images (ADR-0031 §5) where an image doesn't set its own.
+    pub image_dpi: u32,
 }
+
+/// The document's default resolution for printed images.
+pub const DEFAULT_IMAGE_DPI: u32 = 200;
 
 impl Default for Options {
     fn default() -> Self {
-        Options { show_code: true, check_summary: true, table_of_contents: true }
+        Options { show_code: true, check_summary: true, table_of_contents: true, image_dpi: DEFAULT_IMAGE_DPI }
     }
 }
 
@@ -160,6 +165,20 @@ pub enum Block {
         /// computer". Printed with the cell and counted in the summary.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         provenance: Option<String>,
+    },
+    /// An image block (ADR-0031 §6): a numbered figure when it has a caption. `path` is its
+    /// print rendition among the report's files; `None` prints IMAGE MISSING with the
+    /// `reason`, the caption and the asset's hash, never a gap.
+    Image {
+        id: String,
+        path: Option<String>,
+        /// Printed width, a fraction of the text width.
+        width: f64,
+        caption: String,
+        alt: String,
+        asset: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reason: Option<String>,
     },
     /// A cell kind the report can't show yet.
     Other {

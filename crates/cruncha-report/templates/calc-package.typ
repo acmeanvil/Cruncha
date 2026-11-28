@@ -303,6 +303,27 @@
 
 #pagebreak()
 
+// An image block (ADR-0031 §6): a numbered figure when it has a caption, else the image alone;
+// a missing file prints IMAGE MISSING in its place, with the caption and the asset's hash.
+#let image-block(b) = {
+  let w = calc.max(0.1, calc.min(1.0, b.width)) * 100%
+  let body = if b.path != none {
+    image(b.path, width: w, alt: if b.alt != "" { b.alt } else if b.caption != "" { b.caption } else { none })
+  } else {
+    block(width: w, inset: 10pt, radius: 3pt, stroke: 0.7pt + warn-color, {
+      badge(warn-color)[IMAGE MISSING]
+      if b.at("reason", default: none) != none { h(6pt); text(size: 0.85em, fill: warn-color, b.reason) }
+      linebreak()
+      text(size: 0.8em, fill: muted, raw(b.asset))
+    })
+  }
+  if b.caption != "" {
+    [#figure(body, caption: b.caption, kind: image, supplement: [Figure])#label("cell-" + b.id)]
+  } else {
+    block(breakable: false, above: 1em, below: 1em, width: 100%, align(center, body))
+  }
+}
+
 // ---------------------------------------------------------------------------------------
 // The calculation
 
@@ -317,6 +338,8 @@
     calc-block(b)
   } else if b.type == "code" {
     code-block(b)
+  } else if b.type == "image" {
+    image-block(b)
   } else {
     block(fill: luma(246), inset: 6pt, width: 100%)[#text(size: 0.8em, fill: muted, b.kind) \ #raw(b.source)]
   }

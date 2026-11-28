@@ -7,7 +7,7 @@ import type { Node } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import type { EditorView, NodeView } from "prosemirror-view";
 import { imageUrl, type ImageFacts } from "../api";
-import { describe, flip, hasEdits, resetEdits, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
+import { DPI_CHOICES, describe, flip, hasEdits, resetEdits, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
 
 /** What the view needs from the editor around it. */
 export interface ImageHost {
@@ -16,6 +16,8 @@ export interface ImageHost {
   editable(): boolean;
   /** The report's paper, for the printed size in the info strip. */
   paper(): string;
+  /** The document's print resolution for images that don't set their own. */
+  dpi(): number;
   /** An asset's stored size and own orientation (cached by the host). */
   info(asset: string): Promise<ImageFacts | null>;
   /** "1.4 MB". */
@@ -53,6 +55,7 @@ export class ImageView implements NodeView {
   private caption: HTMLInputElement;
   private tools: HTMLElement;
   private resetButton: HTMLButtonElement;
+  private dpiSelect: HTMLSelectElement;
   private info: HTMLElement;
   private alt: HTMLInputElement;
   private handle: HTMLElement;
@@ -95,6 +98,13 @@ export class ImageView implements NodeView {
       if (pos != null && this.host.editable()) f(pos);
     };
     this.resetButton = button("Reset", "Reset edits: undo the crop, turns and mirror", () => void this.reset());
+    this.dpiSelect = document.createElement("select");
+    this.dpiSelect.title = "Print resolution: the report draws the image at this many dots per inch (never more than it has)";
+    this.dpiSelect.setAttribute("aria-label", "Print resolution");
+    this.dpiSelect.addEventListener("change", () => {
+      const v = this.dpiSelect.value;
+      this.edit(() => ({ dpi: v === "" ? null : Number(v) }));
+    });
     this.tools.append(
       button("Crop…", "Crop and rotate", at((p) => this.host.crop(p))),
       button("⟲", "Rotate left", () => this.edit((a) => rotate(a, -1))),
@@ -104,6 +114,7 @@ export class ImageView implements NodeView {
       button("Reduce size…", "Reduce stored size: store the image as shown, smaller", at((p) => this.host.reduce(p))),
       button("Copy image", "Copy the image as shown to the clipboard", () => this.host.copy(attrsOf(this.node))),
       button("Replace…", "Replace with another file, keeping the caption and size", at((p) => this.host.replace(p))),
+      this.dpiSelect,
     );
 
     this.info = document.createElement("div");
@@ -151,6 +162,10 @@ export class ImageView implements NodeView {
     this.alt.readOnly = !editable;
     this.dom.classList.toggle("readonly", !editable);
     this.dom.classList.toggle("no-caption", !a.caption);
+    const choices = [["", `Print: document (${this.host.dpi()} dpi)`], ...DPI_CHOICES.map((d) => [String(d), `Print: ${d} dpi`])];
+    this.dpiSelect.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
+    this.dpiSelect.value = a.dpi == null ? "" : String(a.dpi);
+    this.dpiSelect.disabled = !editable;
     this.load();
     void this.describe();
   }
@@ -159,7 +174,7 @@ export class ImageView implements NodeView {
     const a = attrsOf(this.node);
     const facts = a.asset ? await this.host.info(a.asset) : null;
     if (attrsOf(this.node) !== a) return; // edited meanwhile: that render describes it
-    const d = describe(a, this.host.paper(), facts?.bytes ?? null, this.host.bytes);
+    const d = describe(a, this.host.paper(), facts?.bytes ?? null, this.host.bytes, this.host.dpi());
     this.info.textContent = d.text + (d.soft ? " — may print soft" : "");
     this.info.classList.toggle("soft", d.soft);
     this.resetButton.disabled = !hasEdits(a, facts);

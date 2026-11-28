@@ -470,7 +470,7 @@ async fn reduce_image(
     r: State<'_, std::sync::Arc<images::Renditions>>,
 ) -> Result<session::ImageView> {
     let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
-    let view = images::View { orient: orient % 4, flip, crop, width: 0 };
+    let view = images::View { orient: orient % 4, flip, crop, width: 0, print: false };
     let p = tokio::task::spawn_blocking(move || -> Result<images::Prepared> {
         let src = std::fs::read(&file).map_err(|e| e.to_string())?;
         images::reduce(&src, &view, max_edge, format, quality)
@@ -496,7 +496,7 @@ async fn copy_image(
     r: State<'_, std::sync::Arc<images::Renditions>>,
 ) -> Result<()> {
     let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
-    let view = images::View { orient: orient % 4, flip, crop, width };
+    let view = images::View { orient: orient % 4, flip, crop, width, print: false };
     tokio::task::spawn_blocking(move || -> Result<()> {
         let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
         let (img, _) = images::shown(&bytes, &view)?;
@@ -1016,6 +1016,8 @@ struct ExportView {
     timed_out: bool,
     /// Figures printed as FIGURE NOT RENDERED (the app hadn't drawn them; ADR-0017 §4).
     figures_missing: usize,
+    /// Image blocks printed as IMAGE MISSING (ADR-0031 §6).
+    images_missing: usize,
 }
 
 /// Typeset a version to a PDF at `path`: the latest (`at` absent), a past version or a
@@ -1061,6 +1063,7 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         })
         .filter(|o| matches!(o, cruncha_report::Output::Figure { path: None, .. }))
         .count();
+    let images_missing = report.blocks.iter().filter(|b| matches!(b, cruncha_report::Block::Image { path: None, .. })).count();
     let rendered = tokio::task::spawn_blocking(move || cruncha_report::render(&report, files))
         .await
         .map_err(|e| e.to_string())?
@@ -1074,6 +1077,7 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         problems,
         timed_out,
         figures_missing,
+        images_missing,
     })
 }
 

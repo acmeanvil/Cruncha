@@ -108,10 +108,15 @@
     }
     return p;
   }
+  /** The document's print resolution for images (Document settings → Report; the meta cell). */
+  const docDpi = $derived(
+    (cells.find((c) => c.kind === "meta")?.attrs as { report?: { options?: { imageDpi?: number } } } | undefined)?.report?.options?.imageDpi ?? 200,
+  );
   const imageHost: ImageHost = {
     docId: () => docId,
     editable: () => editable,
     paper: () => paper,
+    dpi: () => docDpi,
     info: imageFacts,
     crop: (pos) => void openImageDialog(pos, "crop"),
     reduce: (pos) => void openImageDialog(pos, "reduce"),
@@ -1063,7 +1068,7 @@
   /* Image blocks (ADR-0031): centred; the frame reserves the image's shape before it loads. */
   /* The figure's parts aren't text: no selection highlight over them, the app's own font. */
   .editor :global(figure.image-block) { margin: 1em 0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; user-select: none; -webkit-user-select: none; }
-  .editor :global(figure.image-block :is(.image-alt, .image-tools button, .image-info)) { font-family: var(--sans); }
+  .editor :global(figure.image-block :is(.image-alt, .image-tools button, .image-tools select, .image-info)) { font-family: var(--sans); }
   .editor :global(figure.image-block input) { user-select: text; -webkit-user-select: text; }
   .editor :global(figure.image-block ::selection) { background: transparent; }
   .editor :global(figure.image-block input::selection) { background: var(--selection, rgb(80 130 220 / 0.35)); }
@@ -1086,7 +1091,7 @@
   .editor :global(figure.ProseMirror-selectednode .image-info) { display: block; font-size: 11.5px; color: var(--muted); text-align: center; }
   .editor :global(.image-info.soft) { color: var(--warn, #b26b00); }
   .editor :global(figure.ProseMirror-selectednode:not(.readonly) .image-alt) { display: block; width: min(420px, 100%); font-size: 12px; }
-  .editor :global(.image-tools button) { font-size: 12px; padding: 1px 8px; }
+  .editor :global(.image-tools :is(button, select)) { font-size: 12px; padding: 1px 8px; }
   .ask-images { margin: 4px 0 8px; padding-left: 18px; font-size: 13px; }
   .editor :global(a[href]) { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: text; }
   /* The standard HTML heading scale, relative to the text size. */

@@ -174,11 +174,14 @@ export function textWidthIn(paper: "us-letter" | "a4" | string): number {
   return (page - 4) / 2.54;
 }
 
-/** The document's default print resolution until it's a document setting (ADR-0031 §5). */
+/** The default print resolution (Document settings → Report → Images; ADR-0031 §5). */
 export const DEFAULT_DPI = 200;
 
 /** Below this, a printed image looks soft: the info strip says so. */
 export const SOFT_DPI = 150;
+
+/** Resolutions an image can set for itself (`null`: the document's). */
+export const DPI_CHOICES = [150, 200, 300, 600];
 
 /** How the image prints: its width in inches, and the resolution its pixels give at that size
  *  (`dpi` caps what the report uses; this is what the pixels allow). */
@@ -189,11 +192,17 @@ export function printed(a: ImageAttrs, paper: string): { inches: number; dpi: nu
 }
 
 /** A short "PNG · 3840 × 2160 · 1.4 MB · 4.8 in at 400 dpi" line for the info strip. */
-export function describe(a: ImageAttrs, paper: string, bytes: number | null, size: (n: number) => string): { text: string; soft: boolean } {
+export function describe(
+  a: ImageAttrs,
+  paper: string,
+  bytes: number | null,
+  size: (n: number) => string,
+  defaultDpi = DEFAULT_DPI,
+): { text: string; soft: boolean } {
   const fmt = a.mime.replace("image/", "").toUpperCase() || "Image";
   const [w, h] = shownSize(a);
   const p = printed(a, paper);
-  const target = a.dpi ?? DEFAULT_DPI;
+  const target = a.dpi ?? defaultDpi;
   const parts = [fmt, `${w} × ${h} px`];
   if (bytes != null) parts.push(size(bytes));
   parts.push(`prints ${p.inches.toFixed(1)} in wide at ${Math.min(p.dpi, target)} dpi`);

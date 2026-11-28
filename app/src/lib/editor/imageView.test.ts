@@ -35,6 +35,7 @@ const host = {
   docId: () => "DOC_A",
   editable: () => true,
   paper: () => "us-letter",
+  dpi: () => 200,
   info: async () => ({ bytes: 2048, orient: 0, flip: false }),
   bytes: (n: number) => `${n} B`,
   copy: vi.fn(),
