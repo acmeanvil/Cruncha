@@ -102,6 +102,48 @@ pub struct Prefs {
     /// Built-in templates the user hid, by id.
     #[serde(default)]
     pub hidden_templates: Vec<String>,
+    /// Settings → Images (ADR-0031): large imports, the rendition cache.
+    #[serde(default)]
+    pub images: crate::images::ImagePrefs,
+}
+
+/// An image stored in a document (ADR-0031): what the editor puts in the new block.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageView {
+    pub asset: String,
+    pub mime: String,
+    pub px: [u32; 2],
+    pub orient: u8,
+    pub flip: bool,
+    pub reduced: Option<[u32; 2]>,
+    /// The file name it came from (no folders), or empty for a paste.
+    pub origin: String,
+    /// Bytes stored.
+    pub bytes: u64,
+}
+
+/// What importing one image did.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "state", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum ImportOutcome {
+    Stored { image: ImageView },
+    /// Large, and the settings ask: answer with [`Session::decide_images`] and the token.
+    Ask { token: String, name: String, px: [u32; 2], bytes: u64, reduced_px: [u32; 2], reduced_bytes: u64 },
+    Failed { name: String, reason: String },
+}
+
+/// An import waiting for the answer to "reduce?", both versions prepared.
+struct PendingImage {
+    doc: String,
+    name: String,
+    original: crate::images::Prepared,
+    reduced: crate::images::Prepared,
+}
+
+/// The file name of `name` without its folders (`origin` never holds a path, ADR-0031 §8).
+pub fn file_name_only(name: &str) -> String {
+    name.rsplit(['/', '\\']).next().unwrap_or_default().chars().take(200).collect()
 }
 
 /// A document's own settings, kept in its meta cell (so they are versioned like any edit).
@@ -400,6 +442,11 @@ pub struct Session {
     /// The built-in templates, and the user's library unless the preferences say otherwise.
     templates_builtin: PathBuf,
     library_default: PathBuf,
+    /// Images' renditions (ADR-0031 §4): shared with the `cruncha-image` scheme, which uses
+    /// them off the session lock.
+    renditions: Arc<crate::images::Renditions>,
+    /// Imports waiting for "reduce?", by token.
+    pending_images: HashMap<String, PendingImage>,
 }
 
 /// Where the template libraries are (Settings).
@@ -436,7 +483,124 @@ impl Session {
             on_proposals: None,
             templates_builtin: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates")),
             library_default: std::env::temp_dir().join("cruncha-library"),
+            renditions: Arc::new(crate::images::Renditions::new(std::env::temp_dir().join("cruncha-renditions"), crate::images::ImagePrefs::default().cache_mb)),
+            pending_images: HashMap::new(),
         }
+    }
+
+    /// Keep images' renditions in `dir` (ADR-0031 §4).
+    pub fn with_image_cache(mut self, dir: PathBuf) -> Session {
+        self.renditions = Arc::new(crate::images::Renditions::new(dir, self.prefs.images.cache_mb));
+        self
+    }
+
+    /// The rendition cache, for use off the session lock.
+    pub fn renditions(&self) -> Arc<crate::images::Renditions> {
+        self.renditions.clone()
+    }
+
+    pub fn image_prefs(&self) -> crate::images::ImagePrefs {
+        self.prefs.images.clone()
+    }
+
+    /// Import images into the selected document under the settings (`decision`: the answer to
+    /// "reduce?", for every large one). Each comes back stored, waiting for that answer, or
+    /// refused with its reason. Decoding happens here, under the lock, so the commands instead
+    /// run [`crate::images::plan`] off it and call [`Session::store_planned`]; tests use this.
+    #[cfg(test)]
+    pub async fn import_images(&mut self, files: Vec<(String, Vec<u8>)>, decision: Option<bool>) -> Result<Vec<ImportOutcome>> {
+        let prefs = self.image_prefs();
+        let planned = files
+            .into_iter()
+            .map(|(name, bytes)| {
+                let plan = crate::images::plan(&bytes, &prefs, decision);
+                (name, bytes.len(), plan)
+            })
+            .collect();
+        self.store_planned(planned).await
+    }
+
+    /// Store what [`crate::images::plan`] decided for each file (name, its byte size, plan).
+    pub async fn store_planned(&mut self, planned: Vec<(String, usize, std::result::Result<crate::images::Planned, String>)>) -> Result<Vec<ImportOutcome>> {
+        let doc = self.doc()?.id.clone();
+        let mut out = Vec::with_capacity(planned.len());
+        for (name, size, plan) in planned {
+            let name = file_name_only(&name);
+            match plan {
+                Err(reason) => {
+                    crate::applog::warn("image", format!("import refused ({size} bytes): {reason}"));
+                    out.push(ImportOutcome::Failed { name, reason });
+                }
+                Ok(crate::images::Planned::Store(p)) => out.push(ImportOutcome::Stored { image: self.store_image(p, &name).await? }),
+                Ok(crate::images::Planned::Ask { original, reduced }) => {
+                    let token = ulid::Ulid::generate().to_string();
+                    out.push(ImportOutcome::Ask {
+                        token: token.clone(),
+                        name: name.clone(),
+                        px: original.px,
+                        bytes: original.bytes.len() as u64,
+                        reduced_px: reduced.px,
+                        reduced_bytes: reduced.bytes.len() as u64,
+                    });
+                    // A few undecided imports at most: an abandoned question doesn't pile up.
+                    if self.pending_images.len() >= 32 {
+                        self.pending_images.clear();
+                    }
+                    self.pending_images.insert(token, PendingImage { doc: doc.clone(), name, original, reduced });
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// Answer "reduce?" for imports that asked. Unknown tokens (answered already) are skipped.
+    pub async fn decide_images(&mut self, tokens: Vec<String>, reduce: bool) -> Result<Vec<ImportOutcome>> {
+        let mut out = Vec::new();
+        for t in tokens {
+            let Some(p) = self.pending_images.remove(&t) else { continue };
+            self.select(Some(&p.doc))?;
+            let chosen = if reduce { p.reduced } else { p.original };
+            out.push(ImportOutcome::Stored { image: self.store_image(chosen, &p.name).await? });
+        }
+        Ok(out)
+    }
+
+    async fn store_image(&mut self, p: crate::images::Prepared, origin: &str) -> Result<ImageView> {
+        let store = &self.doc()?.store;
+        let asset = store.put_asset(&p.bytes).await.map_err(err)?;
+        crate::applog::info(
+            "image",
+            format!(
+                "stored {} {} {}×{}{} ({} bytes)",
+                &asset[..12],
+                p.mime,
+                p.px[0],
+                p.px[1],
+                p.reduced.map(|r| format!(", reduced from {}×{}", r[0], r[1])).unwrap_or_default(),
+                p.bytes.len()
+            ),
+        );
+        Ok(ImageView {
+            asset,
+            mime: p.mime.into(),
+            px: p.px,
+            orient: p.orient,
+            flip: p.flip,
+            reduced: p.reduced,
+            origin: origin.to_owned(),
+            bytes: p.bytes.len() as u64,
+        })
+    }
+
+    /// Bytes of renditions in the cache, and "Clear image cache".
+    pub fn image_cache_bytes(&self) -> u64 {
+        self.renditions.size_bytes()
+    }
+
+    pub fn clear_image_cache(&self) -> u64 {
+        let freed = self.renditions.clear();
+        crate::applog::info("image", format!("cleared the image cache ({freed} bytes)"));
+        freed
     }
 
     /// The built-in templates in `builtin`; the user's library in `user` unless the
@@ -944,6 +1108,7 @@ impl Session {
                 path_shown
             ));
         }
+        self.renditions.set_root(&id, Some(store.root().to_path_buf()));
         self.docs.push(OpenDoc {
             id: id.clone(),
             store,
@@ -1200,6 +1365,7 @@ impl Session {
         let id = self.current.clone()?;
         let at = self.docs.iter().position(|d| d.id == id)?;
         let mut doc = self.docs.remove(at);
+        self.renditions.set_root(&id, None);
         if self.active.as_deref() == Some(id.as_str()) {
             self.active = self.docs.get(at).or_else(|| self.docs.last()).map(|d| d.id.clone());
         }
@@ -1377,7 +1543,10 @@ impl Session {
                     let mut assets = Vec::new();
                     if cell.kind == CellKind::Prose {
                         for a in cruncha_prose::assets(&cruncha_prose::parse_json(&cell.source)) {
-                            if cruncha_store::valid_asset_hash(&a) && store.asset_path(&a).await.map_err(err)?.is_some() {
+                            if !cruncha_store::valid_asset_hash(&a) {
+                                continue;
+                            }
+                            if store.asset_path(&a).await.map_err(err)?.is_some() || self.copy_asset_from_open(&a).await? {
                                 assets.push(a);
                             }
                         }
@@ -1389,6 +1558,22 @@ impl Session {
             });
         }
         Ok(out)
+    }
+
+    /// Copy asset `hash` into the selected document from another open document that has it
+    /// (a pasted image cell, ADR-0031 §7). Assets are immutable files, so reading one doesn't
+    /// touch the other document's tables. Returns whether it was found.
+    async fn copy_asset_from_open(&self, hash: &str) -> Result<bool> {
+        let here = &self.doc()?.id;
+        for d in self.docs.iter().filter(|d| &d.id != here) {
+            if d.store.asset_path(hash).await.map_err(err)?.is_some() {
+                let bytes = d.store.read_asset(hash).await.map_err(err)?;
+                self.doc()?.store.put_asset(&bytes).await.map_err(err)?;
+                crate::applog::info("image", format!("copied {} from another open document ({} bytes)", &hash[..12], bytes.len()));
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     // ---- Proposals (ADR-0016) ----
@@ -1792,6 +1977,7 @@ impl Session {
             fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
             fs::rename(&tmp, path).map_err(|e| e.to_string())?;
         }
+        self.renditions.set_max_mb(prefs.images.cache_mb);
         self.prefs = prefs;
         Ok(())
     }
@@ -2868,6 +3054,82 @@ mod tests {
         assert_eq!(assets("I"), [h]);
         assert!(assets("J").is_empty());
         assert!(stored.iter().find(|c| c.order_key == "a2").unwrap().assets.is_empty());
+    }
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let img = image::RgbImage::from_fn(w, h, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 90]));
+        let mut out = Vec::new();
+        image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
+        out
+    }
+
+    fn stored(o: &ImportOutcome) -> &ImageView {
+        match o {
+            ImportOutcome::Stored { image } => image,
+            other => panic!("not stored: {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn images_import_once_ask_when_large_and_follow_a_paste_into_another_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None).with_image_cache(dir.path().join("cache"));
+        let a = session.create(&dir.path().join("a.cruncha")).await.unwrap().id;
+
+        // Stored as it arrived, once; a folder never reaches the block.
+        let small = png(320, 200);
+        let out = session.import_images(vec![("/Users/me/FEA/run 3/stress.png".into(), small.clone())], None).await.unwrap();
+        let img = stored(&out[0]).clone();
+        assert_eq!((img.mime.as_str(), img.px, img.origin.as_str(), img.bytes), ("image/png", [320, 200], "stress.png", small.len() as u64));
+        let again = session.import_images(vec![("copy.png".into(), small.clone())], None).await.unwrap();
+        assert_eq!(stored(&again[0]).asset, img.asset);
+        assert_eq!(session.doc().unwrap().store.assets_size_bytes().unwrap(), small.len() as u64);
+
+        // A BMP becomes PNG; a text file is refused with its reason.
+        let mut bmp = Vec::new();
+        image::load_from_memory(&small).unwrap().write_to(&mut std::io::Cursor::new(&mut bmp), image::ImageFormat::Bmp).unwrap();
+        let out = session.import_images(vec![("scan.bmp".into(), bmp), ("notes.txt".into(), b"hello".to_vec())], None).await.unwrap();
+        assert_eq!(stored(&out[0]).mime, "image/png");
+        assert!(matches!(&out[1], ImportOutcome::Failed { name, .. } if name == "notes.txt"), "{:?}", out[1]);
+
+        // Large, with "Ask": nothing is stored until the answer.
+        let mut prefs = session.prefs.clone();
+        prefs.images.on_large = crate::images::OnLarge::Ask;
+        session.set_prefs(prefs).unwrap();
+        let before = session.doc().unwrap().store.assets_size_bytes().unwrap();
+        let out = session.import_images(vec![("mesh.png".into(), png(4500, 300))], None).await.unwrap();
+        let ImportOutcome::Ask { token, reduced_px, .. } = &out[0] else { panic!("{:?}", out[0]) };
+        assert_eq!(*reduced_px, [2400, 160]);
+        assert_eq!(session.doc().unwrap().store.assets_size_bytes().unwrap(), before);
+        let done = session.decide_images(vec![token.clone(), token.clone()], true).await.unwrap();
+        assert_eq!(done.len(), 1, "answered once");
+        assert_eq!((stored(&done[0]).px, stored(&done[0]).reduced), ([2400, 160], Some([4500, 300])));
+
+        // The image cell pasted into a second open document takes its asset along.
+        let mut cell = prose("a0", "");
+        cell.source = cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(cruncha_prose::Image {
+            asset: img.asset.clone(),
+            mime: img.mime.clone(),
+            px: img.px,
+            ..Default::default()
+        })));
+        let b = session.create(&dir.path().join("b.cruncha")).await.unwrap().id;
+        session.commit(vec![ChangeView::Upsert { cell }], "paste").await.unwrap();
+        assert_eq!(session.cells(None).await.unwrap()[0].assets, std::slice::from_ref(&img.asset));
+        assert_eq!(session.doc().unwrap().store.read_asset(&img.asset).await.unwrap(), small);
+
+        // Renditions are served by document and asset, off the session.
+        let r = session.renditions();
+        let file = r.asset_file(&b, &img.asset).expect("b has it now");
+        let (shown, mime) = r.get(&img.asset, &file, &crate::images::View { width: 128, ..Default::default() }).unwrap();
+        assert_eq!(mime, "image/png");
+        assert_eq!(image::load_from_memory(&shown).unwrap().width(), 128);
+        assert!(r.asset_file(&a, &img.asset).is_some());
+        session.select(Some(&a)).unwrap();
+        session.close().await;
+        assert!(r.asset_file(&a, &img.asset).is_none(), "closed documents serve nothing");
+        assert!(session.image_cache_bytes() > 0);
+        assert!(session.clear_image_cache() > 0);
     }
 
     #[test]

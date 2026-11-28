@@ -18,6 +18,7 @@ mod applog;
 mod connection;
 mod engine;
 mod figures;
+mod images;
 mod library;
 mod login_path;
 mod proposals;
@@ -344,6 +345,132 @@ async fn activate_document(doc: String, s: State<'_, Shared>) -> Result<DocInfo>
 #[tauri::command]
 async fn create_document(path: PathBuf, s: State<'_, Shared>) -> Result<DocInfo> {
     s.lock("create_document").await.create(&path).await
+}
+
+// ---- Images (ADR-0031) ----
+
+/// Import image files chosen in the file dialog or dropped on the editor. The files are read
+/// and decoded off the session lock; only storing them takes it.
+#[tauri::command]
+async fn import_image_files(
+    paths: Vec<String>,
+    decision: Option<bool>,
+    doc: Option<String>,
+    s: State<'_, Shared>,
+) -> Result<Vec<session::ImportOutcome>> {
+    let prefs = s.lock("import_image_files").await.on(doc.as_deref())?.image_prefs();
+    let planned = tokio::task::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .map(|p| match std::fs::read(&p) {
+                Ok(bytes) => {
+                    let plan = images::plan(&bytes, &prefs, decision);
+                    (p, bytes.len(), plan)
+                }
+                Err(e) => (p, 0, Err(format!("can't read the file: {}", e.kind()))),
+            })
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    s.lock("import_image_files").await.on(doc.as_deref())?.store_planned(planned).await
+}
+
+/// Import a pasted image: its bytes are the request body (not base64); the document, the file
+/// name (URI-encoded) and the answer to "reduce?" (`reduce` or `keep`) come as headers.
+#[tauri::command]
+async fn import_image_bytes(request: tauri::ipc::Request<'_>, s: State<'_, Shared>) -> Result<Vec<session::ImportOutcome>> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the image's bytes".into());
+    };
+    let header = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).map(str::to_owned);
+    let doc = header("x-cruncha-doc");
+    let name = header("x-cruncha-name").map(|n| percent_decode(&n)).unwrap_or_default();
+    let decision = match header("x-cruncha-decision").as_deref() {
+        Some("reduce") => Some(true),
+        Some("keep") => Some(false),
+        _ => None,
+    };
+    let bytes = bytes.clone();
+    let prefs = s.lock("import_image_bytes").await.on(doc.as_deref())?.image_prefs();
+    let planned = tokio::task::spawn_blocking(move || {
+        let plan = images::plan(&bytes, &prefs, decision);
+        vec![(name, bytes.len(), plan)]
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    s.lock("import_image_bytes").await.on(doc.as_deref())?.store_planned(planned).await
+}
+
+/// `%XX` escapes decoded (a pasted file's name, sent with `encodeURIComponent`).
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && i + 2 < b.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Answer "reduce?" for imports that asked (their tokens).
+#[tauri::command]
+async fn decide_images(tokens: Vec<String>, reduce: bool, s: State<'_, Shared>) -> Result<Vec<session::ImportOutcome>> {
+    s.lock("decide_images").await.decide_images(tokens, reduce).await
+}
+
+/// Bytes of image renditions in the cache (Settings → Images).
+#[tauri::command]
+async fn image_cache_bytes(s: State<'_, Shared>) -> Result<u64> {
+    Ok(s.lock("image_cache_bytes").await.image_cache_bytes())
+}
+
+#[tauri::command]
+async fn clear_image_cache(s: State<'_, Shared>) -> Result<u64> {
+    Ok(s.lock("clear_image_cache").await.clear_image_cache())
+}
+
+/// A `cruncha-image://localhost/<doc>/<asset>?o=…&f=…&c=…&w=…` request: the asset's rendition,
+/// found and made without the session lock (ADR-0031 §4).
+fn image_response(renditions: &images::Renditions, uri: &tauri::http::Uri) -> tauri::http::Response<Vec<u8>> {
+    let fail = |status: u16, why: &str| {
+        tauri::http::Response::builder()
+            .status(status)
+            .header("Content-Type", "text/plain")
+            .body(why.as_bytes().to_vec())
+            .unwrap()
+    };
+    let mut parts = uri.path().trim_start_matches('/').split('/');
+    let (Some(doc), Some(asset), None) = (parts.next(), parts.next(), parts.next()) else {
+        return fail(400, "bad image address");
+    };
+    let Some(file) = renditions.asset_file(doc, asset) else {
+        return fail(404, "no such image in an open document");
+    };
+    let view = images::View::from_query(uri.query().unwrap_or_default());
+    match renditions.get(asset, &file, &view) {
+        Ok((bytes, mime)) => tauri::http::Response::builder()
+            .status(200)
+            .header("Content-Type", mime)
+            // The address names everything that made the rendition, and assets never change.
+            .header("Cache-Control", "max-age=31536000, immutable")
+            .header("X-Content-Type-Options", "nosniff")
+            .body(bytes)
+            .unwrap(),
+        Err(e) => {
+            applog::warn("image", format!("rendition of {} failed: {e}", &asset[..12]));
+            fail(500, &e)
+        }
+    }
 }
 
 #[tauri::command]
@@ -1179,6 +1306,7 @@ pub fn run() {
                 .with_python(python, worker_dir(app))
                 .with_rust(app.path().app_data_dir()?.join("rust"))
                 .with_figure_cache(app.path().app_cache_dir()?.join("figures"))
+                .with_image_cache(app.path().app_cache_dir()?.join("images"))
                 .with_library(templates_dir(app.handle()), app.path().app_data_dir()?.join("library"));
             let handle = app.handle().clone();
             session.on_results(move |ev| {
@@ -1208,6 +1336,7 @@ pub fn run() {
             {
                 applog::warn("app", format!("couldn't open {}: {e}", PathBuf::from(&path).display()));
             }
+            app.manage(session.renditions());
             let shared: Shared = std::sync::Arc::new(applog::SessionLock::new(session));
             shared.watch();
             // Background tabs' Python stops after 10 idle minutes (ADR-0024), checked each minute
@@ -1243,6 +1372,18 @@ pub fn run() {
             app.manage::<PanelState>(Default::default());
             Ok(())
         })
+        // Images' renditions (ADR-0031 §4), made on a blocking thread, never under the session lock.
+        .register_asynchronous_uri_scheme_protocol("cruncha-image", |ctx, req, responder| {
+            let renditions = ctx.app_handle().try_state::<std::sync::Arc<images::Renditions>>().map(|r| r.inner().clone());
+            let uri = req.uri().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let resp = match renditions {
+                    Some(r) => image_response(&r, &uri),
+                    None => tauri::http::Response::builder().status(503).body(Vec::new()).unwrap(),
+                };
+                responder.respond(resp);
+            });
+        })
         // Figure frames (ADR-0020): their own origin and CSP, sandboxed by the page.
         .register_uri_scheme_protocol("cruncha-figure", |_ctx, req| {
             let (status, mime, body) = figures::frame_file(req.uri().path());
@@ -1255,6 +1396,11 @@ pub fn run() {
                 .unwrap()
         })
         .invoke_handler(tauri::generate_handler![
+            import_image_files,
+            import_image_bytes,
+            decide_images,
+            image_cache_bytes,
+            clear_image_cache,
             open_document,
             open_documents,
             paste_clashes,

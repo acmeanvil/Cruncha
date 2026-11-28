@@ -21,6 +21,9 @@ cruncha-eval = { path = "../../crates/cruncha-eval" }
 cruncha-lang = { path = "../../crates/cruncha-lang" }
 cruncha-units = { path = "../../crates/cruncha-units" }
 cruncha-prose = { path = "../../crates/cruncha-prose" }
+# Images (ADR-0031): import checks, conversion, reduction and renditions. Already built for
+# Typst; bmp and tiff are for FEA and scanner exports (converted to PNG on import).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
 cruncha-templates = { path = "../../crates/cruncha-templates" }
 cruncha-graph = { path = "../../crates/cruncha-graph" }
 cruncha-kernel-py = { path = "../../crates/cruncha-kernel-py" }

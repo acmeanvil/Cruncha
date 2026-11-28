@@ -29,20 +29,26 @@ pub fn valid_hash(h: &str) -> bool {
     h.len() == 64 && h.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// Where asset `h` of the container at `root` lives (whether or not it's stored); `None` for a
+/// malformed name. Assets are immutable, so a reader may open the file without the `Store`.
+pub fn file_in(root: &Path, h: &str) -> Option<PathBuf> {
+    valid_hash(h).then(|| root.join("assets").join(&h[..2]).join(&h[2..]))
+}
+
 /// The container's `assets/` directory.
 pub(crate) struct Assets {
-    dir: PathBuf,
+    root: PathBuf,
 }
 
 impl Assets {
     pub fn new(container_root: &Path) -> Self {
-        Assets { dir: container_root.join("assets") }
+        Assets { root: container_root.to_path_buf() }
     }
 
     /// Where asset `h` lives (whether or not it exists). `None` for a malformed name, so a
     /// reference can never point outside `assets/`.
     pub fn path(&self, h: &str) -> Option<PathBuf> {
-        valid_hash(h).then(|| self.dir.join(&h[..2]).join(&h[2..]))
+        file_in(&self.root, h)
     }
 
     pub async fn exists(&self, h: &str) -> Result<bool> {
@@ -86,7 +92,7 @@ impl Assets {
     /// and bytes deleted.
     pub async fn retain(&self, keep: &HashSet<String>) -> Result<(usize, u64)> {
         let (mut files, mut bytes) = (0, 0);
-        let Ok(mut fanout) = tokio::fs::read_dir(&self.dir).await else {
+        let Ok(mut fanout) = tokio::fs::read_dir(self.root.join("assets")).await else {
             return Ok((0, 0));
         };
         while let Some(sub) = fanout.next_entry().await? {
@@ -110,7 +116,7 @@ impl Assets {
 
     /// Bytes of assets on disk.
     pub fn size_bytes(&self) -> Result<u64> {
-        crate::blobs::dir_size(&self.dir)
+        crate::blobs::dir_size(&self.root.join("assets"))
     }
 
     /// Bytes on disk of asset `h` (0 if it's missing).

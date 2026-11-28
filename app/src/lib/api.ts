@@ -32,6 +32,58 @@ export interface Prefs {
   /** The user's template library folder (null: the default) and hidden built-in templates (kept by the backend). */
   libraryDir?: string | null;
   hiddenTemplates?: string[];
+  /** Settings → Images (ADR-0031; the backend fills in defaults). */
+  images?: ImagePrefs;
+}
+
+/** Settings → Images: what a large import does, and the rendition cache (ADR-0031 §3, §4). */
+export interface ImagePrefs {
+  onLarge: "reduce" | "ask" | "keep";
+  /** Large: a longest edge over this many pixels, or a file over this many MB. */
+  largePx: number;
+  largeMb: number;
+  /** A reduced image's longest edge. */
+  reduceToPx: number;
+  cacheMb: number;
+}
+
+export const DEFAULT_IMAGE_PREFS: ImagePrefs = { onLarge: "reduce", largePx: 4000, largeMb: 8, reduceToPx: 2400, cacheMb: 500 };
+
+/** An image stored in a document: what a new image block starts from. */
+export interface ImageView {
+  asset: string;
+  mime: string;
+  px: [number, number];
+  orient: number;
+  flip: boolean;
+  reduced: [number, number] | null;
+  origin: string;
+  bytes: number;
+}
+
+/** What importing one image did: stored, waiting for "reduce?" (answer with `decideImages`),
+ *  or refused with a reason. */
+export type ImportOutcome =
+  | { state: "stored"; image: ImageView }
+  | { state: "ask"; token: string; name: string; px: [number, number]; bytes: number; reducedPx: [number, number]; reducedBytes: number }
+  | { state: "failed"; name: string; reason: string };
+
+/** How an image block is shown: its orientation and crop at a width in device pixels. */
+export interface ImageViewParams {
+  orient: number;
+  flip: boolean;
+  crop: [number, number, number, number] | null;
+}
+
+/** Rendition widths are rounded up to this, as the backend does, so a resize reuses them. */
+export const IMAGE_WIDTH_STEP = 128;
+
+/** The address of an image's rendition (the `cruncha-image` scheme, ADR-0031 §4). */
+export function imageUrl(doc: string, asset: string, v: ImageViewParams, widthPx: number): string {
+  const w = Math.max(IMAGE_WIDTH_STEP, Math.ceil(widthPx / IMAGE_WIDTH_STEP) * IMAGE_WIDTH_STEP);
+  const q = [`o=${v.orient}`, `f=${v.flip ? 1 : 0}`, ...(v.crop ? [`c=${v.crop.join(",")}`] : []), `w=${w}`].join("&");
+  const base = /Windows/.test(navigator.userAgent) ? "http://cruncha-image.localhost" : "cruncha-image://localhost";
+  return `${base}/${encodeURIComponent(doc)}/${asset}?${q}`;
 }
 
 /** A template or snippet as the Templates tab lists it (ADR-0014 §5). */
@@ -624,7 +676,7 @@ const DOC_COMMANDS = new Set([
   "archive_preview", "archive_history", "archived_saves", "retention_preview", "python_status", "setup_python",
   "setup_rust", "trust_document", "run_python", "stop_python", "restart_python", "report_settings",
   "set_report_settings", "export_report", "figures_to_render", "proposals", "accept_proposal", "reject_proposal",
-  "prune_now", "clear_results", "paste_clashes", "rename_cells",
+  "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files",
 ]);
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
@@ -656,6 +708,23 @@ export interface OpenDocView {
 }
 
 export const api = {
+  /** Import image files (the file dialog, a drop); `decision` answers "reduce?" for every large one. */
+  importImageFiles: (paths: string[], decision?: boolean, doc?: string) =>
+    call<ImportOutcome[]>("import_image_files", { paths, decision: decision ?? null, ...(doc ? { doc } : {}) }),
+  /** Import a pasted image: the bytes go as the request body, not base64. */
+  importImageBytes: (bytes: Uint8Array, name: string, decision?: boolean, doc?: string) => {
+    const headers: Record<string, string> = { "x-cruncha-name": encodeURIComponent(name) };
+    const d = doc ?? activeDoc;
+    if (d) headers["x-cruncha-doc"] = d;
+    if (decision !== undefined) headers["x-cruncha-decision"] = decision ? "reduce" : "keep";
+    return invoke<ImportOutcome[]>("import_image_bytes", bytes, { headers }).catch((e: unknown) => {
+      logWarn("ui.cmd", `command import_image_bytes failed: ${String(e).slice(0, 500)}`);
+      throw e;
+    });
+  },
+  decideImages: (tokens: string[], reduce: boolean) => call<ImportOutcome[]>("decide_images", { tokens, reduce }),
+  imageCacheBytes: () => call<number>("image_cache_bytes"),
+  clearImageCache: () => call<number>("clear_image_cache"),
   openDocument: (path: string) => call<DocInfo>("open_document", { path }),
   createDocument: (path: string) => call<DocInfo>("create_document", { path }),
   commit: (changes: Change[], message: string, doc?: string) =>
