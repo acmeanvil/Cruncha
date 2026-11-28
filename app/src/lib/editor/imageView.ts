@@ -6,8 +6,8 @@
 import type { Node } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import type { EditorView, NodeView } from "prosemirror-view";
-import { imageUrl } from "../api";
-import { describe, flip, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
+import { imageUrl, type ImageFacts } from "../api";
+import { describe, flip, hasEdits, resetEdits, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
 
 /** What the view needs from the editor around it. */
 export interface ImageHost {
@@ -16,12 +16,16 @@ export interface ImageHost {
   editable(): boolean;
   /** The report's paper, for the printed size in the info strip. */
   paper(): string;
-  /** Bytes stored for an asset (cached by the host). */
-  size(asset: string): Promise<number | null>;
+  /** An asset's stored size and own orientation (cached by the host). */
+  info(asset: string): Promise<ImageFacts | null>;
   /** "1.4 MB". */
   bytes(n: number): string;
   copy(a: ImageAttrs): void;
   replace(pos: number): void;
+  /** Open the crop and rotate dialog for the image at `pos`. */
+  crop(pos: number): void;
+  /** Open "Reduce stored size…" for the image at `pos`. */
+  reduce(pos: number): void;
 }
 
 const attrsOf = (n: Node) => n.attrs as unknown as ImageAttrs;
@@ -48,6 +52,7 @@ export class ImageView implements NodeView {
   private missing: HTMLElement;
   private caption: HTMLInputElement;
   private tools: HTMLElement;
+  private resetButton: HTMLButtonElement;
   private info: HTMLElement;
   private alt: HTMLInputElement;
   private handle: HTMLElement;
@@ -85,15 +90,20 @@ export class ImageView implements NodeView {
 
     this.tools = document.createElement("div");
     this.tools.className = "image-tools";
+    const at = (f: (pos: number) => void) => () => {
+      const pos = this.getPos();
+      if (pos != null && this.host.editable()) f(pos);
+    };
+    this.resetButton = button("Reset", "Reset edits: undo the crop, turns and mirror", () => void this.reset());
     this.tools.append(
+      button("Crop…", "Crop and rotate", at((p) => this.host.crop(p))),
       button("⟲", "Rotate left", () => this.edit((a) => rotate(a, -1))),
       button("⟳", "Rotate right", () => this.edit((a) => rotate(a, 1))),
       button("⇋", "Flip", () => this.edit(flip)),
+      this.resetButton,
+      button("Reduce size…", "Reduce stored size: store the image as shown, smaller", at((p) => this.host.reduce(p))),
       button("Copy image", "Copy the image as shown to the clipboard", () => this.host.copy(attrsOf(this.node))),
-      button("Replace…", "Replace with another file, keeping the caption and size", () => {
-        const pos = this.getPos();
-        if (pos != null) this.host.replace(pos);
-      }),
+      button("Replace…", "Replace with another file, keeping the caption and size", at((p) => this.host.replace(p))),
     );
 
     this.info = document.createElement("div");
@@ -147,10 +157,20 @@ export class ImageView implements NodeView {
 
   private async describe() {
     const a = attrsOf(this.node);
-    const size = a.asset ? await this.host.size(a.asset) : null;
-    const d = describe(a, this.host.paper(), size, this.host.bytes);
+    const facts = a.asset ? await this.host.info(a.asset) : null;
+    if (attrsOf(this.node) !== a) return; // edited meanwhile: that render describes it
+    const d = describe(a, this.host.paper(), facts?.bytes ?? null, this.host.bytes);
     this.info.textContent = d.text + (d.soft ? " — may print soft" : "");
     this.info.classList.toggle("soft", d.soft);
+    this.resetButton.disabled = !hasEdits(a, facts);
+  }
+
+  /** Reset edits: back to the stored image's own orientation, uncropped. */
+  private async reset() {
+    const a = attrsOf(this.node);
+    const facts = a.asset ? await this.host.info(a.asset) : null;
+    const natural = facts ?? { orient: 0, flip: false };
+    if (hasEdits(attrsOf(this.node), natural)) this.edit(() => resetEdits(natural));
   }
 
   /** Request the rendition for the frame's width (device pixels), when it needs a bigger one

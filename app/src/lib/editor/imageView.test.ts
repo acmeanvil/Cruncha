@@ -35,10 +35,12 @@ const host = {
   docId: () => "DOC_A",
   editable: () => true,
   paper: () => "us-letter",
-  size: async () => 2048,
+  info: async () => ({ bytes: 2048, orient: 0, flip: false }),
   bytes: (n: number) => `${n} B`,
   copy: vi.fn(),
   replace: vi.fn(),
+  crop: vi.fn(),
+  reduce: vi.fn(),
 };
 
 function mount(cells: Cell[], origin = "document:DOC_A@v3") {
@@ -56,6 +58,7 @@ function mount(cells: Cell[], origin = "document:DOC_A@v3") {
 
 const figure = (v: EditorView) => v.dom.querySelector("figure.image-block") as HTMLElement;
 const attrs = (v: EditorView, i = 0) => v.state.doc.child(i).attrs;
+const tool = (v: EditorView, label: string) => figure(v).querySelector(`.image-tools button[aria-label="${label}"]`) as HTMLButtonElement;
 
 test("the frame has the image's shape and asks for a rendition of the shown image", () => {
   const v = mount([cell("I", "a0", imageSource({ orient: 1, crop: [0, 0, 150, 300], width: 0.5 }))]);
@@ -72,10 +75,9 @@ test("the frame has the image's shape and asks for a rendition of the shown imag
 test("toolbar edits and the caption are attribute changes that undo", () => {
   const v = mount([cell("I", "a0", imageSource())]);
   v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, 0)));
-  const buttons = figure(v).querySelectorAll(".image-tools button");
-  (buttons[1] as HTMLButtonElement).click(); // rotate right
+  tool(v, "Rotate right").click();
   expect(attrs(v).orient).toBe(1);
-  (buttons[2] as HTMLButtonElement).click(); // flip
+  tool(v, "Flip").click();
   expect(attrs(v).flip).toBe(true);
   const caption = figure(v).querySelector(".image-caption") as HTMLInputElement;
   caption.value = "Displacement, mm";
@@ -86,8 +88,24 @@ test("toolbar edits and the caption are attribute changes that undo", () => {
   expect(stored.attrs).toMatchObject({ asset: H, orient: 1, flip: true, caption: "Displacement, mm" });
   for (let i = 0; i < 3; i++) undo(v.state, v.dispatch);
   expect([attrs(v).orient, attrs(v).flip, attrs(v).caption]).toEqual([0, false, "Von Mises stress"]);
-  (buttons[3] as HTMLButtonElement).click();
+  tool(v, "Copy the image as shown to the clipboard").click();
   expect(host.copy).toHaveBeenCalledWith(expect.objectContaining({ asset: H }));
+  tool(v, "Crop and rotate").click();
+  expect(host.crop).toHaveBeenCalledWith(0);
+});
+
+test("Reset edits goes back to the stored image's own orientation, uncropped, in one undo", async () => {
+  const v = mount([cell("I", "a0", imageSource({ orient: 3, flip: true, crop: [0, 0, 100, 100], width: 0.5 }))]);
+  v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, 0)));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(tool(v, "Reset edits: undo the crop, turns and mirror").disabled).toBe(false);
+  tool(v, "Reset edits: undo the crop, turns and mirror").click();
+  await new Promise((r) => setTimeout(r, 0));
+  expect([attrs(v).orient, attrs(v).flip, attrs(v).crop, attrs(v).width]).toEqual([0, false, null, 0.5]);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(tool(v, "Reset edits: undo the crop, turns and mirror").disabled).toBe(true);
+  undo(v.state, v.dispatch);
+  expect([attrs(v).orient, attrs(v).flip, attrs(v).crop]).toEqual([3, true, [0, 0, 100, 100]]);
 });
 
 test("an image cell copies and pastes as a new cell with its attributes and origin", () => {

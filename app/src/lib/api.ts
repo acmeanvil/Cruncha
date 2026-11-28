@@ -61,6 +61,16 @@ export interface ImageView {
   bytes: number;
 }
 
+/** A stored image's size and own orientation (the info strip, Reset edits). */
+export interface ImageFacts {
+  bytes: number;
+  orient: number;
+  flip: boolean;
+}
+
+/** The stored format "Reduce stored size…" writes. */
+export type ReduceFormat = "png" | "jpeg";
+
 /** What importing one image did: stored, waiting for "reduce?" (answer with `decideImages`),
  *  or refused with a reason. */
 export type ImportOutcome =
@@ -722,8 +732,12 @@ export const api = {
       throw e;
     });
   },
-  /** Bytes stored for an image's asset (the info strip). */
-  imageInfo: (asset: string, doc?: string) => call<number>("image_info", { asset, ...(doc ? { doc } : {}) }),
+  /** An image's stored size and own orientation (the info strip, Reset edits). */
+  imageInfo: (asset: string, doc?: string) => call<ImageFacts>("image_info", { asset, ...(doc ? { doc } : {}) }),
+  /** Reduce stored size…: what the image as shown would store at most `maxEdge` px in `format`
+   *  (`apply` false: a preview, no asset), or stores it (`apply` true). */
+  reduceImage: (doc: string, a: ImageViewParams & { asset: string }, maxEdge: number, format: ReduceFormat, quality: number, apply: boolean) =>
+    call<ImageView>("reduce_image", { doc, asset: a.asset, orient: a.orient, flip: a.flip, crop: a.crop, maxEdge, format, quality, apply }),
   /** The image as shown (turned, mirrored, cropped, at most `width` px wide) onto the system clipboard. */
   copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number) =>
     call<void>("copy_image", { doc, asset, orient, flip, crop, width }),

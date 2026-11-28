@@ -123,6 +123,22 @@ pub struct ImageView {
     pub bytes: u64,
 }
 
+impl ImageView {
+    /// What `p` would be if stored (a preview: no asset yet).
+    pub fn unstored(p: &crate::images::Prepared) -> ImageView {
+        ImageView {
+            asset: String::new(),
+            mime: p.mime.into(),
+            px: p.px,
+            orient: p.orient,
+            flip: p.flip,
+            reduced: p.reduced,
+            origin: String::new(),
+            bytes: p.bytes.len() as u64,
+        }
+    }
+}
+
 /// What importing one image did.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -592,9 +608,12 @@ impl Session {
         })
     }
 
-    /// Bytes stored for asset `hash` of the selected document (the image info strip).
-    pub fn asset_size(&self, hash: &str) -> Result<u64> {
-        Ok(self.doc()?.store.asset_size(hash))
+    /// Store "Reduce stored size…"'s image in the selected document (the old asset `from` stays
+    /// while any kept version uses it; prune removes it after that).
+    pub async fn store_reduced(&mut self, p: crate::images::Prepared, from: &str) -> Result<ImageView> {
+        let v = self.store_image(p, "").await?;
+        crate::applog::info("image", format!("reduced {} to {} ({} bytes)", &from[..from.len().min(12)], &v.asset[..12], v.bytes));
+        Ok(v)
     }
 
     /// Bytes of renditions in the cache, and "Clear image cache".
@@ -3135,6 +3154,24 @@ mod tests {
         assert!(r.asset_file(&a, &img.asset).is_none(), "closed documents serve nothing");
         assert!(session.image_cache_bytes() > 0);
         assert!(session.clear_image_cache() > 0);
+
+        // Reduce stored size…: a new asset (the image as shown, smaller) that a commit can list,
+        // while the old one stays for the versions that use it.
+        let src = session.doc().unwrap().store.read_asset(&img.asset).await.unwrap();
+        let view = crate::images::View { orient: 1, flip: false, crop: Some([0, 0, 200, 100]), width: 0 };
+        let p = crate::images::reduce(&src, &view, 50, crate::images::ReduceFormat::Jpeg, 80).unwrap();
+        let small = session.store_reduced(p, &img.asset).await.unwrap();
+        assert_eq!((small.mime.as_str(), small.px, small.orient, small.reduced), ("image/jpeg", [50, 25], 0, Some([200, 100])));
+        let mut cell = session.cells(None).await.unwrap()[0].clone();
+        cell.source = cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(cruncha_prose::Image {
+            asset: small.asset.clone(),
+            mime: small.mime.clone(),
+            px: small.px,
+            ..Default::default()
+        })));
+        session.commit(vec![ChangeView::Upsert { cell }], "reduce").await.unwrap();
+        assert_eq!(session.cells(None).await.unwrap()[0].assets, std::slice::from_ref(&small.asset));
+        assert!(session.doc().unwrap().store.read_asset(&img.asset).await.is_ok(), "the old file stays");
     }
 
     #[test]

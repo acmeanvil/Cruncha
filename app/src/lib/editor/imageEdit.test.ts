@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { expect, test } from "vitest";
-import { describe as describeImage, flip, printed, rotate, shownSize, snapWidth, type Crop, type ImageAttrs } from "./imageEdit";
+import {
+  afterReduce, clampRect, cropFromRect, describe as describeImage, fitAspect, flip, hasEdits, printed, rectFromCrop, resetEdits, rotate,
+  shownSize, snapWidth, type Crop, type ImageAttrs,
+} from "./imageEdit";
 
 const base: ImageAttrs = {
   asset: "a".repeat(64), mime: "image/png", px: [400, 200], orient: 0, flip: false, crop: null,
@@ -63,4 +66,45 @@ test("widths snap, clamp and print at a resolution", () => {
   const d = describeImage({ ...wide, width: 0.5 }, "us-letter", 2048, (n) => `${n} B`);
   expect(d.text).toBe("PNG · 1386 × 500 px · 2048 B · prints 3.5 in wide at 200 dpi");
   expect(describeImage({ ...base, px: [300, 100] }, "a4", null, String).soft).toBe(true);
+});
+
+test("a selection in the crop dialog maps to the turned image's pixels and back", () => {
+  const box: [number, number] = [500, 250];
+  const turned: [number, number] = [4000, 2000];
+  expect(cropFromRect({ x: 0, y: 0, width: 500, height: 250 }, box, turned)).toBeNull();
+  // Within a box pixel of the edge is still the whole image only when it rounds to it.
+  expect(cropFromRect({ x: 0.04, y: 0, width: 499.96, height: 250 }, box, turned)).toBeNull();
+  const crop = cropFromRect({ x: 50, y: 25, width: 200, height: 100 }, box, turned);
+  expect(crop).toEqual([400, 200, 1600, 800]);
+  expect(rectFromCrop(crop, box, turned)).toEqual({ x: 50, y: 25, width: 200, height: 100 });
+  // Past the edges is clamped; never empty.
+  expect(cropFromRect({ x: -10, y: 240, width: 600, height: 30 }, box, turned)).toEqual([0, 1920, 4000, 80]);
+  expect(cropFromRect({ x: 499.9, y: 0, width: 0, height: 0 }, box, turned)).toEqual([3999, 0, 1, 1]);
+});
+
+test("the selection stays inside the image: moves are pushed back, resizes cut", () => {
+  const box: [number, number] = [400, 300];
+  const prev = { x: 10, y: 10, width: 100, height: 50 };
+  expect(clampRect({ ...prev, x: -20 }, box, prev, false)).toEqual({ ...prev, x: 0 });
+  expect(clampRect({ ...prev, x: 350, y: 280 }, box, prev, true)).toEqual({ ...prev, x: 300, y: 250 });
+  expect(clampRect({ x: 10, y: 10, width: 500, height: 50 }, box, prev, false)).toEqual({ x: 10, y: 10, width: 390, height: 50 });
+  expect(clampRect({ x: 10, y: 10, width: 500, height: 250 }, box, prev, true)).toBeNull();
+  const fitted = fitAspect({ x: 0, y: 0, width: 400, height: 300 }, 16 / 9, box);
+  expect(fitted.width / fitted.height).toBeCloseTo(16 / 9);
+  expect(fitted.x).toBeGreaterThanOrEqual(0);
+  expect(fitted.x + fitted.width).toBeLessThanOrEqual(400.0001);
+  expect(fitted.y + fitted.height).toBeLessThanOrEqual(300.0001);
+});
+
+test("reset returns to the stored image's own orientation; reduce leaves nothing to turn or crop", () => {
+  const edited = { ...base, orient: 3, flip: true, crop: [1, 2, 3, 4] as Crop, width: 0.5, caption: "kept" };
+  const reset = { ...edited, ...resetEdits({ orient: 1, flip: false }) };
+  expect([reset.orient, reset.flip, reset.crop, reset.width, reset.caption]).toEqual([1, false, null, 0.5, "kept"]);
+  expect(hasEdits(reset, { orient: 1, flip: false })).toBe(false);
+  expect(hasEdits(edited, { orient: 1, flip: false })).toBe(true);
+  const v = { asset: "b".repeat(64), mime: "image/jpeg", px: [1200, 600] as [number, number], reduced: [3, 4] as [number, number] };
+  expect(afterReduce(edited, v)).toEqual({ asset: v.asset, mime: "image/jpeg", px: [1200, 600], orient: 0, flip: false, crop: null, reduced: [3, 4] });
+  // A re-encode at the same size of an untouched image keeps what the import said.
+  const imported = { ...base, reduced: [8000, 4000] as [number, number] };
+  expect(afterReduce(imported, { ...v, px: [400, 200], reduced: [400, 200] }).reduced).toEqual([8000, 4000]);
 });

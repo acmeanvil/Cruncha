@@ -4,9 +4,11 @@
 //! **Import** ([`prepare`]) decodes every file before it is stored, within limits, so a damaged
 //! or hostile file is refused with a reason. PNG, JPEG and WebP are stored as they arrive (the
 //! asset is then the file itself, so importing it again stores nothing); BMP, TIFF and GIF
-//! become PNG, losslessly. EXIF orientation becomes the block's `orient`/`flip`, never a change
-//! to the pixels. A large image can be reduced ([`ImagePrefs`]): the format is kept and only the
-//! reduced image is stored.
+//! become PNG, losslessly. A file stored as it arrived keeps its EXIF orientation, which becomes
+//! the block's `orient`/`flip`; a re-encoded one has the orientation applied to its pixels (and
+//! loses the tag). Either way [`natural`] reads a stored image's own orientation back, for Reset
+//! edits. A large image can be reduced ([`ImagePrefs`]): the format is kept and only the reduced
+//! image is stored. "Reduce stored size…" ([`reduce`]) writes the image as shown, smaller.
 //!
 //! **Renditions** ([`Renditions`]) are the asset oriented, flipped, cropped and scaled to the
 //! width it's shown at. They live in the app's cache directory, keyed by everything that made
@@ -160,35 +162,109 @@ fn encode(img: &DynamicImage, format: ImageFormat, jpeg_quality: u8) -> Result<V
 }
 
 /// What an import of `bytes` stores. `reduce_to`: the longest edge of a reduced image (`None`:
-/// keep the size). PNG, JPEG and WebP that need no reduction are stored byte for byte.
+/// keep the size). PNG, JPEG and WebP that need no reduction are stored byte for byte, with
+/// their EXIF orientation as `orient`/`flip`; anything re-encoded is oriented first.
 pub fn prepare(bytes: &[u8], reduce_to: Option<u32>) -> Result<Prepared, String> {
     let format = format_of(bytes)?;
     let (img, orientation) = decode(bytes, format)?;
     let (orient, flip) = orient_flip(orientation);
-    let px = [img.width(), img.height()];
     let keep = matches!(format, ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP);
     let stored = if keep { format } else { ImageFormat::Png };
-    match reduce_to.filter(|&t| t > 0 && px[0].max(px[1]) > t) {
+    let edge = img.width().max(img.height());
+    match reduce_to.filter(|&t| t > 0 && edge > t) {
         Some(t) => {
+            let img = oriented(img, orient, flip);
+            let px = [img.width(), img.height()];
             let small = img.resize(t, t, image::imageops::FilterType::Lanczos3);
             Ok(Prepared {
                 bytes: encode(&small, stored, STORED_JPEG_QUALITY)?,
                 mime: mime_of(stored),
                 px: [small.width(), small.height()],
-                orient,
-                flip,
+                orient: 0,
+                flip: false,
                 reduced: Some(px),
             })
         }
-        None => Ok(Prepared {
-            bytes: if keep { bytes.to_vec() } else { encode(&img, ImageFormat::Png, STORED_JPEG_QUALITY)? },
-            mime: mime_of(stored),
-            px,
-            orient,
-            flip,
-            reduced: None,
-        }),
+        None if keep => Ok(Prepared { bytes: bytes.to_vec(), mime: mime_of(stored), px: [img.width(), img.height()], orient, flip, reduced: None }),
+        None => {
+            let img = oriented(img, orient, flip);
+            Ok(Prepared {
+                bytes: encode(&img, ImageFormat::Png, STORED_JPEG_QUALITY)?,
+                mime: mime_of(stored),
+                px: [img.width(), img.height()],
+                orient: 0,
+                flip: false,
+                reduced: None,
+            })
+        }
     }
+}
+
+/// A stored image's own orientation (its EXIF tag; none for anything Cruncha re-encoded): what
+/// Reset edits returns `orient` and `flip` to. Reads the header only. (The app reads files:
+/// [`natural_file`].)
+#[cfg(test)]
+pub fn natural(bytes: &[u8]) -> Result<(u8, bool), String> {
+    let format = format_of(bytes)?;
+    let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
+    reader.limits(limits());
+    let mut decoder = reader.into_decoder().map_err(|e| format!("can't read the image: {e}"))?;
+    Ok(orient_flip(decoder.orientation().unwrap_or(Orientation::NoTransforms)))
+}
+
+/// [`natural`] for a stored file, reading only as much of it as the header needs.
+pub fn natural_file(path: &Path) -> Result<(u8, bool), String> {
+    let reader = ImageReader::open(path).map_err(|e| format!("can't read the image: {}", e.kind()))?;
+    let mut reader = reader.with_guessed_format().map_err(|e| format!("can't read the image: {}", e.kind()))?;
+    reader.limits(limits());
+    let mut decoder = reader.into_decoder().map_err(|e| format!("can't read the image: {e}"))?;
+    Ok(orient_flip(decoder.orientation().unwrap_or(Orientation::NoTransforms)))
+}
+
+/// The stored format "Reduce stored size…" writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReduceFormat {
+    /// Lossless.
+    Png,
+    /// Lossy, at a quality (1–100).
+    Jpeg,
+}
+
+/// "Reduce stored size…" (ADR-0031 §3): the image as `view` shows it (oriented, mirrored,
+/// cropped, so the cropped-away pixels go too), with its longest edge at most `max_edge`, in
+/// `format`. The result needs no orientation or crop; `reduced` is the shown size before.
+pub fn reduce(src: &[u8], view: &View, max_edge: u32, format: ReduceFormat, quality: u8) -> Result<Prepared, String> {
+    let (img, _) = shown(src, &View { width: 0, ..*view })?;
+    let before = [img.width(), img.height()];
+    let img = if max_edge > 0 && before[0].max(before[1]) > max_edge {
+        img.resize(max_edge, max_edge, image::imageops::FilterType::Lanczos3)
+    } else {
+        img
+    };
+    let (f, q) = match format {
+        ReduceFormat::Png => (ImageFormat::Png, 0),
+        ReduceFormat::Jpeg => (ImageFormat::Jpeg, quality.clamp(1, 100)),
+    };
+    Ok(Prepared {
+        bytes: encode(&img, f, q)?,
+        mime: mime_of(f),
+        px: [img.width(), img.height()],
+        orient: 0,
+        flip: false,
+        reduced: Some(before),
+    })
+}
+
+/// `img` turned `orient` quarter turns clockwise, then mirrored if `flip` (the block's order).
+fn oriented(img: DynamicImage, orient: u8, flip: bool) -> DynamicImage {
+    let img = match orient % 4 {
+        1 => img.rotate90(),
+        2 => img.rotate180(),
+        3 => img.rotate270(),
+        _ => img,
+    };
+    if flip { img.fliph() } else { img }
 }
 
 /// What an import does under the settings: store one image, or ask (both versions ready, so
@@ -285,16 +361,8 @@ pub fn render(src: &[u8], view: &View) -> Result<(Vec<u8>, &'static str), String
 /// The asset `src` shown as `view`, as pixels (Copy Image), with the source's format.
 pub fn shown(src: &[u8], view: &View) -> Result<(DynamicImage, ImageFormat), String> {
     let format = format_of(src)?;
-    let (mut img, _) = decode(src, format)?;
-    img = match view.orient {
-        1 => img.rotate90(),
-        2 => img.rotate180(),
-        3 => img.rotate270(),
-        _ => img,
-    };
-    if view.flip {
-        img = img.fliph();
-    }
+    let (img, _) = decode(src, format)?;
+    let mut img = oriented(img, view.orient, view.flip);
     if let Some([x, y, w, h]) = view.crop {
         let (iw, ih) = (img.width(), img.height());
         let (x, y) = (x.min(iw - 1), y.min(ih - 1));
@@ -510,6 +578,25 @@ mod tests {
         huge[18..22].copy_from_slice(&20000i32.to_le_bytes());
         huge[22..26].copy_from_slice(&20000i32.to_le_bytes());
         assert!(prepare(&huge, None).unwrap_err().contains("megapixels"));
+    }
+
+    #[test]
+    fn reduce_writes_the_image_as_shown_smaller() {
+        // 400 × 200, a quarter turn (200 × 400), the top half cropped (200 × 200), at most 100.
+        let src = file(&picture(400, 200), ImageFormat::Png);
+        let v = View { orient: 1, flip: true, crop: Some([0, 0, 200, 200]), width: 0 };
+        let p = reduce(&src, &v, 100, ReduceFormat::Png, 0).unwrap();
+        assert_eq!((p.mime, p.px, p.orient, p.flip, p.reduced), ("image/png", [100, 100], 0, false, Some([200, 200])));
+        // The same pixels as the rendition of that view at that width, so the block shows the same.
+        let shown = image::load_from_memory(&render(&src, &View { width: 100, ..v }).unwrap().0).unwrap();
+        let got = image::load_from_memory(&p.bytes).unwrap();
+        let close = shown.to_rgb8().pixels().zip(got.to_rgb8().pixels()).all(|(a, b)| a.0.iter().zip(b.0).all(|(x, y)| x.abs_diff(y) <= 24));
+        assert!(close, "reduced image differs from the shown one");
+        // JPEG at a quality; a larger edge than the image keeps its size; nothing to orient after.
+        let j = reduce(&src, &View::default(), 4000, ReduceFormat::Jpeg, 70).unwrap();
+        assert_eq!((j.mime, j.px), ("image/jpeg", [400, 200]));
+        assert_eq!(natural(&j.bytes).unwrap(), (0, false));
+        assert_eq!(natural(&src).unwrap(), (0, false));
     }
 
     #[test]

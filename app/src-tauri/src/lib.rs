@@ -428,10 +428,59 @@ async fn decide_images(tokens: Vec<String>, reduce: bool, s: State<'_, Shared>) 
     s.lock("decide_images").await.decide_images(tokens, reduce).await
 }
 
-/// Bytes stored for an image's asset (the info strip).
+/// What the info strip and Reset edits need about a stored image.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImageFacts {
+    /// Bytes stored.
+    bytes: u64,
+    /// The image's own orientation (its EXIF tag), what Reset edits returns to.
+    orient: u8,
+    flip: bool,
+}
+
+/// An image's stored size and own orientation, read off the session lock (header only).
 #[tauri::command]
-async fn image_info(asset: String, doc: Option<String>, s: State<'_, Shared>) -> Result<u64> {
-    s.lock("image_info").await.on(doc.as_deref())?.asset_size(&asset)
+async fn image_info(asset: String, doc: String, r: State<'_, std::sync::Arc<images::Renditions>>) -> Result<ImageFacts> {
+    let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    tokio::task::spawn_blocking(move || -> Result<ImageFacts> {
+        let bytes = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
+        let (orient, flip) = images::natural_file(&file)?;
+        Ok(ImageFacts { bytes, orient, flip })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// What "Reduce stored size…" would store, or (with `apply`) stores: the image as shown,
+/// smaller. Without `apply` only the size comes back (the dialog's "15.2 MB → 0.9 MB").
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn reduce_image(
+    asset: String,
+    orient: u8,
+    flip: bool,
+    crop: Option<[u32; 4]>,
+    max_edge: u32,
+    format: images::ReduceFormat,
+    quality: u8,
+    apply: bool,
+    doc: String,
+    s: State<'_, Shared>,
+    r: State<'_, std::sync::Arc<images::Renditions>>,
+) -> Result<session::ImageView> {
+    let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    let view = images::View { orient: orient % 4, flip, crop, width: 0 };
+    let p = tokio::task::spawn_blocking(move || -> Result<images::Prepared> {
+        let src = std::fs::read(&file).map_err(|e| e.to_string())?;
+        images::reduce(&src, &view, max_edge, format, quality)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    if !apply {
+        return Ok(session::ImageView::unstored(&p));
+    }
+    s.lock("reduce_image").await.on(Some(&doc))?.store_reduced(p, &asset).await
 }
 
 /// Copy Image: the image as shown (turned, mirrored, cropped; at most `width` pixels wide) onto
@@ -1433,6 +1482,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             import_image_files,
             image_info,
+            reduce_image,
             copy_image,
             import_image_bytes,
             decide_images,

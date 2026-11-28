@@ -7,10 +7,12 @@
   import { EditorState, NodeSelection, Plugin, TextSelection } from "prosemirror-state";
   import { Fragment, Slice, type Node as PMNode } from "prosemirror-model";
   import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
-  import type { Cell, CellResult, CommitView, ImageView as StoredImage, ImportOutcome, TemplateCell, TemplateDetail } from "./api";
+  import type { Cell, CellResult, CommitView, ImageFacts, ImageView as StoredImage, ImportOutcome, TemplateCell, TemplateDetail } from "./api";
   import { CalcView } from "./editor/calcView";
   import { ImageView, type ImageHost } from "./editor/imageView";
-  import { shownSize } from "./editor/imageEdit";
+  import { afterReduce, shownSize, type ImageAttrs } from "./editor/imageEdit";
+  import CropDialog from "./CropDialog.svelte";
+  import ReduceDialog from "./ReduceDialog.svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import Modal from "./Modal.svelte";
@@ -94,19 +96,25 @@
 
   /** The report's paper (Settings → Reports), for the printed size in an image's info strip. */
   let paper = "us-letter";
-  const assetSizes = new Map<string, Promise<number | null>>();
+  const assetFacts = new Map<string, Promise<ImageFacts | null>>();
+  function imageFacts(asset: string): Promise<ImageFacts | null> {
+    let p = assetFacts.get(asset);
+    if (!p) {
+      p = api.imageInfo(asset, docId ?? undefined).catch(() => {
+        assetFacts.delete(asset);
+        return null;
+      });
+      assetFacts.set(asset, p);
+    }
+    return p;
+  }
   const imageHost: ImageHost = {
     docId: () => docId,
     editable: () => editable,
     paper: () => paper,
-    size(asset) {
-      let p = assetSizes.get(asset);
-      if (!p) {
-        p = api.imageInfo(asset, docId ?? undefined).catch(() => null);
-        assetSizes.set(asset, p);
-      }
-      return p;
-    },
+    info: imageFacts,
+    crop: (pos) => void openImageDialog(pos, "crop"),
+    reduce: (pos) => void openImageDialog(pos, "reduce"),
     bytes,
     copy(a) {
       if (!docId) return;
@@ -115,6 +123,38 @@
     },
     replace: (pos) => void replaceImage(pos),
   };
+
+  /** The crop or reduce dialog, for the image cell `id` (found again on apply, as the document
+   *  may have changed under the dialog). */
+  let imageDialog = $state<{ kind: "crop" | "reduce"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
+
+  function imageAt(id: string): { pos: number; node: PMNode } | null {
+    if (!view) return null;
+    let found: { pos: number; node: PMNode } | null = null;
+    view.state.doc.forEach((node, pos) => {
+      if (!found && node.type === schema.nodes.image && node.attrs.id === id) found = { pos, node };
+    });
+    return found;
+  }
+
+  async function openImageDialog(pos: number, kind: "crop" | "reduce") {
+    const node = view?.state.doc.nodeAt(pos);
+    if (!node || node.type !== schema.nodes.image || !docId) return;
+    const attrs = node.attrs as unknown as ImageAttrs;
+    logAction(kind === "crop" ? "Crop image…" : "Reduce image…");
+    imageDialog = { kind, id: node.attrs.id, attrs, facts: await imageFacts(attrs.asset) };
+  }
+
+  /** One edit of the dialog's image (one undo), selecting it after. */
+  function editImage(id: string, change: Partial<ImageAttrs>) {
+    imageDialog = null;
+    const at = imageAt(id);
+    if (!at || !view) return;
+    const tr = view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...change });
+    tr.setSelection(NodeSelection.create(tr.doc, at.pos));
+    view.dispatch(tr);
+    view.focus();
+  }
 
   const IMAGE_FILE = /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i;
   const IMAGE_FILTERS = [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff"] }];
@@ -852,6 +892,28 @@
   />
 {/if}
 
+{#if imageDialog && docId}
+  {@const d = imageDialog}
+  {#if d.kind === "crop"}
+    <CropDialog
+      doc={docId}
+      attrs={d.attrs}
+      natural={d.facts}
+      onapply={(c) => (logAction("Crop image"), editImage(d.id, c))}
+      onclose={() => (imageDialog = null)}
+    />
+  {:else}
+    <ReduceDialog
+      doc={docId}
+      attrs={d.attrs}
+      storedBytes={d.facts?.bytes ?? null}
+      {bytes}
+      onapply={(v) => (logAction("Reduce image"), editImage(d.id, afterReduce(d.attrs, v)))}
+      onclose={() => (imageDialog = null)}
+    />
+  {/if}
+{/if}
+
 {#if askImages}
   {@const a = askImages}
   <Modal title={a.items.length === 1 ? "Reduce this large image?" : `Reduce ${a.items.length} large images?`} onclose={() => a.resolve(null)} width={520}>
@@ -999,7 +1061,12 @@
   .editor :global(div.page-break.ProseMirror-selectednode) { border-top-color: var(--accent); }
 
   /* Image blocks (ADR-0031): centred; the frame reserves the image's shape before it loads. */
-  .editor :global(figure.image-block) { margin: 1em 0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+  /* The figure's parts aren't text: no selection highlight over them, the app's own font. */
+  .editor :global(figure.image-block) { margin: 1em 0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; user-select: none; -webkit-user-select: none; }
+  .editor :global(figure.image-block :is(.image-alt, .image-tools button, .image-info)) { font-family: var(--sans); }
+  .editor :global(figure.image-block input) { user-select: text; -webkit-user-select: text; }
+  .editor :global(figure.image-block ::selection) { background: transparent; }
+  .editor :global(figure.image-block input::selection) { background: var(--selection, rgb(80 130 220 / 0.35)); }
   .editor :global(.image-frame) { position: relative; max-width: 100%; background: var(--surface, rgb(127 127 127 / 0.08)); border-radius: 3px; }
   .editor :global(.image-frame img) { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
   .editor :global(.image-missing) { display: none; position: absolute; inset: 0; place-items: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--border); }

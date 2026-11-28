@@ -54,6 +54,106 @@ export function flip(a: ImageAttrs): Partial<ImageAttrs> {
   return { flip: !a.flip, crop: [W - x - w, y, w, h] };
 }
 
+/** Reset edits: the image as it was stored (its own orientation), uncropped. Width, caption and
+ *  resolution stay: they're layout, not edits of the picture. */
+export function resetEdits(natural: { orient: number; flip: boolean }): Partial<ImageAttrs> {
+  return { orient: natural.orient, flip: natural.flip, crop: null };
+}
+
+/** Whether `a` has edits that Reset would undo. */
+export function hasEdits(a: ImageAttrs, natural: { orient: number; flip: boolean } | null): boolean {
+  const n = natural ?? { orient: 0, flip: false };
+  return a.crop !== null || a.orient !== n.orient || a.flip !== n.flip;
+}
+
+/** A rectangle in the crop dialog's box (CSS pixels): Cropper's selection. */
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The crop a selection in a `box` (the turned image drawn at that size) stands for, in the
+ *  turned image's pixels; `null` when it covers the whole image. */
+export function cropFromRect(r: Rect, box: [number, number], turned: [number, number]): Crop | null {
+  const [W, H] = turned;
+  const sx = W / box[0];
+  const sy = H / box[1];
+  const x0 = Math.min(W - 1, Math.max(0, Math.round(r.x * sx)));
+  const y0 = Math.min(H - 1, Math.max(0, Math.round(r.y * sy)));
+  const x1 = Math.min(W, Math.max(x0 + 1, Math.round((r.x + r.width) * sx)));
+  const y1 = Math.min(H, Math.max(y0 + 1, Math.round((r.y + r.height) * sy)));
+  if (x0 === 0 && y0 === 0 && x1 === W && y1 === H) return null;
+  return [x0, y0, x1 - x0, y1 - y0];
+}
+
+/** The selection that shows `crop` (the whole box when `null`). */
+export function rectFromCrop(crop: Crop | null, box: [number, number], turned: [number, number]): Rect {
+  if (!crop) return { x: 0, y: 0, width: box[0], height: box[1] };
+  const sx = box[0] / turned[0];
+  const sy = box[1] / turned[1];
+  return { x: crop[0] * sx, y: crop[1] * sy, width: crop[2] * sx, height: crop[3] * sy };
+}
+
+/** `r` kept inside the box: a move is pushed back in; a resize is cut at the edge. A change
+ *  with a fixed aspect that would need cutting gives `null` (refused, Cropper keeps the last). */
+export function clampRect(r: Rect, box: [number, number], prev: Rect, fixedAspect: boolean): Rect | null {
+  const eps = 0.5;
+  const inside = r.x >= -eps && r.y >= -eps && r.x + r.width <= box[0] + eps && r.y + r.height <= box[1] + eps;
+  if (inside) return r;
+  const moved = Math.abs(r.width - prev.width) < eps && Math.abs(r.height - prev.height) < eps;
+  if (moved) {
+    return { ...r, x: Math.min(Math.max(0, r.x), box[0] - r.width), y: Math.min(Math.max(0, r.y), box[1] - r.height) };
+  }
+  if (fixedAspect) return null;
+  const x = Math.max(0, r.x);
+  const y = Math.max(0, r.y);
+  return { x, y, width: Math.min(r.x + r.width, box[0]) - x, height: Math.min(r.y + r.height, box[1]) - y };
+}
+
+/** The crop dialog's aspect presets; `original` is the uncropped image's own. */
+export const ASPECTS: { label: string; ratio: number | "original" | null }[] = [
+  { label: "Free", ratio: null },
+  { label: "Original", ratio: "original" },
+  { label: "1:1", ratio: 1 },
+  { label: "4:3", ratio: 4 / 3 },
+  { label: "3:4", ratio: 3 / 4 },
+  { label: "16:9", ratio: 16 / 9 },
+];
+
+/** A selection of aspect `ratio` (width / height) with about `r`'s area, centred where `r` is,
+ *  inside the box. */
+export function fitAspect(r: Rect, ratio: number, box: [number, number]): Rect {
+  const area = Math.max(1, r.width * r.height);
+  let width = Math.sqrt(area * ratio);
+  let height = width / ratio;
+  const k = Math.min(1, box[0] / width, box[1] / height);
+  width *= k;
+  height *= k;
+  const cx = r.x + r.width / 2;
+  const cy = r.y + r.height / 2;
+  return {
+    x: Math.min(Math.max(0, cx - width / 2), box[0] - width),
+    y: Math.min(Math.max(0, cy - height / 2), box[1] - height),
+    width,
+    height,
+  };
+}
+
+/** The block after "Reduce stored size…" stored `v` (the image as shown, smaller): the new
+ *  asset needs no turn or crop. `reduced` says what it was reduced from; a re-encode at the
+ *  same size keeps what the block said before when nothing was cropped or turned. */
+export function afterReduce(
+  a: ImageAttrs,
+  v: { asset: string; mime: string; px: [number, number]; reduced: [number, number] | null },
+): Partial<ImageAttrs> {
+  const sameSize = !!v.reduced && v.reduced[0] === v.px[0] && v.reduced[1] === v.px[1];
+  const untouched = !a.crop && a.orient === 0 && !a.flip;
+  const reduced = sameSize ? (untouched ? a.reduced : null) : v.reduced;
+  return { asset: v.asset, mime: v.mime, px: v.px, orient: 0, flip: false, crop: null, reduced };
+}
+
 /** Width snaps: fractions of the text width a figure is usually given. */
 export const WIDTH_SNAPS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1];
 
@@ -97,6 +197,6 @@ export function describe(a: ImageAttrs, paper: string, bytes: number | null, siz
   const parts = [fmt, `${w} × ${h} px`];
   if (bytes != null) parts.push(size(bytes));
   parts.push(`prints ${p.inches.toFixed(1)} in wide at ${Math.min(p.dpi, target)} dpi`);
-  if (a.reduced) parts.push(`reduced on import from ${a.reduced[0]} × ${a.reduced[1]}`);
+  if (a.reduced) parts.push(`reduced from ${a.reduced[0]} × ${a.reduced[1]}`);
   return { text: parts.join(" · "), soft: p.dpi < SOFT_DPI };
 }
