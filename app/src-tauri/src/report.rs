@@ -127,6 +127,8 @@ fn prose_block(b: &cruncha_prose::Block) -> Option<Block> {
         P::Quote(bs) => Block::Quote { blocks: blocks(bs) },
         P::Rule => Block::Rule,
         P::PageBreak => Block::PageBreak,
+        // Printed as a placeholder (never left out) until reports draw images (ADR-0031 item 6).
+        P::Image(i) => Block::Other { kind: "image".into(), source: if i.caption.is_empty() { i.origin.clone() } else { i.caption.clone() } },
     })
 }
 

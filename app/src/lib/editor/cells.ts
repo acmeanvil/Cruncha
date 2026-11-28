@@ -76,6 +76,7 @@ export function nodeToContent(n: Node): CellContent {
     case "blockquote":
     case "horizontal_rule":
     case "page_break":
+    case "image":
       return { ...base, kind: "prose", source: JSON.stringify(withoutCellAttrs(n.toJSON())), attrs: {} };
     case "calc":
       return { ...base, kind: "calc", source: n.attrs.source, attrs: parseAttrs(n.attrs.cellAttrs), ...from };
@@ -137,6 +138,8 @@ export function proseText(source: string): string {
         return "---";
       case "page_break":
         return "\\pagebreak";
+      case "image":
+        return `![${String(n.attrs?.caption ?? "")}](cruncha-asset:${String(n.attrs?.asset ?? "")})`;
       default:
         return inline(n);
     }

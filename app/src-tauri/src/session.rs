@@ -1338,6 +1338,7 @@ impl Session {
             })
             .collect();
         self.scan_python(&python).await?;
+        let changes = self.with_assets(changes).await?;
         let mut engine = self.doc()?.engine.lock().unwrap();
         Ok(changes
             .into_iter()
@@ -1361,6 +1362,33 @@ impl Session {
                 d => d,
             })
             .collect())
+    }
+
+    /// Set each cell's `assets` (ADR-0031) from its content: a prose cell's images, by hash.
+    /// The editor's (or an agent's) value is ignored, so the stored list is always what the
+    /// content uses and prune keeps exactly those. A hash this document doesn't hold (pasted
+    /// Markdown from another document) isn't listed: the block shows the image as missing.
+    async fn with_assets(&self, changes: Vec<Change>) -> Result<Vec<Change>> {
+        let store = &self.doc()?.store;
+        let mut out = Vec::with_capacity(changes.len());
+        for c in changes {
+            out.push(match c {
+                Change::Upsert(mut cell) => {
+                    let mut assets = Vec::new();
+                    if cell.kind == CellKind::Prose {
+                        for a in cruncha_prose::assets(&cruncha_prose::parse_json(&cell.source)) {
+                            if cruncha_store::valid_asset_hash(&a) && store.asset_path(&a).await.map_err(err)?.is_some() {
+                                assets.push(a);
+                            }
+                        }
+                    }
+                    cell.assets = assets;
+                    Change::Upsert(cell)
+                }
+                d => d,
+            });
+        }
+        Ok(out)
     }
 
     // ---- Proposals (ADR-0016) ----
@@ -2800,6 +2828,46 @@ mod tests {
 
         // The edited session prunes on close only if a policy says so: keep everything here.
         assert!(session.close().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn an_image_cell_lists_the_assets_its_content_uses() {
+        // ADR-0031: the stored `assets` come from the block, never from the editor.
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("img.cruncha")).await.unwrap();
+        let h = session.doc().unwrap().store.put_asset(b"\x89PNG stand-in").await.unwrap();
+        let elsewhere = cruncha_store::asset_hash(b"in another document");
+        let image = |id: &str, key: &str, asset: &str| {
+            let mut c = prose(key, "");
+            c.id = id.into();
+            c.source = cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(cruncha_prose::Image {
+                asset: asset.into(),
+                caption: "Von Mises stress".into(),
+                ..Default::default()
+            })));
+            c.assets = vec!["what the editor sent".into()];
+            c
+        };
+        let mut text = prose("a2", "no images here");
+        text.assets = vec![h.clone()];
+        session
+            .commit(
+                vec![
+                    ChangeView::Upsert { cell: image("I", "a0", &h) },
+                    // Pasted from another document: its asset isn't here, so it isn't listed.
+                    ChangeView::Upsert { cell: image("J", "a1", &elsewhere) },
+                    ChangeView::Upsert { cell: text },
+                ],
+                "images",
+            )
+            .await
+            .unwrap();
+        let stored = session.cells(None).await.unwrap();
+        let assets = |id: &str| stored.iter().find(|c| c.id == id).unwrap().assets.clone();
+        assert_eq!(assets("I"), [h]);
+        assert!(assets("J").is_empty());
+        assert!(stored.iter().find(|c| c.order_key == "a2").unwrap().assets.is_empty());
     }
 
     #[test]

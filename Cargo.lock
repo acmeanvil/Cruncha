@@ -1927,6 +1927,7 @@ name = "cruncha-prose"
 version = "0.0.1"
 dependencies = [
  "pulldown-cmark",
+ "serde",
  "serde_json",
 ]
 

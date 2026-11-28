@@ -538,6 +538,7 @@
       case "blockquote": return "Quote";
       case "horizontal_rule": return "Rule";
       case "page_break": return "Page break";
+      case "image": return "Image";
       case "calc": return "Calc";
       case "code_block": return n.attrs.lang === "python" ? "Python" : n.attrs.lang === "rust" ? "Rust" : "TeX";
       case "raw": return n.attrs.kind;

@@ -192,3 +192,56 @@ fn a_page_break_reads_and_writes_both_ways() {
     // Inside a quote it is just text.
     assert!(!format!("{:?}", from_markdown("> \\pagebreak")).contains("PageBreak"));
 }
+
+const H: &str = "9f2c0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab";
+
+fn image(b: &Block) -> &Image {
+    match b {
+        Block::Image(i) => i,
+        other => panic!("not an image: {other:?}"),
+    }
+}
+
+#[test]
+fn an_image_block_reads_and_writes_both_ways() {
+    // ADR-0031: an asset image alone in a top-level paragraph, with its attributes after it.
+    let md = format!("![Von Mises stress](cruncha-asset:{H}){{mime=image/png px=3840x2160 orient=1 flip crop=\"412,180,2900,1700\" width=75% dpi=300}}");
+    let got = prose(&md);
+    let i = image(&got[0]);
+    assert_eq!((i.asset.as_str(), i.caption.as_str(), i.mime.as_str()), (H, "Von Mises stress", "image/png"));
+    assert_eq!((i.px, i.orient, i.flip, i.crop, i.width, i.dpi), ([3840, 2160], 1, true, Some([412, 180, 2900, 1700]), 0.75, Some(300)));
+    assert_eq!(prose(&to_markdown(&got[0])), got, "{}", to_markdown(&got[0]));
+    assert_eq!(parse_json(&to_json(&got[0])), got[0]);
+
+    // Without attributes: the defaults.
+    let bare = prose(&format!("![]({}{H})", ASSET_SCHEME));
+    assert_eq!(*image(&bare[0]), Image { asset: H.into(), ..Image::default() });
+    assert_eq!(assets(&bare[0]), [H]);
+    assert_eq!(plain_text(&got[0]), "Von Mises stress");
+}
+
+#[test]
+fn an_image_that_isnt_a_whole_top_level_paragraph_stays_text() {
+    // Text before it, text after it, inside a list, or not an asset: the paragraph keeps its text.
+    for md in [
+        format!("See ![the plot](cruncha-asset:{H})"),
+        format!("![the plot](cruncha-asset:{H}) above"),
+        "![the plot](https://example.com/p.png)".to_owned(),
+    ] {
+        let got = prose(&md);
+        assert!(matches!(&got[0], Block::Paragraph(c) if plain_text(&Block::Paragraph(c.clone())).contains("the plot")), "{md}: {got:?}");
+    }
+    let list = prose(&format!("- ![the plot](cruncha-asset:{H})"));
+    assert!(matches!(&list[0], Block::BulletList(_)), "{list:?}");
+    assert!(assets(&list[0]).is_empty());
+}
+
+#[test]
+fn a_mistyped_image_attribute_never_loses_the_image() {
+    let src = format!(r#"{{"type":"image","attrs":{{"asset":"{H}","px":"wide","orient":7,"width":5,"overlay":[{{"b":1,"a":2}}]}}}}"#);
+    let i = image(&parse_json(&src)).clone();
+    assert_eq!((i.asset.as_str(), i.px, i.orient, i.width), (H, [0, 0], 3, 1.0));
+    // Annotations pass through as written: key order and all.
+    assert_eq!(i.overlay, r#"[{"b":1,"a":2}]"#);
+    assert!(to_json(&Block::Image(Box::new(i))).contains(r#""overlay":[{"b":1,"a":2}]"#));
+}
