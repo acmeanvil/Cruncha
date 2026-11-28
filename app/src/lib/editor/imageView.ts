@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The image block (ADR-0031 §4, §5): a rendition sized to the frame (never the original),
+// loaded lazily in a box whose shape is known before it loads; a caption; when selected, a
+// toolbar, an info strip and alt text; a handle on the right edge that sets the printed width.
+// Every edit is an attribute change through the editor, so it saves and undoes like any other.
+import type { Node } from "prosemirror-model";
+import { NodeSelection } from "prosemirror-state";
+import type { EditorView, NodeView } from "prosemirror-view";
+import { imageUrl } from "../api";
+import { describe, flip, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
+
+/** What the view needs from the editor around it. */
+export interface ImageHost {
+  /** The document the image belongs to (renditions are served per document). */
+  docId(): string | null;
+  editable(): boolean;
+  /** The report's paper, for the printed size in the info strip. */
+  paper(): string;
+  /** Bytes stored for an asset (cached by the host). */
+  size(asset: string): Promise<number | null>;
+  /** "1.4 MB". */
+  bytes(n: number): string;
+  copy(a: ImageAttrs): void;
+  replace(pos: number): void;
+}
+
+const attrsOf = (n: Node) => n.attrs as unknown as ImageAttrs;
+
+function button(label: string, title: string, onclick: () => void): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = label;
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  // Keep the editor's selection: a mousedown here would otherwise move it.
+  b.addEventListener("mousedown", (e) => e.preventDefault());
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    onclick();
+  });
+  return b;
+}
+
+export class ImageView implements NodeView {
+  dom: HTMLElement;
+  private frame: HTMLElement;
+  private img: HTMLImageElement;
+  private missing: HTMLElement;
+  private caption: HTMLInputElement;
+  private tools: HTMLElement;
+  private info: HTMLElement;
+  private alt: HTMLInputElement;
+  private handle: HTMLElement;
+  private observer: ResizeObserver | null = null;
+  /** The widest rendition requested so far: a narrower frame keeps it rather than reloading. */
+  private requested = 0;
+  private srcKey = "";
+
+  constructor(
+    private node: Node,
+    private view: EditorView,
+    private getPos: () => number | undefined,
+    private host: ImageHost,
+  ) {
+    this.dom = document.createElement("figure");
+    this.dom.className = "image-block";
+    this.dom.contentEditable = "false";
+
+    this.frame = document.createElement("div");
+    this.frame.className = "image-frame";
+    this.img = document.createElement("img");
+    this.img.loading = "lazy";
+    this.img.decoding = "async";
+    this.img.draggable = false;
+    this.img.addEventListener("error", () => this.dom.classList.add("is-missing"));
+    this.img.addEventListener("load", () => this.dom.classList.remove("is-missing"));
+    this.missing = document.createElement("div");
+    this.missing.className = "image-missing";
+    this.missing.textContent = "Image not in this document";
+    this.handle = document.createElement("div");
+    this.handle.className = "image-resize";
+    this.handle.title = "Drag to set the printed width (⌥ to drag freely)";
+    this.handle.addEventListener("pointerdown", (e) => this.startResize(e));
+    this.frame.append(this.img, this.missing, this.handle);
+
+    this.tools = document.createElement("div");
+    this.tools.className = "image-tools";
+    this.tools.append(
+      button("⟲", "Rotate left", () => this.edit((a) => rotate(a, -1))),
+      button("⟳", "Rotate right", () => this.edit((a) => rotate(a, 1))),
+      button("⇋", "Flip", () => this.edit(flip)),
+      button("Copy image", "Copy the image as shown to the clipboard", () => this.host.copy(attrsOf(this.node))),
+      button("Replace…", "Replace with another file, keeping the caption and size", () => {
+        const pos = this.getPos();
+        if (pos != null) this.host.replace(pos);
+      }),
+    );
+
+    this.info = document.createElement("div");
+    this.info.className = "image-info";
+    this.alt = document.createElement("input");
+    this.alt.className = "image-alt";
+    this.alt.placeholder = "Alt text (what the image shows, for screen readers)";
+    this.alt.addEventListener("change", () => this.setAttr("alt", this.alt.value));
+
+    this.caption = document.createElement("input");
+    this.caption.className = "image-caption";
+    this.caption.placeholder = "Caption";
+    this.caption.addEventListener("change", () => this.setAttr("caption", this.caption.value));
+    this.caption.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === "Escape") {
+        e.preventDefault();
+        if (e.key === "Escape") this.caption.value = attrsOf(this.node).caption;
+        this.caption.blur();
+        this.view.focus();
+      }
+    });
+
+    const caption = document.createElement("figcaption");
+    caption.append(this.caption);
+    this.dom.append(this.frame, caption, this.tools, this.info, this.alt);
+
+    if (typeof ResizeObserver !== "undefined") {
+      this.observer = new ResizeObserver(() => this.load());
+      this.observer.observe(this.frame);
+    }
+    this.render();
+  }
+
+  /** Lay out from the attributes: the frame's width and shape, the texts, the rendition. */
+  private render() {
+    const a = attrsOf(this.node);
+    const [w, h] = shownSize(a);
+    this.frame.style.width = `${a.width * 100}%`;
+    this.frame.style.aspectRatio = w > 0 && h > 0 ? `${w} / ${h}` : "4 / 3";
+    this.img.alt = a.alt || a.caption || "image";
+    if (document.activeElement !== this.caption) this.caption.value = a.caption;
+    if (document.activeElement !== this.alt) this.alt.value = a.alt;
+    const editable = this.host.editable();
+    this.caption.readOnly = !editable;
+    this.alt.readOnly = !editable;
+    this.dom.classList.toggle("readonly", !editable);
+    this.dom.classList.toggle("no-caption", !a.caption);
+    this.load();
+    void this.describe();
+  }
+
+  private async describe() {
+    const a = attrsOf(this.node);
+    const size = a.asset ? await this.host.size(a.asset) : null;
+    const d = describe(a, this.host.paper(), size, this.host.bytes);
+    this.info.textContent = d.text + (d.soft ? " — may print soft" : "");
+    this.info.classList.toggle("soft", d.soft);
+  }
+
+  /** Request the rendition for the frame's width (device pixels), when it needs a bigger one
+   *  or the edit changed. */
+  private load() {
+    const doc = this.host.docId();
+    const a = attrsOf(this.node);
+    if (!doc || !a.asset) {
+      this.dom.classList.add("is-missing");
+      return;
+    }
+    const key = JSON.stringify([doc, a.asset, a.orient, a.flip, a.crop]);
+    const css = this.frame.clientWidth || this.dom.clientWidth || 640;
+    const want = Math.min(css * (window.devicePixelRatio || 1), shownSize(a)[0] || Infinity);
+    const changed = key !== this.srcKey;
+    if (!changed && want <= this.requested) return;
+    this.srcKey = key;
+    this.requested = changed ? want : Math.max(want, this.requested);
+    this.img.src = imageUrl(doc, a.asset, { orient: a.orient, flip: a.flip, crop: a.crop }, want);
+  }
+
+  private edit(change: (a: ImageAttrs) => Partial<ImageAttrs>) {
+    if (!this.host.editable()) return;
+    const pos = this.getPos();
+    if (pos == null) return;
+    const next = { ...this.node.attrs, ...change(attrsOf(this.node)) };
+    const tr = this.view.state.tr.setNodeMarkup(pos, undefined, next);
+    tr.setSelection(NodeSelection.create(tr.doc, pos));
+    this.view.dispatch(tr);
+  }
+
+  private setAttr(name: "caption" | "alt", value: string) {
+    if (attrsOf(this.node)[name] === value) return;
+    this.edit(() => ({ [name]: value }));
+  }
+
+  private startResize(e: PointerEvent) {
+    if (!this.host.editable() || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const column = this.dom.getBoundingClientRect();
+    const centre = column.left + column.width / 2;
+    this.handle.setPointerCapture(e.pointerId);
+    let width = attrsOf(this.node).width;
+    const move = (m: PointerEvent) => {
+      // The image is centred: twice the distance from the centre is its width.
+      width = snapWidth((2 * Math.abs(m.clientX - centre)) / column.width, m.altKey);
+      this.frame.style.width = `${width * 100}%`;
+      this.dom.dataset.width = `${Math.round(width * 100)} %`;
+    };
+    const up = () => {
+      this.handle.removeEventListener("pointermove", move);
+      this.handle.removeEventListener("pointerup", up);
+      this.handle.removeEventListener("pointercancel", up);
+      delete this.dom.dataset.width;
+      if (width !== attrsOf(this.node).width) this.edit(() => ({ width }));
+      else this.render();
+    };
+    this.handle.addEventListener("pointermove", move);
+    this.handle.addEventListener("pointerup", up);
+    this.handle.addEventListener("pointercancel", up);
+  }
+
+  update(node: Node) {
+    if (node.type !== this.node.type) return false;
+    this.node = node;
+    this.render();
+    return true;
+  }
+
+  selectNode() {
+    this.dom.classList.add("ProseMirror-selectednode");
+  }
+
+  deselectNode() {
+    this.dom.classList.remove("ProseMirror-selectednode");
+  }
+
+  /** The caption, alt text, toolbar and handle handle their own events. */
+  stopEvent(e: Event) {
+    const t = e.target as HTMLElement | null;
+    return !!t && (t === this.caption || t === this.alt || this.tools.contains(t) || t === this.handle);
+  }
+
+  ignoreMutation() {
+    return true;
+  }
+
+  destroy() {
+    this.observer?.disconnect();
+  }
+}

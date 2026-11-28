@@ -592,6 +592,11 @@ impl Session {
         })
     }
 
+    /// Bytes stored for asset `hash` of the selected document (the image info strip).
+    pub fn asset_size(&self, hash: &str) -> Result<u64> {
+        Ok(self.doc()?.store.asset_size(hash))
+    }
+
     /// Bytes of renditions in the cache, and "Clear image cache".
     pub fn image_cache_bytes(&self) -> u64 {
         self.renditions.size_bytes()

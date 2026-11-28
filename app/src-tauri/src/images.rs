@@ -273,6 +273,17 @@ impl View {
 /// scaled down to the width. PNG for PNG, GIF, BMP and TIFF sources and for images with
 /// transparency (plots, tables, screenshots); JPEG otherwise.
 pub fn render(src: &[u8], view: &View) -> Result<(Vec<u8>, &'static str), String> {
+    let (img, format) = shown(src, view)?;
+    let png = !matches!(format, ImageFormat::Jpeg | ImageFormat::WebP) || img.color().has_alpha();
+    if png {
+        Ok((encode(&img, ImageFormat::Png, 0)?, "image/png"))
+    } else {
+        Ok((encode(&img, ImageFormat::Jpeg, SHOWN_JPEG_QUALITY)?, "image/jpeg"))
+    }
+}
+
+/// The asset `src` shown as `view`, as pixels (Copy Image), with the source's format.
+pub fn shown(src: &[u8], view: &View) -> Result<(DynamicImage, ImageFormat), String> {
     let format = format_of(src)?;
     let (mut img, _) = decode(src, format)?;
     img = match view.orient {
@@ -294,12 +305,7 @@ pub fn render(src: &[u8], view: &View) -> Result<(Vec<u8>, &'static str), String
         let h = (u64::from(img.height()) * u64::from(view.width) / u64::from(img.width())).max(1) as u32;
         img = img.resize_exact(view.width, h, image::imageops::FilterType::CatmullRom);
     }
-    let png = !matches!(format, ImageFormat::Jpeg | ImageFormat::WebP) || img.color().has_alpha();
-    if png {
-        Ok((encode(&img, ImageFormat::Png, 0)?, "image/png"))
-    } else {
-        Ok((encode(&img, ImageFormat::Jpeg, SHOWN_JPEG_QUALITY)?, "image/jpeg"))
-    }
+    Ok((img, format))
 }
 
 /// Renditions on disk (the app's cache directory), trimmed to a size by least recent use.

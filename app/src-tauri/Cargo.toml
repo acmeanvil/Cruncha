@@ -24,6 +24,8 @@ cruncha-prose = { path = "../../crates/cruncha-prose" }
 # Images (ADR-0031): import checks, conversion, reduction and renditions. Already built for
 # Typst; bmp and tiff are for FEA and scanner exports (converted to PNG on import).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
+# Copy Image (ADR-0031 §7): the edited image onto the system clipboard. What Tauri's clipboard plugin uses.
+arboard = { version = "3", default-features = false, features = ["image-data"] }
 cruncha-templates = { path = "../../crates/cruncha-templates" }
 cruncha-graph = { path = "../../crates/cruncha-graph" }
 cruncha-kernel-py = { path = "../../crates/cruncha-kernel-py" }

@@ -676,7 +676,7 @@ const DOC_COMMANDS = new Set([
   "archive_preview", "archive_history", "archived_saves", "retention_preview", "python_status", "setup_python",
   "setup_rust", "trust_document", "run_python", "stop_python", "restart_python", "report_settings",
   "set_report_settings", "export_report", "figures_to_render", "proposals", "accept_proposal", "reject_proposal",
-  "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files",
+  "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files", "image_info",
 ]);
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
@@ -722,6 +722,11 @@ export const api = {
       throw e;
     });
   },
+  /** Bytes stored for an image's asset (the info strip). */
+  imageInfo: (asset: string, doc?: string) => call<number>("image_info", { asset, ...(doc ? { doc } : {}) }),
+  /** The image as shown (turned, mirrored, cropped, at most `width` px wide) onto the system clipboard. */
+  copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number) =>
+    call<void>("copy_image", { doc, asset, orient, flip, crop, width }),
   decideImages: (tokens: string[], reduce: boolean) => call<ImportOutcome[]>("decide_images", { tokens, reduce }),
   imageCacheBytes: () => call<number>("image_cache_bytes"),
   clearImageCache: () => call<number>("clear_image_cache"),

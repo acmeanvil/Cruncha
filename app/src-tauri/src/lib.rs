@@ -428,6 +428,41 @@ async fn decide_images(tokens: Vec<String>, reduce: bool, s: State<'_, Shared>) 
     s.lock("decide_images").await.decide_images(tokens, reduce).await
 }
 
+/// Bytes stored for an image's asset (the info strip).
+#[tauri::command]
+async fn image_info(asset: String, doc: Option<String>, s: State<'_, Shared>) -> Result<u64> {
+    s.lock("image_info").await.on(doc.as_deref())?.asset_size(&asset)
+}
+
+/// Copy Image: the image as shown (turned, mirrored, cropped; at most `width` pixels wide) onto
+/// the system clipboard, for email, other reports and other tools.
+#[tauri::command]
+async fn copy_image(
+    asset: String,
+    orient: u8,
+    flip: bool,
+    crop: Option<[u32; 4]>,
+    width: u32,
+    doc: String,
+    r: State<'_, std::sync::Arc<images::Renditions>>,
+) -> Result<()> {
+    let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    let view = images::View { orient: orient % 4, flip, crop, width };
+    tokio::task::spawn_blocking(move || -> Result<()> {
+        let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
+        let (img, _) = images::shown(&bytes, &view)?;
+        let rgba = img.to_rgba8();
+        let (w, h) = (rgba.width() as usize, rgba.height() as usize);
+        let mut clip = arboard::Clipboard::new().map_err(|e| format!("can't reach the clipboard: {e}"))?;
+        clip.set_image(arboard::ImageData { width: w, height: h, bytes: std::borrow::Cow::Owned(rgba.into_raw()) })
+            .map_err(|e| format!("can't copy the image: {e}"))?;
+        applog::info("image", format!("copied {} to the clipboard ({w}×{h})", &asset[..12]));
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Bytes of image renditions in the cache (Settings → Images).
 #[tauri::command]
 async fn image_cache_bytes(s: State<'_, Shared>) -> Result<u64> {
@@ -1397,6 +1432,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             import_image_files,
+            image_info,
+            copy_image,
             import_image_bytes,
             decide_images,
             image_cache_bytes,
