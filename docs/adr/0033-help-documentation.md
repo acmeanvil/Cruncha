@@ -215,9 +215,9 @@ A test fails when:
 - **From the app:** "Open in browser" in the Help panel goes to the matching version's site.
 - **Order:** the site comes after the manual. The manual is the offline, citable form; the site is the linkable one.
 
-### 10. Licence of the documentation (ADR-0026 §6, carried)
+### 10. Licence of the documentation (ADR-0026 §6)
 
-Help pages and the manual are GPL-3.0-or-later, like the code and templates, unless the owner chooses CC BY-SA 4.0. That one is one-way compatible: it can flow into GPLv3 code, but not back. The owner decides (item 9).
+Help pages and the manual are **GPL-3.0-or-later**, like the code and templates, so pages, examples and generated references move freely between them. The owner decided (2026-11-28): GPL-3.0-or-later unless a compelling reason for CC BY-SA 4.0 comes up later. CC BY-SA 4.0 is one-way compatible (it can flow into GPLv3, not back), so it remains an option for future pages.
 
 ## Options Considered
 
@@ -300,5 +300,5 @@ Rejected. The report engine already does exactly this for calculation packages.
 6. [ ] The Help menu per platform: macOS help menu registration (system search field, plus help topics in its results), Windows/Linux accelerators, every item of §5.
 7. [ ] The manual: the Typst template, `--example manual`, PDF/UA-1 with the validator in the build, outline and named destinations per page, index from keywords; bundled as a resource; "Cruncha Manual (PDF)", "Open in the manual" and "Save a copy…"; a CI job that builds it and checks its outline.
 8. [ ] The first hand-written pages: getting started; the document model; units; history, snapshots and archive; trust, Python and Rust cells; templates and tables; reports; images; agents. Then MCP `help` and the skills pointer.
-9. [ ] The owner confirms the documentation licence (§10).
+9. [x] The owner confirms the documentation licence (§10). *(2026-11-28: GPL-3.0-or-later.)*
 10. [ ] The static site and its release workflow (after the manual).
