@@ -1,6 +1,6 @@
 # ADR-0026: One help system: bundled Markdown pages, a help engine, inline help in the app, and a static site
 
-**Status:** Proposed
+**Status:** Superseded by [0033](0033-help-documentation.md) (2026-11-28)
 **Date:** 2026-11-24
 **Deciders:** acmeanvil
 
