@@ -90,7 +90,7 @@ end
 - Element-wise products of two vectors use `∘` (`s ∘ t`); juxtaposition is a matrix product and refuses mismatched lengths.
 - `[403]` is a one-entry vector; `vcat([1; 2], 3)` stacks numbers and columns.
 - A piecewise may end without `otherwise` (`{1 if k == 1; 2 if k == 2}`); if no condition holds, it's an error. Comparisons in conditions use `==`, not `=`.
-- Assertions: `@test ϕM_n ≥ M_u`, or a range `@test 0.1 ≤ t/r ≤ 40` (or `and`/`or`); chains work in piecewise conditions too. Every pass/fail criterion of a check should be an `@test`, so CI can catch regressions. The report's cover lists every `@test` with OK or NOT OK and the sheet it is on. A test that couldn't be evaluated (an error, or an input from Python that hasn't run) is listed as ERROR or NOT CALCULATED, never as OK.
+- Assertions: `@test ϕM_n ≥ M_u`, or a range `@test 0.1 ≤ t/r ≤ 40` (or `and`/`or`); chains work in piecewise conditions too. Every pass/fail criterion of a check should be an `@test`, so CI can catch regressions. The report's cover lists every `@test` with OK or NOT OK and the sheet it is on. A test that couldn't be evaluated (an error, or an input from a Python or Rust cell that hasn't run) is listed as ERROR or NOT CALCULATED, never as OK. A test must be a comparison: `@test 5` or `@test "text"` is an error ("a test needs a comparison…"). A calc that asks for two results (`b = a + 1 = ?, c = a + 2 = ?`) or assigns an expression without a selector (`d = a / 4`) calculates nothing; the report prints it as NOT CALCULATED with the reason.
 - Units in a test's comparison value are quoted: `@test V_u < 25 'kips'`.
 
 ## Built-in functions
