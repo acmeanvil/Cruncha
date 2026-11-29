@@ -43,6 +43,7 @@ const host = {
   reload: vi.fn(async () => "The file hasn't changed."),
   crop: vi.fn(),
   reduce: vi.fn(),
+  annotate: vi.fn(),
 };
 
 function mount(cells: Cell[], origin = "document:DOC_A@v3") {
@@ -136,4 +137,21 @@ test("an image cell copies and pastes as a new cell with its attributes and orig
   expect(img).toBeTruthy();
   expect(img.id).not.toBe("I");
   expect(JSON.parse(img.source).attrs).toMatchObject({ asset: H, width: 0.75, caption: "Von Mises stress" });
+});
+
+test("annotations are drawn over the frame and move with a turn, in the same undo step", () => {
+  const overlay = [{ id: "a", type: "arrow", x1: 0.1, y1: 0.2, x2: 0.5, y2: 0.5, color: "#d62728", width: 0.004, text: "", size: 0.032 }];
+  const v = mount([cell("I", "a0", imageSource({ overlay }))]);
+  const svg = () => figure(v).querySelector(".image-overlay svg") as SVGElement;
+  expect(svg().getAttribute("viewBox")).toBe("0 0 400 200");
+  expect(svg().querySelector("polygon")).toBeTruthy();
+  v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, 0)));
+  tool(v, "Rotate right").click();
+  // Turned clockwise: (0.1, 0.2) of a 400 × 200 frame is now (0.8, 0.1) of a 200 × 400 one.
+  expect(attrs(v).overlay[0]).toMatchObject({ x1: 0.8, y1: 0.1 });
+  expect(svg().getAttribute("viewBox")).toBe("0 0 200 400");
+  undo(v.state, v.dispatch);
+  expect([attrs(v).orient, attrs(v).overlay[0].x1]).toEqual([0, 0.1]);
+  tool(v, "Annotate: arrows, boxes and labels drawn over the image").click();
+  expect(host.annotate).toHaveBeenCalledWith(0);
 });

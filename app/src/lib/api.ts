@@ -754,8 +754,8 @@ export const api = {
   reduceImage: (doc: string, a: ImageViewParams & { asset: string }, maxEdge: number, format: ReduceFormat, quality: number, apply: boolean) =>
     call<ImageView>("reduce_image", { doc, asset: a.asset, orient: a.orient, flip: a.flip, crop: a.crop, maxEdge, format, quality, apply }),
   /** The image as shown (turned, mirrored, cropped, at most `width` px wide) onto the system clipboard. */
-  copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number) =>
-    call<void>("copy_image", { doc, asset, orient, flip, crop, width }),
+  copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number, overlay = "[]") =>
+    call<void>("copy_image", { doc, asset, orient, flip, crop, width, overlay }),
   /** Reload from file (ADR-0031 §8): re-import the file `asset` came from. */
   reloadImage: (asset: string, doc?: string) => call<ReloadOutcome>("reload_image", { asset, ...(doc ? { doc } : {}) }),
   decideImages: (tokens: string[], reduce: boolean) => call<ImportOutcome[]>("decide_images", { tokens, reduce }),

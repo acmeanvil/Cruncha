@@ -263,9 +263,14 @@ impl Backend for AppBackend {
         // Decoded off the session lock: an original can be large.
         let view = agent_view(&image);
         let asset = image.asset.clone();
-        let (bytes, mime) = tokio::task::spawn_blocking(move || renditions.get(&asset, &file, &view))
-            .await
-            .map_err(|e| e.to_string())??;
+        let overlay = image.overlay.clone();
+        // As the document shows it: with its annotations drawn on (ADR-0031 §11).
+        let (bytes, mime) = tokio::task::spawn_blocking(move || {
+            let (bytes, mime) = renditions.get(&asset, &file, &view)?;
+            crate::overlay::compose(bytes, mime, &overlay)
+        })
+        .await
+        .map_err(|e| e.to_string())??;
         crate::applog::info("agent", format!("view_image {cell} ({}, {} bytes)", &image.asset[..image.asset.len().min(12)], bytes.len()));
         Ok(ImageData { mime: mime.to_owned(), bytes, line: cruncha_mcp::mirror::image_line(&image) })
     }

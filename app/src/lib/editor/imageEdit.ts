@@ -18,6 +18,8 @@ export interface ImageAttrs {
   alt: string;
   origin: string;
   reduced: [number, number] | null;
+  /** Annotations (ADR-0031 §11; `overlay.ts`), in the shown frame's coordinates. */
+  overlay?: unknown;
 }
 
 /** The pixel size after turning and mirroring (before the crop). */
@@ -151,7 +153,8 @@ export function afterReduce(
   const sameSize = !!v.reduced && v.reduced[0] === v.px[0] && v.reduced[1] === v.px[1];
   const untouched = !a.crop && a.orient === 0 && !a.flip;
   const reduced = sameSize ? (untouched ? a.reduced : null) : v.reduced;
-  return { asset: v.asset, mime: v.mime, px: v.px, orient: 0, flip: false, crop: null, reduced };
+  // The new image is the old frame, so annotations stay where they are.
+  return { asset: v.asset, mime: v.mime, px: v.px, orient: 0, flip: false, crop: null, reduced, overlay: a.overlay ?? [] };
 }
 
 /** A new file for the block (Replace…, Reload from file). */

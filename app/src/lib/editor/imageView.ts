@@ -8,6 +8,7 @@ import { NodeSelection } from "prosemirror-state";
 import type { EditorView, NodeView } from "prosemirror-view";
 import { imageUrl, type ImageFacts } from "../api";
 import { DPI_CHOICES, describe, flip, hasEdits, resetEdits, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
+import { overlaySvg, shapesOf, unknownShapes, withOverlay } from "./overlay";
 
 /** What the view needs from the editor around it. */
 export interface ImageHost {
@@ -30,6 +31,8 @@ export interface ImageHost {
   crop(pos: number): void;
   /** Open "Reduce stored size…" for the image at `pos`. */
   reduce(pos: number): void;
+  /** Open the annotation editor for the image at `pos` (ADR-0031 §11). */
+  annotate(pos: number): void;
 }
 
 const attrsOf = (n: Node) => n.attrs as unknown as ImageAttrs;
@@ -54,6 +57,9 @@ export class ImageView implements NodeView {
   private frame: HTMLElement;
   private img: HTMLImageElement;
   private missing: HTMLElement;
+  /** The annotations, drawn over the rendition. */
+  private overlay: HTMLElement;
+  private overlayKey = "";
   private caption: HTMLInputElement;
   private tools: HTMLElement;
   private resetButton: HTMLButtonElement;
@@ -94,7 +100,9 @@ export class ImageView implements NodeView {
     this.handle.className = "image-resize";
     this.handle.title = "Drag to set the printed width (⌥ to drag freely)";
     this.handle.addEventListener("pointerdown", (e) => this.startResize(e));
-    this.frame.append(this.img, this.missing, this.handle);
+    this.overlay = document.createElement("div");
+    this.overlay.className = "image-overlay";
+    this.frame.append(this.img, this.overlay, this.missing, this.handle);
 
     this.tools = document.createElement("div");
     this.tools.className = "image-tools";
@@ -113,6 +121,7 @@ export class ImageView implements NodeView {
     });
     this.tools.append(
       button("Crop…", "Crop and rotate", at((p) => this.host.crop(p))),
+      button("Annotate…", "Annotate: arrows, boxes and labels drawn over the image", at((p) => this.host.annotate(p))),
       button("⟲", "Rotate left", () => this.edit((a) => rotate(a, -1))),
       button("⟳", "Rotate right", () => this.edit((a) => rotate(a, 1))),
       button("⇋", "Flip", () => this.edit(flip)),
@@ -173,6 +182,13 @@ export class ImageView implements NodeView {
     this.dpiSelect.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
     this.dpiSelect.value = a.dpi == null ? "" : String(a.dpi);
     this.dpiSelect.disabled = !editable;
+    // Annotations: the same SVG the report prints, over the frame (its own escaped markup).
+    const shapes = shapesOf((this.node.attrs as { overlay?: unknown }).overlay);
+    const key = JSON.stringify([shapes, w, h]);
+    if (key !== this.overlayKey) {
+      this.overlayKey = key;
+      this.overlay.innerHTML = overlaySvg(shapes, w, h);
+    }
     this.load();
     void this.describe();
   }
@@ -182,7 +198,10 @@ export class ImageView implements NodeView {
     const facts = a.asset ? await this.host.info(a.asset) : null;
     if (attrsOf(this.node) !== a) return; // edited meanwhile: that render describes it
     const d = describe(a, this.host.paper(), facts?.bytes ?? null, this.host.bytes, this.host.dpi());
-    this.info.textContent = this.note ?? d.text + (d.soft ? " — may print soft" : "");
+    const shapes = shapesOf((this.node.attrs as { overlay?: unknown }).overlay);
+    const odd = unknownShapes(shapes);
+    const notes = shapes.length ? ` · ${shapes.length} annotation${shapes.length === 1 ? "" : "s"}${odd ? ` (${odd} need a newer Cruncha)` : ""}` : "";
+    this.info.textContent = this.note ?? d.text + notes + (d.soft ? " — may print soft" : "");
     this.info.classList.toggle("soft", !this.note && d.soft);
     this.resetButton.disabled = !hasEdits(a, facts);
     // The path is this computer's own (never in the document), shown only here.
@@ -238,7 +257,9 @@ export class ImageView implements NodeView {
     if (!this.host.editable()) return;
     const pos = this.getPos();
     if (pos == null) return;
-    const next = { ...this.node.attrs, ...change(attrsOf(this.node)) };
+    // Turning, mirroring or cropping moves the annotations with the picture.
+    const a = attrsOf(this.node);
+    const next = { ...this.node.attrs, ...withOverlay(a, change(a)) };
     const tr = this.view.state.tr.setNodeMarkup(pos, undefined, next);
     tr.setSelection(NodeSelection.create(tr.doc, pos));
     this.view.dispatch(tr);

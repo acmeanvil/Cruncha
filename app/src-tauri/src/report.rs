@@ -143,15 +143,23 @@ fn image_block(id: &str, i: &cruncha_prose::Image, paper: &str, dpi: u32, image:
     } else {
         Err("the block names no image file".into())
     };
-    let (path, reason) = match made {
+    let shapes = crate::overlay::shapes(&i.overlay);
+    let (path, reason, overlay) = match made {
         Ok((bytes, mime)) => {
             let path = format!("/img/{id}.{}", if mime == "image/png" { "png" } else { "jpg" });
+            // The annotations, over a frame of the picture's own shape (ADR-0031 §11).
+            let (w, h) = crate::images::shown_size(i);
+            let overlay = crate::overlay::svg(&shapes, w, h).map(|svg| {
+                let p = format!("/img/{id}-overlay.svg");
+                files.push((p.clone(), svg.into_bytes()));
+                p
+            });
             files.push((path.clone(), bytes));
-            (Some(path), None)
+            (Some(path), None, overlay)
         }
         Err(e) => {
             crate::applog::warn("report", format!("image {id} ({}) not printed: {e}", &i.asset[..i.asset.len().min(12)]));
-            (None, Some(e))
+            (None, Some(e), None)
         }
     };
     Block::Image {
@@ -162,6 +170,8 @@ fn image_block(id: &str, i: &cruncha_prose::Image, paper: &str, dpi: u32, image:
         alt: i.alt.clone(),
         asset: i.asset.clone(),
         reason,
+        overlay,
+        unknown_annotations: crate::overlay::unknown(&shapes),
     }
 }
 
@@ -489,7 +499,15 @@ mod tests {
         let good = cruncha_store::asset_hash(&png);
         let gone = "0".repeat(64);
         let cells = vec![
-            image_cell("A", "a0", cruncha_prose::Image { asset: good.clone(), mime: "image/png".into(), px: [3000, 1500], width: 0.5, caption: "Von Mises stress, MPa".into(), ..Default::default() }),
+            image_cell("A", "a0", cruncha_prose::Image {
+                asset: good.clone(),
+                mime: "image/png".into(),
+                px: [3000, 1500],
+                width: 0.5,
+                caption: "Von Mises stress, MPa".into(),
+                overlay: r##"[{"id":"a","type":"leader","x1":0.4,"y1":0.3,"x2":0.7,"y2":0.7,"color":"#d62728","width":0.004,"text":"Peak 212 MPa","size":0.04},{"id":"z","type":"zigzag"}]"##.into(),
+                ..Default::default()
+            }),
             image_cell("B", "a1", cruncha_prose::Image { asset: good.clone(), mime: "image/png".into(), px: [3000, 1500], width: 0.25, dpi: Some(600), crop: Some([0, 0, 100, 50]), ..Default::default() }),
             image_cell("C", "a2", cruncha_prose::Image { asset: gone.clone(), mime: "image/png".into(), px: [10, 10], caption: "Mesh".into(), ..Default::default() }),
         ];
@@ -506,9 +524,14 @@ mod tests {
         let v = views.lock().unwrap().clone();
         assert_eq!((v[0].width, v[0].print), (693, true));
         assert_eq!((v[1].width, v[1].crop), (1039, Some([0, 0, 100, 50])));
-        let widths: Vec<u32> = files.iter().map(|(_, b)| image::load_from_memory(b).unwrap().width()).collect();
+        // A's annotations go in as an SVG of its frame's shape (3000 × 1500), drawn over it; the
+        // kind this build doesn't know is counted, so the report says so.
+        let svg = files.iter().find(|(p, _)| p == "/img/A-overlay.svg").map(|(_, b)| String::from_utf8_lossy(b).into_owned()).expect("an overlay");
+        assert!(svg.starts_with("<svg") && svg.contains("viewBox=\"0 0 3000 1500\"") && svg.contains("Peak 212 MPa"), "{svg}");
+        let widths: Vec<u32> = files.iter().filter(|(p, _)| !p.ends_with(".svg")).map(|(_, b)| image::load_from_memory(b).unwrap().width()).collect();
         assert_eq!(widths, [693, 100]);
-        assert!(matches!(&report.blocks[0], Block::Image { path: Some(p), caption, .. } if p == "/img/A.png" && caption == "Von Mises stress, MPa"));
+        assert!(matches!(&report.blocks[0], Block::Image { path: Some(p), caption, overlay: Some(o), unknown_annotations: 1, .. } if p == "/img/A.png" && caption == "Von Mises stress, MPa" && o == "/img/A-overlay.svg"));
+        assert!(matches!(&report.blocks[1], Block::Image { overlay: None, unknown_annotations: 0, .. }));
         assert!(matches!(&report.blocks[2], Block::Image { path: None, reason: Some(r), asset, .. } if r.contains("isn't in this document") && *asset == gone));
 
         // Typeset: one numbered figure, the missing one printed, and the same bytes every time.

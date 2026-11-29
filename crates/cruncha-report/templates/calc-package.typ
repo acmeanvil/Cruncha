@@ -308,7 +308,15 @@
 #let image-block(b) = {
   let w = calc.max(0.1, calc.min(1.0, b.width)) * 100%
   let body = if b.path != none {
-    image(b.path, width: w, alt: if b.alt != "" { b.alt } else if b.caption != "" { b.caption } else { none })
+    let pic = image(b.path, width: 100%, alt: if b.alt != "" { b.alt } else if b.caption != "" { b.caption } else { none })
+    // Annotations (ADR-0031 §11): an SVG of the frame's exact shape, drawn over the picture as vector.
+    let over = b.at("overlay", default: none)
+    let note = b.at("unknownAnnotations", default: 0)
+    box(width: w, {
+      pic
+      if over != none { place(top + left, image(over, width: 100%)) }
+      if note > 0 { place(bottom + left, badge(warn-color)[#note #if note == 1 [annotation needs] else [annotations need] a newer Cruncha]) }
+    })
   } else {
     block(width: w, inset: 10pt, radius: 3pt, stroke: 0.7pt + warn-color, {
       badge(warn-color)[IMAGE MISSING]

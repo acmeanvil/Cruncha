@@ -189,7 +189,13 @@ pub fn to_changes(
                     i.width = w;
                 }
                 if let Some(c) = crop {
-                    i.crop = image_crop(&i, &c).map_err(|e| format!("image {id}: {e}"))?;
+                    let new = image_crop(&i, &c).map_err(|e| format!("image {id}: {e}"))?;
+                    // Annotations sit in the cropped frame's coordinates; the editor moves them
+                    // with a crop, a proposal can't (ADR-0031 §11).
+                    if new != i.crop && !crate::overlay::shapes(&i.overlay).is_empty() {
+                        return Err(format!("image {id} has annotations: its crop is changed in the app, which keeps them on the picture"));
+                    }
+                    i.crop = new;
                 }
                 let source = cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(i)));
                 ProposedChange::Modify { id, base_rev, source: Some(source), attrs: None }

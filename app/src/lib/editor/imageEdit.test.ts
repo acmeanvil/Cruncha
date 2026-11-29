@@ -103,7 +103,7 @@ test("reset returns to the stored image's own orientation; reduce leaves nothing
   expect(hasEdits(reset, { orient: 1, flip: false })).toBe(false);
   expect(hasEdits(edited, { orient: 1, flip: false })).toBe(true);
   const v = { asset: "b".repeat(64), mime: "image/jpeg", px: [1200, 600] as [number, number], reduced: [3, 4] as [number, number] };
-  expect(afterReduce(edited, v)).toEqual({ asset: v.asset, mime: "image/jpeg", px: [1200, 600], orient: 0, flip: false, crop: null, reduced: [3, 4] });
+  expect(afterReduce(edited, v)).toEqual({ asset: v.asset, mime: "image/jpeg", px: [1200, 600], orient: 0, flip: false, crop: null, reduced: [3, 4], overlay: [] });
   // A re-encode at the same size of an untouched image keeps what the import said.
   const imported = { ...base, reduced: [8000, 4000] as [number, number] };
   expect(afterReduce(imported, { ...v, px: [400, 200], reduced: [400, 200] }).reduced).toEqual([8000, 4000]);

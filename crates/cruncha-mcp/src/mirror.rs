@@ -201,6 +201,10 @@ pub fn image_line(i: &cruncha_prose::Image) -> String {
     if let Some(d) = i.dpi {
         parts.push(format!("{d} dpi"));
     }
+    let notes = serde_json::from_str::<serde_json::Value>(&i.overlay).ok().and_then(|v| v.as_array().map(Vec::len)).unwrap_or(0);
+    if notes > 0 {
+        parts.push(format!("{notes} annotation{} (view_image shows them)", if notes == 1 { "" } else { "s" }));
+    }
     if !i.alt.is_empty() {
         parts.push(format!("alt {}", quoted(&i.alt)));
     }

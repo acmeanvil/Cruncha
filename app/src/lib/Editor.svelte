@@ -11,6 +11,8 @@
   import { CalcView } from "./editor/calcView";
   import { ImageView, type ImageHost } from "./editor/imageView";
   import { afterReduce, cropNeedsChoice, shownSize, swapImage, type ImageAttrs } from "./editor/imageEdit";
+  import { withOverlay } from "./editor/overlay";
+  import AnnotateDialog from "./AnnotateDialog.svelte";
   import CropDialog from "./CropDialog.svelte";
   import ReduceDialog from "./ReduceDialog.svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -120,11 +122,12 @@
     info: imageFacts,
     crop: (pos) => void openImageDialog(pos, "crop"),
     reduce: (pos) => void openImageDialog(pos, "reduce"),
+    annotate: (pos) => void openImageDialog(pos, "annotate"),
     bytes,
     copy(a) {
       if (!docId) return;
       logAction("Copy image");
-      api.copyImage(docId, a.asset, a.orient, a.flip, a.crop, Math.min(shownSize(a)[0], 4000)).catch((e) => onerror?.(`Couldn't copy the image: ${e}`));
+      api.copyImage(docId, a.asset, a.orient, a.flip, a.crop, Math.min(shownSize(a)[0], 4000), JSON.stringify(a.overlay ?? [])).catch((e) => onerror?.(`Couldn't copy the image: ${e}`));
     },
     replace: (pos) => void replaceImage(pos),
     reload: (pos) => reloadImage(pos),
@@ -132,7 +135,7 @@
 
   /** The crop or reduce dialog, for the image cell `id` (found again on apply, as the document
    *  may have changed under the dialog). */
-  let imageDialog = $state<{ kind: "crop" | "reduce"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
+  let imageDialog = $state<{ kind: "crop" | "reduce" | "annotate"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
 
   function imageAt(id: string): { pos: number; node: PMNode } | null {
     if (!view) return null;
@@ -143,11 +146,11 @@
     return found;
   }
 
-  async function openImageDialog(pos: number, kind: "crop" | "reduce") {
+  async function openImageDialog(pos: number, kind: "crop" | "reduce" | "annotate") {
     const node = view?.state.doc.nodeAt(pos);
     if (!node || node.type !== schema.nodes.image || !docId) return;
     const attrs = node.attrs as unknown as ImageAttrs;
-    logAction(kind === "crop" ? "Crop image…" : "Reduce image…");
+    logAction(kind === "crop" ? "Crop image…" : kind === "annotate" ? "Annotate image…" : "Reduce image…");
     imageDialog = { kind, id: node.attrs.id, attrs, facts: await imageFacts(attrs.asset) };
   }
 
@@ -156,7 +159,8 @@
     imageDialog = null;
     const at = imageAt(id);
     if (!at || !view) return;
-    const tr = view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...change });
+    // A new crop or turn moves the annotations with the picture.
+    const tr = view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...withOverlay(at.node.attrs as ImageAttrs, change) });
     tr.setSelection(NodeSelection.create(tr.doc, at.pos));
     view.dispatch(tr);
     view.focus();
@@ -243,7 +247,8 @@
     const at = imageAt(id); // found again: the document may have changed meanwhile
     if (!at || !view) return;
     logAction(action);
-    view.dispatch(view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...swapImage(at.node.attrs as ImageAttrs, natural, img, crop) }));
+    const cur = at.node.attrs as ImageAttrs;
+    view.dispatch(view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...withOverlay(cur, swapImage(cur, natural, img, crop)) }));
   }
 
   /** Replace…: another file in the same block. */
@@ -944,6 +949,13 @@
       onapply={(c) => (logAction("Crop image"), editImage(d.id, c))}
       onclose={() => (imageDialog = null)}
     />
+  {:else if d.kind === "annotate"}
+    <AnnotateDialog
+      doc={docId}
+      attrs={d.attrs}
+      onapply={(overlay) => (logAction("Annotate image"), editImage(d.id, { overlay } as Partial<ImageAttrs>))}
+      onclose={() => (imageDialog = null)}
+    />
   {:else}
     <ReduceDialog
       doc={docId}
@@ -1123,6 +1135,8 @@
   .editor :global(figure.image-block input::selection) { background: var(--selection, rgb(80 130 220 / 0.35)); }
   .editor :global(.image-frame) { position: relative; max-width: 100%; background: var(--surface, rgb(127 127 127 / 0.08)); border-radius: 3px; }
   .editor :global(.image-frame img) { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+  .editor :global(.image-overlay) { position: absolute; inset: 0; pointer-events: none; }
+  .editor :global(.image-overlay svg) { display: block; width: 100%; height: 100%; }
   .editor :global(.image-missing) { display: none; position: absolute; inset: 0; place-items: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--border); }
   .editor :global(figure.is-missing .image-missing) { display: grid; }
   .editor :global(figure.is-missing img) { visibility: hidden; }

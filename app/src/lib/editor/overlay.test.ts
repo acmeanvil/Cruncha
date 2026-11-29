@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { expect, test } from "vitest";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { flip, rotate, type ImageAttrs } from "./imageEdit";
+import { normalize, overlaySvg, reframe, shapesOf, toFrame, toSource, unknownShapes, withOverlay, type Shape } from "./overlay";
+
+const base: ImageAttrs = {
+  asset: "a".repeat(64), mime: "image/png", px: [400, 200], orient: 0, flip: false, crop: null,
+  width: 1, dpi: null, caption: "", alt: "", origin: "", reduced: null,
+};
+const shape = (x1: number, y1: number, x2 = 0.5, y2 = 0.5): Shape => normalize({ id: "s", type: "arrow", x1, y1, x2, y2 });
+
+test("frame and stored-image coordinates map both ways under every turn, mirror and crop", () => {
+  for (const orient of [0, 1, 2, 3]) {
+    for (const fl of [false, true]) {
+      const a = { ...base, orient, flip: fl, crop: orient % 2 ? ([20, 40, 100, 300] as [number, number, number, number]) : ([40, 20, 300, 100] as [number, number, number, number]) };
+      const p: [number, number] = [0.3, 0.7];
+      const back = toFrame(a, toSource(a, p));
+      expect(back[0]).toBeCloseTo(0.3, 9);
+      expect(back[1]).toBeCloseTo(0.7, 9);
+    }
+  }
+});
+
+test("annotations stay on the same spot of the picture when it's turned, mirrored or cropped", () => {
+  const a = { ...base, overlay: [shape(0.25, 0.25)] } as ImageAttrs & { overlay: unknown };
+  const spot = toSource(a, [0.25, 0.25]);
+  let cur = a;
+  for (const change of [(x: ImageAttrs) => rotate(x, 1), (x: ImageAttrs) => flip(x), (x: ImageAttrs) => ({ crop: [50, 10, 200, 150] as [number, number, number, number] }), (x: ImageAttrs) => rotate(x, -1)]) {
+    const c = withOverlay(cur, change(cur));
+    cur = { ...cur, ...c } as typeof a;
+    const s = shapesOf(cur.overlay)[0];
+    const at = toSource(cur, [s.x1, s.y1]);
+    expect(at[0]).toBeCloseTo(spot[0], 3);
+    expect(at[1]).toBeCloseTo(spot[1], 3);
+  }
+  // Four quarter turns bring every shape back where it was.
+  let r = { ...base, overlay: [shape(0.1, 0.2, 0.7, 0.9)] } as ImageAttrs & { overlay: unknown };
+  for (let i = 0; i < 4; i++) r = { ...r, ...withOverlay(r, rotate(r, 1)) } as typeof r;
+  expect(shapesOf(r.overlay)[0]).toMatchObject({ x1: 0.1, y1: 0.2, x2: 0.7, y2: 0.9 });
+  // A narrower crop keeps the stroke the same thickness on the picture: a larger fraction of the frame.
+  const narrow = shapesOf(withOverlay(a, { crop: [0, 0, 200, 200] }).overlay)[0];
+  expect(narrow.width).toBeCloseTo(0.008, 4);
+  // An edit that doesn't move the picture leaves them alone.
+  expect(withOverlay(a, { caption: "x" } as Partial<ImageAttrs>)).toEqual({ caption: "x" });
+});
+
+test("shapes are normalized, unknown kinds counted, text escaped", () => {
+  const s = shapesOf([{ id: "t", type: "text", x1: 0.1, y1: 0.1, text: "<b>&\"", color: "red" }, { id: "z", type: "zigzag" }, 7]);
+  expect(s).toHaveLength(2);
+  expect(s[0].color).toBe("#d62728");
+  expect(unknownShapes(s)).toBe(1);
+  const svg = overlaySvg(s, 400, 200);
+  expect(svg).toContain("&lt;b&gt;&amp;&quot;");
+  expect(svg).not.toContain("<b>");
+  expect(overlaySvg([], 400, 200)).toBe("");
+});
+
+// The backend draws the same SVG (overlay.rs reads this fixture too).
+test("the SVG matches the shared fixture", () => {
+  const file = new URL("./fixtures/overlay.json", import.meta.url);
+  const shapes: Shape[] = [
+    { id: "a", type: "arrow", x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.35, color: "#d62728", width: 0.004, text: "", size: 0.032 },
+    { id: "b", type: "line", x1: 0.05, y1: 0.9, x2: 0.95, y2: 0.9, color: "#000000", width: 0.002, text: "", size: 0.032 },
+    { id: "c", type: "rect", x1: 0.6, y1: 0.2, x2: 0.5, y2: 0.6, color: "#1f77b4", width: 0.008, text: "", size: 0.032 },
+    { id: "d", type: "ellipse", x1: 0.7, y1: 0.6, x2: 0.9, y2: 0.8, color: "#2ca02c", width: 0.004, text: "", size: 0.032 },
+    { id: "e", type: "text", x1: 0.05, y1: 0.05, x2: 0, y2: 0, color: "#ffffff", width: 0.004, text: "Peak <σ>\nload case 3", size: 0.048 },
+    { id: "f", type: "leader", x1: 0.45, y1: 0.4, x2: 0.2, y2: 0.7, color: "#ff7f0e", width: 0.004, text: "Fillet & weld", size: 0.022 },
+  ];
+  const svg = overlaySvg(shapes, 1600, 900);
+  if (!existsSync(file) || process.env.UPDATE_FIXTURES) writeFileSync(file, JSON.stringify({ width: 1600, height: 900, shapes, svg }, null, 2) + "\n");
+  expect(svg).toBe(JSON.parse(readFileSync(file, "utf8")).svg);
+});

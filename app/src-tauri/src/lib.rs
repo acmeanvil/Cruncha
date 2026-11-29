@@ -23,6 +23,7 @@ mod figures;
 mod image_sources;
 mod images;
 mod library;
+mod overlay;
 mod login_path;
 mod proposals;
 mod python;
@@ -502,12 +503,14 @@ async fn reduce_image(
 /// Copy Image: the image as shown (turned, mirrored, cropped; at most `width` pixels wide) onto
 /// the system clipboard, for email, other reports and other tools.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn copy_image(
     asset: String,
     orient: u8,
     flip: bool,
     crop: Option<[u32; 4]>,
     width: u32,
+    overlay: Option<String>,
     doc: String,
     r: State<'_, std::sync::Arc<images::Renditions>>,
 ) -> Result<()> {
@@ -516,7 +519,11 @@ async fn copy_image(
     tokio::task::spawn_blocking(move || -> Result<()> {
         let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
         let (img, _) = images::shown(&bytes, &view)?;
-        let rgba = img.to_rgba8();
+        // As shown: with its annotations (ADR-0031 §11).
+        let rgba = match overlay::draw(&img, overlay.as_deref().unwrap_or("[]"))? {
+            Some(drawn) => drawn,
+            None => img.to_rgba8(),
+        };
         let (w, h) = (rgba.width() as usize, rgba.height() as usize);
         let mut clip = arboard::Clipboard::new().map_err(|e| format!("can't reach the clipboard: {e}"))?;
         clip.set_image(arboard::ImageData { width: w, height: h, bytes: std::borrow::Cow::Owned(rgba.into_raw()) })

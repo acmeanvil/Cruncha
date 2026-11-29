@@ -179,6 +179,12 @@ pub enum Block {
         asset: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         reason: Option<String>,
+        /// Its annotations (ADR-0031 §11) as an SVG file drawn over it, if it has any.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        overlay: Option<String>,
+        /// Annotations this build can't draw (a newer Cruncha's): the report says so.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        unknown_annotations: usize,
     },
     /// A cell kind the report can't show yet.
     Other {
@@ -229,4 +235,8 @@ pub enum Output {
     Figure { path: Option<String>, summary: String, reason: Option<String> },
     Table { columns: Vec<String>, rows: Vec<Vec<String>>, total_rows: usize },
     Text { text: String, stream: String },
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }

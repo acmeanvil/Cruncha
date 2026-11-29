@@ -347,6 +347,14 @@ impl View {
     }
 }
 
+/// An image block's frame in its stored image's pixels: turned, then cropped (what its
+/// annotations' 0–1 coordinates span).
+pub fn shown_size(i: &cruncha_prose::Image) -> (f64, f64) {
+    let turned = if i.orient % 2 == 1 { [i.px[1], i.px[0]] } else { i.px };
+    let [w, h] = i.crop.map_or(turned, |c| [c[2], c[3]]);
+    (f64::from(w), f64::from(h))
+}
+
 /// The asset `src` shown as `view`: oriented, flipped, cropped (clamped to the image) and
 /// scaled down to the width. PNG for PNG, GIF, BMP and TIFF sources and for images with
 /// transparency (plots, tables, screenshots); JPEG otherwise.
