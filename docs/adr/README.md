@@ -40,7 +40,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0034](0034-number-display.md) | How results show numbers: decimal places (Automatic or a fixed 0–8) and separators (1,234.56, 1.234,56, …), app-wide and per document (the document wins); always typed with a dot | Accepted (§2's `format` sentence: see 0036) |
 | [0036](0036-format-statements.md) | A `format = "…"` calc applies from where it stands to the next one; several are allowed; Python values and unpacked names follow the format in force (supersedes a sentence of 0034 §2) | Accepted |
 | [0037](0037-rust-cell-build-confined.md) | A Rust cell's build is confined: one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources; no precompiled code loaded from disk (amends 0006) | Accepted |
-| [0041](0041-report-fonts-for-more-scripts.md) | Report fonts for scripts the built-in fonts lack: Noto Sans Thai and Noto Emoji bundled, Noto Sans CJK downloaded on first need (pinned, asked); new fonts only for characters the old ones lack; SVG text with the same fonts; fonts under the SIL OFL 1.1 | Proposed |
+| [0041](0041-report-fonts-for-more-scripts.md) | Report fonts for scripts the built-in fonts lack: Noto Sans Thai and Noto Emoji bundled, Noto Sans CJK downloaded on first need (pinned, asked); new fonts only for characters the old ones lack; SVG text with the same fonts; fonts under the SIL OFL 1.1 | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

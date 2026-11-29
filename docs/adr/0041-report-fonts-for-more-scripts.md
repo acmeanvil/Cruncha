@@ -1,6 +1,6 @@
 # ADR-0041: Report fonts for scripts the built-in fonts lack: Thai and emoji bundled, Chinese, Japanese and Korean downloaded on first need; fonts under the SIL OFL 1.1
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-29, by the owner, as written; Simplified Chinese as the default CJK face confirmed)
 **Date:** 2026-11-29
 **Deciders:** the project owner (direction set in ADR-0032 package 12's follow-up); written by the package's fix agent
 
