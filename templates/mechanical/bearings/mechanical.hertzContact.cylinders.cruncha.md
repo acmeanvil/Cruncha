@@ -108,11 +108,11 @@ s_d = {1 / d_1 + 1 / d_2 if body_2 == 1; 1 / d_1 if body_2 == 2; 1 / d_1 - 1 / d
 
 ```calc
 > Half-width of the rectangular contact, Eq. 3-73
-b = sqrt(2 F / (π l) · Δ / s_d) = ?? mm
+b = sqrt(2 × F / (π × l) · Δ / s_d) = ?? mm
 > Maximum contact pressure, Eq. 3-74
-p_max = 2 F / (π b l) = ?? MPa
+p_max = 2 × F / (π × b × l) = ?? MPa
 > Mean contact pressure, π/4 of the maximum
-p_mean = F / (2 b l) = ?? MPa
+p_mean = F / (2 × b × l) = ?? MPa
 ```
 
 ### Stresses below the surface
@@ -130,7 +130,7 @@ body_z = 1_
 ```calc
 function lineStresses(ζ, ν)
     s = sqrt(1 + ζ^2)
-    return [-2 ν (s - ζ); -((1 + 2 ζ^2) / s - 2 ζ); -1 / s]
+    return [-2 * ν * (s - ζ); -((1 + 2 * ζ^2) / s - 2 * ζ); -1 / s]
 end
 ```
 
@@ -150,10 +150,10 @@ function peakDepth(ν, kind)
     ζ_b = 0
     k = 0
     while k ≤ 600
-        g = lineStress(3 k / 600, ν, kind)
+        g = lineStress(3 * k / 600, ν, kind)
         if g > best
             best = g
-            ζ_b = 3 k / 600
+            ζ_b = 3 * k / 600
         end
         k = k + 1
     end
@@ -161,8 +161,8 @@ function peakDepth(ν, kind)
     hi = ζ_b + 0.005
     k = 0
     while k < 60
-        m_1 = roundSig(hi - 0.6180339887 (hi - lo), 15)
-        m_2 = roundSig(lo + 0.6180339887 (hi - lo), 15)
+        m_1 = roundSig(hi - 0.6180339887 * (hi - lo), 15)
+        m_2 = roundSig(lo + 0.6180339887 * (hi - lo), 15)
         if lineStress(m_1, ν, kind) > lineStress(m_2, ν, kind)
             hi = m_2
         else
@@ -180,22 +180,22 @@ end
 > Principal stresses at z = ζ_z b, as fractions of p_max, Eqs. 3-75 to 3-77
 s_z = lineStresses(ζ_z, ν_z) = ??
 > Along the cylinders' axes, Eq. 3-75
-σ_x = p_max s_z[1] = ?? MPa
+σ_x = p_max × s_z[1] = ?? MPa
 > Across the contact, Eq. 3-76
-σ_y = p_max s_z[2] = ?? MPa
+σ_y = p_max × s_z[2] = ?? MPa
 > Normal to the surface, Eq. 3-77
-σ_z = p_max s_z[3] = ?? MPa
+σ_z = p_max × s_z[3] = ?? MPa
 ```
 
 ```calc
 > Depth of the largest shear, as a fraction of b
 ζ_τ = peakDepth(ν_z, 1) = ??
 > Largest shear stress on the axis
-τ_max = p_max lineStress(ζ_τ, ν_z, 1) = ?? MPa
+τ_max = p_max × lineStress(ζ_τ, ν_z, 1) = ?? MPa
 > Its depth below the surface
-z_τ = ζ_τ b = ?? mm
+z_τ = ζ_τ × b = ?? mm
 > Depth of the largest von Mises stress, as a fraction of b
 ζ_vm = peakDepth(ν_z, 2) = ??
 > Largest von Mises stress on the axis, Eq. 5-12
-σ_vm = p_max lineStress(ζ_vm, ν_z, 2) = ?? MPa
+σ_vm = p_max × lineStress(ζ_vm, ν_z, 2) = ?? MPa
 ```

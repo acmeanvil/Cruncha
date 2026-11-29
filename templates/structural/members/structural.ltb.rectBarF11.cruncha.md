@@ -109,21 +109,21 @@ M_a = 140 kip·in_
 
 ```calc
 > Elastic and plastic section moduli
-S_x = t d^2 / 6 = ?? in³
-Z_x = t d^2 / 4 = ?? in³
+S_x = t × d^2 / 6 = ?? in³
+Z_x = t × d^2 / 4 = ?? in³
 > Yield and plastic moments, Eq. F11-1
-M_y = F_y S_x = ?? kip·in
-M_p = min(F_y Z_x, 1.5 F_y S_x) = ?? kip·in
+M_y = F_y × S_x = ?? kip·in
+M_p = min(F_y × Z_x, 1.5 × F_y × S_x) = ?? kip·in
 > Bar slenderness for lateral-torsional buckling
-ψ = L_b d / t^2 = ??
+ψ = L_b × d / t^2 = ??
 ```
 
 ```calc {description="Nominal flexural strength, Eqs. F11-1, F11-3 to F11-5"}
-M_n = { M_p if ψ ≤ 0.08 E / F_y; min(C_b (1.52 - 0.274 ψ F_y / E) M_y, M_p) if ψ ≤ 1.9 E / F_y; min(1.9 E C_b / ψ S_x, M_p) otherwise } = ?? kip·in
+M_n = { M_p if ψ ≤ 0.08 × E / F_y; min(C_b × (1.52 - 0.274 × ψ × F_y / E) × M_y, M_p) if ψ ≤ 1.9 × E / F_y; min(1.9 × E × C_b / ψ × S_x, M_p) otherwise } = ?? kip·in
 ```
 
 ```calc {description="Design flexural strength (LRFD, ϕb = 0.90)"}
-ϕM_n = 0.90 M_n = ?? kip·in
+ϕM_n = 0.90 × M_n = ?? kip·in
 ```
 
 ```calc {description="Allowable flexural strength (ASD, Ωb = 1.67)"}

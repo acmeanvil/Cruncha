@@ -128,9 +128,9 @@ l_d = min(l, max(L - L_T, 0 'in')) = ?? in
 > Threaded length in the grip
 l_t = l - l_d = ?? in
 > Major-diameter area of the shank
-A_d = π d^2 / 4 = ?? in²
+A_d = π × d^2 / 4 = ?? in²
 > Bolt stiffness, shank and thread in series, Eq. 8-17
-k_b = A_d A_t E_b / (A_d l_t + A_t l_d) = ?? kip/in
+k_b = A_d × A_t × E_b / (A_d × l_t + A_t × l_d) = ?? kip/in
 ```
 
 ### Member stiffness
@@ -139,7 +139,7 @@ Two cones of half-angle α grow from the bearing faces at both ends of the grip 
 
 ```calc
 function frustumCompliance(E, d, t, D, ta)
-    return ln((2 t ta + D - d) (D + d) / ((2 t ta + D + d) (D - d))) / (π E d ta)
+    return ln((2 * t * ta + D - d) * (D + d) / ((2 * t * ta + D + d) * (D - d))) / (π * E * d * ta)
 end
 ```
 
@@ -148,15 +148,15 @@ function coneStiffness(t, E, d, dw, α)
     l = sum(t)
     h = l / 2
     ta = tan(α)
-    x = 0 t[1]
-    c = 0 / (E[1] d)
+    x = 0 * t[1]
+    c = 0 / (E[1] * d)
     for i in 1:length(t)
         x_1 = x + t[i]
         if x < h
-            c = c + frustumCompliance(E[i], d, min(x_1, h) - x, dw + 2 x ta, ta)
+            c = c + frustumCompliance(E[i], d, min(x_1, h) - x, dw + 2 * x * ta, ta)
         end
         if x_1 > h
-            c = c + frustumCompliance(E[i], d, x_1 - max(x, h), dw + 2 (l - x_1) ta, ta)
+            c = c + frustumCompliance(E[i], d, x_1 - max(x, h), dw + 2 * (l - x_1) * ta, ta)
         end
         x = x_1
     end
@@ -190,11 +190,11 @@ K = 0.2_
 
 ```calc
 > Proof load
-F_p = A_t S_p = ?? kip
+F_p = A_t × S_p = ?? kip
 > Preload, Eq. 8-31
-F_i = f_p F_p = ?? kip
+F_i = f_p × F_p = ?? kip
 > Tightening torque, Eq. 8-27
-T = K F_i d = ?? lbf·in
+T = K × F_i × d = ?? lbf·in
 > Preload stress on the tensile-stress area
 σ_i = F_i / A_t = ?? ksi
 ```
@@ -207,15 +207,15 @@ P = 5 kip_
 
 ```calc
 > Bolt load at P, joint closed
-F_b = F_i + C P = ?? kip
+F_b = F_i + C × P = ?? kip
 > Bolt stress at P
 σ_b = F_b / A_t = ?? ksi
 > Yielding (proof) factor of safety, Eq. 8-28
-n_p = S_p A_t / (C P + F_i) = ??
+n_p = S_p × A_t / (C × P + F_i) = ??
 > Load factor against overload to proof, Eq. 8-29
-n_L = (S_p A_t - F_i) / (C P) = ??
+n_L = (S_p × A_t - F_i) / (C × P) = ??
 > Load factor against joint separation, Eq. 8-30
-n_0 = F_i / (P (1 - C)) = ??
+n_0 = F_i / (P × (1 - C)) = ??
 ```
 
 ### Checks

@@ -99,7 +99,7 @@ D = OD - d = ?? in
 > Spring index, Eq. 10-1
 C = D / d = ??
 > Inner-fibre curvature factor, Eq. 10-43
-K_i = (4 C^2 - C - 1) / (4 C (C - 1)) = ??
+K_i = (4 × C^2 - C - 1) / (4 × C × (C - 1)) = ??
 ```
 
 ### Rate
@@ -108,9 +108,9 @@ The straight ends bend too, adding (l₁ + l₂)/(3πD) turns (Eq. 10-48). Shigl
 
 ```calc
 > Active turns, Eq. 10-48
-N_a = N_b + (l_1 + l_2) / (3 π D) = ??
+N_a = N_b + (l_1 + l_2) / (3 × π × D) = ??
 > Rate, moment per turn of wind-up, Eq. 10-51
-k′ = d^4 E / (10.8 D N_a × 1 'turn') = ?? lbf·in/turn
+k′ = d^4 × E / (10.8 × D × N_a × 1 'turn') = ?? lbf·in/turn
 > Rate, moment per radian
 k = k′ = ?? lbf·in/rad
 ```
@@ -127,9 +127,9 @@ f_y = 0.78_
 > Minimum tensile strength of the wire, Eq. 10-14
 S_ut = A / (d / 1 'in')^m = ?? kpsi
 > Bending yield strength, Eq. 10-57
-S_y = f_y S_ut = ?? kpsi
+S_y = f_y × S_ut = ?? kpsi
 > Largest static moment, which just yields the inner fibre, Eq. 10-44
-M_y = π d^3 S_y / (32 K_i) = ?? lbf·in
+M_y = π × d^3 × S_y / (32 × K_i) = ?? lbf·in
 ```
 
 ### Working moment
@@ -140,7 +140,7 @@ M_max = 5 lbf·in_
 
 ```calc
 > Bending stress at the inner fibre, Eq. 10-44
-σ = K_i 32 M_max / (π d^3) = ?? kpsi
+σ = K_i × 32 × M_max / (π × d^3) = ?? kpsi
 > Static factor of safety against yield
 n_y = S_y / σ = ??
 > Wind-up at the moment
@@ -157,9 +157,9 @@ D_p = 0.400 in_
 
 ```calc
 > Wind-up of the body alone, in turns, Eq. 10-54
-θ_c′ = 10.8 M_max D N_b / (d^4 E) = ??
+θ_c′ = 10.8 × M_max × D × N_b / (d^4 × E) = ??
 > Mean diameter wound up, Eq. 10-53
-D′ = N_b D / (N_b + θ_c′) = ?? in
+D′ = N_b × D / (N_b + θ_c′) = ?? in
 > Diametral clearance on the pin, Eq. 10-55
 Δ = D′ - d - D_p = ?? in
 ```
@@ -182,17 +182,17 @@ M_a = (M_max - M_min) / 2 = ?? lbf·in
 > Mean moment
 M_m = (M_max + M_min) / 2 = ?? lbf·in
 > Stress amplitude, Eq. 10-44
-σ_a = K_i 32 M_a / (π d^3) = ?? kpsi
+σ_a = K_i × 32 × M_a / (π × d^3) = ?? kpsi
 > Mean stress
-σ_m = K_i 32 M_m / (π d^3) = ?? kpsi
+σ_m = K_i × 32 × M_m / (π × d^3) = ?? kpsi
 > Repeated-bending endurance strength, Table 10-10
-S_r = f_r S_ut = ?? kpsi
+S_r = f_r × S_ut = ?? kpsi
 > Fully reversed endurance strength, Gerber, Eq. 10-58
-S_e = (S_r / 2) / (1 - (S_r / (2 S_ut))^2) = ?? kpsi
+S_e = (S_r / 2) / (1 - (S_r / (2 × S_ut))^2) = ?? kpsi
 > Load line
 r = M_a / M_m = ??
 > Strength amplitude on the load line, Gerber, Eq. 10-59
-S_a = r^2 S_ut^2 / (2 S_e) (-1 + sqrt(1 + (2 S_e / (r S_ut))^2)) = ?? kpsi
+S_a = r^2 × S_ut^2 / (2 × S_e) × (-1 + sqrt(1 + (2 × S_e / (r × S_ut))^2)) = ?? kpsi
 > Fatigue factor of safety, Eq. 10-60
 n_f = S_a / σ_a = ??
 ```

@@ -440,6 +440,12 @@ async fn paste_clashes(cells: Vec<session::SourceView>, doc: Option<String>, s: 
     s.lock("paste_clashes").await.on(doc.as_deref())?.paste_clashes(cells).await
 }
 
+/// Make every implied product in the document's calcs explicit, as one commit (ADR-0035 §8).
+#[tauri::command]
+async fn make_products_explicit(doc: Option<String>, s: State<'_, Shared>) -> Result<session::ExplicitView> {
+    s.lock("make_products_explicit").await.on(doc.as_deref())?.make_products_explicit().await
+}
+
 /// The cells' sources with names renamed (old → new), each checked; refused if unsafe.
 #[tauri::command]
 async fn rename_cells(
@@ -1693,6 +1699,7 @@ pub fn run() {
             activate_document,
             create_document,
             create_sample_document,
+            make_products_explicit,
             commit,
             results,
             preview_calc,

@@ -108,17 +108,17 @@ n_d = 1.5_
 ### Von Mises alternating and mean stresses
 
 ```calc {description="Von Mises alternating stress, Eq. 6-55: √(σ² + 3τ²)"}
-σ_a′ = hypot(K_fb σ_(a,b) + K_fa σ_(a,ax) / 0.85, sqrt(3) K_fs τ_a) = ?? MPa
+σ_a′ = hypot(K_fb × σ_(a,b) + K_fa × σ_(a,ax) / 0.85, sqrt(3) × K_fs × τ_a) = ?? MPa
 ```
 
 ```calc {description="Von Mises mean stress, Eq. 6-56: √(σ² + 3τ²)"}
-σ_m′ = hypot(K_fb σ_(m,b) + K_fa σ_(m,ax), sqrt(3) K_fs τ_m) = ?? MPa
+σ_m′ = hypot(K_fb × σ_(m,b) + K_fa × σ_(m,ax), sqrt(3) × K_fs × τ_m) = ?? MPa
 ```
 
 The largest stress of the cycle combines the largest normal and shear stresses; a compressive mean adds to it as a tensile one does.
 
 ```calc {description="Largest von Mises stress of the cycle, for first-cycle yield"}
-σ_max′ = hypot(abs(K_fb σ_(m,b) + K_fa σ_(m,ax)) + K_fb abs(σ_(a,b)) + K_fa abs(σ_(a,ax)), sqrt(3) K_fs (abs(τ_a) + abs(τ_m))) = ?? MPa
+σ_max′ = hypot(abs(K_fb × σ_(m,b) + K_fa × σ_(m,ax)) + K_fb × abs(σ_(a,b)) + K_fa × abs(σ_(a,ax)), sqrt(3) × K_fs × (abs(τ_a) + abs(τ_m))) = ?? MPa
 ```
 
 ### Fatigue factors of safety
@@ -126,7 +126,7 @@ The largest stress of the cycle combines the largest normal and shear stresses; 
 Gerber's parabola fits test data for ductile materials best and is the check here. Modified Goodman and Soderberg are more conservative; ASME-elliptic is close to Gerber but uses the yield strength. Smith-Dolan is for brittle materials. The von Mises mean stress is never negative, so a compressive mean is treated as a tensile one.
 
 ```calc {description="Fatigue factor of safety, Gerber, Table 6-7"}
-n_Gerber = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; 0.5 (S_ut / σ_m′)^2 (σ_a′ / S_e) (-1 + sqrt(1 + (2 σ_m′ S_e / (S_ut σ_a′))^2)) otherwise } = ??
+n_Gerber = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; 0.5 × (S_ut / σ_m′)^2 × (σ_a′ / S_e) × (-1 + sqrt(1 + (2 × σ_m′ × S_e / (S_ut × σ_a′))^2)) otherwise } = ??
 ```
 
 ```calc {description="Fatigue factor of safety, modified Goodman, Eq. 6-46"}
@@ -147,7 +147,7 @@ c_SD = σ_a′ / S_e × σ_m′ / S_ut = ??
 > Smith-Dolan, linear term
 b_SD = σ_a′ / S_e + σ_m′ / S_ut = ??
 > Fatigue factor of safety, Smith-Dolan (brittle materials)
-n_SmithDolan = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; (-b_SD + sqrt(b_SD^2 + 4 c_SD)) / (2 c_SD) otherwise } = ??
+n_SmithDolan = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; (-b_SD + sqrt(b_SD^2 + 4 × c_SD)) / (2 × c_SD) otherwise } = ??
 ```
 
 ### First-cycle yield

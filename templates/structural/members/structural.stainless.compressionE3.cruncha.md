@@ -149,22 +149,22 @@ function stainlessFcr(F_y, F_e, α, β_0, β_1, β_2)
         return F_y
     end
     if ρ ≤ 3.20
-        return 1.2 β_1^(ρ^α) F_y
+        return 1.2 * β_1^(ρ^α) * F_y
     end
-    return β_2 F_e
+    return β_2 * F_e
 end
 ```
 
 ```calc
 > Elastic buckling stress about x, Eq. E3-5
-F_(e,x) = π^2 E / (L_cx / r_x)^2 = ?? ksi
+F_(e,x) = π^2 × E / (L_cx / r_x)^2 = ?? ksi
 > Critical stress about x, Eqs. E3-2 to E3-4
 F_(cr,x) = stainlessFcr(F_y, F_(e,x), α_x, β_0x, β_1x, β_2x) = ?? ksi
 ```
 
 ```calc
 > Elastic buckling stress about y, Eq. E3-5
-F_(e,y) = π^2 E / (L_cy / r_y)^2 = ?? ksi
+F_(e,y) = π^2 × E / (L_cy / r_y)^2 = ?? ksi
 > Critical stress about y, Eqs. E3-2 to E3-4
 F_(cr,y) = stainlessFcr(F_y, F_(e,y), α_y, β_0y, β_1y, β_2y) = ?? ksi
 ```
@@ -172,11 +172,11 @@ F_(cr,y) = stainlessFcr(F_y, F_(e,y), α_y, β_0y, β_1y, β_2y) = ?? ksi
 ### Strength
 
 ```calc {description="Nominal compressive strength, Eq. E3-1"}
-P_n = min(F_(cr,x), F_(cr,y)) A_g = ?? kips
+P_n = min(F_(cr,x), F_(cr,y)) × A_g = ?? kips
 ```
 
 ```calc {description="Design compressive strength (LRFD, ϕc = 0.90)"}
-ϕP_n = 0.90 P_n = ?? kips
+ϕP_n = 0.90 × P_n = ?? kips
 ```
 
 ```calc {description="Allowable compressive strength (ASD, Ωc = 1.67)"}

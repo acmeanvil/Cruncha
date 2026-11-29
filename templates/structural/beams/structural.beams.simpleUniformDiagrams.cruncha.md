@@ -59,13 +59,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Each reaction, and the maximum shear
-R = w L / 2 = ?? kN
+R = w × L / 2 = ?? kN
 > Maximum moment, at mid-span
-M_max = w L^2 / 8 = ?? kN·m
+M_max = w × L^2 / 8 = ?? kN·m
 > End slope
-θ_A = w L^3 / (24 E I) = ??
+θ_A = w × L^3 / (24 × E × I) = ??
 > Maximum deflection, at mid-span
-y_max = 5 w L^4 / (384 E I) = ?? mm
+y_max = 5 × w × L^4 / (384 × E × I) = ?? mm
 ```
 
 ### Diagrams

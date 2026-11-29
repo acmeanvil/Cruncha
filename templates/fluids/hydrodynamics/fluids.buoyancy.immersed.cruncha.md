@@ -53,9 +53,9 @@ g_n = 9.80665 m/s²
 
 ```calc
 > Buoyant force: the weight of fluid displaced
-F_B = ρ_f g_n V = ?? N
+F_B = ρ_f × g_n × V = ?? N
 > Weight of the body
-W = ρ_b g_n V = ?? N
+W = ρ_b × g_n × V = ?? N
 > Apparent weight in the fluid (negative: it floats up)
 W_a = W - F_B = ?? N
 ```

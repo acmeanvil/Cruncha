@@ -78,15 +78,15 @@ b = L - a = ?? m
 
 ```calc
 > Reaction at A
-R_A = P b^2 (3 a + b) / L^3 = ?? kN
+R_A = P × b^2 × (3 × a + b) / L^3 = ?? kN
 > Reaction at B
-R_B = P a^2 (a + 3 b) / L^3 = ?? kN
+R_B = P × a^2 × (a + 3 × b) / L^3 = ?? kN
 > Moment at A (hogging)
-M_A = -P a b^2 / L^2 = ?? kN·m
+M_A = -P × a × b^2 / L^2 = ?? kN·m
 > Moment at B (hogging)
-M_B = -P a^2 b / L^2 = ?? kN·m
+M_B = -P × a^2 × b / L^2 = ?? kN·m
 > Moment under the load (sagging)
-M_P = 2 P a^2 b^2 / L^3 = ?? kN·m
+M_P = 2 × P × a^2 × b^2 / L^3 = ?? kN·m
 ```
 
 ### Deflection
@@ -95,7 +95,7 @@ The largest deflection lies between the load and mid-span, on the side of the lo
 
 ```calc
 > Deflection under the load
-y_P = P a^3 b^3 / (3 E I L^3) = ?? mm
+y_P = P × a^3 × b^3 / (3 × E × I × L^3) = ?? mm
 ```
 
 ```calc
@@ -104,9 +104,9 @@ c_1 = max(a, b) = ?? m
 > Shorter segment
 c_2 = min(a, b) = ?? m
 > Position of the largest deflection, from the end farther from the load
-x_m = 2 c_1 L / (3 c_1 + c_2) = ?? m
+x_m = 2 × c_1 × L / (3 × c_1 + c_2) = ?? m
 > Largest deflection
-y_max = 2 P c_1^3 c_2^2 / (3 E I (3 c_1 + c_2)^2) = ?? mm
+y_max = 2 × P × c_1^3 × c_2^2 / (3 × E × I × (3 × c_1 + c_2)^2) = ?? mm
 ```
 
 ### Diagrams

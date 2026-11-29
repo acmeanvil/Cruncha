@@ -109,24 +109,24 @@ E_M = 205 GPa_
 
 ```calc
 > Minor diameter of the bolt thread (DIN 13)
-d_3 = d - 1.226869 P = ?? mm
+d_3 = d - 1.226869 × P = ?? mm
 > Nominal cross-section
-A_N = π d^2 / 4 = ?? mm²
+A_N = π × d^2 / 4 = ?? mm²
 > Minor-diameter cross-section
-A_d3 = π d_3^2 / 4 = ?? mm²
+A_d3 = π × d_3^2 / 4 = ?? mm²
 ```
 
 ```calc
 > Head, Eqs. 20 and 21
-δ_SK = c_SK d / (E_S A_N) = ?? µm/kN
+δ_SK = c_SK × d / (E_S × A_N) = ?? µm/kN
 > Plain shank, Eq. 22
-δ_1 = l_1 / (E_S A_N) = ?? µm/kN
+δ_1 = l_1 / (E_S × A_N) = ?? µm/kN
 > Free loaded thread in the grip, Eq. 23
-δ_Gew = (l_K - l_1) / (E_S A_d3) = ?? µm/kN
+δ_Gew = (l_K - l_1) / (E_S × A_d3) = ?? µm/kN
 > Engaged thread, 0.5d at the minor section, Eqs. 25 and 26
-δ_G = 0.5 d / (E_S A_d3) = ?? µm/kN
+δ_G = 0.5 × d / (E_S × A_d3) = ?? µm/kN
 > Nut or tapped thread, Eqs. 27 to 30
-δ_M = c_M d / (E_M A_N) = ?? µm/kN
+δ_M = c_M × d / (E_M × A_N) = ?? µm/kN
 > Bolt resilience, Eq. 19
 δ_S = δ_SK + δ_1 + δ_Gew + δ_G + δ_M = ?? µm/kN
 ```
@@ -165,13 +165,13 @@ E_P = 110 GPa_
 > Outside diameter ratio
 y = D_A′ / d_W = ??
 > Angle of the substitutional deformation cone, Eq. 43 (through-bolted) or Eq. 42 (tapped thread)
-φ = atan({ 0.362 + 0.032 ln(β_L / 2) + 0.153 ln(y) if w < 1.5; 0.348 + 0.013 ln(β_L) + 0.193 ln(y) otherwise }) = ?? °
+φ = atan({ 0.362 + 0.032 × ln(β_L / 2) + 0.153 × ln(y) if w < 1.5; 0.348 + 0.013 × ln(β_L) + 0.193 × ln(y) otherwise }) = ?? °
 > Limiting diameter of the cone, Eq. 39
-D_AGr = d_W + w l_K tan(φ) = ?? mm
+D_AGr = d_W + w × l_K × tan(φ) = ?? mm
 ```
 
 ```calc {description="Resilience of the clamped parts: cones (Eq. 40), cone and sleeve (Eq. 41), or sleeve only"}
-δ_P = { 2 ln((d_W + d_h) (d_W + w l_K tan(φ) - d_h) / ((d_W - d_h) (d_W + w l_K tan(φ) + d_h))) / (w E_P π d_h tan(φ)) if D_A ≥ D_AGr; (2 / (w d_h tan(φ)) ln((d_W + d_h) (D_A - d_h) / ((d_W - d_h) (D_A + d_h))) + 4 / (D_A^2 - d_h^2) (l_K - (D_A - d_W) / (w tan(φ)))) / (E_P π) if D_A > d_W; 4 l_K / (E_P π (D_A^2 - d_h^2)) otherwise } = ?? µm/kN
+δ_P = { 2 × ln((d_W + d_h) × (d_W + w × l_K × tan(φ) - d_h) / ((d_W - d_h) × (d_W + w × l_K × tan(φ) + d_h))) / (w × E_P × π × d_h × tan(φ)) if D_A ≥ D_AGr; (2 / (w × d_h × tan(φ)) × ln((d_W + d_h) × (D_A - d_h) / ((d_W - d_h) × (D_A + d_h))) + 4 / (D_A^2 - d_h^2) × (l_K - (D_A - d_W) / (w × tan(φ)))) / (E_P × π) if D_A > d_W; 4 × l_K / (E_P × π × (D_A^2 - d_h^2)) otherwise } = ?? µm/kN
 ```
 
 ### Load factor
@@ -198,15 +198,15 @@ I_Bers = 100000 mm^4_
 
 ```calc
 > Extra plate resilience of a tapped thread joint, Eq. 81
-δ_PZu = (w - 1) δ_M = ?? µm/kN
+δ_PZu = (w - 1) × δ_M = ?? µm/kN
 > Plate resilience with eccentric clamping, Eq. 67
-δ_P′ = δ_P + s_sym^2 l_K / (E_P I_Bers) = ?? µm/kN
+δ_P′ = δ_P + s_sym^2 × l_K / (E_P × I_Bers) = ?? µm/kN
 > Plate resilience with eccentric clamping and loading, Eq. 71
-δ_P′′ = δ_P + a s_sym l_K / (E_P I_Bers) = ?? µm/kN
+δ_P′′ = δ_P + a × s_sym × l_K / (E_P × I_Bers) = ?? µm/kN
 > Load factor for loading under the head, concentric, Eq. 80
 Φ_K = (δ_P + δ_PZu) / (δ_S + δ_P) = ??
 > Load factor: the share of the axial load the bolt takes, Eqs. 83, 91 and 92
-Φ = n (δ_P′′ + δ_PZu) / (δ_S + δ_P′) = ??
+Φ = n × (δ_P′′ + δ_PZu) / (δ_S + δ_P′) = ??
 ```
 
 ### Embedding

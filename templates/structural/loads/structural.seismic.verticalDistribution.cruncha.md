@@ -91,7 +91,7 @@ wh_x = w_x ∘ (h_x / h_x[1])^k = ?? kN
 > Vertical distribution factor, Eq. 12.8-12
 C_vx = wh_x / sum(wh_x) = ??
 > Lateral force at each level, Eq. 12.8-11
-F_x = C_vx V = ?? kN
+F_x = C_vx × V = ?? kN
 ```
 
 The storey shear below level x is the sum of the forces at x and above (Eq. 12.8-13). The function sums the forces as fractions of V, since a matrix built inside a function can't carry a unit.
@@ -110,7 +110,7 @@ end
 ```
 
 ```calc {description="Storey shear below each level, Eq. 12.8-13, bottom first"}
-V_x = storeyShear(F_x / V) V = ?? kN
+V_x = storeyShear(F_x / V) × V = ?? kN
 ```
 
 ```calc {description="Force at the top level"}

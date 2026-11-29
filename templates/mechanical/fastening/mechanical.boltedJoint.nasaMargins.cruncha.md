@@ -98,17 +98,17 @@ n_fas = 4_
 
 ```calc
 > Maximum initial preload, Eq. 3
-P_(i,max) = (1 + c_tol) (1 + Γ_p) P_(p,nom) = ?? N
+P_(i,max) = (1 + c_tol) × (1 + Γ_p) × P_(p,nom) = ?? N
 > Minimum initial preload, Eq. 4 (separation-critical joints, fatigue)
-P_(i,min) = (1 - c_tol) (1 - Γ_p) P_(p,nom) = ?? N
+P_(i,min) = (1 - c_tol) × (1 - Γ_p) × P_(p,nom) = ?? N
 > Minimum initial preload averaged over the pattern, Eq. 5 (slip; joints that are not separation-critical)
-P_(i,pat) = (1 - c_tol) (1 - Γ_p / sqrt(n_fas)) P_(p,nom) = ?? N
+P_(i,pat) = (1 - c_tol) × (1 - Γ_p / sqrt(n_fas)) × P_(p,nom) = ?? N
 > Maximum preload, Eq. 1
 P_(p,max) = P_(i,max) + P_(Δt,max) = ?? N
 > Minimum preload, Eq. 2
-P_(p,min) = P_(i,min) (1 - r_rel) - P_pc - P_(Δt,min) = ?? N
+P_(p,min) = P_(i,min) × (1 - r_rel) - P_pc - P_(Δt,min) = ?? N
 > Minimum pattern preload in service
-P_(p,pat) = P_(i,pat) (1 - r_rel) - P_pc - P_(Δt,min) = ?? N
+P_(p,pat) = P_(i,pat) × (1 - r_rel) - P_pc - P_(Δt,min) = ?? N
 ```
 
 ### Loads, allowables and factors
@@ -173,7 +173,7 @@ By linear joint theory the fastener takes nφ of the external load while the joi
 
 ```calc
 > Fraction of the external load the fastener takes, joint closed
-nφ = n_li C = ??
+nφ = n_li × C = ??
 > External load that ruptures the fastener with the joint closed, Eq. 10
 P_tu′ = (P_(tu,allow) - P_(p,max)) / nφ = ?? N
 > External load that yields it with the joint closed
@@ -183,15 +183,15 @@ P_sep′ = P_(p,max) / (1 - nφ) = ?? N
 ```
 
 ```calc {description="Ultimate tension margin, Eq. 6 (separation first) or Eq. 7"}
-MS_u = { P_(tu,allow) if P_sep′ < P_tu′; P_tu′ otherwise } / (FF FS_u P_tL) - 1 = ??
+MS_u = { P_(tu,allow) if P_sep′ < P_tu′; P_tu′ otherwise } / (FF × FS_u × P_tL) - 1 = ??
 ```
 
 ```calc {description="Yield tension margin, Eqs. 15 to 17"}
-MS_y = { P_(ty,allow) if P_sep′ < P_ty′; P_ty′ otherwise } / (FF FS_y P_tL) - 1 = ??
+MS_y = { P_(ty,allow) if P_sep′ < P_ty′; P_ty′ otherwise } / (FF × FS_y × P_tL) - 1 = ??
 ```
 
 ```calc {description="Separation margin at the minimum preload, Eq. 19"}
-MS_sep = P_(p,min) / (FF FS_sep P_tL) - 1 = ??
+MS_sep = P_(p,min) / (FF × FS_sep × P_tL) - 1 = ??
 ```
 
 ### Shear and interaction
@@ -199,7 +199,7 @@ MS_sep = P_(p,min) / (FF FS_sep P_tL) - 1 = ??
 The interaction margin is the factor on both ultimate loads together at which the interaction curve is reached, less one: (P_s/P_su)^2.5 + (P_t/P_tu)^1.5 = 1 with the shank in the shear plane (Eq. 20), (P_s/P_su)^1.2 + (P_t/P_tu)^2 = 1 with threads (Eq. 22). It is found by bisection.
 
 ```calc {description="Ultimate shear margin, Eq. 14"}
-MS_s = P_(su,allow) / (FF FS_u P_sL) - 1 = ??
+MS_s = P_(su,allow) / (FF × FS_u × P_sL) - 1 = ??
 ```
 
 ```calc
@@ -208,7 +208,7 @@ function interactionMargin(ps, pt, psa, pta, xs, xt)
     hi = 1000
     for i in 1:80
         k = (lo + hi) / 2
-        if (k ps / psa)^xs + (k pt / pta)^xt < 1
+        if (k * ps / psa)^xs + (k * pt / pta)^xt < 1
             lo = k
         else
             hi = k
@@ -223,7 +223,7 @@ end
 x_s = { 1.2 if threads ≥ 1; 2.5 otherwise } = ??
 x_t = { 2 if threads ≥ 1; 1.5 otherwise } = ??
 > Tension-shear interaction margin at ultimate, bending and preload omitted
-MS_int = interactionMargin(FF FS_u P_sL, FF FS_u P_tL, P_(su,allow), P_(tu,allow), x_s, x_t) = ??
+MS_int = interactionMargin(FF × FS_u × P_sL, FF × FS_u × P_tL, P_(su,allow), P_(tu,allow), x_s, x_t) = ??
 ```
 
 ### Slip
@@ -231,7 +231,7 @@ MS_int = interactionMargin(FF FS_u P_sL, FF FS_u P_tL, P_(su,allow), P_(tu,allow
 Friction from the pattern's minimum preload must carry the limit shear, with the limit tension's share taken off the clamping (Eqs. 84 to 86, per fastener). A negative margin means the joint can slip and put the fasteners in bearing.
 
 ```calc {description="Slip margin per fastener, Eqs. 84 to 86"}
-MS_slip = μ P_(p,pat) / (FF FS_y (P_sL + μ P_tL)) - 1 = ??
+MS_slip = μ × P_(p,pat) / (FF × FS_y × (P_sL + μ × P_tL)) - 1 = ??
 ```
 
 ### Checks

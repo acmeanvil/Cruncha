@@ -77,11 +77,11 @@ Cruncha's rpm is an angular speed in radians per unit time, so the track's slidi
 
 ```calc
 > Rubbing distance, 2πr per revolution
-S = r n t = ?? m
+S = r × n × t = ?? m
 > Hardness as a pressure
 H = H_n × 1 'kgf/mm²' = ?? MPa
 > Wear coefficient, Eq. 9.1a
-K = W H / (F S) = ??
+K = W × H / (F × S) = ??
 > Linear wear of the pin, its worn face flat
-h = W / (π d^2 / 4) = ?? mm
+h = W / (π × d^2 / 4) = ?? mm
 ```

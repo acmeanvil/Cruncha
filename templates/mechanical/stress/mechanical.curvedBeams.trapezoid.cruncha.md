@@ -76,11 +76,11 @@ F = 2 kN_
 > Radius of the outer fibre
 r_o = r_i + h = ?? mm
 > Area
-A = (b_i + b_o) h / 2 = ?? mm²
+A = (b_i + b_o) × h / 2 = ?? mm²
 > Radius of the centroidal axis
-r_c = r_i + h (b_i + 2 b_o) / (3 (b_i + b_o)) = ?? mm
+r_c = r_i + h × (b_i + 2 × b_o) / (3 × (b_i + b_o)) = ?? mm
 > Radius of the neutral axis, Table 3-4
-r_n = A / (b_o - b_i + ((b_i r_o - b_o r_i) / h) ln(r_o / r_i)) = ?? mm
+r_n = A / (b_o - b_i + ((b_i × r_o - b_o × r_i) / h) × ln(r_o / r_i)) = ?? mm
 > Distance from the centroidal to the neutral axis
 e = r_c - r_n = ?? mm
 > Neutral axis to inner fibre
@@ -93,22 +93,22 @@ c_o = r_o - r_n = ?? mm
 
 ```calc
 > Inner fibre stress, Eq. 3-65 with F/A
-σ_i = F / A + M c_i / (A e r_i) = ?? MPa
+σ_i = F / A + M × c_i / (A × e × r_i) = ?? MPa
 > Outer fibre stress
-σ_o = F / A - M c_o / (A e r_o) = ?? MPa
+σ_o = F / A - M × c_o / (A × e × r_o) = ?? MPa
 ```
 
 ### Against straight-beam theory
 
 ```calc
 > Second moment of area about the centroidal axis
-I = h^3 (b_i^2 + 4 b_i b_o + b_o^2) / (36 (b_i + b_o)) = ?? mm⁴
+I = h^3 × (b_i^2 + 4 × b_i × b_o + b_o^2) / (36 × (b_i + b_o)) = ?? mm⁴
 > Shigley's approximation e ≈ I/(r_c A), Eq. 3-66
-e_approx = I / (r_c A) = ?? mm
+e_approx = I / (r_c × A) = ?? mm
 > Straight-beam bending stress M c/I at the inner fibre
-σ_st = M (r_c - r_i) / I = ?? MPa
+σ_st = M × (r_c - r_i) / I = ?? MPa
 > Curvature factor, inner fibre, Eq. 4.11
-K_i = (c_i / (A e r_i)) / ((r_c - r_i) / I) = ??
+K_i = (c_i / (A × e × r_i)) / ((r_c - r_i) / I) = ??
 > Curvature factor, outer fibre
-K_o = (c_o / (A e r_o)) / ((r_o - r_c) / I) = ??
+K_o = (c_o / (A × e × r_o)) / ((r_o - r_c) / I) = ??
 ```

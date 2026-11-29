@@ -122,7 +122,7 @@ C_f = 1.78_
 ### Force
 
 ```calc {description="Gross area of the sign"}
-A_s = s B = ?? ft²
+A_s = s × B = ?? ft²
 ```
 
 ```calc {description="Reduction of Cf for openings, Fig. 29.4-1 note 2"}
@@ -130,19 +130,19 @@ R_ε = 1 - (1 - ε)^1.5 = ??
 ```
 
 ```calc {description="Design wind force on the sign, Eq. 29.4-1"}
-F_sign = q_h G C_f R_ε A_s = ?? lbf
+F_sign = q_h × G × C_f × R_ε × A_s = ?? lbf
 ```
 
 ```calc {description="Design force with the 16 psf minimum on the area, Sec. 29.8"}
-F_(sign,d) = max(F_sign, 16 'psf' A_s) = ?? lbf
+F_(sign,d) = max(F_sign, 16 'psf' × A_s) = ?? lbf
 ```
 
 ### Where it acts
 
 ```calc {description="Case B: horizontal offset of the resultant from the centre, toward the windward edge"}
-e_B = 0.2 B = ?? ft
+e_B = 0.2 × B = ?? ft
 ```
 
 ```calc {description="Height of the resultant above ground (0.05h above the centre where s = h)"}
-y_F = h - s / 2 + {0.05 h if s ≥ h; 0 'ft' otherwise} = ?? ft
+y_F = h - s / 2 + {0.05 × h if s ≥ h; 0 'ft' otherwise} = ?? ft
 ```

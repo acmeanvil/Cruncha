@@ -85,13 +85,13 @@ k = sqrt(I / A) = ?? mm
 > Slenderness ratio
 λ = l_e / k = ??
 > Slenderness ratio at the tangent point of Euler and Johnson, Eq. 4-48
-λ_1 = sqrt(2 π^2 E / S_y) = ??
+λ_1 = sqrt(2 × π^2 × E / S_y) = ??
 ```
 
 ### Critical load
 
 ```calc {description="Critical load: Euler (Eq. 4-43) above λ₁, Johnson (Eq. 4-44) below"}
-P_cr = { π^2 E A / λ^2 if λ ≥ λ_1; A (S_y - (S_y λ / (2 π))^2 / E) otherwise } = ?? kN
+P_cr = { π^2 × E × A / λ^2 if λ ≥ λ_1; A × (S_y - (S_y × λ / (2 × π))^2 / E) otherwise } = ?? kN
 ```
 
 ### Check

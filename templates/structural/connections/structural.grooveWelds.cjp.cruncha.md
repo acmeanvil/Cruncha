@@ -92,7 +92,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -133,16 +133,16 @@ P_r = 200 kips_
 ### Strength (Table J2.5)
 
 ```calc {description="Base metal area along the weld (thinner part)"}
-A_g = t l = ?? in²
+A_g = t × l = ?? in²
 ```
 
 In tension the base metal yields (F_y; ϕ 0.90, Ω 1.67) or ruptures (F_u; ϕ 0.75, Ω 2.00); in compression it yields (F_y; ϕ 0.90, Ω 1.67, J4.4 for a short element); in shear it yields (0.60 F_y; ϕ 1.00, Ω 1.50) or ruptures (0.60 F_u; ϕ 0.75, Ω 2.00). Filler weaker than matching in shear is designed as a weld on the full thickness, 0.60 F_EXX with ϕ 0.80, Ω 1.88 (note c).
 
 ```calc
 > Base metal, Table J2.5 with J4.1, J4.4 and J4.2
-R_(a,b) = { min(avail(F_y A_g, 0.90, 1.67, LRFD), avail(F_u A_g, 0.75, 2.00, LRFD)) if load == 1; avail(F_y A_g, 0.90, 1.67, LRFD) if load == 2; min(avail(0.60 F_y A_g, 1.00, 1.50, LRFD), avail(0.60 F_u A_g, 0.75, 2.00, LRFD)) if load == 3 } = ?? kips
+R_(a,b) = { min(avail(F_y × A_g, 0.90, 1.67, LRFD), avail(F_u × A_g, 0.75, 2.00, LRFD)) if load == 1; avail(F_y × A_g, 0.90, 1.67, LRFD) if load == 2; min(avail(0.60 × F_y × A_g, 1.00, 1.50, LRFD), avail(0.60 × F_u × A_g, 0.75, 2.00, LRFD)) if load == 3 } = ?? kips
 > Available strength of the joint, with an undermatched weld in shear (note c)
-R_a = { min(R_(a,b), avail(0.60 F_EXX A_g, 0.80, 1.88, LRFD)) if load == 3 and F_EXX < F_(EXX,m); R_(a,b) otherwise } = ?? kips
+R_a = { min(R_(a,b), avail(0.60 × F_EXX × A_g, 0.80, 1.88, LRFD)) if load == 3 and F_EXX < F_(EXX,m); R_(a,b) otherwise } = ?? kips
 ```
 
 ### Checks

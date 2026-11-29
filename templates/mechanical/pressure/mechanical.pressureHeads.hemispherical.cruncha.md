@@ -91,9 +91,9 @@ t_n = 3 mm_
 
 ```calc
 > Inside radius, corroded
-L = (D + 2 c) / 2 = ?? mm
+L = (D + 2 × c) / 2 = ?? mm
 > Required thickness: UG-32(f) eq. (3) to 0.665 SE, Appendix 1-3 eq. (1) above
-t = {P L / (2 S E - 0.2 P) if P ≤ 0.665 S E; L (exp(0.5 P / (S E)) - 1) otherwise} = ?? mm
+t = {P × L / (2 × S × E - 0.2 × P) if P ≤ 0.665 × S × E; L × (exp(0.5 × P / (S × E)) - 1) otherwise} = ?? mm
 > Thickness with the corrosion allowance (before forming allowances)
 t_c = t + c = ?? mm
 ```
@@ -104,13 +104,13 @@ t_c = t + c = ?? mm
 > Thickness available, corroded
 t_a = t_n - c = ?? mm
 > MAWP: UG-32(f) eq. (3) to t = 0.356 L, Appendix 1-3 eq. (2) above
-MAWP = {2 S E t_a / (L + 0.2 t_a) if t_a ≤ 0.356 L; 2 S E ln((L + t_a) / L) otherwise} = ?? MPa
+MAWP = {2 × S × E × t_a / (L + 0.2 × t_a) if t_a ≤ 0.356 × L; 2 × S × E × ln((L + t_a) / L) otherwise} = ?? MPa
 ```
 
 ### Geometry
 
 ```calc {description="Inside capacity of the new head, dish (πD³/12) and straight flange"}
-V = π D^3 / 12 + π D^2 / 4 h_1 = ?? m³
+V = π × D^3 / 12 + π × D^2 / 4 × h_1 = ?? m³
 ```
 
 ### Check

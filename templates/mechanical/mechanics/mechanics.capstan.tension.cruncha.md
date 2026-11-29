@@ -58,11 +58,11 @@ n = 2_
 
 ```calc
 > Wrap angle
-φ = 2 π n = ??
+φ = 2 × π × n = ??
 > Tension ratio, §20i
-T_ratio = exp(f φ) = ??
+T_ratio = exp(f × φ) = ??
 > Tight-side tension the rope holds before it slips
-T_1 = T_0 T_ratio = ?? N
+T_1 = T_0 × T_ratio = ?? N
 > Friction force the drum takes
 F_f = T_1 - T_0 = ?? N
 ```

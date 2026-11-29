@@ -117,20 +117,20 @@ The readings become complex numbers in units of the first reading V_a0, and the 
 
 ```calc
 function polar(r, θ)
-    return [r cos(θ), r sin(θ)]
+    return [r * cos(θ), r * sin(θ)]
 end
 ```
 
 ```calc
 function cmul(a, b)
-    return [a[1] b[1] - a[2] b[2], a[1] b[2] + a[2] b[1]]
+    return [a[1] * b[1] - a[2] * b[2], a[1] * b[2] + a[2] * b[1]]
 end
 ```
 
 ```calc
 function cdiv(a, b)
     d = b[1]^2 + b[2]^2
-    return [(a[1] b[1] + a[2] b[2]) / d, (a[2] b[1] - a[1] b[2]) / d]
+    return [(a[1] * b[1] + a[2] * b[2]) / d, (a[2] * b[1] - a[1] * b[2]) / d]
 end
 ```
 
@@ -142,7 +142,7 @@ end
 
 ```calc
 function carg(a)
-    return mod(atan2(a[1], a[2]), 2 π)
+    return mod(atan2(a[1], a[2]), 2 * π)
 end
 ```
 
@@ -176,10 +176,10 @@ The influence numbers hold for this machine at this speed, and can be reused to 
 
 ```calc
 > Size of the influence numbers: vibration per unit weight
-A_aI = cabs(α_aI) V_a0 / W_1 = ??
-A_bI = cabs(α_bI) V_a0 / W_1 = ??
-A_aII = cabs(α_aII) V_a0 / W_1 = ??
-A_bII = cabs(α_bII) V_a0 / W_1 = ??
+A_aI = cabs(α_aI) × V_a0 / W_1 = ??
+A_bI = cabs(α_bI) × V_a0 / W_1 = ??
+A_aII = cabs(α_aII) × V_a0 / W_1 = ??
+A_bII = cabs(α_bII) × V_a0 / W_1 = ??
 ```
 
 ### Corrections
@@ -188,11 +188,11 @@ Each correction equals the unbalance found in its plane and lies 180° opposite 
 
 ```calc
 > Correction weight in plane I
-W_I = cabs(u_I) W_1 = ?? g
+W_I = cabs(u_I) × W_1 = ?? g
 > Its angle from the reference mark
 ψ_I = carg(-u_I) = ?? °
 > Correction weight in plane II
-W_II = cabs(u_II) W_1 = ?? g
+W_II = cabs(u_II) × W_1 = ?? g
 > Its angle
 ψ_II = carg(-u_II) = ?? °
 ```

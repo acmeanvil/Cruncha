@@ -97,9 +97,9 @@ b_h = c / 2 = ?? mm
 > Side ratio
 r = b_h / a_h = ??
 > Torsion constant of one bar or leaf, Roark Table 10.1 case 4
-K = a_h b_h^3 (16 / 3 - 3.36 r (1 - r^4 / 12)) = ?? mm^4
+K = a_h × b_h^3 × (16 / 3 - 3.36 × r × (1 - r^4 / 12)) = ?? mm^4
 > Torsional rate, torque per radian
-k = n_L G K / l = ?? N·m/rad
+k = n_L × G × K / l = ?? N·m/rad
 ```
 
 ### Torque
@@ -116,15 +116,15 @@ S_sy = 600 MPa_
 > Twist
 θ = T / k = ?? °
 > Largest shear stress, middle of the long side, Roark Table 10.1 case 4
-τ_max = 3 T / (8 n_L a_h b_h^2) (1 + 0.6095 r + 0.8865 r^2 - 1.8023 r^3 + 0.9100 r^4) = ?? MPa
+τ_max = 3 × T / (8 × n_L × a_h × b_h^2) × (1 + 0.6095 × r + 0.8865 × r^2 - 1.8023 × r^3 + 0.9100 × r^4) = ?? MPa
 > Shigley's approximate stress, Eq. 3-40
-τ_S = T / (n_L b c^2) (3 + 1.8 c / b) = ?? MPa
+τ_S = T / (n_L × b × c^2) × (3 + 1.8 × c / b) = ?? MPa
 > Factor of safety against torsional yield
 n = S_sy / τ_max = ??
 > Twist at which the bar reaches S_sy
-θ_max = n θ = ?? °
+θ_max = n × θ = ?? °
 > Energy stored
-U = T θ / 2 = ?? J
+U = T × θ / 2 = ?? J
 ```
 
 ### Lever arm
@@ -143,11 +143,11 @@ R = 300 mm_
 > Force at the arm's end, square to the arm
 F = T / R = ?? N
 > Arc travelled by the arm's end
-s = R θ = ?? mm
+s = R × θ = ?? mm
 > Rate at the arm's end
 k_R = k / R^2 = ?? N/mm
 > Rate along the inclined load
-k_φ = k / (R cos(φ))^2 = ?? N/mm
+k_φ = k / (R × cos(φ))^2 = ?? N/mm
 ```
 
 ### Checks

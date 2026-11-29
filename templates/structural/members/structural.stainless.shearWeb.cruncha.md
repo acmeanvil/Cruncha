@@ -88,19 +88,19 @@ V_a = 30 kips_
 
 ```calc
 > Shear area
-A_w = d t_w = ?? in²
+A_w = d × t_w = ?? in²
 > √(k_v E / F_y), unstiffened web
-r_v = sqrt(5.34 E / F_y) = ??
+r_v = sqrt(5.34 × E / F_y) = ??
 > Web shear strength coefficient, Eqs. G2-2 and G2-3
-C_v1 = { 1.2 if λ_w ≤ 0.59 r_v; 1.55 r_v / (0.7 r_v + λ_w) otherwise } = ??
+C_v1 = { 1.2 if λ_w ≤ 0.59 × r_v; 1.55 × r_v / (0.7 × r_v + λ_w) otherwise } = ??
 ```
 
 ```calc {description="Nominal shear strength, Eq. G2-1"}
-V_n = 0.6 F_y A_w C_v1 = ?? kips
+V_n = 0.6 × F_y × A_w × C_v1 = ?? kips
 ```
 
 ```calc {description="Design shear strength (LRFD, ϕv = 0.90)"}
-ϕV_n = 0.90 V_n = ?? kips
+ϕV_n = 0.90 × V_n = ?? kips
 ```
 
 ```calc {description="Allowable shear strength (ASD, Ωv = 1.67)"}

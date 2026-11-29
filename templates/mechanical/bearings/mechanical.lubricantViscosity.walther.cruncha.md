@@ -80,9 +80,9 @@ W_2 = log10(log10(ν_2 / (1 'mm²/s') + 0.7)) = ??
 > Slope of the line
 B = (W_1 - W_2) / (log10(T_2 / (1 'K')) - log10(T_1 / (1 'K'))) = ??
 > Its intercept
-A = W_1 + B log10(T_1 / (1 'K')) = ??
+A = W_1 + B × log10(T_1 / (1 'K')) = ??
 > Kinematic viscosity at T, ASTM D341
-ν = (10^(10^(A - B log10(T / (1 'K')))) - 0.7) × 1 'mm²/s' = ?? mm²/s
+ν = (10^(10^(A - B × log10(T / (1 'K')))) - 0.7) × 1 'mm²/s' = ?? mm²/s
 ```
 
 ```calc

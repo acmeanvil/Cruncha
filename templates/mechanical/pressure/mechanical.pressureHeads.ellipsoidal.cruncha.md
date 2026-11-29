@@ -101,15 +101,15 @@ K_1 = 0.9_
 
 ```calc
 > Inside diameter, corroded
-D_c = D + 2 c = ?? mm
+D_c = D + 2 × c = ?? mm
 > Inside depth, corroded
-h_c = D / (2 ratio) + c = ?? mm
+h_c = D / (2 × ratio) + c = ?? mm
 > Axis ratio, corroded
-ratio_c = D_c / (2 h_c) = ??
+ratio_c = D_c / (2 × h_c) = ??
 > Appendix 1-4(c) factor (1 for a 2:1 head)
 K = (2 + ratio_c^2) / 6 = ??
 > Required thickness, 1-4(c) eq. (1) (UG-32(d) eq. (1) when K = 1)
-t = P D_c K / (2 S E - 0.2 P) = ?? mm
+t = P × D_c × K / (2 × S × E - 0.2 × P) = ?? mm
 > Thickness with the corrosion allowance (before forming allowances)
 t_c = t + c = ?? mm
 ```
@@ -120,7 +120,7 @@ t_c = t + c = ?? mm
 > Thickness available, corroded
 t_a = t_n - c = ?? mm
 > MAWP at the corroded thickness, 1-4(c) eq. (1)
-MAWP = 2 S E t_a / (K D_c + 0.2 t_a) = ?? MPa
+MAWP = 2 × S × E × t_a / (K × D_c + 0.2 × t_a) = ?? MPa
 ```
 
 ### Geometry
@@ -129,9 +129,9 @@ The new head's inside depth from the tangent line and its inside capacity, dish 
 
 ```calc
 > Inside depth
-h = D / (2 ratio) = ?? mm
+h = D / (2 × ratio) = ?? mm
 > Inside capacity, dish (πD²h/6) and straight flange
-V = π D^2 h / 6 + π D^2 / 4 h_1 = ?? m³
+V = π × D^2 × h / 6 + π × D^2 / 4 × h_1 = ?? m³
 ```
 
 ### Checks
@@ -147,5 +147,5 @@ The nominal plate must reach the required thickness; the axis ratio must be with
 ```
 
 ```calc
-@test t_a / (K_1 D_c) ≥ 0.002
+@test t_a / (K_1 × D_c) ≥ 0.002
 ```

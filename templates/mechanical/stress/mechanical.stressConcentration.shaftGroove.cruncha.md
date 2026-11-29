@@ -114,7 +114,7 @@ t = (D - d) / 2 = ?? mm
 > Groove depth over root radius
 β = t / r = ??
 > Relative groove depth, 2t/D
-x = 2 t / D = ??
+x = 2 × t / D = ??
 ```
 
 ### Theoretical factors
@@ -122,11 +122,11 @@ x = 2 t / D = ??
 ```calc
 function ktPeterson(c, β, x)
     s = sqrt(β)
-    C_1 = c[1, 1] + c[1, 2] s + c[1, 3] β
-    C_2 = c[2, 1] + c[2, 2] s + c[2, 3] β
-    C_3 = c[3, 1] + c[3, 2] s + c[3, 3] β
-    C_4 = c[4, 1] + c[4, 2] s + c[4, 3] β
-    return max(1, C_1 + C_2 x + C_3 x^2 + C_4 x^3)
+    C_1 = c[1, 1] + c[1, 2] * s + c[1, 3] * β
+    C_2 = c[2, 1] + c[2, 2] * s + c[2, 3] * β
+    C_3 = c[3, 1] + c[3, 2] * s + c[3, 3] * β
+    C_4 = c[4, 1] + c[4, 2] * s + c[4, 3] * β
+    return max(1, C_1 + C_2 * x + C_3 * x^2 + C_4 * x^3)
 end
 ```
 
@@ -189,9 +189,9 @@ s_u = S_ut / 1 'ksi' = ??
 > Notch radius for q: Figs. 6-20 and 6-21 stop at 0.16 in
 r_q = min(r, 0.16 'in') = ?? mm
 > Neuber constant, bending and axial, Eq. 6-35a (squared)
-a_N = (0.246 - 3.08e-3 s_u + 1.51e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_N = (0.246 - 3.08e-3 × s_u + 1.51e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 > Neuber constant, torsion, Eq. 6-35b (squared)
-a_Ns = (0.190 - 2.51e-3 s_u + 1.35e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_Ns = (0.190 - 2.51e-3 × s_u + 1.35e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 > Notch sensitivity, bending and axial, Eq. 6-34
 q = 1 / (1 + sqrt(a_N / r_q)) = ??
 > Notch sensitivity, torsion
@@ -200,38 +200,38 @@ q_s = 1 / (1 + sqrt(a_Ns / r_q)) = ??
 
 ```calc
 > Fatigue factor, tension, Eq. 6-32
-K_fa = 1 + q (K_ta - 1) = ??
+K_fa = 1 + q × (K_ta - 1) = ??
 > Fatigue factor, bending
-K_fb = 1 + q (K_tb - 1) = ??
+K_fb = 1 + q × (K_tb - 1) = ??
 > Fatigue factor, torsion
-K_fs = 1 + q_s (K_ts - 1) = ??
+K_fs = 1 + q_s × (K_ts - 1) = ??
 ```
 
 ### Stresses
 
 ```calc
 > Nominal axial stress
-σ_a = 4 P / (π d^2) = ?? MPa
+σ_a = 4 × P / (π × d^2) = ?? MPa
 > Nominal bending stress
-σ_b = 32 M / (π d^3) = ?? MPa
+σ_b = 32 × M / (π × d^3) = ?? MPa
 > Nominal shear stress
-τ = 16 T / (π d^3) = ?? MPa
+τ = 16 × T / (π × d^3) = ?? MPa
 ```
 
 ```calc
 > Peak axial stress
-σ_(a,max) = K_ta σ_a = ?? MPa
+σ_(a,max) = K_ta × σ_a = ?? MPa
 > Peak bending stress
-σ_(b,max) = K_tb σ_b = ?? MPa
+σ_(b,max) = K_tb × σ_b = ?? MPa
 > Peak shear stress
-τ_max = K_ts τ = ?? MPa
+τ_max = K_ts × τ = ?? MPa
 ```
 
 ```calc
 > Fatigue stress, axial, Kf·σ
-σ_(a,f) = K_fa σ_a = ?? MPa
+σ_(a,f) = K_fa × σ_a = ?? MPa
 > Fatigue stress, bending
-σ_(b,f) = K_fb σ_b = ?? MPa
+σ_(b,f) = K_fb × σ_b = ?? MPa
 > Fatigue stress, torsion
-τ_f = K_fs τ = ?? MPa
+τ_f = K_fs × τ = ?? MPa
 ```

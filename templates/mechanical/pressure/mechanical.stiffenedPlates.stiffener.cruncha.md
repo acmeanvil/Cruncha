@@ -144,21 +144,21 @@ A_w = 800 mm²_
 > Plate thickness as corroded
 t = t_n - c = ?? mm
 > Effective width, 13-8(d) eq. (2) with the Table 13-8(e) note
-w_2 = t Δ sqrt(r_E) / sqrt(S_y) = ?? mm
+w_2 = t × Δ × sqrt(r_E) / sqrt(S_y) = ?? mm
 > Effective width, not more than the pitch, 13-8(d)(3)
 w = min(w_2, p) = ?? mm
 ```
 
 ```calc
 function compositeX(A, Xs, t, b)
-    return (A (t + Xs) + b t t / 2) / (A + b t)
+    return (A * (t + Xs) + b * t * t / 2) / (A + b * t)
 end
 ```
 
 ```calc
 function compositeI(A, Is, Xs, t, b)
-    X = (A (t + Xs) + b t t / 2) / (A + b t)
-    return Is + A (t + Xs - X)^2 + b t^3 / 12 + b t (X - t / 2)^2
+    X = (A * (t + Xs) + b * t * t / 2) / (A + b * t)
+    return Is + A * (t + Xs - X)^2 + b * t^3 / 12 + b * t * (X - t / 2)^2
 end
 ```
 
@@ -181,39 +181,39 @@ c_op = -(t + d - X_p) = ?? mm
 
 ```calc
 > Load per length on one stiffener
-q = P p = ?? N/mm
+q = P × p = ?? N/mm
 > Moment at mid-span: −qL²/8 simply supported, −qL²/24 fixed
-M_mid = {-q L^2 / 8 if ends == 1; -q L^2 / 24 if ends == 2} = ?? N·m
+M_mid = {-q × L^2 / 8 if ends == 1; -q × L^2 / 24 if ends == 2} = ?? N·m
 > Moment at the ends: 0 simply supported, qL²/12 fixed
-M_end = {0 'N·m' if ends == 1; q L^2 / 12 if ends == 2} = ?? N·m
+M_end = {0 'N·m' if ends == 1; q × L^2 / 12 if ends == 2} = ?? N·m
 ```
 
 ```calc
 > Mid-span, plate in compression (width w): stress at the plate's inside surface
-S_(i,mid) = M_mid X_w / I_w = ?? MPa
+S_(i,mid) = M_mid × X_w / I_w = ?? MPa
 > Mid-span, at the stiffener's outer fibre
-S_(o,mid) = M_mid c_ow / I_w = ?? MPa
+S_(o,mid) = M_mid × c_ow / I_w = ?? MPa
 > Ends, plate in tension (the whole pitch): stress at the plate's inside surface
-S_(i,end) = M_end X_p / I_p = ?? MPa
+S_(i,end) = M_end × X_p / I_p = ?? MPa
 > Ends, at the stiffener's outer fibre
-S_(o,end) = M_end c_op / I_p = ?? MPa
+S_(o,end) = M_end × c_op / I_p = ?? MPa
 > Limit at the plate, 13-4(b)
-S_ai = min(1.5 S E, 2 / 3 S_y) = ?? MPa
+S_ai = min(1.5 × S × E, 2 / 3 × S_y) = ?? MPa
 > Limit at the stiffener's outer fibre, 13-4(b)
-S_ao = min(1.5 S_st E, 2 / 3 S_yst) = ?? MPa
+S_ao = min(1.5 × S_st × E, 2 / 3 × S_yst) = ?? MPa
 ```
 
 ### Deflection, shear and section modulus
 
 ```calc
 > Mid-span deflection: the simply supported beam less the end couples' share (Roark Table 8.1)
-δ = 5 q L^4 / (384 E_2 I_w) - M_end L^2 / (8 E_2 I_w) = ?? mm
+δ = 5 × q × L^4 / (384 × E_2 × I_w) - M_end × L^2 / (8 × E_2 × I_w) = ?? mm
 > End shear
-V = q L / 2 = ?? N
+V = q × L / 2 = ?? N
 > Average shear stress in the web
 τ_w = V / A_w = ?? MPa
 > Shear flow the stiffener-to-plate welds carry at the ends, both sides together (13-8(b))
-q_w = V p t (X_p - t / 2) / I_p = ?? N/mm
+q_w = V × p × t × (X_p - t / 2) / I_p = ?? N/mm
 > Section modulus at the outer fibre, width w
 Z_o = I_w / abs(c_ow) = ?? mm³
 > Section modulus the largest moment needs at the stiffener's limit

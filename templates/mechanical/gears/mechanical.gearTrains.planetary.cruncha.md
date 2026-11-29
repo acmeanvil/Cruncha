@@ -117,11 +117,11 @@ n_A = 0 rpm_
 > Sun speed, Willis' equation
 ω_S = {n_A + (n_R - n_A) / e if solve == 1; n_S otherwise} = ?? rpm
 > Ring speed
-ω_R = {n_A + e (n_S - n_A) if solve == 2; n_R otherwise} = ?? rpm
+ω_R = {n_A + e × (n_S - n_A) if solve == 2; n_R otherwise} = ?? rpm
 > Arm speed
-ω_A = {(n_R - e n_S) / (1 - e) if solve == 3; n_A otherwise} = ?? rpm
+ω_A = {(n_R - e × n_S) / (1 - e) if solve == 3; n_A otherwise} = ?? rpm
 > Planet speed (absolute), Shigley Ex. 13-6
-ω_P = ω_A - (ω_S - ω_A) S / P = ?? rpm
+ω_P = ω_A - (ω_S - ω_A) × S / P = ?? rpm
 > Planet speed relative to the arm
 ω_(P,rel) = ω_P - ω_A = ?? rpm
 ```
@@ -144,7 +144,7 @@ T_in = 0 N·m_
 > Speed ratio, input over output (negative: opposite senses)
 r_io = {ω_S if inp == 1; ω_R if inp == 2; ω_A if inp == 3} / {ω_S if out == 1; ω_R if out == 2; ω_A if out == 3} = ??
 > Torque on the sun, ideal train
-T_S = {T_in if inp == 1; -T_in e if inp == 2; -T_in / (1 - 1 / e) if inp == 3} = ?? N·m
+T_S = {T_in if inp == 1; -T_in × e if inp == 2; -T_in / (1 - 1 / e) if inp == 3} = ?? N·m
 > Torque on the ring
 T_R = -T_S / e = ?? N·m
 > Torque on the arm
@@ -159,7 +159,7 @@ Equally spaced planets mesh with sun and ring only if (S + R)/n is a whole numbe
 > Assembly number
 q_n = (S + R) / n = ??
 > Tip clearance between adjacent planets, in modules
-c_tip = (S + P) sin(π / n) - (P + 2) = ??
+c_tip = (S + P) × sin(π / n) - (P + 2) = ??
 ```
 
 ```calc

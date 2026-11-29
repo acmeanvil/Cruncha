@@ -79,13 +79,13 @@ K_B = 1.5_
 
 ```calc
 > Induced thrust of bearing A, Eq. 11-18
-F_iA = 0.47 F_rA / K_A = ?? N
+F_iA = 0.47 × F_rA / K_A = ?? N
 > Induced thrust of bearing B, Eq. 11-18
-F_iB = 0.47 F_rB / K_B = ?? N
+F_iB = 0.47 × F_rB / K_B = ?? N
 > Equivalent load of A, Eqs. 11-19 and 11-20
-F_eA = {max(F_rA, 0.4 F_rA + K_A (F_iB + F_ae)) if F_iA ≤ F_iB + F_ae; F_rA otherwise} = ?? N
+F_eA = {max(F_rA, 0.4 × F_rA + K_A × (F_iB + F_ae)) if F_iA ≤ F_iB + F_ae; F_rA otherwise} = ?? N
 > Equivalent load of B, Eqs. 11-19 and 11-20
-F_eB = {F_rB if F_iA ≤ F_iB + F_ae; max(F_rB, 0.4 F_rB + K_B (F_iA - F_ae)) otherwise} = ?? N
+F_eB = {F_rB if F_iA ≤ F_iB + F_ae; max(F_rB, 0.4 × F_rB + K_B × (F_iA - F_ae)) otherwise} = ?? N
 ```
 
 ### Life and reliability
@@ -136,21 +136,21 @@ Cruncha's rpm is an angular speed (2π radians a revolution), so the revolutions
 
 ```calc
 > Design life in rating lives
-x_D = L_D n / (2 π L_R) = ??
+x_D = L_D × n / (2 × π × L_R) = ??
 > Reliability each bearing is sized for
 R_i = sqrt(R_D) = ??
 > Weibull life measure at R_i, Eq. 11-8
-x_R = x_0 + (θ - x_0) ln(1 / R_i)^(1 / b_W) = ??
+x_R = x_0 + (θ - x_0) × ln(1 / R_i)^(1 / b_W) = ??
 > Rating bearing A needs, Eq. 11-9
-C_(req,A) = a_f F_eA (x_D / x_R)^(3 / 10) = ?? N
+C_(req,A) = a_f × F_eA × (x_D / x_R)^(3 / 10) = ?? N
 > Rating bearing B needs, Eq. 11-9
-C_(req,B) = a_f F_eB (x_D / x_R)^(3 / 10) = ?? N
+C_(req,B) = a_f × F_eB × (x_D / x_R)^(3 / 10) = ?? N
 > Reliability of bearing A at the design life, Eq. 11-21
-R_A = exp(-(max(x_D (a_f F_eA / C_10A)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
+R_A = exp(-(max(x_D × (a_f × F_eA / C_10A)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
 > Reliability of bearing B at the design life, Eq. 11-21
-R_B = exp(-(max(x_D (a_f F_eB / C_10B)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
+R_B = exp(-(max(x_D × (a_f × F_eB / C_10B)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
 > Reliability of the pair
-R = R_A R_B = ??
+R = R_A × R_B = ??
 ```
 
 ### Checks

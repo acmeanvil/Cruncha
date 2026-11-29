@@ -3,6 +3,7 @@
 //! Hurmet's golden tests (see `tests/fixtures/README.md`): TeX output of `parse` and RPN output
 //! of `parse(…, true)`. All failures are collected and printed before asserting.
 
+use cruncha_lang::hurmet::with_implied;
 use cruncha_lang::{Formats, Options, parse_calc, parse_tex};
 
 /// Cases that need code outside the lexer and parser. (suite, input, reason)
@@ -136,7 +137,10 @@ fn hurmet_golden() {
         ..Options::default()
     };
     for case in load("calc_rpn.json") {
-        let actual = parse_calc(&case[0], &calc_opts)
+        // Hurmet's reading, with its implied multiplication (ADR-0035 §8): these goldens
+        // check the port; Cruncha's calcs refuse implied products.
+        let actual = with_implied(|| parse_calc(&case[0], &calc_opts))
+            .0
             .map(|c| c.rpn)
             .map_err(|e| e.to_string());
         rpn.check(&case[0], &case[1], actual);

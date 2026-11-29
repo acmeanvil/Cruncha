@@ -85,9 +85,9 @@ m_d = [20; 10] kg_
 
 ```calc
 > Second moment of area
-I = π d^4 / 64 = ?? mm⁴
+I = π × d^4 / 64 = ?? mm⁴
 > Mass of the shaft, lumped at 20 stations
-m_sh = ρ π d^2 / 4 L = ?? kg
+m_sh = ρ × π × d^2 / 4 × L = ?? kg
 ```
 
 ### Holzer's method
@@ -140,19 +140,19 @@ function shaftRemainder(p, q, ν)
     S_b = 1
     n = length(p)
     for i in 1:n
-        S_a = roundSig(S_a + q[i] λ y_a, 15)
-        S_b = roundSig(S_b + q[i] λ y_b, 15)
+        S_a = roundSig(S_a + q[i] * λ * y_a, 15)
+        S_b = roundSig(S_b + q[i] * λ * y_b, 15)
         if i < n
             h = p[i + 1] - p[i]
-            y_a = roundSig(y_a + θ_a h + M_a h^2 / 2 + S_a h^3 / 6, 15)
-            θ_a = roundSig(θ_a + M_a h + S_a h^2 / 2, 15)
-            M_a = roundSig(M_a + S_a h, 15)
-            y_b = roundSig(y_b + θ_b h + M_b h^2 / 2 + S_b h^3 / 6, 15)
-            θ_b = roundSig(θ_b + M_b h + S_b h^2 / 2, 15)
-            M_b = roundSig(M_b + S_b h, 15)
+            y_a = roundSig(y_a + θ_a * h + M_a * h^2 / 2 + S_a * h^3 / 6, 15)
+            θ_a = roundSig(θ_a + M_a * h + S_a * h^2 / 2, 15)
+            M_a = roundSig(M_a + S_a * h, 15)
+            y_b = roundSig(y_b + θ_b * h + M_b * h^2 / 2 + S_b * h^3 / 6, 15)
+            θ_b = roundSig(θ_b + M_b * h + S_b * h^2 / 2, 15)
+            M_b = roundSig(M_b + S_b * h, 15)
         end
     end
-    return y_a M_b - M_a y_b
+    return y_a * M_b - M_a * y_b
 end
 ```
 
@@ -165,7 +165,7 @@ function shaftCriticals(p, q, νmax)
     r_0 = shaftRemainder(p, q, v_0)
     for i in 1:steps
         if count < 3
-            v_1 = νmax 1000^(i / steps - 1)
+            v_1 = νmax * 1000^(i / steps - 1)
             r_1 = shaftRemainder(p, q, v_1)
             if sign(r_0) ≠ sign(r_1)
                 a = v_0
@@ -204,7 +204,7 @@ end
 > Total mass, the scale of the working
 M_t = sum(m_d) + m_sh = ?? kg
 > Speed scale
-ω_s = sqrt(E I / (M_t L^3)) = ?? rad/s
+ω_s = sqrt(E × I / (M_t × L^3)) = ?? rad/s
 > Station positions over L
 p_s = stations(x / L, m_d / M_t, m_sh / M_t, 1) = !
 > Station masses over M_t
@@ -212,7 +212,7 @@ q_s = stations(x / L, m_d / M_t, m_sh / M_t, 2) = !
 ```
 
 ```calc {description="The first three critical speeds between ω_max/1000 and ω_max, lowest first"}
-ω_c = shaftCriticals(p_s, q_s, ω_max / ω_s) ω_s = ?? rad/s
+ω_c = shaftCriticals(p_s, q_s, ω_max / ω_s) × ω_s = ?? rad/s
 ```
 
 ```calc
@@ -239,7 +239,7 @@ e = 0.02 mm_
 > Running speed over the first critical
 q = n / ω_c1 = ??
 > Whirl radius of the disk, Eq. 149b
-r_w = e q^2 / (1 - q^2) = ?? mm
+r_w = e × q^2 / (1 - q^2) = ?? mm
 ```
 
 ### Separation

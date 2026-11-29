@@ -84,11 +84,11 @@ F_y = 250 MPa_
 ```
 
 ```calc {description="Elastic critical stress on the loaded edge"}
-σ_cr = K E / (1 - ν^2) (t / b)^2 = ?? MPa
+σ_cr = K × E / (1 - ν^2) × (t / b)^2 = ?? MPa
 ```
 
 ```calc {description="Critical load per unit width of the loaded edge (uniform compression)"}
-N_cr = σ_cr t = ?? N/mm
+N_cr = σ_cr × t = ?? N/mm
 ```
 
 ```calc {description="Critical stress over yield: above 1, the plate yields first"}

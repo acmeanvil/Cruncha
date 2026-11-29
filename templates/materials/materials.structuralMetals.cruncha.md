@@ -102,5 +102,5 @@ E = metals[grade, "E"] = ?? ksi
 For isotropic metals the shear modulus follows from E and ν. AISC 360 rounds it to 11 200 ksi for steel.
 
 ```calc {description="Shear modulus, E / 2(1 + ν)"}
-G = E / (2 (1 + ν)) = ?? ksi
+G = E / (2 × (1 + ν)) = ?? ksi
 ```

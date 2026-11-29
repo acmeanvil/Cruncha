@@ -106,7 +106,7 @@ I_u = (I_x + I_y) / 2 + sqrt(((I_x - I_y) / 2)^2 + I_xy^2) = ?? mm⁴
 > Minor principal second moment
 I_v = (I_x + I_y) / 2 - sqrt(((I_x - I_y) / 2)^2 + I_xy^2) = ?? mm⁴
 > Angle of the major principal axis from x
-θ_p = atan2(I_x - I_y, -2 I_xy) / 2 = ?? °
+θ_p = atan2(I_x - I_y, -2 × I_xy) / 2 = ?? °
 ```
 
 ### Elastic moduli and radii of gyration
@@ -143,12 +143,12 @@ r_v = sqrt(I_v / A) = ?? mm
 
 ```calc
 function areaBelow(w, c, s, p)
-    total = 0 w[1] s[1]
+    total = 0 * w[1] * s[1]
     for i in 1:length(w)
         t = p - (c[i] - s[i] / 2)
         t = (t + abs(t)) / 2
         t = (t + s[i] - abs(t - s[i])) / 2
-        total = total + w[i] t
+        total = total + w[i] * t
     end
     return total
 end
@@ -172,11 +172,11 @@ end
 
 ```calc
 function plasticModulus(w, c, s, p)
-    z = 0 w[1] s[1] s[1]
+    z = 0 * w[1] * s[1] * s[1]
     for i in 1:length(w)
         u = c[i] + s[i] / 2 - p
         l = c[i] - s[i] / 2 - p
-        z = z + w[i] / 2 (u abs(u) - l abs(l))
+        z = z + w[i] / 2 * (u * abs(u) - l * abs(l))
     end
     return z
 end
@@ -201,7 +201,7 @@ l_i = (b + h + abs(b - h)) / 2 = ?? mm
 > Shorter side of each plate
 s_i = (b + h - abs(b - h)) / 2 = ?? mm
 > St Venant torsion constant, sum of the plates (Roark Table 10.1 case 4)
-J = sum(l_i ∘ s_i^3 ∘ (1 / 3 - 0.21 s_i / l_i ∘ (1 - s_i^4 / (12 l_i^4)))) = ?? mm⁴
+J = sum(l_i ∘ s_i^3 ∘ (1 / 3 - 0.21 × s_i / l_i ∘ (1 - s_i^4 / (12 × l_i^4)))) = ?? mm⁴
 ```
 
 ### Checks

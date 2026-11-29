@@ -81,13 +81,13 @@ N = 1e8_
 
 ```calc
 > Surface endurance strength at N cycles, Eq. 6-67
-S_C = S_C8 (N / 1e8)^b_C = ?? MPa
+S_C = S_C8 × (N / 1e8)^b_C = ?? MPa
 > Factor of safety on stress
 n_σ = S_C / p_max = ??
 > Factor of safety on load
 n_F = {n_σ^3 if contact == 1; n_σ^2 if contact == 2} = ??
 > Cycles to pitting at p_max on the strength-life line
-N_p = 1e8 (p_max / S_C8)^(1 / b_C) = ??
+N_p = 1e8 × (p_max / S_C8)^(1 / b_C) = ??
 ```
 
 ### Rolling life scaled from a known one
@@ -103,7 +103,7 @@ L_ref = 1e9_
 ```
 
 ```calc {description="Reference life scaled to p_max, in cycles"}
-L = L_ref (p_ref / p_max)^({9 if contact == 1; 20 / 3 if contact == 2}) = ??
+L = L_ref × (p_ref / p_max)^({9 if contact == 1; 20 / 3 if contact == 2}) = ??
 ```
 
 ### Bearing stress limits

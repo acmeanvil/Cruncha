@@ -76,15 +76,15 @@ r = d / 2 = ?? mm
 > Speed in revolutions per second
 n = N / (1 'rev') = ?? 1/s
 > Unit load on the projected area
-P = W / (l d) = ?? MPa
+P = W / (l × d) = ?? MPa
 > Bearing characteristic μN/P
-μNP = μ n / P = ??
+μNP = μ × n / P = ??
 > Sommerfeld number, Eq. 12-7
-S = (r / c)^2 μNP = ??
+S = (r / c)^2 × μNP = ??
 > Petroff's coefficient of friction, Eq. 12-6
-f_P = 2 π^2 μNP r / c = ??
+f_P = 2 × π^2 × μNP × r / c = ??
 > Friction torque, 4π² r³ l μ N / c
-T_q = 4 π^2 r^3 l μ n / c = ?? N·m
+T_q = 4 × π^2 × r^3 × l × μ × n / c = ?? N·m
 > Power lost in friction
-H = 2 π T_q n = ?? W
+H = 2 × π × T_q × n = ?? W
 ```

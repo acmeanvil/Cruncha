@@ -123,7 +123,7 @@ W_(eave) = 50 ft_
 ### Flat and sloped roof loads
 
 ```calc {description="Flat roof snow load, Eq. 7.3-1"}
-p_f = 0.7 C_e C_t I_s p_g = ?? psf
+p_f = 0.7 × C_e × C_t × I_s × p_g = ?? psf
 ```
 
 The slope factor of Fig. 7-2 is 1 up to a corner slope, then falls linearly to 0 at 70°. The corner is 5° (slippery) or 30° (other) on a warm roof, Ct ≤ 1.0 (Fig. 7-2a); 10° or 37.5° at Ct = 1.1 (Fig. 7-2b); 15° or 45° on colder roofs (Fig. 7-2c).
@@ -137,7 +137,7 @@ C_s = {1 if θ ≤ θ_0; 0 if θ ≥ 70°; (70° - θ) / (70° - θ_0) otherwise
 ```
 
 ```calc {description="Sloped roof (balanced) snow load, Eq. 7.4-1"}
-p_s = C_s p_f = ?? psf
+p_s = C_s × p_f = ?? psf
 ```
 
 ### Minimum load for low-slope roofs
@@ -145,7 +145,7 @@ p_s = C_s p_f = ?? psf
 Roofs sloped less than 15° (curved roofs with less than 10° from eaves to crown) take at least p_m, as a separate uniform load case that is not combined with drift, sliding, unbalanced or partial loads (Sec. 7.3.4). It is zero here for steeper roofs.
 
 ```calc {description="Minimum snow load for low-slope roofs, Sec. 7.3.4"}
-p_m = {I_s p_g if θ < 15° and p_g ≤ 20 'psf'; 20 'psf' × I_s if θ < 15°; 0 'psf' otherwise} = ?? psf
+p_m = {I_s × p_g if θ < 15° and p_g ≤ 20 'psf'; 20 'psf' × I_s if θ < 15°; 0 'psf' otherwise} = ?? psf
 ```
 
 ### Rain-on-snow

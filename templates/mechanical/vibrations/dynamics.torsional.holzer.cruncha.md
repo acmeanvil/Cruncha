@@ -58,10 +58,10 @@ k = [80000; 50000] N·m/rad_
 ```calc
 function holzerRemainder(I, k, w)
     β = 1
-    T = 0 I[1] w^2
+    T = 0 * I[1] * w^2
     n = length(I)
     for i in 1:n
-        T = roundSig(T + I[i] w^2 β, 15)
+        T = roundSig(T + I[i] * w^2 * β, 15)
         if i < n
             β = roundSig(β - T / k[i], 15)
         end
@@ -73,11 +73,11 @@ end
 ```calc
 function holzerShape(I, k, w)
     β = 1
-    T = 0 I[1] w^2
+    T = 0 * I[1] * w^2
     v = [1]
     n = length(I)
     for i in 1:n
-        T = roundSig(T + I[i] w^2 β, 15)
+        T = roundSig(T + I[i] * w^2 * β, 15)
         if i < n
             β = roundSig(β - T / k[i], 15)
             v = vcat(v, β)
@@ -95,7 +95,7 @@ function holzerModes(I, k, wmax)
     w_0 = wmax / steps / 1000
     r_0 = holzerRemainder(I, k, w_0)
     for i in 1:steps
-        w_1 = wmax i / steps
+        w_1 = wmax * i / steps
         r_1 = holzerRemainder(I, k, w_1)
         if sign(r_0) ≠ sign(r_1)
             a = w_0
@@ -113,15 +113,15 @@ function holzerModes(I, k, wmax)
             end
             count = count + 1
             if count == 1
-                out = [(a + b) / (2 wmax)]
+                out = [(a + b) / (2 * wmax)]
             else
-                out = vcat(out, (a + b) / (2 wmax))
+                out = vcat(out, (a + b) / (2 * wmax))
             end
         end
         w_0 = w_1
         r_0 = r_1
     end
-    return out wmax
+    return out * wmax
 end
 ```
 
@@ -136,7 +136,7 @@ end
 N_m = length(ω) = ??
 > First (lowest elastic) natural frequency
 ω_1 = ω[1] = ?? rad/s
-f_1 = ω_1 / (2 π) = ?? Hz
+f_1 = ω_1 / (2 × π) = ?? Hz
 ```
 
 ```calc {description="Second natural frequency"}

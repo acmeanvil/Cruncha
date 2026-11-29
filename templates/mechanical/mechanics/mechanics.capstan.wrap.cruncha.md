@@ -67,7 +67,7 @@ T_ratio = T_1 / T_0 = ??
 > In degrees
 φ_deg = φ × 180 / π = ??
 > In full turns
-n = φ / (2 π) = ??
+n = φ / (2 × π) = ??
 ```
 
 ### Check

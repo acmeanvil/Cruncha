@@ -94,11 +94,11 @@ F = 3000 N_
 > Face width along the cone
 b = (r_o - r_i) / sin(α) = ?? mm
 > Friction radius, as for a disk
-r_e = {(r_o + r_i) / 2 if model == 1; 2 (r_o^3 - r_i^3) / (3 (r_o^2 - r_i^2)) if model == 2} = ?? mm
+r_e = {(r_o + r_i) / 2 if model == 1; 2 × (r_o^3 - r_i^3) / (3 × (r_o^2 - r_i^2)) if model == 2} = ?? mm
 > Axial clamping force at p_a, Eqs. 16-44 and 16-47
-F_max = {2 π p_a r_i (r_o - r_i) if model == 1; π p_a (r_o^2 - r_i^2) if model == 2} = ?? N
+F_max = {2 × π × p_a × r_i × (r_o - r_i) if model == 1; π × p_a × (r_o^2 - r_i^2) if model == 2} = ?? N
 > Torque capacity, Eqs. 18.2a and 18.6a (Shigley 16-45, 16-48)
-T_cap = F_max f r_e / sin(α) = ?? N·m
+T_cap = F_max × f × r_e / sin(α) = ?? N·m
 > Torque gain of the wedge over a flat disk
 k_α = 1 / sin(α) = ??
 > Margin of the capacity over the torque required
@@ -108,16 +108,16 @@ n = T_cap / T_req = ??
 ### Clamping force for the torque required
 
 ```calc {description="Axial force that just carries T_req, Eqs. 18.3a and 18.7a (Shigley 16-46, 16-49)"}
-F_T = T_req sin(α) / (f r_e) = ?? N
+F_T = T_req × sin(α) / (f × r_e) = ?? N
 ```
 
 ### At the given clamping force
 
 ```calc
 > Torque the clamping force carries
-T_F = F f r_e / sin(α) = ?? N·m
+T_F = F × f × r_e / sin(α) = ?? N·m
 > Largest pressure it makes: at the inner radius by uniform wear, everywhere by uniform pressure
-p_F = F / F_max p_a = ?? kPa
+p_F = F / F_max × p_a = ?? kPa
 > Safety factor against slipping
 n_F = T_F / T_req = ??
 ```

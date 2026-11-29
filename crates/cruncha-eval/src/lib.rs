@@ -18,7 +18,7 @@
 //! let mut vars = Vars::new();
 //! calculate("w = 1.5 kip/ft", &mut vars, &opts);
 //! calculate("L = 24 ft", &mut vars, &opts);
-//! assert_eq!(calculate("M = w L^2 / 8 = ?? kip·ft", &mut vars, &opts), "M = w L^2 / 8 = 108 kip·ft");
+//! assert_eq!(calculate("M = w × L^2 / 8 = ?? kip·ft", &mut vars, &opts), "M = w × L^2 / 8 = 108 kip·ft");
 //! assert_eq!(calculate("M = @@ kip·ft", &mut vars, &opts), "108 kip·ft");
 //! ```
 //!
@@ -85,6 +85,7 @@ mod complex;
 mod dataframe;
 mod echo;
 mod error;
+mod explicit;
 mod eval;
 mod exchange;
 mod format;
@@ -107,6 +108,7 @@ use value::{OUnit, UnitObj, V, dt, is_matrix};
 pub use cruncha_lang::Formats;
 pub use cruncha_units::{Currencies, Rational};
 pub use exchange::{ColumnData, Num, Plain, PlainColumn, UnitView};
+pub use explicit::{Explicit, explicit_products, explicit_products_checked};
 pub use value::{Kind, Value};
 
 /// The function reference (JSON): built-in functions, operators and constants with a
@@ -353,7 +355,16 @@ fn format_spec_of(vars: &Vars) -> String {
 /// Prepare a statement (Hurmet's `compile`).
 pub fn prepare(source: &str, opts: &Options) -> Result<Statement, Error> {
     let ctx = ctx_for(opts, "h15");
-    let c = compile::compile(source, &ctx).map_err(Error::Parse)?;
+    let c = compile::compile(source, &ctx).map_err(|m| {
+        // Cruncha has no implied multiplication (ADR-0035 §2): show the calc written out.
+        if m.contains("no implied multiplication") {
+            let e = explicit_products(source, opts);
+            if e.changed() && e.left.is_empty() {
+                return Error::Parse(format!("{m} The calc with its operators: {}", e.source.trim()));
+            }
+        }
+        Error::Parse(m)
+    })?;
     let display = if c.is_calc {
         Display::from_selector(&c.selector, c.is_test)
     } else {
@@ -555,6 +566,26 @@ fn value_of(a: &Attrs, name: &str) -> Value {
         error: a.error,
         stated: None,
     }
+}
+
+/// What a calc gives, for comparing two spellings of it (ADR-0035 §8): the error, the
+/// check of an `@test`, and each value's display. `hurmet`: prepared in Hurmet's reading.
+#[doc(hidden)]
+pub fn hurmet_outcome(
+    source: &str,
+    vars: &Vars,
+    opts: &Options,
+    hurmet: bool,
+) -> (Option<String>, Option<bool>, Vec<(String, String)>) {
+    let run = || match prepare(source, opts) {
+        Ok(st) => {
+            let o = evaluate(&st, vars, opts);
+            let values = o.values.iter().map(|(n, v)| (n.clone(), v.resultdisplay.clone())).collect();
+            (o.error, o.check, values)
+        }
+        Err(e) => (Some(e.to_string()), None, Vec::new()),
+    };
+    if hurmet { cruncha_lang::hurmet::with_implied(run).0 } else { run() }
 }
 
 /// Hurmet's `insertOneHurmetVar`: the values a statement assigns. Names unpacked from one

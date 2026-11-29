@@ -67,7 +67,7 @@ t_w = 5.8 mm_
 ```
 
 ```calc
-@test 2 t_f < d
+@test 2 × t_f < d
 ```
 
 ```calc
@@ -77,31 +77,31 @@ t_w = 5.8 mm_
 ### Area and bending
 
 ```calc {description="Clear depth of the web between flanges"}
-h_w = d - 2 t_f = ?? mm
+h_w = d - 2 × t_f = ?? mm
 ```
 
 ```calc {description="Area"}
-A = 2 b_f t_f + h_w t_w = ?? mm²
+A = 2 × b_f × t_f + h_w × t_w = ?? mm²
 ```
 
 ```calc
 > Second moment of area about x
-I_x = (b_f d^3 - (b_f - t_w) h_w^3) / 12 = ?? mm⁴
+I_x = (b_f × d^3 - (b_f - t_w) × h_w^3) / 12 = ?? mm⁴
 > Elastic section modulus about x
-S_x = 2 I_x / d = ?? mm³
+S_x = 2 × I_x / d = ?? mm³
 > Plastic section modulus about x
-Z_x = b_f t_f (d - t_f) + t_w h_w^2 / 4 = ?? mm³
+Z_x = b_f × t_f × (d - t_f) + t_w × h_w^2 / 4 = ?? mm³
 > Radius of gyration about x
 r_x = sqrt(I_x / A) = ?? mm
 ```
 
 ```calc
 > Second moment of area about y
-I_y = (2 t_f b_f^3 + h_w t_w^3) / 12 = ?? mm⁴
+I_y = (2 × t_f × b_f^3 + h_w × t_w^3) / 12 = ?? mm⁴
 > Elastic section modulus about y
-S_y = 2 I_y / b_f = ?? mm³
+S_y = 2 × I_y / b_f = ?? mm³
 > Plastic section modulus about y
-Z_y = t_f b_f^2 / 2 + h_w t_w^2 / 4 = ?? mm³
+Z_y = t_f × b_f^2 / 2 + h_w × t_w^2 / 4 = ?? mm³
 > Radius of gyration about y
 r_y = sqrt(I_y / A) = ?? mm
 ```
@@ -112,9 +112,9 @@ r_y = sqrt(I_y / A) = ?? mm
 > Distance between flange centroids
 h_o = d - t_f = ?? mm
 > Torsional constant, thin-walled
-J = (2 b_f t_f^3 + h_o t_w^3) / 3 = ?? mm⁴
+J = (2 × b_f × t_f^3 + h_o × t_w^3) / 3 = ?? mm⁴
 > Warping constant, doubly symmetric I
-C_w = I_y h_o^2 / 4 = ?? mm⁶
+C_w = I_y × h_o^2 / 4 = ?? mm⁶
 > Effective radius of gyration for lateral-torsional buckling, Eq. F2-7
-r_ts = sqrt(sqrt(I_y C_w) / S_x) = ?? mm
+r_ts = sqrt(sqrt(I_y × C_w) / S_x) = ?? mm
 ```

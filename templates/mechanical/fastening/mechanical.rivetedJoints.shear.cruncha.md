@@ -134,7 +134,7 @@ n_d = 1.5_
 
 ```calc
 > Allowable shear stress of the rivets
-τ_r = 0.577 S_(y,r) / n_d = ?? ksi
+τ_r = 0.577 × S_(y,r) / n_d = ?? ksi
 > Allowable bearing stress of the rivets
 σ_(br,r) = S_(y,r) / n_d = ?? ksi
 > Allowable bearing stress of the members
@@ -142,7 +142,7 @@ n_d = 1.5_
 > Allowable tensile stress of the members on the net section
 σ_t = S_(y,m) / n_d = ?? ksi
 > Allowable shear stress of the members, for the edge margin
-τ_m = 0.577 S_(y,m) / n_d = ?? ksi
+τ_m = 0.577 × S_(y,m) / n_d = ?? ksi
 ```
 
 ### Capacity in each mode
@@ -151,33 +151,33 @@ Shear is taken on the rivet's nominal diameter, not the hole. Bearing acts on th
 
 ```calc
 > Shear area of one rivet per shear plane
-A_v = { π d^2 / 4 if A_r ≤ 0 'in²'; A_r otherwise } = ?? in²
+A_v = { π × d^2 / 4 if A_r ≤ 0 'in²'; A_r otherwise } = ?? in²
 > Thickness the rivets bear on
-t_b = min(t, n_st t_s) = ?? in
+t_b = min(t, n_st × t_s) = ?? in
 ```
 
 ```calc {description="Shear of the rivets, Eq. 8-53"}
-F_s = n_r n_st A_v τ_r = ?? kip
+F_s = n_r × n_st × A_v × τ_r = ?? kip
 ```
 
 ```calc {description="Bearing on the rivets, Eq. 8-55"}
-F_(br,r) = n_r d t_b σ_(br,r) = ?? kip
+F_(br,r) = n_r × d × t_b × σ_(br,r) = ?? kip
 ```
 
 ```calc {description="Bearing on the members, Eq. 8-55"}
-F_(br,m) = n_r d t_b σ_(br,m) = ?? kip
+F_(br,m) = n_r × d × t_b × σ_(br,m) = ?? kip
 ```
 
 ```calc {description="Tearing of the plate across the critical row, Eq. 8-54"}
-F_(t,p) = (w - n_row d_h) t σ_t = ?? kip
+F_(t,p) = (w - n_row × d_h) × t × σ_t = ?? kip
 ```
 
 ```calc {description="Tearing of the straps (the other plate of a lap joint)"}
-F_(t,s) = (w - n_row d_h) n_st t_s σ_t = ?? kip
+F_(t,s) = (w - n_row × d_h) × n_st × t_s × σ_t = ?? kip
 ```
 
 ```calc {description="Shearing out of the edge margin, Fig. 8-25"}
-F_e = 2 n_e (l_e - d / 2) t_b τ_m = ?? kip
+F_e = 2 × n_e × (l_e - d / 2) × t_b × τ_m = ?? kip
 ```
 
 ### Joint capacity and efficiency
@@ -186,7 +186,7 @@ F_e = 2 n_e (l_e - d / 2) t_b τ_m = ?? kip
 > Joint capacity, the least of the modes
 F_cap = min(F_s, F_(br,r), F_(br,m), F_(t,p), F_(t,s), F_e) = ?? kip
 > The solid plate's capacity in tension
-F_solid = w t σ_t = ?? kip
+F_solid = w × t × σ_t = ?? kip
 > Joint efficiency
 η = F_cap / F_solid = ??
 > Edge distance in rivet diameters (at least 1.5 in structural practice)

@@ -61,13 +61,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Reaction at the pinned end
-R_A = 3 w L / 8 = ?? kN
+R_A = 3 × w × L / 8 = ?? kN
 > Reaction at the fixed end, and the largest shear
-R_B = 5 w L / 8 = ?? kN
+R_B = 5 × w × L / 8 = ?? kN
 > Moment at the fixed end (hogging), the largest moment
-M_B = -w L^2 / 8 = ?? kN·m
+M_B = -w × L^2 / 8 = ?? kN·m
 > Largest sagging moment, at 3L/8 from A
-M_pos = 9 w L^2 / 128 = ?? kN·m
+M_pos = 9 × w × L^2 / 128 = ?? kN·m
 ```
 
 ### Slope and deflection
@@ -76,11 +76,11 @@ The deflected shape is y = w x (L³ − 3L x² + 2x³)/(48EI) from A; it peaks a
 
 ```calc
 > Slope at the pinned end
-θ_A = w L^3 / (48 E I) = ??
+θ_A = w × L^3 / (48 × E × I) = ??
 > Position of the largest deflection, from A
-x_m = L (1 + sqrt(33)) / 16 = ?? m
+x_m = L × (1 + sqrt(33)) / 16 = ?? m
 > Largest deflection
-y_max = w x_m (L^3 - 3 L x_m^2 + 2 x_m^3) / (48 E I) = ?? mm
+y_max = w × x_m × (L^3 - 3 × L × x_m^2 + 2 × x_m^3) / (48 × E × I) = ?? mm
 ```
 
 ### Diagrams

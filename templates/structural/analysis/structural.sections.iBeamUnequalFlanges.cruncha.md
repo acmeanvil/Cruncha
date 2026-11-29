@@ -99,22 +99,22 @@ t_w = 6 mm_
 > Clear height of the web between the flanges
 h_w = d - t_ft - t_fb = ?? mm
 > Area of the top flange
-A_t = b_ft t_ft = ?? mm²
+A_t = b_ft × t_ft = ?? mm²
 > Area of the bottom flange
-A_b = b_fb t_fb = ?? mm²
+A_b = b_fb × t_fb = ?? mm²
 > Area of the web
-A_w = h_w t_w = ?? mm²
+A_w = h_w × t_w = ?? mm²
 > Total area
 A = A_t + A_b + A_w = ?? mm²
 > Centroid, above the underside
-y_c = (A_b t_fb / 2 + A_w (t_fb + h_w / 2) + A_t (d - t_ft / 2)) / A = ?? mm
+y_c = (A_b × t_fb / 2 + A_w × (t_fb + h_w / 2) + A_t × (d - t_ft / 2)) / A = ?? mm
 ```
 
 ### Bending about x
 
 ```calc
 > Second moment of area about the horizontal centroidal axis
-I_x = b_fb t_fb^3 / 12 + A_b (y_c - t_fb / 2)^2 + t_w h_w^3 / 12 + A_w (t_fb + h_w / 2 - y_c)^2 + b_ft t_ft^3 / 12 + A_t (d - t_ft / 2 - y_c)^2 = ?? mm⁴
+I_x = b_fb × t_fb^3 / 12 + A_b × (y_c - t_fb / 2)^2 + t_w × h_w^3 / 12 + A_w × (t_fb + h_w / 2 - y_c)^2 + b_ft × t_ft^3 / 12 + A_t × (d - t_ft / 2 - y_c)^2 = ?? mm⁴
 > Elastic section modulus to the top fibre
 S_xt = I_x / (d - y_c) = ?? mm³
 > Elastic section modulus to the bottom fibre
@@ -127,12 +127,12 @@ The plastic neutral axis divides the area in half. It lies in the bottom flange 
 
 ```calc
 > Plastic neutral axis, above the underside
-y_p = { A / (2 b_fb) if A_b ≥ A / 2; d - A / (2 b_ft) if A_t ≥ A / 2; t_fb + (A / 2 - A_b) / t_w otherwise } = ?? mm
+y_p = { A / (2 × b_fb) if A_b ≥ A / 2; d - A / (2 × b_ft) if A_t ≥ A / 2; t_fb + (A / 2 - A_b) / t_w otherwise } = ?? mm
 ```
 
 ```calc
 function firstMoment(b, y1, y2, p)
-    return b / 2 ((y2 - p) abs(y2 - p) - (y1 - p) abs(y1 - p))
+    return b / 2 * ((y2 - p) * abs(y2 - p) - (y1 - p) * abs(y1 - p))
 end
 ```
 
@@ -145,11 +145,11 @@ Z_x = firstMoment(b_fb, 0 'mm', t_fb, y_p) + firstMoment(t_w, t_fb, d - t_ft, y_
 
 ```calc
 > Second moment of area about the vertical axis
-I_y = (t_fb b_fb^3 + h_w t_w^3 + t_ft b_ft^3) / 12 = ?? mm⁴
+I_y = (t_fb × b_fb^3 + h_w × t_w^3 + t_ft × b_ft^3) / 12 = ?? mm⁴
 > Elastic section modulus to the tip of the wider flange
 S_y = I_y / (max(b_ft, b_fb) / 2) = ?? mm³
 > Plastic section modulus about y
-Z_y = (t_fb b_fb^2 + h_w t_w^2 + t_ft b_ft^2) / 4 = ?? mm³
+Z_y = (t_fb × b_fb^2 + h_w × t_w^2 + t_ft × b_ft^2) / 4 = ?? mm³
 > Radius of gyration about y
 r_y = sqrt(I_y / A) = ?? mm
 ```
@@ -162,15 +162,15 @@ Each flange bends about the web like a beam on its own, and the shear centre lie
 > Distance between flange centres
 h_o = d - t_ft / 2 - t_fb / 2 = ?? mm
 > Second moment of the top flange about the web
-I_1 = t_ft b_ft^3 / 12 = ?? mm⁴
+I_1 = t_ft × b_ft^3 / 12 = ?? mm⁴
 > Second moment of the bottom flange about the web
-I_2 = t_fb b_fb^3 / 12 = ?? mm⁴
+I_2 = t_fb × b_fb^3 / 12 = ?? mm⁴
 > St Venant torsion constant, thin-walled (DG9 Eq. 3.4)
-J = (b_ft t_ft^3 + b_fb t_fb^3 + h_o t_w^3) / 3 = ?? mm⁴
+J = (b_ft × t_ft^3 + b_fb × t_fb^3 + h_o × t_w^3) / 3 = ?? mm⁴
 > Warping constant, thin-walled
-C_w = h_o^2 I_1 I_2 / (I_1 + I_2) = ?? mm⁶
+C_w = h_o^2 × I_1 × I_2 / (I_1 + I_2) = ?? mm⁶
 > Shear centre above the centroid (negative: below)
-y_o = d - t_ft / 2 - h_o I_2 / (I_1 + I_2) - y_c = ?? mm
+y_o = d - t_ft / 2 - h_o × I_2 / (I_1 + I_2) - y_c = ?? mm
 > Polar radius of gyration about the shear centre, AISC Eq. E4-9 (x_o = 0)
 r_o = sqrt(y_o^2 + (I_x + I_y) / A) = ?? mm
 ```

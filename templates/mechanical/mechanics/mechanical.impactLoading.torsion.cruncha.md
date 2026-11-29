@@ -87,19 +87,19 @@ S_sy = 400 MPa_
 
 ```calc
 > Polar moment of inertia of the solid disc, ½mr²
-I = π r^4 t ρ / 2 = ?? kg·m²
+I = π × r^4 × t × ρ / 2 = ?? kg·m²
 > Kinetic energy of the disc
-U = I n^2 / 2 = ?? J
+U = I × n^2 / 2 = ?? J
 > Torsional rate of the shaft, Eq. i
-K = π d^4 G / (32 L_s) = ?? N·m
+K = π × d^4 × G / (32 × L_s) = ?? N·m
 > Equivalent static torque, Eq. 7.4bt
-T_e = sqrt(2 U K) = ?? N·m
+T_e = sqrt(2 × U × K) = ?? N·m
 > Volume of the shaft
-V = π d^2 L_s / 4 = ?? mm³
+V = π × d^2 × L_s / 4 = ?? mm³
 > Shear stress, Eq. 7.6
-τ = 2 sqrt(U G / V) = ?? MPa
+τ = 2 × sqrt(U × G / V) = ?? MPa
 > Twist of the shaft (radians), Eq. 7.3bt
-θ = sqrt(2 U / K) = ??
+θ = sqrt(2 × U / K) = ??
 > Safety factor against shear yield
 n_s = S_sy / τ = ??
 ```

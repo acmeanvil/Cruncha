@@ -127,7 +127,7 @@ n_BCM = 1 / (σ_1 / S_ut - σ_3 / S_uc) = ??
 The modified Mohr theory follows the maximum normal stress line until the compressive principal stress exceeds the tensile one in size, then a straight line to the compressive strength (Eq. 5-32, with σA = σ₁ and σB = σ₃). It is closest to the test data for brittle materials, and is the theory Fig. 5-21 recommends; brittle Coulomb-Mohr is the conservative alternative.
 
 ```calc {description="Modified Mohr, Eq. 5-32: the recommended theory"}
-n_MM = { S_ut / σ_1 if -σ_3 ≤ σ_1; 1 / ((S_uc - S_ut) σ_1 / (S_uc S_ut) - σ_3 / S_uc) otherwise } = ??
+n_MM = { S_ut / σ_1 if -σ_3 ≤ σ_1; 1 / ((S_uc - S_ut) × σ_1 / (S_uc × S_ut) - σ_3 / S_uc) otherwise } = ??
 ```
 
 ### Check

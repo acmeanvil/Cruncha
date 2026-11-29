@@ -66,9 +66,9 @@ d_i = 0 in_
 
 ```calc
 > Section modulus in bending, Eq. 7-3 for a solid shaft
-Z = π (d^4 - d_i^4) / (32 d) = ?? in³
+Z = π × (d^4 - d_i^4) / (32 × d) = ?? in³
 > Area, for axial load
-A = π (d^2 - d_i^2) / 4 = ?? in²
+A = π × (d^2 - d_i^2) / 4 = ?? in²
 ```
 
 ### Loads at the section
@@ -127,26 +127,26 @@ S_y = 82 kpsi_
 
 ```calc
 > Alternating bending stress with K_f, Eq. 7-1
-σ_(a,b) = K_f abs(M_a) / Z = ?? psi
+σ_(a,b) = K_f × abs(M_a) / Z = ?? psi
 > Midrange bending stress with K_f
-σ_(m,b) = K_f M_m / Z = ?? psi
+σ_(m,b) = K_f × M_m / Z = ?? psi
 > Alternating torsional stress with K_fs, Eq. 7-2 (polar modulus 2Z)
-τ_a = K_fs abs(T_a) / (2 Z) = ?? psi
+τ_a = K_fs × abs(T_a) / (2 × Z) = ?? psi
 > Midrange torsional stress with K_fs
-τ_m = K_fs T_m / (2 Z) = ?? psi
+τ_m = K_fs × T_m / (2 × Z) = ?? psi
 > Alternating axial stress with K_fa
-σ_(a,ax) = K_fa abs(F_a) / A = ?? psi
+σ_(a,ax) = K_fa × abs(F_a) / A = ?? psi
 > Midrange axial stress with K_fa
-σ_(m,ax) = K_fa F_m / A = ?? psi
+σ_(m,ax) = K_fa × F_m / A = ?? psi
 ```
 
 ```calc
 > Von Mises alternating stress, Eq. 7-5 (Eq. 6-55 with axial load)
-σ_a′ = hypot(σ_(a,b) + σ_(a,ax) / 0.85, sqrt(3) τ_a) = ?? psi
+σ_a′ = hypot(σ_(a,b) + σ_(a,ax) / 0.85, sqrt(3) × τ_a) = ?? psi
 > Von Mises midrange stress, Eq. 7-6 (Eq. 6-56)
-σ_m′ = hypot(σ_(m,b) + σ_(m,ax), sqrt(3) abs(τ_m)) = ?? psi
+σ_m′ = hypot(σ_(m,b) + σ_(m,ax), sqrt(3) × abs(τ_m)) = ?? psi
 > Von Mises maximum stress for first-cycle yield, Eq. 7-15
-σ_max′ = hypot(abs(σ_(m,b) + σ_(m,ax)) + σ_(a,b) + σ_(a,ax), sqrt(3) (τ_a + abs(τ_m))) = ?? psi
+σ_max′ = hypot(abs(σ_(m,b) + σ_(m,ax)) + σ_(a,b) + σ_(a,ax), sqrt(3) × (τ_a + abs(τ_m))) = ?? psi
 ```
 
 ### Fatigue factors of safety
@@ -156,7 +156,7 @@ n_Goodman = 1 / (σ_a′ / S_e + σ_m′ / S_ut) = ??
 ```
 
 ```calc {description="Fatigue factor of safety, DE-Gerber, Eq. 7-9"}
-n_Gerber = { S_e / σ_a′ if σ_m′ ≤ 0 'psi'; S_ut / σ_m′ if σ_a′ ≤ 0 'psi'; 0.5 (S_ut / σ_m′)^2 (σ_a′ / S_e) (-1 + sqrt(1 + (2 σ_m′ S_e / (S_ut σ_a′))^2)) otherwise } = ??
+n_Gerber = { S_e / σ_a′ if σ_m′ ≤ 0 'psi'; S_ut / σ_m′ if σ_a′ ≤ 0 'psi'; 0.5 × (S_ut / σ_m′)^2 × (σ_a′ / S_e) × (-1 + sqrt(1 + (2 × σ_m′ × S_e / (S_ut × σ_a′))^2)) otherwise } = ??
 ```
 
 ```calc {description="Fatigue factor of safety, DE-ASME elliptic, Eq. 7-11"}

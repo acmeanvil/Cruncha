@@ -69,16 +69,16 @@ C_D = 0.7_
 
 ```calc
 > Terminal velocity: drag equals weight less buoyancy
-v_t = sqrt(4 g d abs(ρ_b - ρ) / (3 C_D ρ)) = ?? m/s
+v_t = sqrt(4 × g × d × abs(ρ_b - ρ) / (3 × C_D × ρ)) = ?? m/s
 > Reynolds number at that speed: read C_D here again
-Re_t = ρ v_t d / μ = ??
+Re_t = ρ × v_t × d / μ = ??
 ```
 
 ### Stokes' law
 
 ```calc
 > Terminal velocity by Stokes' law (Re below about 1)
-v_St = abs(ρ_b - ρ) g d^2 / (18 μ) = ?? m/s
+v_St = abs(ρ_b - ρ) × g × d^2 / (18 × μ) = ?? m/s
 > Reynolds number at the Stokes velocity
-Re_St = ρ v_St d / μ = ??
+Re_St = ρ × v_St × d / μ = ??
 ```

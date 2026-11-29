@@ -648,6 +648,15 @@ export interface Preview {
 
 export type Change = { op: "upsert"; cell: Cell } | { op: "delete"; id: string };
 
+/** What "Make multiplication explicit" did (ADR-0035 §8). */
+export interface ExplicitView {
+  /** Calcs rewritten, all in one commit. */
+  changed: number;
+  /** Calcs left with their error (`2h`, `12 500`), and why. */
+  left: { id: string; note: string }[];
+  commit: CommitView | null;
+}
+
 export interface CommitView {
   info: DocInfo;
   results: Record<string, CellResult>;
@@ -904,6 +913,8 @@ export const api = {
   /** The open document's proposals, newest first (open ones with "if accepted" results). */
   proposals: () => call<ProposalView[]>("proposals"),
   acceptProposal: (id: string, force: boolean) => call<CommitView>("accept_proposal", { id, force }),
+  /** Rewrite every calc with an implied product so its operators are written (ADR-0035 §8): one commit. */
+  makeProductsExplicit: () => call<ExplicitView>("make_products_explicit"),
   rejectProposal: (id: string, note: string) => call<ProposalView>("reject_proposal", { id, note }),
   /** The debug log's records in memory after `since` (0: all). */
   logRecords: (since = 0) => call<LogRecord[]>("log_records", { since }),

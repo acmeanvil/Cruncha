@@ -126,7 +126,7 @@ t_min = 15 mm_
 > Number of fasteners
 n_b = length(x_b) = ??
 > Shear area of each fastener
-A_i = π d_b^2 / 4 ∘ ones(n_b, 1) = ?? mm²
+A_i = π × d_b^2 / 4 ∘ ones(n_b, 1) = ?? mm²
 > Centroid of the pattern, Eq. 8-56
 x_c = sum(A_i ∘ x_b) / sum(A_i) = ?? mm
 y_c = sum(A_i ∘ y_b) / sum(A_i) = ?? mm
@@ -134,7 +134,7 @@ y_c = sum(A_i ∘ y_b) / sum(A_i) = ?? mm
 Δx = x_b - x_c = ?? mm
 Δy = y_b - y_c = ?? mm
 > Torque about the centroid: the applied torque plus the moment of the force
-T_c = M_z + (a_x - x_c) F_y - (a_y - y_c) F_x = ?? kN·m
+T_c = M_z + (a_x - x_c) × F_y - (a_y - y_c) × F_x = ?? kN·m
 > Polar moment of the fastener areas about the centroid
 J_A = sum(A_i ∘ (Δx^2 + Δy^2)) = ?? mm^4
 ```
@@ -143,11 +143,11 @@ J_A = sum(A_i ∘ (Δx^2 + Δy^2)) = ?? mm^4
 
 ```calc
 > Direct shear, shared by area: x and y components
-V_dx = F_x A_i / sum(A_i) = ?? kN
-V_dy = F_y A_i / sum(A_i) = ?? kN
+V_dx = F_x × A_i / sum(A_i) = ?? kN
+V_dy = F_y × A_i / sum(A_i) = ?? kN
 > Moment shear, perpendicular to the radius, Eq. 8-57: x and y components
-V_mx = -T_c Δy ∘ A_i / J_A = ?? kN
-V_my = T_c Δx ∘ A_i / J_A = ?? kN
+V_mx = -T_c × Δy ∘ A_i / J_A = ?? kN
+V_my = T_c × Δx ∘ A_i / J_A = ?? kN
 > Magnitude of the direct shear on each fastener
 V_d = sqrt(V_dx^2 + V_dy^2) = ?? kN
 > Magnitude of the moment shear on each fastener
@@ -164,7 +164,7 @@ V_max = max(V_b) = ?? kN
 > Largest shear stress on a fastener body
 τ_max = max(V_b / A_i) = ?? MPa
 > Largest bearing stress on the thinnest member, Eq. 8-55
-σ_br = max(V_b / (t_min d_b ∘ ones(n_b, 1))) = ?? MPa
+σ_br = max(V_b / (t_min × d_b ∘ ones(n_b, 1))) = ?? MPa
 ```
 
 ### Checks

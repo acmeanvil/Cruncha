@@ -78,9 +78,9 @@ L = 67 m_
 
 ```calc
 > Mean velocity
-v = Q / (π D^2 / 4) = ?? m/s
+v = Q / (π × D^2 / 4) = ?? m/s
 > Reynolds number
-Re = ρ v D / μ = ??
+Re = ρ × v × D / μ = ??
 > Relative roughness
 ε_r = ε / D = ??
 ```
@@ -106,7 +106,7 @@ g_n = 9.80665 m/s²
 
 ```calc
 > Pressure drop, Darcy–Weisbach
-Δp = f (L / D) ρ v^2 / 2 = ?? kPa
+Δp = f × (L / D) × ρ × v^2 / 2 = ?? kPa
 > Head loss
-h_f = Δp / (ρ g_n) = ?? m
+h_f = Δp / (ρ × g_n) = ?? m
 ```

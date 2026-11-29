@@ -94,26 +94,26 @@ T_lim = 350 °F_
 
 ```calc
 > Energy of each stop, Eq. 16-58
-E = I n_0^2 / 2 = ?? Btu
+E = I × n_0^2 / 2 = ?? Btu
 > Temperature rise of one stop, Eq. 16-59
-ΔT = E / (m c_p) = ?? Δ°F
+ΔT = E / (m × c_p) = ?? Δ°F
 ```
 
 ### Cooling and the steady state
 
 ```calc
 > Overall heat-transfer coefficient, Eq. 16-57
-h_CR = h_r + f_v h_c = ?? W/(m²·K)
+h_CR = h_r + f_v × h_c = ?? W/(m²·K)
 > Cooling rate constant, Eq. 16-56
-β = h_CR A / (m c_p) = ?? 1/s
+β = h_CR × A / (m × c_p) = ?? 1/s
 > Largest temperature, just after a stop, Eq. 16-60
-T_max = T_amb + ΔT / (1 - exp(-β t_c)) = ?? °F
+T_max = T_amb + ΔT / (1 - exp(-β × t_c)) = ?? °F
 > Smallest temperature, just before the next stop
 T_min = T_max - ΔT = ?? °F
 > Average heat rate the surfaces must shed
 H = E / t_c = ?? W
 > Mean surface temperature that sheds it, Juvinall Eq. 18.9
-T_s = T_amb + H / (h_CR A) = ?? °F
+T_s = T_amb + H / (h_CR × A) = ?? °F
 ```
 
 ### Checks

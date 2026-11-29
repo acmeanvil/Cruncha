@@ -87,9 +87,9 @@ f = 0.8_
 > Static deflection of the main mass under P_0
 x_st = P_0 / K = ?? mm
 > Absorber spring
-k_a = m (f Ω_n)^2 = ?? kN/m
+k_a = m × (f × Ω_n)^2 = ?? kN/m
 > Absorber damper
-c = ζ_a 2 m Ω_n = ?? N·s/m
+c = ζ_a × 2 × m × Ω_n = ?? N·s/m
 ```
 
 ### Response
@@ -98,9 +98,9 @@ Eq. 57 gives the main mass's amplitude over its static deflection for a tuning f
 
 ```calc
 function absorberRatio(μ, f, z, g)
-    a = (2 z g)^2
+    a = (2 * z * g)^2
     n = a + (g^2 - f^2)^2
-    d = a (g^2 - 1 + μ g^2)^2 + (μ f^2 g^2 - (g^2 - 1) (g^2 - f^2))^2
+    d = a * (g^2 - 1 + μ * g^2)^2 + (μ * f^2 * g^2 - (g^2 - 1) * (g^2 - f^2))^2
     return sqrt(n / d)
 end
 ```
@@ -115,7 +115,7 @@ g = ω / Ω_n = ??
 > Magnification of the main mass at ω, Eq. 57
 β = absorberRatio(μ, f, ζ_a, g) = ??
 > Amplitude of the main mass at ω
-x_1 = β x_st = ?? mm
+x_1 = β × x_st = ?? mm
 ```
 
 The resonant amplitude is the largest value of Eq. 57 over g from 0.3 to 2, in 6000 steps, so a machine that runs up through its speed range meets it. With little or no damping the peaks are sharp and the scan understates them; with none they are infinite.
@@ -124,7 +124,7 @@ The resonant amplitude is the largest value of Eq. 57 over g from 0.3 to 2, in 6
 function absorberPeak(μ, f, z)
     best = 0
     for i in 0:6000
-        best = max(best, absorberRatio(μ, f, z, 0.3 + 1.7 i / 6000))
+        best = max(best, absorberRatio(μ, f, z, 0.3 + 1.7 * i / 6000))
     end
     return best
 end
@@ -134,7 +134,7 @@ end
 > Resonant magnification of the main mass
 β_peak = absorberPeak(μ, f, ζ_a) = ??
 > Resonant amplitude of the main mass
-x_peak = β_peak x_st = ?? mm
+x_peak = β_peak × x_st = ?? mm
 ```
 
 ### Checks

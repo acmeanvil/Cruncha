@@ -89,7 +89,7 @@ r = d / 2 = ?? in
 > Speed in revolutions per second, Shigley's N
 n = N / (1 'rev') = ?? 1/s
 > Unit load on the projected area
-P = W / (l d) = ?? psi
+P = W / (l × d) = ?? psi
 > Length-to-diameter ratio: the charts' curve to read
 λ = l / d = ??
 ```
@@ -116,7 +116,7 @@ C_p = 0.42 Btu/(lbm·°F)_
 
 ```calc
 > Sommerfeld number (bearing characteristic number), Eq. 12-7
-S = (r / c)^2 μ n / P = ??
+S = (r / c)^2 × μ × n / P = ??
 ```
 
 ### Chart readings
@@ -159,17 +159,17 @@ p_v = 0.42_
 
 ```calc
 > Minimum film thickness, Ex. 12-1
-h_0 = h_v c = ?? in
+h_0 = h_v × c = ?? in
 > Eccentricity ratio e/c
 ε = 1 - h_v = ??
 > Eccentricity of the journal
-e = ε c = ?? in
+e = ε × c = ?? in
 > Coefficient of friction
-f = f_v c / r = ??
+f = f_v × c / r = ??
 > Friction torque, Ex. 12-2
-T_q = f W r = ?? lbf·in
+T_q = f × W × r = ?? lbf·in
 > Power lost in friction, all of it heat in the film
-H = 2 π T_q n = ?? hp
+H = 2 × π × T_q × n = ?? hp
 ```
 
 ### Flow and temperature
@@ -178,11 +178,11 @@ The oil the journal pumps into the clearance is Q; Q_s leaks out of the ends and
 
 ```calc
 > Oil flow into the clearance, Ex. 12-3
-Q = Q_v r c n l = ?? in³/s
+Q = Q_v × r × c × n × l = ?? in³/s
 > Side flow
-Q_s = Q_r Q = ?? in³/s
+Q_s = Q_r × Q = ?? in³/s
 > Temperature rise, Eq. 12-15
-ΔT = 4 π f_v P / (ρ_o C_p (1 - Q_r / 2) Q_v) = ?? Δ°F
+ΔT = 4 × π × f_v × P / (ρ_o × C_p × (1 - Q_r / 2) × Q_v) = ?? Δ°F
 > Inlet temperature, Eq. 12-14
 T_1 = T_av - ΔT / 2 = ?? °F
 > Outlet (largest) oil temperature
@@ -201,13 +201,13 @@ Petroff's equation treats the journal as concentric (no load); it approaches Rai
 
 ```calc
 > Petroff's coefficient of friction, Eq. 12-6
-f_P = 2 π^2 (μ n / P) (r / c) = ??
+f_P = 2 × π^2 × (μ × n / P) × (r / c) = ??
 > Trumpler's least film thickness
-h_(0,min) = 0.0002 'in' + 0.00004 d = ?? in
+h_(0,min) = 0.0002 'in' + 0.00004 × d = ?? in
 > Starting unit load
-P_st = W_st / (l d) = ?? psi
+P_st = W_st / (l × d) = ?? psi
 > Bearing characteristic μN/P (McKee)
-μNP = μ n / P = ??
+μNP = μ × n / P = ??
 ```
 
 ### Checks

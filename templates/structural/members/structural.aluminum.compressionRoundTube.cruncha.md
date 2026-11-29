@@ -92,12 +92,12 @@ The tables define the constants with stresses in ksi, so the formulas carry κ =
 
 ```calc
 > Member buckling
-B_c = F_cy (1 + (F_cy / (2250 κ))^(1/2)) = ?? ksi
-D_c = B_c / 10 (B_c / E)^(1/2) = ?? ksi
-C_c = 0.41 B_c / D_c = ??
+B_c = F_cy × (1 + (F_cy / (2250 × κ))^(1/2)) = ?? ksi
+D_c = B_c / 10 × (B_c / E)^(1/2) = ?? ksi
+C_c = 0.41 × B_c / D_c = ??
 > Round elements in uniform compression
-B_t = F_cy (1 + (F_cy / (50000 κ))^(1/5)) = ?? ksi
-D_t = B_t / 4.5 (B_t / E)^(1/3) = ?? ksi
+B_t = F_cy × (1 + (F_cy / (50000 × κ))^(1/5)) = ?? ksi
+D_t = B_t / 4.5 × (B_t / E)^(1/3) = ?? ksi
 ```
 
 C_t is where the inelastic line B_t − D_t √(R_b/t) first meets the elastic curve of B.5.4.5 above the yield limit (Table B.4.2, note 2); it is found here by a scan in steps of 1 and then bisection.
@@ -106,13 +106,13 @@ C_t is where the inelastic line B_t − D_t √(R_b/t) first meets the elastic c
 function tubeCt(B_t, D_t, E, F_cy)
     lo = ((B_t - F_cy) / D_t)^2
     hi = lo
-    while B_t - D_t sqrt(hi) - π^2 E / (16 hi (1 + sqrt(hi) / 35)^2) < 0 F_cy and hi < 5000
+    while B_t - D_t * sqrt(hi) - π^2 * E / (16 * hi * (1 + sqrt(hi) / 35)^2) < 0 * F_cy and hi < 5000
         lo = hi
         hi = hi + 1
     end
     for i in 1:50
         m = (lo + hi) / 2
-        if B_t - D_t sqrt(m) - π^2 E / (16 m (1 + sqrt(m) / 35)^2) < 0 F_cy
+        if B_t - D_t * sqrt(m) - π^2 * E / (16 * m * (1 + sqrt(m) / 35)^2) < 0 * F_cy
             lo = m
         else
             hi = m
@@ -168,28 +168,28 @@ P_a = 40 kips_
 > Slenderness below which the member yields
 λ_1 = (B_c - F_cy) / D_c = ??
 > Member buckling stress, Eq. E.2-1
-F_c = { F_cy if λ ≤ λ_1; (B_c - D_c λ) (0.85 + 0.15 (C_c - λ) / (C_c - λ_1)) if λ < C_c; 0.85 π^2 E / λ^2 otherwise } = ?? ksi
+F_c = { F_cy if λ ≤ λ_1; (B_c - D_c × λ) × (0.85 + 0.15 × (C_c - λ) / (C_c - λ_1)) if λ < C_c; 0.85 × π^2 × E / λ^2 otherwise } = ?? ksi
 ```
 
 ### Local buckling of the wall (B.5.4.5, E.3.1)
 
 ```calc
 > Elastic local buckling stress of the wall
-F_el = π^2 E / (16 R_bt (1 + sqrt(R_bt) / 35)^2) = ?? ksi
+F_el = π^2 × E / (16 × R_bt × (1 + sqrt(R_bt) / 35)^2) = ?? ksi
 > Local buckling stress, B.5.4.5
-F_cl = { F_cy if R_bt ≤ ((B_t - F_cy) / D_t)^2; B_t - D_t sqrt(R_bt) if R_bt < C_t; F_el otherwise } = ?? ksi
+F_cl = { F_cy if R_bt ≤ ((B_t - F_cy) / D_t)^2; B_t - D_t × sqrt(R_bt) if R_bt < C_t; F_el otherwise } = ?? ksi
 > Interaction of member and local buckling, Eq. E.4-1 (only when F_el < F_c)
-F_ci = { (0.85 π^2 E / λ^2)^(1/3) F_el^(2/3) if F_el < F_c; F_cy otherwise } = ?? ksi
+F_ci = { (0.85 × π^2 × E / λ^2)^(1/3) × F_el^(2/3) if F_el < F_c; F_cy otherwise } = ?? ksi
 ```
 
 ### Strength
 
 ```calc {description="Nominal compressive strength, the least limit state"}
-P_n = min(F_c, F_cl, F_ci) A_g = ?? kips
+P_n = min(F_c, F_cl, F_ci) × A_g = ?? kips
 ```
 
 ```calc {description="Design compressive strength (LRFD, ϕc = 0.90)"}
-ϕP_n = 0.90 P_n = ?? kips
+ϕP_n = 0.90 × P_n = ?? kips
 ```
 
 ```calc {description="Allowable compressive strength (ASD, building-type, Ωc = 1.65)"}

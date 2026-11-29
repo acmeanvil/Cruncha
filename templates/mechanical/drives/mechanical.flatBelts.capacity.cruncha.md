@@ -94,17 +94,17 @@ n = 1000 rpm_
 
 ```calc
 > Tension ratio at slip, Juvinall Eq. 18.26
-r_t = exp(f_e φ) = ??
+r_t = exp(f_e × φ) = ??
 > Tight-side tension, Eq. 19.3
-P_1 = {P_c + (P - P_c) r_t if known == 1; P if known == 2} = ?? N
+P_1 = {P_c + (P - P_c) × r_t if known == 1; P if known == 2} = ?? N
 > Slack-side tension, Eq. 19.3
 P_2 = {P if known == 1; P_c + (P - P_c) / r_t if known == 2} = ?? N
 > Initial tension, Juvinall Eq. 19.1 (leaves out the centrifugal tension)
 P_i = (P_1 + P_2) / 2 = ?? N
 > Torque capacity at slip, Eq. 18.24
-T = (P_1 - P_2) d / 2 = ?? N·m
+T = (P_1 - P_2) × d / 2 = ?? N·m
 > Power capacity at the pulley speed
-H = T n = ?? W
+H = T × n = ?? W
 ```
 
 ### Check

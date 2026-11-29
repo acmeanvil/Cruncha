@@ -50,7 +50,7 @@ fn template_info(t: crate::library::TemplateSummary) -> TemplateInfo {
     }
 }
 
-/// The value part of a result line (`M = w L^2 / 8 = 108 kip·ft` → `108 kip·ft`).
+/// The value part of a result line (`M = w × L^2 / 8 = 108 kip·ft` → `108 kip·ft`).
 fn value_of(text: &str) -> String {
     text.rsplit_once(" = ").map(|(_, v)| v.trim().to_owned()).unwrap_or_default()
 }
@@ -623,7 +623,7 @@ mod tests {
 
     #[test]
     fn values_from_result_lines() {
-        assert_eq!(value_of("M = w L^2 / 8 = 108 kip·ft"), "108 kip·ft");
+        assert_eq!(value_of("M = w × L^2 / 8 = 108 kip·ft"), "108 kip·ft");
         assert_eq!(value_of("L = 24 ft"), "24 ft");
         assert_eq!(value_of("nothing"), "");
     }

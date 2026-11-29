@@ -1692,7 +1692,7 @@ mod tests {
         vec![
             calc("W", "a1", "w = 1.5 kip/ft"),
             calc("L", "a2", "L = 24 ft"),
-            calc("M", "a3", "M = (w L^2)/8 = ?? kip·ft"),
+            calc("M", "a3", "M = (w × L^2)/8 = ?? kip·ft"),
             calc("MA", "a4", "M_allow = 150 kip·ft"),
             calc("T", "a5", "@test M < M_allow"),
         ]
@@ -1741,9 +1741,9 @@ mod tests {
     #[test]
         fn defining_e_replaces_eulers_number_with_a_warning() {
         let mut e = Engine::new();
-        let r = e.run(&[calc("A", "a", "y = 2 e = ?")]);
+        let r = e.run(&[calc("A", "a", "y = 2 × e = ?")]);
         assert!(r["A"].text.contains("5.43656"), "{:?}", r["A"]);
-        let r = e.run(&[calc("E", "a", "e = 0.5"), calc("A", "b", "y = 2 e = ?")]);
+        let r = e.run(&[calc("E", "a", "e = 0.5"), calc("A", "b", "y = 2 × e = ?")]);
         assert!(r["E"].warnings.iter().any(|w| w.contains("Euler's number")), "{:?}", r["E"].warnings);
         assert!(r["A"].warnings.is_empty(), "{:?}", r["A"].warnings);
         assert!(r["A"].text.ends_with("= 1"), "{:?}", r["A"]);
@@ -1752,7 +1752,7 @@ mod tests {
     #[test]
     fn a_function_calling_a_function_recomputes_and_recursion_is_a_cycle() {
         let mut e = Engine::new();
-        let inner = |k: &str| calc("I", "a", &format!("function inner(x)\n    return {k} x\nend"));
+        let inner = |k: &str| calc("I", "a", &format!("function inner(x)\n    return {k} * x\nend"));
         let outer = calc("O", "b", "function outer(x)\n    return inner(x) + 1\nend");
         let y = calc("Y", "c", "y = outer(3) = ?");
         let r = e.run(&[inner("2"), outer.clone(), y.clone()]);
@@ -1804,7 +1804,7 @@ mod tests {
     #[test]
     fn always_unit_aware() {
         let mut e = Engine::new();
-        let r = e.run(&[calc("L", "a", "L = 3 ft"), calc("X", "b", "2 L = ?")]);
+        let r = e.run(&[calc("L", "a", "L = 3 ft"), calc("X", "b", "2 × L = ?")]);
         assert!(r["X"].text.contains("1.8288"), "{}", r["X"].text);
     }
 
@@ -1860,7 +1860,7 @@ mod tests {
         let mut py = Cell::new(CellKind::Python, "a", "x = 2");
         py.id = "PY".into();
         py.defines = vec!["x".into()];
-        let r = e.run(&[py, calc("C", "b", "y = 2 x = ?"), calc("L", "c", "L = 3 m")]);
+        let r = e.run(&[py, calc("C", "b", "y = 2 × x = ?"), calc("L", "c", "L = 3 m")]);
         assert_eq!(
             r["C"].error.as_deref(),
             Some("x comes from a Python cell; Python isn't set up yet")
@@ -1885,7 +1885,7 @@ mod tests {
             "{p:?}"
         );
         assert_eq!(
-            e.names("M = w L^2 / 8 = ?? kip·ft"),
+            e.names("M = w × L^2 / 8 = ?? kip·ft"),
             (
                 vec!["M".to_string()],
                 vec!["w".to_string(), "L".to_string()]

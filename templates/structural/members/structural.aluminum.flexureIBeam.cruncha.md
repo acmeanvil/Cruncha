@@ -95,21 +95,21 @@ E = 10100 ksi_
 ```calc
 > Compressive and shear yield strengths, Table A.3.1 (T5 to T9)
 F_cy = F_ty = ?? ksi
-F_sy = 0.6 F_ty = ?? ksi
+F_sy = 0.6 × F_ty = ?? ksi
 > Member buckling constants, Table B.4.2
-B_c = F_cy (1 + (F_cy / (2250 κ))^(1/2)) = ?? ksi
-D_c = B_c / 10 (B_c / E)^(1/2) = ?? ksi
-C_c = 0.41 B_c / D_c = ??
+B_c = F_cy × (1 + (F_cy / (2250 × κ))^(1/2)) = ?? ksi
+D_c = B_c / 10 × (B_c / E)^(1/2) = ?? ksi
+C_c = 0.41 × B_c / D_c = ??
 > Flat elements in uniform compression
-B_p = F_cy (1 + (F_cy / (1500 κ))^(1/3)) = ?? ksi
-D_p = B_p / 10 (B_p / E)^(1/2) = ?? ksi
+B_p = F_cy × (1 + (F_cy / (1500 × κ))^(1/3)) = ?? ksi
+D_p = B_p / 10 × (B_p / E)^(1/2) = ?? ksi
 > Flat elements in flexure
-B_br = 1.3 F_cy (1 + (F_cy / (340 κ))^(1/3)) = ?? ksi
-D_br = B_br / 20 (6 B_br / E)^(1/2) = ?? ksi
+B_br = 1.3 × F_cy × (1 + (F_cy / (340 × κ))^(1/3)) = ?? ksi
+D_br = B_br / 20 × (6 × B_br / E)^(1/2) = ?? ksi
 > Flat elements in shear
-B_s = F_sy (1 + (F_sy / (800 κ))^(1/3)) = ?? ksi
-D_s = B_s / 10 (B_s / E)^(1/2) = ?? ksi
-C_s = 0.41 B_s / D_s = ??
+B_s = F_sy × (1 + (F_sy / (800 × κ))^(1/3)) = ?? ksi
+D_s = B_s / 10 × (B_s / E)^(1/2) = ?? ksi
+C_s = 0.41 × B_s / D_s = ??
 ```
 
 ### Section
@@ -196,35 +196,35 @@ V_a = 12 kips_
 
 ```calc
 > Yielding
-M_np = min(Z_x F_cy, 1.5 S_x F_ty) = ?? kip·in
+M_np = min(Z_x × F_cy, 1.5 × S_x × F_ty) = ?? kip·in
 > Rupture, Eq. F.2-1
-M_(n,rup) = Z_x F_tu / k_t = ?? kip·in
+M_(n,rup) = Z_x × F_tu / k_t = ?? kip·in
 ```
 
 ### Local buckling (F.3.1)
 
 ```calc
 > Flange outstands in uniform compression, B.5.4.1 (post-buckling)
-F_cf = { F_cy if λ_f ≤ (B_p - F_cy) / (5.0 D_p); B_p - 5.0 D_p λ_f if λ_f < k_1 B_p / (5.0 D_p); k_2 sqrt(B_p E) / (5.0 λ_f) otherwise } = ?? ksi
+F_cf = { F_cy if λ_f ≤ (B_p - F_cy) / (5.0 × D_p); B_p - 5.0 × D_p × λ_f if λ_f < k_1 × B_p / (5.0 × D_p); k_2 × sqrt(B_p × E) / (5.0 × λ_f) otherwise } = ?? ksi
 > Web in flexure, B.5.5.1, symmetric web (m = 0.65)
-F_bw = { 1.5 F_cy if λ_w ≤ (B_br - 1.5 F_cy) / (0.65 D_br); B_br - 0.65 D_br λ_w if λ_w < k_1b B_br / (0.65 D_br); k_2b sqrt(B_br E) / (0.65 λ_w) otherwise } = ?? ksi
+F_bw = { 1.5 × F_cy if λ_w ≤ (B_br - 1.5 × F_cy) / (0.65 × D_br); B_br - 0.65 × D_br × λ_w if λ_w < k_1b × B_br / (0.65 × D_br); k_2b × sqrt(B_br × E) / (0.65 × λ_w) otherwise } = ?? ksi
 > Web depth between flanges, and the shares of I_x
-h = d - 2 t_f = ?? in
-I_w = t_w h^3 / 12 = ?? in⁴
+h = d - 2 × t_f = ?? in
+I_w = t_w × h^3 / 12 = ?? in⁴
 I_fl = I_x - I_w = ?? in⁴
 ```
 
 ```calc {description="Nominal strength for local buckling, Eq. F.3-1"}
-M_(n,lb) = F_cf I_fl / ((d - t_f) / 2) + F_bw I_w / (h / 2) = ?? kip·in
+M_(n,lb) = F_cf × I_fl / ((d - t_f) / 2) + F_bw × I_w / (h / 2) = ?? kip·in
 ```
 
 ### Lateral-torsional buckling (F.4)
 
 ```calc
 > Slenderness for lateral-torsional buckling, Eq. F.4-3
-λ_b = L_b / (r_ye sqrt(C_b)) = ??
+λ_b = L_b / (r_ye × sqrt(C_b)) = ??
 > Nominal strength for member buckling, Eqs. F.4-1 and F.4-2
-M_(n,mb) = min({ M_np (1 - λ_b / C_c) + π^2 E λ_b S_x / C_c^3 if λ_b < C_c; π^2 E S_x / λ_b^2 otherwise }, M_np) = ?? kip·in
+M_(n,mb) = min({ M_np × (1 - λ_b / C_c) + π^2 × E × λ_b × S_x / C_c^3 if λ_b < C_c; π^2 × E × S_x / λ_b^2 otherwise }, M_np) = ?? kip·in
 ```
 
 ### Flexural strength
@@ -235,7 +235,7 @@ M_n = min(M_np, M_(n,lb), M_(n,mb)) = ?? kip·in
 
 ```calc
 > Design flexural strength (LRFD: ϕb 0.90; rupture ϕ 0.75)
-ϕM_n = min(0.90 M_n, 0.75 M_(n,rup)) = ?? kip·in
+ϕM_n = min(0.90 × M_n, 0.75 × M_(n,rup)) = ?? kip·in
 > Allowable flexural strength (ASD: Ωb 1.65; rupture Ω 1.95)
 M_(n,ASD) = min(M_n / 1.65, M_(n,rup) / 1.95) = ?? kip·in
 ```
@@ -244,11 +244,11 @@ M_(n,ASD) = min(M_n / 1.65, M_(n,rup) / 1.95) = ?? kip·in
 
 ```calc
 > Shear buckling stress of the web, G.2 (flat element supported on both edges)
-F_s = { F_sy if λ_w ≤ (B_s - F_sy) / (1.25 D_s); B_s - 1.25 D_s λ_w if λ_w < C_s / 1.25; π^2 E / (1.25 λ_w)^2 otherwise } = ?? ksi
+F_s = { F_sy if λ_w ≤ (B_s - F_sy) / (1.25 × D_s); B_s - 1.25 × D_s × λ_w if λ_w < C_s / 1.25; π^2 × E / (1.25 × λ_w)^2 otherwise } = ?? ksi
 > Nominal shear strength, Eq. G.1-1, shear area d t_w
-V_n = F_s d t_w = ?? kips
+V_n = F_s × d × t_w = ?? kips
 > Design and allowable shear strength (ϕv 0.90, Ωv 1.65)
-ϕV_n = 0.90 V_n = ?? kips
+ϕV_n = 0.90 × V_n = ?? kips
 V_(n,ASD) = V_n / 1.65 = ?? kips
 ```
 

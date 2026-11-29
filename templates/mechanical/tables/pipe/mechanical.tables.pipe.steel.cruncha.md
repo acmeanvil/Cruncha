@@ -291,23 +291,23 @@ var = "w"
 +++
 
 ```calc {description="Inside diameter"}
-d = D - 2 t = ?? in
+d = D - 2 × t = ?? in
 ```
 
 ```calc {description="Metal area"}
-A = π/4 (D^2 - d^2) = ?? in²
+A = π/4 × (D^2 - d^2) = ?? in²
 ```
 
 ```calc {description="Bore (flow) area"}
-A_b = π/4 d^2 = ?? in²
+A_b = π/4 × d^2 = ?? in²
 ```
 
 ```calc {description="Second moment of area"}
-I = π/64 (D^4 - d^4) = ?? in⁴
+I = π/64 × (D^4 - d^4) = ?? in⁴
 ```
 
 ```calc {description="Polar second moment (torsion constant)"}
-J = 2 I = ?? in⁴
+J = 2 × I = ?? in⁴
 ```
 
 ```calc {description="Elastic section modulus"}

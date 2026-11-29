@@ -73,7 +73,7 @@ p_r = 0.07 MPa_
 ```
 
 ```calc {description="Surface speed of the shaft at the lip"}
-v = π d N / (1 'rev') = ?? m/s
+v = π × d × N / (1 'rev') = ?? m/s
 ```
 
 ### Checks

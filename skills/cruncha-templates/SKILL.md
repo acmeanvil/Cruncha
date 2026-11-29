@@ -111,14 +111,14 @@ d_b = 0.75 in_
 ```
 
 ```calc {description="Nominal unthreaded body area"}
-A_b = π d_b^2 / 4 = ?? in²
+A_b = π × d_b^2 / 4 = ?? in²
 ```
 
 ```calc
 > Required shear stress
-f_rv = V_u / (A_b n_s) = ?? ksi
+f_rv = V_u / (A_b × n_s) = ?? ksi
 > Design tensile strength with shear, Eq. J3-2
-ϕR_ntc = ϕ F_nt′ A_b = ?? kips
+ϕR_ntc = ϕ × F_nt′ × A_b = ?? kips
 ```
 
 ```python {description="Darcy friction factor (Colebrook)"}

@@ -517,7 +517,70 @@ pub(crate) struct Output {
 
 const MAX_DEPTH: usize = 32;
 
+/// ADR-0035 §2: Cruncha has no implied multiplication. Hurmet's reading (two factors side by
+/// side multiply, at the precedence of `×` and `/`) is kept only inside [`with_implied`], for
+/// the rewriter that makes products explicit and for Hurmet's own golden tests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImpliedKind {
+    /// A space between two factors, `w L`: an `× ` goes after the space.
+    Space,
+    /// Two factors written against each other, `2(a)`, `(a)(b)`: ` × ` goes between them.
+    Adjacent,
+    /// A number written against a name, `2h`. Hurmet read a unit there (two hours with `h`
+    /// defined), so the rewriter leaves it for the error rather than keep either value.
+    NumberName,
+    /// A quoted unit after a name, `L 'mm'`: Hurmet multiplied by the unit, `L × 1 'mm'`.
+    UnitAfterName,
+    /// A mixed fraction, `3 1/2` (`len` bytes): Hurmet's 3 + 1/2, written `(3 + 1/2)`.
+    MixedFraction,
+}
+
+/// Where Hurmet's reading multiplied without an operator: a byte offset into the parsed text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Implied {
+    pub offset: usize,
+    pub kind: ImpliedKind,
+    /// The length of the text replaced (a mixed fraction); 0 for an inserted operator.
+    pub len: usize,
+}
+
+/// One parse made inside [`with_implied`]: its input and where it multiplied. `exact` is
+/// false when an inner parse (a function's exponent) multiplied and can't be placed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImpliedParse {
+    pub input: String,
+    pub products: Vec<Implied>,
+    pub exact: bool,
+}
+
+thread_local! {
+    static IMPLIED: std::cell::RefCell<Option<Vec<ImpliedParse>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run `f` with Hurmet's implied multiplication, and return every top-level calc parse it
+/// made, with the places it multiplied. Not a stable API (ADR-0035 §8).
+pub fn with_implied<R>(f: impl FnOnce() -> R) -> (R, Vec<ImpliedParse>) {
+    let outer = IMPLIED.with(|c| c.borrow_mut().replace(Vec::new()));
+    let r = f();
+    let got = IMPLIED.with(|c| std::mem::replace(&mut *c.borrow_mut(), outer));
+    (r, got.unwrap_or_default())
+}
+
+fn implied_mode() -> bool {
+    IMPLIED.with(|c| c.borrow().is_some())
+}
+
 struct Parser<'a> {
+    /// Hurmet's implied multiplication (inside [`with_implied`]) instead of an error.
+    implied: bool,
+    products: Vec<Implied>,
+    exact: bool,
+    num_against_name: bool,
+    /// Where the current token starts in the parsed text.
+    token_start: usize,
+    origin: usize,
+    origin_len: usize,
     depth: usize,
     formats: &'a Formats,
     is_calc: bool,
@@ -785,10 +848,25 @@ impl<'a> Parser<'a> {
 
     /// ADR-0035: what may follow a number literal in a calculation. `self.s` is the text after
     /// it, before any space is skipped.
-    fn check_number_neighbours(&self, against_name: bool) -> Result<(), Error> {
+    fn check_number_neighbours(&mut self, against_name: bool) -> Result<(), Error> {
         let num = self.token.input.as_str();
         if let Some(m) = crate::number::mixed_fraction_message(num) {
-            return Err(Error::Syntax(m));
+            // `3 1/2` is two numbers side by side (ADR-0035 §3). Inside `with_implied` a
+            // proper one is Hurmet's 3 + 1/2, recorded for the rewriter.
+            if self.implied && crate::number::mixed_fraction_is_proper(num) {
+                let at = self.token_start;
+                if at + num.len() <= self.origin_len {
+                    self.products.push(Implied {
+                        offset: at,
+                        kind: ImpliedKind::MixedFraction,
+                        len: num.len(),
+                    });
+                } else {
+                    self.exact = false;
+                }
+            } else {
+                return Err(Error::Syntax(m));
+            }
         }
         if against_name && (starts_with_word_op(self.s) || starts_with_word(self.s, "to")) {
             let word: String = self.s.chars().take_while(|c| c.is_alphanumeric()).collect();
@@ -817,6 +895,63 @@ impl<'a> Parser<'a> {
             )));
         }
         Ok(())
+    }
+
+    /// Where `self.s` starts in the parsed text (`self.s` is always a slice of it, except an
+    /// empty rest, which is its end).
+    fn offset(&self) -> usize {
+        if self.s.is_empty() {
+            self.origin_len
+        } else {
+            (self.s.as_ptr() as usize).wrapping_sub(self.origin)
+        }
+    }
+
+    /// Two factors side by side at `self.s`: an error that says to write the operator, or,
+    /// inside [`with_implied`], Hurmet's product, recorded (ADR-0035 §2).
+    fn implied_product(&mut self, kind: ImpliedKind) -> Result<(), Error> {
+        if self.implied {
+            let at = if kind == ImpliedKind::UnitAfterName { self.token_start } else { self.offset() };
+            if at <= self.origin_len {
+                self.products.push(Implied { offset: at, kind, len: 0 });
+            } else {
+                self.exact = false;
+            }
+            return Ok(());
+        }
+        let left = if matches!(self.token.input.as_str(), ")" | "]") {
+            "(…)".to_string()
+        } else if kind == ImpliedKind::Adjacent && self.token.ttype == Tt::Num {
+            self.token.input.clone()
+        } else if matches!(self.prev_token.ttype, Tt::RightBracket) {
+            "(…)".to_string()
+        } else {
+            self.prev_token.input.clone()
+        };
+        let right = lex(self.s, self.formats, &self.prev_token, false).input;
+        let right = match right.as_str() {
+            "(" => "(…)".to_string(),
+            "[" => "[…]".to_string(),
+            _ => right,
+        };
+        if kind == ImpliedKind::UnitAfterName {
+            let unit = self.token.input.clone();
+            return Err(Error::Implied {
+                message: format!(
+                    "A unit after a name multiplies by the unit: write {left} × 1 {unit} for that product. To show {left} in another unit, put it after the selector (= ?? {})." ,
+                    unit.trim_matches('\'')
+                ),
+                number_against: None,
+            });
+        }
+        let after_number = kind == ImpliedKind::NumberName || self.prev_token.ttype == Tt::Num;
+        let name = (after_number && name_start(&right)).then(|| right.clone());
+        Err(Error::Implied {
+            message: format!(
+                "Cruncha has no implied multiplication: write {left} × {right}."
+            ),
+            number_against: name.map(|n| (left.clone(), n)),
+        })
     }
 
     /// The previous token is the upper bound of a `∑_(…)^n`.
@@ -996,6 +1131,15 @@ impl<'a> Parser<'a> {
                 )));
             }
 
+            if is_implicit_mult && self.is_calc && !self.after_sum_bound() {
+                let kind = if std::mem::take(&mut self.num_against_name) {
+                    ImpliedKind::NumberName
+                } else {
+                    ImpliedKind::Space
+                };
+                self.implied_product(kind)?;
+            }
+
             if is_implicit_mult {
                 let out = if matches!(self.prev_token.ttype, Tt::LongVar | Tt::Num | Tt::Unit) {
                     "\\,"
@@ -1009,6 +1153,7 @@ impl<'a> Parser<'a> {
             }
 
             if must_lex {
+                self.token_start = self.offset();
                 self.token = if self.prev_token.ttype == Tt::Num
                     && !self.is_followed_by_space
                     && unit_start(self.s)
@@ -1021,6 +1166,7 @@ impl<'a> Parser<'a> {
                 // A name written against a number multiplies it, as with a space: `2h` is
                 // 2·h, never two hours (ADR-0035 §2).
                 let against_name = self.token.ttype == Tt::Num && name_start(self.s);
+                self.num_against_name = against_name;
                 if self.is_calc && self.token.ttype == Tt::Num {
                     self.check_number_neighbours(against_name)?;
                 }
@@ -1177,6 +1323,9 @@ impl<'a> Parser<'a> {
 
                 if !self.is_followed_by_space && self.followed_by_factor {
                     // Something like "2(a)".
+                    if is_calc {
+                        self.implied_product(ImpliedKind::Adjacent)?;
+                    }
                     self.pop_tex_tokens(2, self.ok_to_append)?;
                     if is_calc {
                         let p = rpn_prec(Tt::Mult);
@@ -1321,6 +1470,12 @@ impl<'a> Parser<'a> {
             }
 
             Tt::Unit => {
+                if is_calc
+                    && !matches!(self.prev_token.ttype, Tt::Num | Tt::RightBracket | Tt::Start)
+                {
+                    // `L 'mm'` multiplied L by a millimetre: a product without an operator.
+                    self.implied_product(ImpliedKind::UnitAfterName)?;
+                }
                 self.unit_number = if self.prev_token.ttype == Tt::Num {
                     self.prev_token.input.clone()
                 } else {
@@ -2241,6 +2396,14 @@ impl<'a> Parser<'a> {
                 && next_char_is_factor(self.s, Tt::RightBracket, self.is_followed_by_space))
                 || (self.token.input == "]" && self.s.starts_with('('))
                 || (top.delim_type == DelimType::Matrix && self.s.starts_with('['));
+            if implicit && self.is_calc && !self.after_sum_bound() {
+                let kind = if self.is_followed_by_space {
+                    ImpliedKind::Space
+                } else {
+                    ImpliedKind::Adjacent
+                };
+                self.implied_product(kind)?;
+            }
             if implicit {
                 // Implicit multiplication between parens, as in (2)(3).
                 self.rpn.push_str(self.token_sep);
@@ -2475,6 +2638,13 @@ fn parse_at_depth(
     let s = trim_leading_space(input);
     let s = s.trim_end_matches(is_js_space);
     let mut p = Parser {
+        implied: implied_mode(),
+        products: Vec::new(),
+        exact: true,
+        num_against_name: false,
+        token_start: 0,
+        origin: input.as_ptr() as usize,
+        origin_len: input.len(),
         depth,
         formats,
         is_calc,
@@ -2510,5 +2680,26 @@ fn parse_at_depth(
         pos_arrow: 0,
     };
     p.run()?;
+    if p.implied && is_calc {
+        let parse = ImpliedParse {
+            input: input.to_string(),
+            products: std::mem::take(&mut p.products),
+            exact: p.exact,
+        };
+        if depth == 0 {
+            IMPLIED.with(|c| {
+                if let Some(v) = c.borrow_mut().as_mut() {
+                    v.push(parse);
+                }
+            });
+        } else if !parse.products.is_empty() {
+            // An inner parse (a function's exponent): its offsets aren't the outer text's.
+            IMPLIED.with(|c| {
+                if let Some(v) = c.borrow_mut().as_mut() {
+                    v.push(ImpliedParse { exact: false, ..parse });
+                }
+            });
+        }
+    }
     p.finish()
 }

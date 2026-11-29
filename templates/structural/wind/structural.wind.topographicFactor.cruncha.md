@@ -117,21 +117,21 @@ k_1 = 0.85_
 For H/L_h above 0.5, the figure's note 2 takes H/L_h = 0.5 for K_1 and 2H in place of L_h for K_2 and K_3.
 
 ```calc {description="Lh used for K2 and K3 (2H where H/Lh > 0.5)"}
-L_(h,e) = {2 H if H / L_h > 0.5; L_h otherwise} = ?? ft
+L_(h,e) = {2 × H if H / L_h > 0.5; L_h otherwise} = ?? ft
 ```
 
 ```calc {description="Shape and steepness factor K1"}
-K_1 = k_1 min(H / L_h, 0.5) = ??
+K_1 = k_1 × min(H / L_h, 0.5) = ??
 ```
 
 ```calc {description="Reduction with distance from the crest K2"}
-K_2 = max(1 - abs(x) / (μ L_(h,e)), 0) = ??
+K_2 = max(1 - abs(x) / (μ × L_(h,e)), 0) = ??
 ```
 
 ```calc {description="Reduction with height above local terrain K3"}
-K_3 = exp(-γ z / L_(h,e)) = ??
+K_3 = exp(-γ × z / L_(h,e)) = ??
 ```
 
 ```calc {description="Topographic factor, Eq. 26.8-1 (not below 1)"}
-K_zt = {(1 + K_1 K_2 K_3)^2 if H > 0 'ft'; 1 otherwise} = ??
+K_zt = {(1 + K_1 × K_2 × K_3)^2 if H > 0 'ft'; 1 otherwise} = ??
 ```

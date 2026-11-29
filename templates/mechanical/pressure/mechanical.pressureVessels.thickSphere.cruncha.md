@@ -91,15 +91,15 @@ b = D_i / 2 = ?? mm
 > Outer radius
 a = b + t = ?? mm
 > Lamé's constant term
-A_L = (p_i b^3 - p_o a^3) / (a^3 - b^3) = ?? MPa
+A_L = (p_i × b^3 - p_o × a^3) / (a^3 - b^3) = ?? MPa
 > Lamé's 1/r³ term
-B_L = (p_i - p_o) a^3 b^3 / (a^3 - b^3) = ?? MPa·mm³
+B_L = (p_i - p_o) × a^3 × b^3 / (a^3 - b^3) = ?? MPa·mm³
 > Tangential stress at the bore
-σ_(2,b) = A_L + B_L / (2 b^3) = ?? MPa
+σ_(2,b) = A_L + B_L / (2 × b^3) = ?? MPa
 > Radial stress at the bore (−p_i)
 σ_(3,b) = A_L - B_L / b^3 = ?? MPa
 > Tangential stress at the outside
-σ_(2,a) = A_L + B_L / (2 a^3) = ?? MPa
+σ_(2,a) = A_L + B_L / (2 × a^3) = ?? MPa
 > Radial stress at the outside (−p_o)
 σ_(3,a) = A_L - B_L / a^3 = ?? MPa
 ```
@@ -116,7 +116,7 @@ With two equal tangential stresses, the von Mises stress is their difference fro
 > Factor of safety on yield, distortion energy
 n_y = S_y / σ_vm = ??
 > Internal pressure at which the bore starts to yield, case 2a
-q_y = 2 S_y / 3 (1 - b^3 / a^3) = ?? MPa
+q_y = 2 × S_y / 3 × (1 - b^3 / a^3) = ?? MPa
 ```
 
 ### Deformation
@@ -125,9 +125,9 @@ Hooke's law at each surface: Δr = r[(1 − ν)σ2 − νσ3]/E.
 
 ```calc
 > Change in the bore
-ΔD_i = 2 b / E ((1 - ν) σ_(2,b) - ν σ_(3,b)) = ?? mm
+ΔD_i = 2 × b / E × ((1 - ν) × σ_(2,b) - ν × σ_(3,b)) = ?? mm
 > Change in the outside diameter
-ΔD_o = 2 a / E ((1 - ν) σ_(2,a) - ν σ_(3,a)) = ?? mm
+ΔD_o = 2 × a / E × ((1 - ν) × σ_(2,a) - ν × σ_(3,a)) = ?? mm
 ```
 
 ### Check

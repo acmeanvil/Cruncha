@@ -131,11 +131,11 @@ N_req = 2000000_
 > Stress range
 Δσ = σ_max - σ_min = ?? MPa
 > Stress-intensity range at the initial crack
-ΔK_1 = Y Δσ sqrt(π c_1) = ?? MPa·√m
+ΔK_1 = Y × Δσ × sqrt(π × c_1) = ?? MPa·√m
 > Stress-intensity range at the final crack
-ΔK_2 = Y Δσ sqrt(π c_2) = ?? MPa·√m
+ΔK_2 = Y × Δσ × sqrt(π × c_2) = ?? MPa·√m
 > Critical crack: K at the peak stress reaches KIc
-c_cr = (K_Ic / (Y σ_max))^2 / π = ?? mm
+c_cr = (K_Ic / (Y × σ_max))^2 / π = ?? mm
 ```
 
 ### Life
@@ -144,9 +144,9 @@ With Y constant, ∫ dc/(r_o (ΔK/ΔK_o)^m) from c₁ to c₂ is c₁/r_o · (Δ
 
 ```calc
 > Cycles to grow from c₁ to c₂
-N = { c_1 / r_o (ΔK_o / ΔK_1)^2 ln(c_2 / c_1) if m == 2; c_1 / r_o (ΔK_o / ΔK_1)^m ((c_2 / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
+N = { c_1 / r_o × (ΔK_o / ΔK_1)^2 × ln(c_2 / c_1) if m == 2; c_1 / r_o × (ΔK_o / ΔK_1)^m × ((c_2 / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
 > Cycles to grow from c₁ to the critical crack: the life to fracture
-N_cr = { c_1 / r_o (ΔK_o / ΔK_1)^2 ln(c_cr / c_1) if m == 2; c_1 / r_o (ΔK_o / ΔK_1)^m ((c_cr / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
+N_cr = { c_1 / r_o × (ΔK_o / ΔK_1)^2 × ln(c_cr / c_1) if m == 2; c_1 / r_o × (ΔK_o / ΔK_1)^m × ((c_cr / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
 ```
 
 ### Checks

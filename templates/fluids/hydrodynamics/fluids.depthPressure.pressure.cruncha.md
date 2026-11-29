@@ -55,9 +55,9 @@ h = 10 m_
 
 ```calc
 > Pressure per unit depth
-γ = ρ g = ?? kPa/m
+γ = ρ × g = ?? kPa/m
 > Gauge pressure at the depth
-p_g = ρ g h = ?? kPa
+p_g = ρ × g × h = ?? kPa
 > Absolute pressure at the depth
 p = p_0 + p_g = ?? kPa
 ```
@@ -76,7 +76,7 @@ Manometers and older gauges read a pressure as the height of a column of liquid:
 
 ```calc
 > Gauge pressure as a column of water
-h_w = p_g / (ρ_w g) = ?? m
+h_w = p_g / (ρ_w × g) = ?? m
 > Gauge pressure as a column of mercury
-h_Hg = p_g / (ρ_Hg g) = ?? mm
+h_Hg = p_g / (ρ_Hg × g) = ?? mm
 ```

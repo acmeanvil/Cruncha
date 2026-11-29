@@ -94,7 +94,7 @@ l_a = 25.1 mm_
 l_max = l + Δ_l = ?? mm
 l_min = l - Δ_l = ?? mm
 > Size tolerance, the difference between the limits
-t_d = 2 Δ_l = ?? mm
+t_d = 2 × Δ_l = ?? mm
 ```
 
 ### Angular dimension
@@ -110,7 +110,7 @@ l_s = 10 mm_
 ```
 
 ```calc {description="Lateral deviation the angular tolerance allows at the end of the shorter side"}
-e_α = l_s tan(Δ_α) = ?? mm
+e_α = l_s × tan(Δ_α) = ?? mm
 ```
 
 ### Circularity and parallelism

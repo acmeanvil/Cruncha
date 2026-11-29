@@ -88,11 +88,11 @@ n = 1_
 
 ```calc
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Tension as a taut string
-T_s = 4 μ L^2 f^2 / n^2 = ?? kN
+T_s = 4 × μ × L^2 × f^2 / n^2 = ?? kN
 > Tension with pinned ends
-T_p = T_s - n^2 π^2 E I / L^2 = ?? kN
+T_p = T_s - n^2 × π^2 × E × I / L^2 = ?? kN
 ```
 
 ### Clamped ends

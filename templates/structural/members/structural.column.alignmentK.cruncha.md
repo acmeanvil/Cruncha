@@ -65,7 +65,7 @@ G_B = 1_
 ```calc
 function alignBraced(K, G_A, G_B)
     x = π / K
-    return G_A G_B / 4 x^2 + (G_A + G_B) / 2 (1 - x / tan(x)) + 2 tan(x / 2) / x - 1
+    return G_A * G_B / 4 * x^2 + (G_A + G_B) / 2 * (1 - x / tan(x)) + 2 * tan(x / 2) / x - 1
 end
 ```
 
@@ -77,7 +77,7 @@ function kBraced(G_A, G_B)
     for i in 1:60
         m = (lo + hi) / 2
         f_m = alignBraced(m, G_A, G_B)
-        if f_m f_lo > 0
+        if f_m * f_lo > 0
             lo = m
             f_lo = f_m
         else
@@ -97,7 +97,7 @@ K_b = kBraced(G_A, G_B) = ??
 ```calc
 function alignSway(K, G_A, G_B)
     x = π / K
-    return (G_A G_B x^2 - 36) / (6 (G_A + G_B)) - x / tan(x)
+    return (G_A * G_B * x^2 - 36) / (6 * (G_A + G_B)) - x / tan(x)
 end
 ```
 
@@ -109,7 +109,7 @@ function kSway(G_A, G_B)
     for i in 1:60
         m = (lo + hi) / 2
         f_m = alignSway(m, G_A, G_B)
-        if f_m f_lo > 0
+        if f_m * f_lo > 0
             lo = m
             f_lo = f_m
         else

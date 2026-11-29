@@ -93,9 +93,9 @@ T = 100 kN_
 > Elastic strain
 ε = σ / E = ??
 > Elastic elongation
-δ_el = T L / (E A) = ?? mm
+δ_el = T × L / (E × A) = ?? mm
 > Free thermal elongation
-δ_th = α ΔT L = ?? mm
+δ_th = α × ΔT × L = ?? mm
 > Total change of length
 δ = δ_el + δ_th = ?? mm
 ```
@@ -106,11 +106,11 @@ Between fixed ends the thermal part cannot happen: the tension changes by E A α
 
 ```calc
 > Axial stiffness, the spring rate of the member
-k = E A / L = ?? kN/mm
+k = E × A / L = ?? kN/mm
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Breaking load on the metallic area
-F_u = σ_u A = ?? kN
+F_u = σ_u × A = ?? kN
 > Factor of safety against breaking
 FS = F_u / T = ??
 ```

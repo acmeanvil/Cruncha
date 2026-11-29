@@ -57,5 +57,5 @@ H_r = 69.48 mm²/s_
 > Exponent of procedure B
 N_B = log10(H_r / U) / log10(Y / (1 'mm²/s')) = ??
 > Viscosity index: procedure A when U is at least H, procedure B otherwise
-VI = {100 (L_r - U) / (L_r - H_r) if U ≥ H_r; (10^N_B - 1) / 0.00715 + 100 otherwise} = ??
+VI = {100 × (L_r - U) / (L_r - H_r) if U ≥ H_r; (10^N_B - 1) / 0.00715 + 100 otherwise} = ??
 ```

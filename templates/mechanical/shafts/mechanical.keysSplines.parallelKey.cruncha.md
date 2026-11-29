@@ -115,9 +115,9 @@ S_(y,hub) = 75 kpsi_
 
 ```calc
 > Force at the shaft surface, F = T/r, Shigley Fig. 7-19
-F = 2 abs(T) / d = ?? lbf
+F = 2 × abs(T) / d = ?? lbf
 > Shear yield strength of the key, 0.577 Sy by distortion energy
-S_sy = 0.577 S_(y,key) = ?? kpsi
+S_sy = 0.577 × S_(y,key) = ?? kpsi
 > Crushing strength: the weakest of key, shaft and hub
 S_(y,c) = min(S_(y,key), S_(y,shaft), S_(y,hub)) = ?? kpsi
 > Bearing height of the weaker face: half the key, or a shallower hub keyseat
@@ -128,11 +128,11 @@ h_c = min(h / 2, t_2) = ?? in
 
 ```calc
 > Shear stress across the key
-τ = F / (w l) = ?? psi
+τ = F / (w × l) = ?? psi
 > Factor of safety in shear
 n_s = S_sy / τ = ??
 > Crushing (bearing) stress on the key's side
-σ_c = F / (h_c l) = ?? psi
+σ_c = F / (h_c × l) = ?? psi
 > Factor of safety in crushing
 n_c = S_(y,c) / σ_c = ??
 ```
@@ -141,9 +141,9 @@ n_c = S_(y,c) / σ_c = ??
 
 ```calc
 > Length needed in shear, Shigley Ex. 7-6
-l_s = n_d F / (S_sy w) = ?? in
+l_s = n_d × F / (S_sy × w) = ?? in
 > Length needed against crushing
-l_c = n_d F / (S_(y,c) h_c) = ?? in
+l_c = n_d × F / (S_(y,c) × h_c) = ?? in
 > Length needed: the longer of the two
 l_req = max(l_s, l_c) = ?? in
 ```
@@ -152,11 +152,11 @@ l_req = max(l_s, l_c) = ?? in
 
 ```calc
 > Torque at the shaft's torsional yield, Juvinall Sec. 17.6
-T_y = π d^3 (0.58 S_(y,shaft)) / 16 = ?? lbf·in
+T_y = π × d^3 × (0.58 × S_(y,shaft)) / 16 = ?? lbf·in
 > Key length as strong as the shaft, in shear
-l_(bal,s) = T_y / (0.58 S_(y,key) w d / 2) = ?? in
+l_(bal,s) = T_y / (0.58 × S_(y,key) × w × d / 2) = ?? in
 > Key length as strong as the shaft, in crushing
-l_(bal,c) = T_y / (S_(y,c) h_c d / 2) = ?? in
+l_(bal,c) = T_y / (S_(y,c) × h_c × d / 2) = ?? in
 ```
 
 ### Checks
@@ -170,5 +170,5 @@ l_(bal,c) = T_y / (S_(y,c) h_c d / 2) = ?? in
 ```
 
 ```calc
-@test l ≤ 1.5 d
+@test l ≤ 1.5 × d
 ```

@@ -45,7 +45,7 @@ pub struct CellView {
 /// A cell's result, as the engine produced it.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct ResultView {
-    /// The plain-text result line (`M = w L^2 / 8 = 108 kip·ft`).
+    /// The plain-text result line (`M = w × L^2 / 8 = 108 kip·ft`).
     pub text: String,
     pub error: Option<String>,
     pub warnings: Vec<String>,

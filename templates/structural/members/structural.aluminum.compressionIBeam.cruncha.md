@@ -88,12 +88,12 @@ G = 3800 ksi_
 
 ```calc
 > Member buckling constants, Table B.4.2
-B_c = F_cy (1 + (F_cy / (2250 κ))^(1/2)) = ?? ksi
-D_c = B_c / 10 (B_c / E)^(1/2) = ?? ksi
-C_c = 0.41 B_c / D_c = ??
+B_c = F_cy × (1 + (F_cy / (2250 × κ))^(1/2)) = ?? ksi
+D_c = B_c / 10 × (B_c / E)^(1/2) = ?? ksi
+C_c = 0.41 × B_c / D_c = ??
 > Flat elements in uniform compression, Table B.4.2
-B_p = F_cy (1 + (F_cy / (1500 κ))^(1/3)) = ?? ksi
-D_p = B_p / 10 (B_p / E)^(1/2) = ?? ksi
+B_p = F_cy × (1 + (F_cy / (1500 × κ))^(1/3)) = ?? ksi
+D_p = B_p / 10 × (B_p / E)^(1/2) = ?? ksi
 ```
 
 ### Section
@@ -176,46 +176,46 @@ P_a = 90 kips_
 
 ```calc
 > Elastic torsional buckling stress, Eq. E.2-4
-F_et = (π^2 E C_w / L_cz^2 + G J) / (I_x + I_y) = ?? ksi
+F_et = (π^2 × E × C_w / L_cz^2 + G × J) / (I_x + I_y) = ?? ksi
 > Equivalent slenderness for torsional buckling, Eq. E.2-3
-λ_t = π sqrt(E / F_et) = ??
+λ_t = π × sqrt(E / F_et) = ??
 > Governing slenderness
 λ = max(L_cx / r_x, L_cy / r_y, λ_t) = ??
 > Slenderness below which the member yields
 λ_1 = (B_c - F_cy) / D_c = ??
 > Member buckling stress, Eq. E.2-1
-F_c = { F_cy if λ ≤ λ_1; (B_c - D_c λ) (0.85 + 0.15 (C_c - λ) / (C_c - λ_1)) if λ < C_c; 0.85 π^2 E / λ^2 otherwise } = ?? ksi
+F_c = { F_cy if λ ≤ λ_1; (B_c - D_c × λ) × (0.85 + 0.15 × (C_c - λ) / (C_c - λ_1)) if λ < C_c; 0.85 × π^2 × E / λ^2 otherwise } = ?? ksi
 ```
 
 ```calc {description="Nominal strength for member buckling"}
-P_(n,mb) = F_c A_g = ?? kips
+P_(n,mb) = F_c × A_g = ?? kips
 ```
 
 ### Local buckling (B.5.4, E.3.1)
 
 ```calc
 > Flange outstands: one edge supported, B.5.4.1 (post-buckling)
-F_cf = { F_cy if λ_f ≤ (B_p - F_cy) / (5.0 D_p); B_p - 5.0 D_p λ_f if λ_f < k_1 B_p / (5.0 D_p); k_2 sqrt(B_p E) / (5.0 λ_f) otherwise } = ?? ksi
+F_cf = { F_cy if λ_f ≤ (B_p - F_cy) / (5.0 × D_p); B_p - 5.0 × D_p × λ_f if λ_f < k_1 × B_p / (5.0 × D_p); k_2 × sqrt(B_p × E) / (5.0 × λ_f) otherwise } = ?? ksi
 > Web: both edges supported, B.5.4.2
-F_cw = { F_cy if λ_w ≤ (B_p - F_cy) / (1.6 D_p); B_p - 1.6 D_p λ_w if λ_w < k_1 B_p / (1.6 D_p); k_2 sqrt(B_p E) / (1.6 λ_w) otherwise } = ?? ksi
+F_cw = { F_cy if λ_w ≤ (B_p - F_cy) / (1.6 × D_p); B_p - 1.6 × D_p × λ_w if λ_w < k_1 × B_p / (1.6 × D_p); k_2 × sqrt(B_p × E) / (1.6 × λ_w) otherwise } = ?? ksi
 > Areas of the four flange outstands and the web
-A_f = 4 λ_f t_f^2 = ?? in²
-A_w = λ_w t_w^2 = ?? in²
+A_f = 4 × λ_f × t_f^2 = ?? in²
+A_w = λ_w × t_w^2 = ?? in²
 ```
 
 ```calc {description="Nominal strength for local buckling, weighted average, Eq. E.3-1"}
-P_(n,lb) = F_cf A_f + F_cw A_w + F_cy (A_g - A_f - A_w) = ?? kips
+P_(n,lb) = F_cf × A_f + F_cw × A_w + F_cy × (A_g - A_f - A_w) = ?? kips
 ```
 
 ### Interaction (E.4)
 
 ```calc
 > Elastic local buckling stresses of the elements, Table B.5.1
-F_ef = π^2 E / (5.0 λ_f)^2 = ?? ksi
-F_ew = π^2 E / (1.6 λ_w)^2 = ?? ksi
+F_ef = π^2 × E / (5.0 × λ_f)^2 = ?? ksi
+F_ew = π^2 × E / (1.6 × λ_w)^2 = ?? ksi
 F_el = min(F_ef, F_ew) = ?? ksi
 > Interaction of member and local buckling, Eq. E.4-1 (only when F_el < F_c)
-P_(n,i) = { (0.85 π^2 E / λ^2)^(1/3) F_el^(2/3) A_g if F_el < F_c; F_cy A_g otherwise } = ?? kips
+P_(n,i) = { (0.85 × π^2 × E / λ^2)^(1/3) × F_el^(2/3) × A_g if F_el < F_c; F_cy × A_g otherwise } = ?? kips
 ```
 
 ### Strength
@@ -225,7 +225,7 @@ P_n = min(P_(n,mb), P_(n,lb), P_(n,i)) = ?? kips
 ```
 
 ```calc {description="Design compressive strength (LRFD, ϕc = 0.90)"}
-ϕP_n = 0.90 P_n = ?? kips
+ϕP_n = 0.90 × P_n = ?? kips
 ```
 
 ```calc {description="Allowable compressive strength (ASD, building-type, Ωc = 1.65)"}

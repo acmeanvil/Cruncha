@@ -136,15 +136,15 @@ c_f = { 0.25 if form == 1; 4 if form == 2; 6 if form == 3; 5.22 if form == 4 } =
 > Stress coefficient, Table 19
 c_s = { 1.5 if form == 1; 6 otherwise } = ??
 > Rate
-k = E b t^3 / (c_f L^3) = ?? N/mm
+k = E × b × t^3 / (c_f × L^3) = ?? N/mm
 > Deflection under the load
 f = P / k = ?? mm
 > Bending stress: at the centre or the clamp, and all along the tapered forms
-S_b = c_s P L / (b t^2) = ?? MPa
+S_b = c_s × P × L / (b × t^2) = ?? MPa
 > Factor of safety on yield
 n = S_y / S_b = ??
 > Energy stored
-U = P f / 2 = ?? J
+U = P × f / 2 = ?? J
 ```
 
 ### Check

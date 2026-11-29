@@ -89,13 +89,13 @@ k = {k_st if support == 0; 1 / (1 / k_st + 1 / k_sup) if support == 1} = ?? lbf/
 > Static deflection: where the weight would come to rest
 δ_st = W / k = ?? in
 > Impact factor, Eqs. 7.1 and 7.2
-IF = 1 + sqrt(1 + 2 h / δ_st) = ??
+IF = 1 + sqrt(1 + 2 × h / δ_st) = ??
 > Impact deflection
-δ = IF δ_st = ?? in
+δ = IF × δ_st = ?? in
 > Equivalent static force
-F_e = k δ = ?? lbf
+F_e = k × δ = ?? lbf
 > Energy absorbed: the work of the falling weight
-U = W (h + δ) = ?? in·lbf
+U = W × (h + δ) = ?? in·lbf
 > Deflection of the structure itself (the rest is in the supporting spring)
 δ_struct = F_e / k_st = ?? in
 ```
@@ -105,5 +105,5 @@ U = W (h + δ) = ?? in·lbf
 Juvinall's Table 7.1 compares the time the load takes to come on with the natural period of the weight on the structure: in less than half the period it is an impact, in more than three periods it is effectively static, and between the two it is a grey area.
 
 ```calc {description="Natural period of the weight on the structure, Eq. a"}
-τ_n = 2 π sqrt(W / (g_n k)) = ?? s
+τ_n = 2 × π × sqrt(W / (g_n × k)) = ?? s
 ```

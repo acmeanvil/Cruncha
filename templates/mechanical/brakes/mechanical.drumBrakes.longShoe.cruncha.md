@@ -116,7 +116,7 @@ pV_lim = 2.1 MPa·m/s_
 
 ```calc
 > Rubbing speed
-V = r n = ?? m/s
+V = r × n = ?? m/s
 > Largest pressure used: the allowable, or the pV limit at this speed
 p = min(p_a, pV_lim / V) = ?? kPa
 > Angle where the pressure peaks, Fig. 16-6
@@ -128,25 +128,25 @@ p = min(p_a, pV_lim / V) = ?? kPa
 ```calc
 > Integrals of Eq. 16-8
 A = ((sin(θ_2))^2 - (sin(θ_1))^2) / 2 = ??
-B = (θ_2 - θ_1) / 2 - (sin(2 θ_2) - sin(2 θ_1)) / 4 = ??
+B = (θ_2 - θ_1) / 2 - (sin(2 × θ_2) - sin(2 × θ_1)) / 4 = ??
 > Moment of the friction forces about the pin, Eq. 16-2
-M_f = f p b r / sin(θ_a) (r (cos(θ_1) - cos(θ_2)) - a A) = ?? N·m
+M_f = f × p × b × r / sin(θ_a) × (r × (cos(θ_1) - cos(θ_2)) - a × A) = ?? N·m
 > Moment of the normal forces about the pin, Eq. 16-3
-M_N = p b r a B / sin(θ_a) = ?? N·m
+M_N = p × b × r × a × B / sin(θ_a) = ?? N·m
 > Actuating force, self-energizing shoe, Eqs. 16-4 and 16-13
 F = (M_N - M_f) / c = ?? kN
 > Braking torque, Eq. 16-6
-T = f p b r^2 (cos(θ_1) - cos(θ_2)) / sin(θ_a) = ?? N·m
+T = f × p × b × r^2 × (cos(θ_1) - cos(θ_2)) / sin(θ_a) = ?? N·m
 > Friction coefficient at which the shoe self-locks, Eq. 16-5
-f_lock = f M_N / M_f = ??
+f_lock = f × M_N / M_f = ??
 ```
 
 ### Hinge-pin reactions, self-energizing shoe
 
 ```calc
 > Pin reactions, Eqs. 16-9, 16-10 (internal) and 16-12, 16-14 (external)
-R_x = p b r / sin(θ_a) (A - f B) - F sin(φ) = ?? kN
-R_y = {p b r / sin(θ_a) (B + f A) - F cos(φ) if kind == 1; -p b r / sin(θ_a) (f A + B) + F cos(φ) if kind == 2} = ?? kN
+R_x = p × b × r / sin(θ_a) × (A - f × B) - F × sin(φ) = ?? kN
+R_y = {p × b × r / sin(θ_a) × (B + f × A) - F × cos(φ) if kind == 1; -p × b × r / sin(θ_a) × (f × A + B) + F × cos(φ) if kind == 2} = ?? kN
 R = hypot(R_x, R_y) = ?? kN
 ```
 
@@ -154,12 +154,12 @@ R = hypot(R_x, R_y) = ?? kN
 
 ```calc
 > Its largest pressure, Eqs. 16-7 and 16-11
-p_2 = p (M_N - M_f) / (M_N + M_f) = ?? kPa
+p_2 = p × (M_N - M_f) / (M_N + M_f) = ?? kPa
 > Its braking torque
-T_2 = T p_2 / p = ?? N·m
+T_2 = T × p_2 / p = ?? N·m
 > Its pin reactions
-R_(x,2) = p_2 b r / sin(θ_a) (A + f B) - F sin(φ) = ?? kN
-R_(y,2) = {p_2 b r / sin(θ_a) (B - f A) - F cos(φ) if kind == 1; p_2 b r / sin(θ_a) (f A - B) + F cos(φ) if kind == 2} = ?? kN
+R_(x,2) = p_2 × b × r / sin(θ_a) × (A + f × B) - F × sin(φ) = ?? kN
+R_(y,2) = {p_2 × b × r / sin(θ_a) × (B - f × A) - F × cos(φ) if kind == 1; p_2 × b × r / sin(θ_a) × (f × A - B) + F × cos(φ) if kind == 2} = ?? kN
 R_2 = hypot(R_(x,2), R_(y,2)) = ?? kN
 > Braking torque of both shoes
 T_tot = T + T_2 = ?? N·m
@@ -169,9 +169,9 @@ T_tot = T + T_2 = ?? N·m
 
 ```calc
 > Pressure × rubbing speed on the self-energizing shoe
-pV = p V = ?? MPa·m/s
+pV = p × V = ?? MPa·m/s
 > Braking power, both shoes
-P = T_tot n = ?? kW
+P = T_tot × n = ?? kW
 ```
 
 ### Checks

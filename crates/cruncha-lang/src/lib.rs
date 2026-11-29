@@ -35,10 +35,14 @@ pub mod hurmet {
     pub use crate::date::seconds_from_iso_string;
     pub use crate::lexer::{IDENTIFIER_BODY, IDENTIFIER_START};
     pub use crate::number::{
-        comma_between_digits_message, formatted_decimal, formatted_integer, mixed_fraction_message,
+        comma_between_digits_message, formatted_decimal, formatted_integer, mixed_fraction_is_proper,
+        mixed_fraction_message, mixed_fraction_parts,
         two_numbers_message,
     };
-    pub use crate::parser::{BUILT_IN_FUNCTIONS, BUILT_IN_REDUCER_FUNCTIONS};
+    pub use crate::parser::{
+        BUILT_IN_FUNCTIONS, BUILT_IN_REDUCER_FUNCTIONS, Implied, ImpliedKind, ImpliedParse,
+        with_implied,
+    };
     pub use crate::utils::{
         add_text_escapes, check_for_numeric_subscript, is_js_space, js_trim,
         numeral_from_superscript, tabless_trim, unit_tex_from_string, utf16_len,
@@ -94,13 +98,19 @@ pub enum Error {
     /// A spelling Cruncha refuses on purpose because it would otherwise give a number the
     /// author didn't mean (ADR-0035): the message says what to write, and is shown as it is.
     Syntax(String),
+    /// Two factors side by side (ADR-0035 §2): Cruncha has no implied multiplication.
+    /// `number_against`: a number written against a name (`2h`), which may have meant a unit.
+    Implied {
+        message: String,
+        number_against: Option<(String, String)>,
+    },
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::Malformed(m) => write!(f, "malformed calculation: {m}"),
-            Error::Syntax(m) => write!(f, "Error. {m}"),
+            Error::Syntax(m) | Error::Implied { message: m, .. } => write!(f, "Error. {m}"),
         }
     }
 }

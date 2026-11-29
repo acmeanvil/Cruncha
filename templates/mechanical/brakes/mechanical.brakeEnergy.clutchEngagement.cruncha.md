@@ -98,20 +98,20 @@ T_lim = 260 °C_
 
 ```calc
 > Slip time, Eq. 16-51
-t_1 = {I_1 I_2 (n_1 - n_2) / (T (I_1 + I_2)) if driver == 1; I_2 (n_1 - n_2) / T if driver == 2} = ?? s
+t_1 = {I_1 × I_2 × (n_1 - n_2) / (T × (I_1 + I_2)) if driver == 1; I_2 × (n_1 - n_2) / T if driver == 2} = ?? s
 > Common speed at the end of slipping
-n = {(I_1 n_1 + I_2 n_2) / (I_1 + I_2) if driver == 1; n_1 if driver == 2} = ?? rpm
+n = {(I_1 × n_1 + I_2 × n_2) / (I_1 + I_2) if driver == 1; n_1 if driver == 2} = ?? rpm
 > Heat made in the clutch, Eq. 16-52
-E = {I_1 I_2 (n_1 - n_2)^2 / (2 (I_1 + I_2)) if driver == 1; I_2 (n_1 - n_2)^2 / 2 if driver == 2} = ?? J
+E = {I_1 × I_2 × (n_1 - n_2)^2 / (2 × (I_1 + I_2)) if driver == 1; I_2 × (n_1 - n_2)^2 / 2 if driver == 2} = ?? J
 > Kinetic energy the driven side gains
-ΔKE = I_2 (n^2 - n_2^2) / 2 = ?? J
+ΔKE = I_2 × (n^2 - n_2^2) / 2 = ?? J
 ```
 
 ### Temperature
 
 ```calc
 > Temperature rise of the parts, Eq. 16-55
-ΔT = E / (m c_p) = ?? ΔK
+ΔT = E / (m × c_p) = ?? ΔK
 > Temperature at the end of the engagement
 T_end = T_amb + ΔT = ?? °C
 ```

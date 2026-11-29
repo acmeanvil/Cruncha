@@ -96,15 +96,15 @@ S = 1_
 
 ```calc
 > Membrane stress in the wall (Shigley Eqs. 3-53, 3-54)
-σ = p r / (c_v t) = ?? MPa
+σ = p × r / (c_v × t) = ?? MPa
 > Crack that runs at the working stress, Yσ√(πa) = KIc
-a_c = (K_Ic / (Y σ))^2 / π = ?? mm
+a_c = (K_Ic / (Y × σ))^2 / π = ?? mm
 > Smallest crack that runs before the wall yields (Ashby and Jones Fig. 16.5)
-a_y = (K_Ic / (Y S_y))^2 / π = ?? mm
+a_y = (K_Ic / (Y × S_y))^2 / π = ?? mm
 > Pressure for general yield, over S
-p_y = S_y c_v t / (r S) = ?? MPa
+p_y = S_y × c_v × t / (r × S) = ?? MPa
 > Plastic zone at the crack tip when it runs (Ashby and Jones Eq. 14.2)
-r_p = K_Ic^2 / (2 π S_y^2) = ?? mm
+r_p = K_Ic^2 / (2 × π × S_y^2) = ?? mm
 ```
 
 If a_y is longer than the wall, a through crack still doesn't run at yield: the vessel yields before it breaks and leaks before it breaks even at yield.
@@ -113,11 +113,11 @@ If a_y is longer than the wall, a through crack still doesn't run at yield: the 
 
 ```calc
 > Largest stress at which a crack through the wall (a = t) does not run
-σ_LBB = K_Ic / (Y sqrt(π t)) = ?? MPa
+σ_LBB = K_Ic / (Y × sqrt(π × t)) = ?? MPa
 > Largest pressure for leak before break, over S
-p_LBB = σ_LBB c_v t / (r S) = ?? MPa
+p_LBB = σ_LBB × c_v × t / (r × S) = ?? MPa
 > Thinnest wall that leaks before it breaks at this pressure
-t_LBB = π (S Y p r / (c_v K_Ic))^2 = ?? mm
+t_LBB = π × (S × Y × p × r / (c_v × K_Ic))^2 = ?? mm
 ```
 
 ### Proof test for a fatigue life
@@ -144,21 +144,21 @@ With Y constant and K reaching KIc at a_c, the crack a₀ that grows to a_c in N
 
 ```calc
 > Largest crack that takes N_p cycles to grow to the critical size
-a_0 = { a_c exp(-N_p r_o (K_Ic / ΔK_o)^2 / a_c) if m == 2; a_c (1 - N_p (1 - m / 2) r_o (K_Ic / ΔK_o)^m / a_c)^(1 / (1 - m / 2)) otherwise } = ?? mm
+a_0 = { a_c × exp(-N_p × r_o × (K_Ic / ΔK_o)^2 / a_c) if m == 2; a_c × (1 - N_p × (1 - m / 2) × r_o × (K_Ic / ΔK_o)^m / a_c)^(1 / (1 - m / 2)) otherwise } = ?? mm
 > Proof-test stress that breaks any vessel with a longer crack
-σ_proof = K_Ic / (Y sqrt(π a_0)) = ?? MPa
+σ_proof = K_Ic / (Y × sqrt(π × a_0)) = ?? MPa
 > Proof-test pressure
-p_proof = σ_proof c_v t / r = ?? MPa
+p_proof = σ_proof × c_v × t / r = ?? MPa
 ```
 
 ### Checks
 
 ```calc {description="Leak before break: a crack through the wall does not run"}
-@test S σ ≤ σ_LBB
+@test S × σ ≤ σ_LBB
 ```
 
 ```calc {description="No general yield at the working pressure"}
-@test S σ ≤ S_y
+@test S × σ ≤ S_y
 ```
 
 ```calc {description="The proof test does not yield the vessel"}

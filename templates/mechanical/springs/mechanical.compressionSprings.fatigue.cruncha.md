@@ -91,11 +91,11 @@ D = OD - d = ?? in
 > Spring index, Eq. 10-1
 C = D / d = ??
 > Bergsträsser factor, Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Minimum tensile strength, Eq. 10-14
 S_ut = A / (d / d_A)^m = ?? kpsi
 > Torsional ultimate strength, Eq. 10-30
-S_su = 0.67 S_ut = ?? kpsi
+S_su = 0.67 × S_ut = ?? kpsi
 ```
 
 ### Loads and stresses
@@ -114,9 +114,9 @@ F_a = (F_max - F_min) / 2 = ?? lbf
 > Mean force
 F_m = (F_max + F_min) / 2 = ?? lbf
 > Alternating shear stress, Eq. 10-32
-τ_a = K_B 8 F_a D / (π d^3) = ?? kpsi
+τ_a = K_B × 8 × F_a × D / (π × d^3) = ?? kpsi
 > Mean shear stress, Eq. 10-33
-τ_m = K_B 8 F_m D / (π d^3) = ?? kpsi
+τ_m = K_B × 8 × F_m × D / (π × d^3) = ?? kpsi
 ```
 
 ### Fatigue factors of safety
@@ -127,7 +127,7 @@ The Gerber and Goodman lines through Zimmerli's point (S_sm, S_sa) meet the S_sa
 > Fully reversed endurance strength, Gerber
 S_(se,Gerber) = S_sa / (1 - (S_sm / S_su)^2) = ?? kpsi
 > Fatigue factor of safety, Gerber, Table 6-7
-n_(f,Gerber) = 0.5 (S_su / τ_m)^2 (τ_a / S_(se,Gerber)) (-1 + sqrt(1 + (2 τ_m S_(se,Gerber) / (S_su τ_a))^2)) = ??
+n_(f,Gerber) = 0.5 × (S_su / τ_m)^2 × (τ_a / S_(se,Gerber)) × (-1 + sqrt(1 + (2 × τ_m × S_(se,Gerber) / (S_su × τ_a))^2)) = ??
 ```
 
 ```calc

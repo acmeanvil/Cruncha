@@ -135,7 +135,7 @@ dy = y - Y = ?? mm
 > Radial distance from true position
 r = hypot(dx, dy) = ?? mm
 > Position deviation, the diameter of the smallest zone holding the centre, Y14.5.1 7.2.2(c)
-d_p = 2 r = ?? mm
+d_p = 2 × r = ?? mm
 ```
 
 ### Tolerance allowed at the actual size

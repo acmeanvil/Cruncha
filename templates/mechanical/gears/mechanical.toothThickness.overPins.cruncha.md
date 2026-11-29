@@ -121,17 +121,17 @@ m_t = m_n / cos(ψ) = ?? mm
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Pitch diameter, Eq. 13-2
-d = N m_t = ?? mm
+d = N × m_t = ?? mm
 > Base diameter, Eq. 13-6
-d_b = d cos(φ_t) = ?? mm
+d_b = d × cos(φ_t) = ?? mm
 > Tip (outside) diameter
-d_a = d + 2 (k_a + x) m_n = ?? mm
+d_a = d + 2 × (k_a + x) × m_n = ?? mm
 > Normal tooth thickness on the pitch circle (Machinery's p. 2015)
-s_n = m_n (π / 2 + 2 x tan(φ_n)) = ?? mm
+s_n = m_n × (π / 2 + 2 × x × tan(φ_n)) = ?? mm
 > Transverse tooth thickness at the base circle, AGMA 2002 Eq. 4.11
-t_b = d_b (s_n / (cos(ψ) d) + tan(φ_t) - φ_t) = ?? mm
+t_b = d_b × (s_n / (cos(ψ) × d) + tan(φ_t) - φ_t) = ?? mm
 ```
 
 ### Pin or ball
@@ -144,18 +144,18 @@ W = 3.5 mm_
 
 ```calc
 > Diameter a standard addendum below the tip
-d_W = d_a - 2 k_a m_n = ?? mm
+d_W = d_a - 2 × k_a × m_n = ?? mm
 > Pressure angle there
 φ_W = acos(d_b / d_W) = ?? °
 > Space width there (AGMA 2002 Eq. 4.8)
-e_W = π d_W / N - d_W (t_b / d_b - tan(φ_W) + φ_W) = ?? mm
+e_W = π × d_W / N - d_W × (t_b / d_b - tan(φ_W) + φ_W) = ?? mm
 > Best pin or ball diameter, AGMA 2002 Eqs. 6.1 to 6.9 (normal plane)
-W_best = d_W sin(e_W / d_W) / cos(e_W / d_W + φ_W) cos(ψ_b) = ?? mm
+W_best = d_W × sin(e_W / d_W) / cos(e_W / d_W + φ_W) × cos(ψ_b) = ?? mm
 ```
 
 ```calc
 function invInverse(x)
-    φ = (3 x)^(1 / 3)
+    φ = (3 * x)^(1 / 3)
     for k in 1:40
         s = (tan(φ) - φ - x) / tan(φ)^2
         if abs(s) > 1e-15
@@ -168,13 +168,13 @@ end
 
 ```calc
 > Involute of the pressure angle at the pin centre
-inv_2 = (t_b + W / cos(ψ_b) - π d_b / N) / d_b = ??
+inv_2 = (t_b + W / cos(ψ_b) - π × d_b / N) / d_b = ??
 > Pressure angle at the pin centre
 φ_2 = invInverse(inv_2) = ?? °
 > Radius over one pin
-r_1 = d_b / (2 cos(φ_2)) + W / 2 = ?? mm
+r_1 = d_b / (2 × cos(φ_2)) + W / 2 = ?? mm
 > Measurement over two pins (odd tooth counts: the nearest-opposite spaces)
-M = {d_b / cos(φ_2) + W if mod(N, 2) == 0; d_b cos(π / (2 N)) / cos(φ_2) + W otherwise} = ?? mm
+M = {d_b / cos(φ_2) + W if mod(N, 2) == 0; d_b × cos(π / (2 × N)) / cos(φ_2) + W otherwise} = ?? mm
 ```
 
 ### Checks

@@ -76,19 +76,19 @@ M = 0.05 N·m_
 
 ```calc
 > Second moment of area of the strip
-I = b t^3 / 12 = ?? mm^4
+I = b × t^3 / 12 = ?? mm^4
 > Rate, moment per radian
-k = E I / L = ?? N·m/rad
+k = E × I / L = ?? N·m/rad
 > Wind-up angle, in radians
 θ = M / k = ?? rad
 > Wind-up in turns
-N_θ = θ / (2 π) = ??
+N_θ = θ / (2 × π) = ??
 > Bending stress, the same all along the strip
-σ = 6 M / (b t^2) = ?? MPa
+σ = 6 × M / (b × t^2) = ?? MPa
 > Factor of safety on yield
 n = S_y / σ = ??
 > Energy stored
-U = M θ / 2 = ?? J
+U = M × θ / 2 = ?? J
 ```
 
 ### Check

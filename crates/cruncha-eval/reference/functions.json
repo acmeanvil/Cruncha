@@ -121,10 +121,10 @@
     { "name": "today", "category": "Dates", "signature": "today()", "summary": "Today's date (as of the latest calculation)." },
     { "name": "savedate", "category": "Dates", "signature": "savedate()", "summary": "The date the document was last saved.", "available": false, "note": "Cruncha has no save date: every change is a version. Use the History tab." },
 
-    { "name": "real", "category": "Complex numbers", "signature": "real(z)", "summary": "Real part. j is the imaginary unit (unless you define j).", "example": ["real(3 + 4 j) = ?"], "result": "3" },
-    { "name": "imag", "category": "Complex numbers", "signature": "imag(z)", "summary": "Imaginary part.", "example": ["imag(3 + 4 j) = ?"], "result": "4" },
+    { "name": "real", "category": "Complex numbers", "signature": "real(z)", "summary": "Real part. j is the imaginary unit (unless you define j).", "example": ["real(3 + 4 × j) = ?"], "result": "3" },
+    { "name": "imag", "category": "Complex numbers", "signature": "imag(z)", "summary": "Imaginary part.", "example": ["imag(3 + 4 × j) = ?"], "result": "4" },
     { "name": "angle", "category": "Complex numbers", "signature": "angle(z)", "summary": "Argument (phase), in radians.", "example": ["angle(1 + j) = ?"], "result": "0.785398163397448" },
-    { "name": "conj", "category": "Complex numbers", "signature": "conj(z)", "summary": "Complex conjugate.", "example": ["conj(3 + 4 j) = ?"], "result": "3 - j 4" },
+    { "name": "conj", "category": "Complex numbers", "signature": "conj(z)", "summary": "Complex conjugate.", "example": ["conj(3 + 4 × j) = ?"], "result": "3 - j 4" },
 
     { "name": "Int", "category": "Logic", "signature": "Int(b)", "summary": "1 for true, 0 for false (also element-wise).", "example": ["Int(3 > 2) = ?"], "result": "1" },
     { "name": "isnan", "category": "Logic", "signature": "isnan(x)", "summary": "true if x is not a number.", "example": ["isnan(5) = ?"], "result": "false" },
@@ -143,8 +143,8 @@
     { "name": "&", "category": "Operators", "signature": "a & b", "summary": "Join strings, or vectors side by side.", "example": ["\"kip\" & \"·ft\" = ?"], "result": "kip·ft", "insert": " & " },
     { "name": "@test", "category": "Logic", "signature": "@test condition", "summary": "A pass/fail check, listed on the report's cover as OK or NOT OK.", "insert": "@test " },
 
-    { "name": "π", "category": "Constants", "signature": "π", "summary": "Pi. Type pi.", "example": ["2 π = ?"], "result": "6.28318530717959", "insert": "π" },
-    { "name": "e", "category": "Constants", "signature": "e", "summary": "Euler's number (unless you define e, e.g. as an eccentricity).", "example": ["2 e = ?"], "result": "5.43656365691809", "insert": "e" },
+    { "name": "π", "category": "Constants", "signature": "π", "summary": "Pi. Type pi.", "example": ["2 × π = ?"], "result": "6.28318530717959", "insert": "π" },
+    { "name": "e", "category": "Constants", "signature": "e", "summary": "Euler's number (unless you define e, e.g. as an eccentricity).", "example": ["2 × e = ?"], "result": "5.43656365691809", "insert": "e" },
     { "name": "j", "category": "Constants", "signature": "j", "summary": "The imaginary unit (unless you define j).", "example": ["j^2 = ?"], "result": "-1", "insert": "j" },
     { "name": "true false", "category": "Constants", "signature": "true, false", "summary": "Booleans.", "example": ["true or false = ?"], "result": "true", "insert": "true" }
   ]

@@ -106,18 +106,18 @@ A_f = 120 ft²_
 ### Force coefficient (Figure 29.5-3)
 
 ```calc {description="Force coefficient for flat-sided members, wind normal to a face"}
-C_(f,0) = {4.0 ε^2 - 5.9 ε + 4.0 if section == "square"; 3.4 ε^2 - 4.7 ε + 3.4 otherwise} = ??
+C_(f,0) = {4.0 × ε^2 - 5.9 × ε + 4.0 if section == "square"; 3.4 × ε^2 - 4.7 × ε + 3.4 otherwise} = ??
 ```
 
 ```calc
 > Factor for rounded members, note 3
-k_r = {min(0.51 ε^2 + 0.57, 1.0) if members == "rounded"; 1 otherwise} = ??
+k_r = {min(0.51 × ε^2 + 0.57, 1.0) if members == "rounded"; 1 otherwise} = ??
 > Factor for wind on the diagonal of a square tower, note 4
-k_d = {min(1 + 0.75 ε, 1.2) if section == "square" and direction == "diagonal"; 1 otherwise} = ??
+k_d = {min(1 + 0.75 × ε, 1.2) if section == "square" and direction == "diagonal"; 1 otherwise} = ??
 ```
 
 ```calc {description="Force coefficient of the tower segment"}
-C_(f,tw) = C_(f,0) k_r k_d = ??
+C_(f,tw) = C_(f,0) × k_r × k_d = ??
 ```
 
 ### Force
@@ -133,9 +133,9 @@ q_z = 31.48 psf_
 ```
 
 ```calc {description="Design wind force on the segment, Eq. 29.5-1"}
-F_tower = q_z G C_(f,tw) A_f = ?? lbf
+F_tower = q_z × G × C_(f,tw) × A_f = ?? lbf
 ```
 
 ```calc {description="Design force with the 16 psf minimum on Af, Sec. 29.8"}
-F_(tower,d) = max(F_tower, 16 'psf' A_f) = ?? lbf
+F_(tower,d) = max(F_tower, 16 'psf' × A_f) = ?? lbf
 ```

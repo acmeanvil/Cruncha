@@ -94,17 +94,17 @@ p_a = 0.5 MPa_
 
 ```calc
 > Tension ratio, Eq. 18.26 (Shigley 16-19)
-k = exp(f φ) = ??
+k = exp(f × φ) = ??
 > Tight-end arm at which the band self-locks
 s_lock = a / k = ?? mm
 > Slack-side tension from the lever's moments, Eqs. 18.25 and 18.28
-P_2 = F c / (a - s k) = ?? N
+P_2 = F × c / (a - s × k) = ?? N
 > Tight-side tension
-P_1 = k P_2 = ?? N
+P_1 = k × P_2 = ?? N
 > Braking torque, Eq. 18.24 (Shigley 16-20)
-T = (P_1 - P_2) r = ?? N·m
+T = (P_1 - P_2) × r = ?? N·m
 > Largest lining pressure, at the tight end, Eq. 18.27 (Shigley 16-22)
-p_max = P_1 / (w r) = ?? kPa
+p_max = P_1 / (w × r) = ?? kPa
 ```
 
 ### Checks

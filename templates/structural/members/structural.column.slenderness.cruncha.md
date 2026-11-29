@@ -86,7 +86,7 @@ F_y = 345 MPa_
 ### Slenderness
 
 ```calc {description="Effective length"}
-L_c = K L = ?? m
+L_c = K × L = ?? m
 ```
 
 ```calc {description="Slenderness ratio"}
@@ -94,11 +94,11 @@ L_c = K L = ?? m
 ```
 
 ```calc {description="Tangent slenderness between Johnson and Euler, Shigley Eq. 4-45"}
-λ_1 = sqrt(2 π^2 E / F_y) = ??
+λ_1 = sqrt(2 × π^2 × E / F_y) = ??
 ```
 
 ```calc {description="Boundary of elastic buckling, AISC 360 E3"}
-λ_e = 4.71 sqrt(E / F_y) = ??
+λ_e = 4.71 × sqrt(E / F_y) = ??
 ```
 
 ### Check

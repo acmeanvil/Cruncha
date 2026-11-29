@@ -55,7 +55,7 @@ a = 0.15 m_
 
 ```calc
 > Gyroscopic couple, §60
-M = I Ω ω = ?? N·m
+M = I × Ω × ω = ?? N·m
 > Force on each bearing, in opposite directions, §61a
 F = M / a = ?? N
 ```

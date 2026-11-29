@@ -82,28 +82,28 @@ m_G = N_G / N_P = ??
 > Gear pitch angle
 Γ = Σ - γ = ?? °
 > Outer pitch diameters
-d_P = N_P m = ?? in
-d_G = N_G m = ?? in
+d_P = N_P × m = ?? in
+d_G = N_G × m = ?? in
 > Outer cone distance, Eq. 15-25
-A_0 = d_P / (2 sin(γ)) = ?? in
+A_0 = d_P / (2 × sin(γ)) = ?? in
 > Largest face width, Eq. 15-24
-F_max = min(0.3 A_0, 10 m) = ?? in
+F_max = min(0.3 × A_0, 10 × m) = ?? in
 ```
 
 ### Tooth proportions
 
 ```calc
 > Equivalent 90° ratio, Table 13-3
-m_90 = sqrt(m_G cos(γ) / cos(Γ)) = ??
+m_90 = sqrt(m_G × cos(γ) / cos(Γ)) = ??
 > Gear addendum, Table 13-3
-a_G = 0.54 m + 0.460 m / m_90^2 = ?? in
+a_G = 0.54 × m + 0.460 × m / m_90^2 = ?? in
 > Pinion addendum (working depth 2m)
-a_P = 2 m - a_G = ?? in
+a_P = 2 × m - a_G = ?? in
 > Clearance, Table 13-3
-c = 0.188 m + 0.002 'in' = ?? in
+c = 0.188 × m + 0.002 'in' = ?? in
 > Outside diameters
-D_(o,P) = d_P + 2 a_P cos(γ) = ?? in
-D_(o,G) = d_G + 2 a_G cos(Γ) = ?? in
+D_(o,P) = d_P + 2 × a_P × cos(γ) = ?? in
+D_(o,G) = d_G + 2 × a_G × cos(Γ) = ?? in
 ```
 
 ### Tooth forces at the middle of the face
@@ -122,15 +122,15 @@ n_P = 600 rpm_
 
 ```calc
 > Pinion pitch diameter at the middle of the face, Juvinall Eq. 16.18
-d_av = d_P - F sin(γ) = ?? in
+d_av = d_P - F × sin(γ) = ?? in
 > Tangential force, Eq. 13-37
-W_t = H / (n_P d_av / 2) = ?? lbf
+W_t = H / (n_P × d_av / 2) = ?? lbf
 > Pinion radial and axial forces, Eq. 13-38
-W_(r,P) = W_t tan(φ) cos(γ) = ?? lbf
-W_(a,P) = W_t tan(φ) sin(γ) = ?? lbf
+W_(r,P) = W_t × tan(φ) × cos(γ) = ?? lbf
+W_(a,P) = W_t × tan(φ) × sin(γ) = ?? lbf
 > Gear radial and axial forces
-W_(r,G) = W_t tan(φ) cos(Γ) = ?? lbf
-W_(a,G) = W_t tan(φ) sin(Γ) = ?? lbf
+W_(r,G) = W_t × tan(φ) × cos(Γ) = ?? lbf
+W_(a,G) = W_t × tan(φ) × sin(Γ) = ?? lbf
 ```
 
 ### Check

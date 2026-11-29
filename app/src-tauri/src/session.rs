@@ -36,6 +36,24 @@ pub enum ChangeView {
     Delete { id: String },
 }
 
+/// What "Make multiplication explicit" did (ADR-0035 §8).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplicitView {
+    /// How many calcs were rewritten (all in one commit).
+    pub changed: usize,
+    /// Calcs left with their error, and why.
+    pub left: Vec<ExplicitLeft>,
+    pub commit: Option<CommitView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplicitLeft {
+    pub id: String,
+    pub note: String,
+}
+
 /// What a commit returns: the new document state and the results to show.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1728,6 +1746,47 @@ impl Session {
         self.commit(changes, message).await
     }
 
+    /// "Make multiplication explicit" (ADR-0035 §8): every calc of the open document whose
+    /// source has an implied product, rewritten by `cruncha_eval::explicit_products_checked` so
+    /// it keeps the value Hurmet's reading gave, committed as one version. Calcs the rewriter
+    /// leaves (`2h`, `12 500`) keep their error and are listed.
+    pub async fn make_products_explicit(&mut self) -> Result<ExplicitView> {
+        let _op = crate::applog::Op::new("calc", "make products explicit");
+        let mut cells = self.cells(None).await?;
+        cells.sort_by(|a, b| a.order_key.cmp(&b.order_key));
+        let opts = cruncha_eval::Options { unit_aware: cruncha_eval::UnitAware::Always, ..Default::default() };
+        let mut vars = cruncha_eval::Vars::new();
+        let (mut changes, mut left) = (Vec::new(), Vec::new());
+        for cell in cells.into_iter().filter(|c| c.kind == CellKind::Calc) {
+            let e = cruncha_eval::explicit_products_checked(&cell.source, &vars, &opts);
+            // The values later calcs read, in the reading the document was written for.
+            let run = || {
+                cruncha_eval::prepare(&cell.source, &opts)
+                    .map(|st| cruncha_eval::evaluate(&st, &vars, &opts).values)
+                    .unwrap_or_default()
+            };
+            for (n, v) in cruncha_lang::hurmet::with_implied(run).0 {
+                vars.insert(n, v);
+            }
+            for l in &e.left {
+                left.push(ExplicitLeft { id: cell.id.clone(), note: l.clone() });
+            }
+            if e.changed() {
+                let mut c = cell.clone();
+                c.source = e.source;
+                changes.push(ChangeView::Upsert { cell: c });
+            }
+        }
+        let changed = changes.len();
+        let commit = if changed == 0 {
+            None
+        } else {
+            let message = format!("Make multiplication explicit (ADR-0035): {changed} calc{}", if changed == 1 { "" } else { "s" });
+            Some(self.commit(changes, &message).await?)
+        };
+        Ok(ExplicitView { changed, left, commit })
+    }
+
     /// Commit the editor's changes as one new version. Returns the new state and its results.
     /// A calc cell's `defines` and `reads` are recomputed from its source, so the stored names
     /// are always the evaluator's.
@@ -2450,7 +2509,7 @@ pub async fn sample_document(path: &Path) -> std::result::Result<Store, Error> {
     };
     let l = |v: &str| described(calc("L", "b2", &format!("L = {v} ft"), &["L"], &[]), "Span");
     let m = described(
-        calc("M", "b3", "M = w L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
+        calc("M", "b3", "M = w × L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
         "Maximum bending moment, at midspan",
     );
     s.commit(
@@ -2569,6 +2628,51 @@ mod tests {
         assert_eq!(info.version, 5);
         let m = latest.iter().find(|c| c.id == "M").unwrap();
         assert_eq!(m.attrs["description"], "Maximum bending moment, at midspan");
+    }
+
+    /// "Make multiplication explicit" (ADR-0035 §8): a document written for Hurmet's implied
+    /// multiplication is rewritten as one commit, every value kept; `2h` is left with its error.
+    #[tokio::test]
+    async fn make_products_explicit_rewrites_a_document_in_one_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("old.cruncha")).await.unwrap();
+        let cells = [
+            calc("W", "a1", "w = 1.5 kip/ft", &[], &[]),
+            calc("L", "a2", "L = 26 ft", &[], &[]),
+            calc("M", "a3", "M = w L^2 / 8 = ?? kip·ft", &[], &[]),
+            calc("R", "a4", "r = M / L 2 = ?? kip", &[], &[]),
+            calc("H", "a5", "h = 2h = ?", &[], &[]),
+        ];
+        let changes = cells.iter().map(|c| ChangeView::Upsert { cell: c.clone() }).collect();
+        session.commit(changes, "Hurmet's spelling").await.unwrap();
+        let before = session.info().await.unwrap().version;
+        let r = session.results(&At::default()).await.unwrap();
+        assert!(r["M"].error.as_deref().unwrap_or("").contains("no implied multiplication"), "{:?}", r["M"]);
+
+        let v = session.make_products_explicit().await.unwrap();
+        assert_eq!(v.changed, 2);
+        assert_eq!(v.left.len(), 1);
+        assert_eq!(v.left[0].id, "H");
+        let info = session.info().await.unwrap();
+        assert_eq!(info.version, before + 1, "one commit");
+        let h = session.history().await.unwrap();
+        assert_eq!(h[0].message, "Make multiplication explicit (ADR-0035): 2 calcs");
+        let src = |id: &str, cells: &[Cell]| cells.iter().find(|c| c.id == id).unwrap().source.clone();
+        let latest = session.cells(None).await.unwrap();
+        assert_eq!(src("M", &latest), "M = w × L^2 / 8 = ?? kip·ft");
+        // Hurmet's left-to-right reading kept: (M / L)·2.
+        assert_eq!(src("R", &latest), "r = M / L × 2 = ?? kip");
+        assert_eq!(src("H", &latest), "h = 2h = ?");
+        // M = 1.5 × 26² / 8 = 126.75 kip·ft; r = 126.75 / 26 × 2 = 9.75 kip.
+        let r = session.results(&At::default()).await.unwrap();
+        assert!(r["M"].text.ends_with("126.75 kip·ft"), "{:?}", r["M"]);
+        assert!(r["R"].text.ends_with("9.75 kip"), "{:?}", r["R"]);
+        // Again: nothing left to rewrite, no commit.
+        let v = session.make_products_explicit().await.unwrap();
+        assert_eq!(v.changed, 0);
+        assert!(v.commit.is_none());
+        assert_eq!(session.info().await.unwrap().version, before + 1);
     }
 
     /// The real worker, when the Python environment is set up on this machine.
@@ -2953,7 +3057,7 @@ mod tests {
             })
             .collect();
         assert!(!sources.iter().any(|s| s.starts_with("V_u =")), "V_u's definition is left out");
-        assert!(sources.iter().any(|s| s.contains("f_rv = V / (A_b n_s)")), "{sources:?}");
+        assert!(sources.iter().any(|s| s.contains("f_rv = V / (A_b × n_s)")), "{sources:?}");
         assert!(sources.contains(&"ϕ2 = 0.75"), "{sources:?}");
         assert!(sources[0].starts_with("## "), "prose as Markdown, in order: {sources:?}");
 
@@ -3745,7 +3849,7 @@ mod tests {
         // The sample defines L, w and M; pasted cells defining M and L clash, x doesn't.
         let src = |kind: &str, source: &str| SourceView { kind: kind.into(), source: source.into() };
         let pasted = vec![
-            src("calc", "M = w L^2 / 8 = ?? kip·ft"),
+            src("calc", "M = w × L^2 / 8 = ?? kip·ft"),
             src("calc", "L = 30 ft"),
             src("rust", "let twice = M * 2.0;\nlet L2 = L;"),
         ];
@@ -3758,11 +3862,11 @@ mod tests {
         // Renamed consistently across the pasted cells, uses included; units stay units.
         let map = BTreeMap::from([("M".to_string(), "M2".to_string()), ("L".to_string(), "L3".to_string())]);
         let out = session.rename_cells(pasted, map.clone()).await.unwrap();
-        assert_eq!(out, ["M2 = w L3^2 / 8 = ?? kip·ft", "L3 = 30 ft", "let twice = M2 * 2.0;\nlet L2 = L3;"]);
+        assert_eq!(out, ["M2 = w × L3^2 / 8 = ?? kip·ft", "L3 = 30 ft", "let twice = M2 * 2.0;\nlet L2 = L3;"]);
 
         // A rename the check can't confirm is refused, not applied.
         let bad = session
-            .rename_cells(vec![src("calc", "y = M M = ?")], BTreeMap::from([("M".to_string(), "y".to_string())]))
+            .rename_cells(vec![src("calc", "y = M × M = ?")], BTreeMap::from([("M".to_string(), "y".to_string())]))
             .await;
         assert!(bad.unwrap_err().contains("already uses y"));
         session.close_all().await;

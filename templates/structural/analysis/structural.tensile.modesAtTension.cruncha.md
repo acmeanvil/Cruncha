@@ -71,13 +71,13 @@ T = 72 kN_
 
 ```calc
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Mode numbers
 n = [1; 2; 3; 4; 5; 6] = !
 > Frequencies with the bending stiffness, pinned ends
-f = n / (2 L) ∘ sqrt((T + n^2 π^2 E I / L^2) / μ) = ?? Hz
+f = n / (2 × L) ∘ sqrt((T + n^2 × π^2 × E × I / L^2) / μ) = ?? Hz
 > Frequencies as a taut string
-f_s = n / (2 L) sqrt(T / μ) = ?? Hz
+f_s = n / (2 × L) × sqrt(T / μ) = ?? Hz
 ```
 
 The first three modes with the bending stiffness, and the string's fundamental:
@@ -96,11 +96,11 @@ f_(s,1) = f_s[1] = ?? Hz
 s_b is the share of mode 1's stiffness that comes from bending: zero for a string, one for a beam with no tension. In terms of the stiffness parameter ξ = L√(T/EI) it is π²/(ξ² + π²); ξ above about 50 means the member is nearly a string.
 
 ```calc {description="Share of the fundamental's stiffness from bending"}
-s_b = π^2 E I / (T L^2 + π^2 E I) = ??
+s_b = π^2 × E × I / (T × L^2 + π^2 × E × I) = ??
 ```
 
 ### Checks
 
 ```calc
-@test T ≥ 0 'N' and T L^2 + π^2 E I > 0 'N·m^2'
+@test T ≥ 0 'N' and T × L^2 + π^2 × E × I > 0 'N·m^2'
 ```

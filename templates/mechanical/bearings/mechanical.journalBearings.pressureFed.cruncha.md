@@ -80,7 +80,7 @@ r = d / 2 = ?? in
 > Speed in revolutions per second
 n = N / (1 'rev') = ?? 1/s
 > Unit load: each land carries half the load, Eq. 12-23
-P = W / (4 r l′) = ?? psi
+P = W / (4 × r × l′) = ?? psi
 > Land length to diameter: the charts' curve to read
 λ = l′ / d = ??
 ```
@@ -116,7 +116,7 @@ C_p = 0.42 Btu/(lbm·°F)_
 ```
 
 ```calc {description="Sommerfeld number at the trial viscosity, Eq. 12-7"}
-S = (r / c)^2 μ n / P = ??
+S = (r / c)^2 × μ × n / P = ??
 ```
 
 ### Chart readings
@@ -139,15 +139,15 @@ p_v = 0.271_
 
 ```calc
 > Side flow driven by the supply pressure, both ends, Eq. 12-22
-Q_s = π p_s r c^3 (1 + 1.5 ε^2) / (3 μ l′) = ?? in³/s
+Q_s = π × p_s × r × c^3 × (1 + 1.5 × ε^2) / (3 × μ × l′) = ?? in³/s
 > Coefficient of friction
-f = f_v c / r = ?? 
+f = f_v × c / r = ?? 
 > Friction torque on the whole journal
-T_q = f W r = ?? lbf·in
+T_q = f × W × r = ?? lbf·in
 > Friction heat, all carried off by the side flow
-H = 2 π T_q n = ?? Btu/s
+H = 2 × π × T_q × n = ?? Btu/s
 > Temperature rise, Eq. (o) of Sec. 12-11
-ΔT = H / (ρ_o C_p Q_s) = ?? Δ°F
+ΔT = H / (ρ_o × C_p × Q_s) = ?? Δ°F
 > Outlet temperature
 T_max = T_s + ΔT = ?? °F
 > Film temperature the heat balance returns
@@ -158,11 +158,11 @@ T_(av,2) = T_s + ΔT / 2 = ?? °F
 
 ```calc
 > Minimum film thickness
-h_0 = (1 - ε) c = ?? in
+h_0 = (1 - ε) × c = ?? in
 > Maximum film pressure, the supply pressure added
 p_max = P / p_v + p_s = ?? psi
 > Trumpler's least film thickness
-h_(0,min) = 0.0002 'in' + 0.00004 d = ?? in
+h_(0,min) = 0.0002 'in' + 0.00004 × d = ?? in
 ```
 
 ### Checks

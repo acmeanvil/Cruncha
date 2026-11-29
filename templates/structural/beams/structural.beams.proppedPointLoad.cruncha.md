@@ -78,13 +78,13 @@ b = L - a = ?? m
 
 ```calc
 > Reaction at the pinned end
-R_A = P b^2 (2 L + a) / (2 L^3) = ?? kN
+R_A = P × b^2 × (2 × L + a) / (2 × L^3) = ?? kN
 > Reaction at the fixed end
 R_B = P - R_A = ?? kN
 > Moment at the fixed end (hogging)
-M_B = -P a (L^2 - a^2) / (2 L^2) = ?? kN·m
+M_B = -P × a × (L^2 - a^2) / (2 × L^2) = ?? kN·m
 > Moment under the load (sagging)
-M_P = R_A a = ?? kN·m
+M_P = R_A × a = ?? kN·m
 ```
 
 The larger of |M_B| and M_P governs the moment: the fixed end when the load is near mid-span or beyond.
@@ -95,16 +95,16 @@ The largest deflection is at x_m from A: x_m = L(L² + a²)/(3L² − a²) when 
 
 ```calc
 > Slope at the pinned end
-θ_A = P a b^2 / (4 E I L) = ??
+θ_A = P × a × b^2 / (4 × E × I × L) = ??
 > Deflection under the load
-y_P = P a^2 b^3 (3 L + a) / (12 E I L^3) = ?? mm
+y_P = P × a^2 × b^3 × (3 × L + a) / (12 × E × I × L^3) = ?? mm
 ```
 
 ```calc
 > Position of the largest deflection, from A
-x_m = { L (L^2 + a^2) / (3 L^2 - a^2) if a < (sqrt(2) - 1) L; L sqrt(a / (2 L + a)) otherwise } = ?? m
+x_m = { L × (L^2 + a^2) / (3 × L^2 - a^2) if a < (sqrt(2) - 1) × L; L × sqrt(a / (2 × L + a)) otherwise } = ?? m
 > Largest deflection
-y_max = { P a (L^2 - a^2)^3 / (3 E I (3 L^2 - a^2)^2) if a < (sqrt(2) - 1) L; P a b^2 sqrt(a / (2 L + a)) / (6 E I) otherwise } = ?? mm
+y_max = { P × a × (L^2 - a^2)^3 / (3 × E × I × (3 × L^2 - a^2)^2) if a < (sqrt(2) - 1) × L; P × a × b^2 × sqrt(a / (2 × L + a)) / (6 × E × I) otherwise } = ?? mm
 ```
 
 ### Diagrams

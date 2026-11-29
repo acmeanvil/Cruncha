@@ -52,9 +52,9 @@ T = 10 s_
 
 ```calc
 > Largest turning rate of the axis, at mid-roll
-ω = 2 π φ_0 / T = ?? rad/s
+ω = 2 × π × φ_0 / T = ?? rad/s
 > Gyroscopic couple, §60
-M = I Ω ω = ?? N·m
+M = I × Ω × ω = ?? N·m
 > Force on each bearing, in opposite directions, §61a
 F = M / a = ?? N
 ```

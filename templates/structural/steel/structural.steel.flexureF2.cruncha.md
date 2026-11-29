@@ -129,11 +129,11 @@ h_o = 13.8 in_
 ### Compactness (Table B4.1b)
 
 ```calc
-@test λ_f ≤ 0.38 sqrt(E / F_y)
+@test λ_f ≤ 0.38 × sqrt(E / F_y)
 ```
 
 ```calc
-@test λ_w ≤ 3.76 sqrt(E / F_y)
+@test λ_w ≤ 3.76 × sqrt(E / F_y)
 ```
 
 ### Bracing and load
@@ -153,25 +153,25 @@ M_r = 900 kip·ft_
 ### Strength
 
 ```calc {description="Plastic moment, Eq. F2-1"}
-M_p = F_y Z_x = ?? kip·ft
+M_p = F_y × Z_x = ?? kip·ft
 ```
 
 ```calc
 > Limiting unbraced length for yielding, Eq. F2-5
-L_p = 1.76 r_y sqrt(E / F_y) = ?? ft
+L_p = 1.76 × r_y × sqrt(E / F_y) = ?? ft
 > J c / (S_x h_o), with c = 1 for a doubly symmetric I
-j_c = J / (S_x h_o) = ?? 
+j_c = J / (S_x × h_o) = ?? 
 > Limiting unbraced length for inelastic LTB, Eq. F2-6
-L_r = 1.95 r_ts E / (0.7 F_y) sqrt(j_c + sqrt(j_c^2 + 6.76 (0.7 F_y / E)^2)) = ?? ft
+L_r = 1.95 × r_ts × E / (0.7 × F_y) × sqrt(j_c + sqrt(j_c^2 + 6.76 × (0.7 × F_y / E)^2)) = ?? ft
 ```
 
 Below L_p the beam yields; between L_p and L_r the strength falls linearly to 0.7 F_y S_x (F2-2); beyond L_r it buckles elastically at F_cr (F2-3, F2-4). C_b raises the buckling strength, never above M_p.
 
 ```calc
 > Critical stress for elastic LTB, Eq. F2-4 (beyond L_r only)
-F_cr = { C_b π^2 E / (L_b / r_ts)^2 sqrt(1 + 0.078 j_c (L_b / r_ts)^2) if L_b > L_r; 0 'ksi' otherwise } = ?? ksi
+F_cr = { C_b × π^2 × E / (L_b / r_ts)^2 × sqrt(1 + 0.078 × j_c × (L_b / r_ts)^2) if L_b > L_r; 0 'ksi' otherwise } = ?? ksi
 > Nominal flexural strength, F2.1 and F2.2
-M_n = { M_p if L_b ≤ L_p; min(C_b (M_p - (M_p - 0.7 F_y S_x) (L_b - L_p) / (L_r - L_p)), M_p) if L_b ≤ L_r; min(F_cr S_x, M_p) otherwise } = ?? kip·ft
+M_n = { M_p if L_b ≤ L_p; min(C_b × (M_p - (M_p - 0.7 × F_y × S_x) × (L_b - L_p) / (L_r - L_p)), M_p) if L_b ≤ L_r; min(F_cr × S_x, M_p) otherwise } = ?? kip·ft
 ```
 
 ```calc {description="Resistance factor for flexure (F1)"}
@@ -183,7 +183,7 @@ M_n = { M_p if L_b ≤ L_p; min(C_b (M_p - (M_p - 0.7 F_y S_x) (L_b - L_p) / (L_
 ```
 
 ```calc {description="Available flexural strength (ϕ_b M_n or M_n / Ω_b)"}
-M_a = { ϕ_b M_n if LRFD == 1; M_n / Ω_b otherwise } = ?? kip·ft
+M_a = { ϕ_b × M_n if LRFD == 1; M_n / Ω_b otherwise } = ?? kip·ft
 ```
 
 ### Check

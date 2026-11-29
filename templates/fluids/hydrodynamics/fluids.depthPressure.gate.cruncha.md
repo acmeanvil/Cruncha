@@ -97,24 +97,24 @@ H = 12 ft_
 > Length of the gate along its slope
 ℓ = {L if shape == 1; d if shape == 2} = ?? ft
 > Area
-A = {b L if shape == 1; π d^2 / 4 if shape == 2} = ?? ft²
+A = {b × L if shape == 1; π × d^2 / 4 if shape == 2} = ?? ft²
 > Second moment of the area about its centroidal axis parallel to the surface
-I_G = {b L^3 / 12 if shape == 1; π d^4 / 64 if shape == 2} = ?? ft⁴
+I_G = {b × L^3 / 12 if shape == 1; π × d^4 / 64 if shape == 2} = ?? ft⁴
 > Depth of the centroid
-h_c = H - ℓ sin(θ) / 2 = ?? ft
+h_c = H - ℓ × sin(θ) / 2 = ?? ft
 ```
 
 ### Force and centre of pressure
 
 ```calc
 > Resultant force of the liquid, normal to the gate
-F = ρ g h_c A = ?? lbf
+F = ρ × g × h_c × A = ?? lbf
 > Depth of the centre of pressure, Fig. 3.3.7
-h_F = h_c + I_G sin(θ)^2 / (h_c A) = ?? ft
+h_F = h_c + I_G × sin(θ)^2 / (h_c × A) = ?? ft
 > Distance of the centre of pressure below the centroid, along the gate
-e = I_G sin(θ) / (h_c A) = ?? ft
+e = I_G × sin(θ) / (h_c × A) = ?? ft
 > Gauge pressure at the bottom edge, the highest on the gate
-p_bot = ρ g H = ?? psi
+p_bot = ρ × g × H = ?? psi
 ```
 
 ### Check
@@ -122,5 +122,5 @@ p_bot = ρ g H = ?? psi
 The gate must lie wholly below the free surface.
 
 ```calc
-@test H ≥ ℓ sin(θ)
+@test H ≥ ℓ × sin(θ)
 ```

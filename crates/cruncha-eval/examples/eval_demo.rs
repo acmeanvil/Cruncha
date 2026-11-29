@@ -12,9 +12,9 @@ fn main() {
     let lines = [
         "w = 1.5 kip/ft",
         "L = 24 ft",
-        "M = w L^2 / 8 = ?? kip·ft",
-        "M_2 = (w L^2) / 8 = ? kip·ft",
-        "2 L = ?",
+        "M = w × L^2 / 8 = ?? kip·ft",
+        "M_2 = (w × L^2) / 8 = ? kip·ft",
+        "2 × L = ?",
         "A = L^2 = %",
         "x = 1/0 = ?",
         "@@test M > 100 'kip·ft'",

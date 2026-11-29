@@ -202,27 +202,59 @@ pub fn comma_between_digits_message(a: &str, b: &str) -> String {
     )
 }
 
-/// A mixed fraction `a b/c` that isn't one, so that `12 500/2` can't be 12 + 500/2: the
-/// numerator must be below the denominator, without a leading zero and under three digits (a
-/// three-digit group reads as thousands). `None` when `input` is not such a number.
-pub fn mixed_fraction_message(input: &str) -> Option<String> {
+/// A mixed fraction `a b/c` (Hurmet's numeral for a + b/c): (sign, whole, numerator,
+/// denominator), or `None` when `input` is not one.
+pub fn mixed_fraction_parts(input: &str) -> Option<(String, String, String, String)> {
     let caps = NUMBER_RE.captures(input)?;
-    let (whole, num, den) = (group(&caps, 3), group(&caps, 4), group(&caps, 5));
-    if den.is_empty() {
+    let den = group(&caps, 5);
+    if den.is_empty() || caps[0].len() != input.len() {
         return None;
     }
+    Some((
+        group(&caps, 1).to_string(),
+        group(&caps, 3).to_string(),
+        group(&caps, 4).to_string(),
+        den.to_string(),
+    ))
+}
+
+/// Whether Hurmet's reading of the mixed fraction `input` was the number it looks like: the
+/// numerator below the denominator, without a leading zero and under three digits (else
+/// `12 500/2` was 12 + 500/2 = 262: a three-digit group reads as thousands).
+pub fn mixed_fraction_is_proper(input: &str) -> bool {
+    let Some((_, _, num, den)) = mixed_fraction_parts(input) else { return false };
     let digits = |s: &str| -> String {
         let t = s.trim_start_matches('0');
         if t.is_empty() { "0".into() } else { t.into() }
     };
-    let (n, d) = (digits(num), digits(den));
+    let (n, d) = (digits(&num), digits(&den));
     let below = n.len() < d.len() || (n.len() == d.len() && n < d);
-    if below && !num.starts_with('0') && num.len() < 3 {
-        return None;
-    }
-    let sign = group(&caps, 1);
+    below && !num.starts_with('0') && num.len() < 3
+}
+
+/// ADR-0035 §3: two numbers side by side, `3 1/2` included, are never read: the message offers
+/// both explicit forms with their values. `None` when `input` is not a mixed fraction.
+pub fn mixed_fraction_message(input: &str) -> Option<String> {
+    let (sign, whole, num, den) = mixed_fraction_parts(input)?;
+    let (w, n, d): (f64, f64, f64) = (
+        whole.parse().ok()?,
+        num.parse().ok()?,
+        den.parse().ok()?,
+    );
+    let neg = if sign.is_empty() { 1.0 } else { -1.0 };
+    let show = |x: f64| {
+        let r = (x * 1e12).round() / 1e12;
+        format!("{r}")
+    };
+    let (sum, product) = (show(neg * (w + n / d)), show(neg * w * n / d));
+    let (open, close) = if sign.is_empty() { ("", "") } else { ("-(", ")") };
+    let grouped = if mixed_fraction_is_proper(input) {
+        String::new()
+    } else {
+        format!(" Without thousands separators it is {sign}{whole}{num}/{den}.")
+    };
     Some(format!(
-        "{sign}{whole} {num}/{den} is not a mixed fraction: write {sign}{whole}{num}/{den}, without thousands separators, or {sign}({whole} + {num}/{den})."
+        "Two numbers in a row ({sign}{whole} {num}/{den}): write {open}{whole} + {num}/{den}{close} for {sum}, or {sign}{whole} × {num}/{den} for the product {product}.{grouped}"
     ))
 }
 

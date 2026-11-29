@@ -128,11 +128,11 @@ E = 206000 MPa_
 > Diameter of the centre of rotation, Formula 1
 D_0 = (D_e - D_i) / ln(δ) = ?? mm
 > Formula 3
-K_1 = (1 / π) ((δ - 1) / δ)^2 / ((δ + 1) / (δ - 1) - 2 / ln(δ)) = ??
+K_1 = (1 / π) × ((δ - 1) / δ)^2 / ((δ + 1) / (δ - 1) - 2 / ln(δ)) = ??
 > Formula 4
-K_2 = (6 / π) ((δ - 1) / ln(δ) - 1) / ln(δ) = ??
+K_2 = (6 / π) × ((δ - 1) / ln(δ) - 1) / ln(δ) = ??
 > Formula 5
-K_3 = (3 / π) (δ - 1) / ln(δ) = ??
+K_3 = (3 / π) × (δ - 1) / ln(δ) = ??
 ```
 
 With flat bearings the formulas use t′ and the cone height h₀′ = l₀ − t′, and K₄ (Formula 6) corrects for the bearing faces. With t′ = t, K₄ is 1. The deflection to flat is h₀ = l₀ − t either way, as in EN 16983's tables.
@@ -143,8 +143,8 @@ h_0 = l_0 - t = ?? mm
 > Cone height with the reduced thickness
 h_0′ = l_0 - t′ = ?? mm
 > Formula 6
-C_1 = (t′ / t)^2 / ((l_0 / (4 t) - t′ / t + 3 / 4) (5 l_0 / (8 t) - t′ / t + 3 / 8)) = ??
-C_2 = C_1 / (t′ / t)^3 (5 / 32 (l_0 / t - 1)^2 + 1) = ??
+C_1 = (t′ / t)^2 / ((l_0 / (4 × t) - t′ / t + 3 / 4) × (5 × l_0 / (8 × t) - t′ / t + 3 / 8)) = ??
+C_2 = C_1 / (t′ / t)^3 × (5 / 32 × (l_0 / t - 1)^2 + 1) = ??
 K_4 = sqrt(-C_1 / 2 + sqrt(C_1^2 / 4 + C_2)) = ??
 ```
 
@@ -152,13 +152,13 @@ K_4 = sqrt(-C_1 / 2 + sqrt(C_1^2 / 4 + C_2)) = ??
 
 ```calc
 function discForce(E_r, De, K1, K4, t, h, s)
-    return E_r t^4 / (K1 De^2) K4^2 (s / t) (K4^2 (h / t - s / t) (h / t - s / (2 t)) + 1)
+    return E_r * t^4 / (K1 * De^2) * K4^2 * (s / t) * (K4^2 * (h / t - s / t) * (h / t - s / (2 * t)) + 1)
 end
 ```
 
 ```calc
 function discOM(E_r, De, K1, K4, t, s)
-    return -E_r t^2 / (K1 De^2) K4 (s / t) 3 / π
+    return -E_r * t^2 / (K1 * De^2) * K4 * (s / t) * 3 / π
 end
 ```
 
@@ -168,13 +168,13 @@ s = 0.65 mm_
 
 ```calc
 > Modulus term of the formulas
-E_r = 4 E / (1 - ν^2) = ?? MPa
+E_r = 4 × E / (1 - ν^2) = ?? MPa
 > Force at s, Formulas 7, 8a and 8b
 F = discForce(E_r, D_e, K_1, K_4, t′, h_0′, s) = ?? N
 > Rate dF/ds at s, Formula 14
-R = E_r t′^3 / (K_1 D_e^2) K_4^2 (K_4^2 ((h_0′ / t′)^2 - 3 (h_0′ / t′) (s / t′) + 1.5 (s / t′)^2) + 1) = ?? N/mm
+R = E_r × t′^3 / (K_1 × D_e^2) × K_4^2 × (K_4^2 × ((h_0′ / t′)^2 - 3 × (h_0′ / t′) × (s / t′) + 1.5 × (s / t′)^2) + 1) = ?? N/mm
 > Work stored from free to s, Formula 16
-W = E_r / 2 t′^5 / (K_1 D_e^2) K_4^2 (s / t′)^2 (K_4^2 (h_0′ / t′ - s / (2 t′))^2 + 1) = ?? N·mm
+W = E_r / 2 × t′^5 / (K_1 × D_e^2) × K_4^2 × (s / t′)^2 × (K_4^2 × (h_0′ / t′ - s / (2 × t′))^2 + 1) = ?? N·mm
 ```
 
 ### Stresses at s
@@ -183,19 +183,19 @@ Tension is positive. OM is on the upper face over the centre of rotation, I the 
 
 ```calc
 > Lever term of the stresses
-a_s = h_0′ / t′ - s / (2 t′) = ??
+a_s = h_0′ / t′ - s / (2 × t′) = ??
 > Stress at OM, Formula 9
 σ_OM = discOM(E_r, D_e, K_1, K_4, t′, s) = ?? MPa
 > Common factor of Formulas 10 to 13
-σ_s = -E_r t′^2 / (K_1 D_e^2) K_4 (s / t′) = ?? MPa
+σ_s = -E_r × t′^2 / (K_1 × D_e^2) × K_4 × (s / t′) = ?? MPa
 > Stress at I, Formula 10
-σ_I = σ_s (K_4 K_2 a_s + K_3) = ?? MPa
+σ_I = σ_s × (K_4 × K_2 × a_s + K_3) = ?? MPa
 > Stress at II, Formula 11
-σ_II = σ_s (K_4 K_2 a_s - K_3) = ?? MPa
+σ_II = σ_s × (K_4 × K_2 × a_s - K_3) = ?? MPa
 > Stress at III, Formula 12
-σ_III = σ_s / δ (K_4 (K_2 - 2 K_3) a_s - K_3) = ?? MPa
+σ_III = σ_s / δ × (K_4 × (K_2 - 2 × K_3) × a_s - K_3) = ?? MPa
 > Stress at IV, Formula 13
-σ_IV = σ_s / δ (K_4 (K_2 - 2 K_3) a_s + K_3) = ?? MPa
+σ_IV = σ_s / δ × (K_4 × (K_2 - 2 × K_3) × a_s + K_3) = ?? MPa
 ```
 
 ### Flat and test loads
@@ -212,9 +212,9 @@ F_c = discForce(E_r, D_e, K_1, K_4, t′, h_0′, h_0) = ?? N
 > Stress at OM when flat
 σ_(OM,c) = discOM(E_r, D_e, K_1, K_4, t′, h_0) = ?? MPa
 > Test length, EN 16983
-l_t = l_0 - 0.75 h_0 = ?? mm
+l_t = l_0 - 0.75 × h_0 = ?? mm
 > Force at the test length
-F_t = discForce(E_r, D_e, K_1, K_4, t′, h_0′, 0.75 h_0) = ?? N
+F_t = discForce(E_r, D_e, K_1, K_4, t′, h_0′, 0.75 × h_0) = ?? N
 ```
 
 ### Checks

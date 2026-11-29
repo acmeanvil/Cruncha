@@ -82,24 +82,24 @@ x_st = P_0 / K = ?? mm
 > Most favourable tuning ω_a / Ω_n, Eq. 63
 f_opt = 1 / (1 + μ) = ??
 > Absorber spring
-k_a = m (f_opt Ω_n)^2 = ?? kN/m
+k_a = m × (f_opt × Ω_n)^2 = ?? kN/m
 > Most favourable damping c / c_c, Eq. 69
-ζ_opt = sqrt(3 μ / (8 (1 + μ)^3)) = ??
+ζ_opt = sqrt(3 × μ / (8 × (1 + μ)^3)) = ??
 > Absorber damper
-c_opt = ζ_opt 2 m Ω_n = ?? N·s/m
+c_opt = ζ_opt × 2 × m × Ω_n = ?? N·s/m
 > Height of the fixed points, the resonant magnification left, Eq. 64
 β_opt = sqrt(1 + 2 / μ) = ??
 > Resonant amplitude of the main mass
-x_peak = β_opt x_st = ?? mm
+x_peak = β_opt × x_st = ?? mm
 ```
 
 The main mass's amplitude for any tuning f, damping z and forcing ratio g = ω/Ω_n is Eq. 57. Its largest value over g from 0.3 to 2 confirms the design: Eq. 69 is an approximation, so the curve's maximum lies a per cent or so above the fixed points.
 
 ```calc
 function absorberRatio(μ, f, z, g)
-    a = (2 z g)^2
+    a = (2 * z * g)^2
     n = a + (g^2 - f^2)^2
-    d = a (g^2 - 1 + μ g^2)^2 + (μ f^2 g^2 - (g^2 - 1) (g^2 - f^2))^2
+    d = a * (g^2 - 1 + μ * g^2)^2 + (μ * f^2 * g^2 - (g^2 - 1) * (g^2 - f^2))^2
     return sqrt(n / d)
 end
 ```
@@ -108,7 +108,7 @@ end
 function absorberPeak(μ, f, z)
     best = 0
     for i in 0:6000
-        best = max(best, absorberRatio(μ, f, z, 0.3 + 1.7 i / 6000))
+        best = max(best, absorberRatio(μ, f, z, 0.3 + 1.7 * i / 6000))
     end
     return best
 end
@@ -128,16 +128,16 @@ g_1 = sqrt(1 + μ / 2 - sqrt(μ + μ^2 / 4)) = ??
 > Upper natural frequency, Eq. 50
 g_2 = sqrt(1 + μ / 2 + sqrt(μ + μ^2 / 4)) = ??
 > Optimum damping c / c_c when tuned to the main system, Eq. 69a
-ζ_tuned = sqrt(μ (μ + 3 + sqrt(μ / (μ + 2))) / (8 (1 + μ))) = ??
+ζ_tuned = sqrt(μ × (μ + 3 + sqrt(μ / (μ + 2))) / (8 × (1 + μ))) = ??
 ```
 
 ```calc
 > Resonant magnification of a Lanchester damper, Eq. 67
 β_L = 1 + 2 / μ = ??
 > Its optimum damping c / c_c, Eq. 69b
-ζ_L = sqrt(1 / (2 (2 + μ) (1 + μ))) = ??
+ζ_L = sqrt(1 / (2 × (2 + μ) × (1 + μ))) = ??
 > Its damper
-c_L = ζ_L 2 m Ω_n = ?? N·s/m
+c_L = ζ_L × 2 × m × Ω_n = ?? N·s/m
 ```
 
 ### Check

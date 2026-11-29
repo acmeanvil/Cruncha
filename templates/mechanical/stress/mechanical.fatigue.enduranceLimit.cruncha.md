@@ -76,7 +76,7 @@ S_(e,test) = 0 MPa_
 ```
 
 ```calc {description="Rotating-beam endurance limit: measured, or Eq. 6-8"}
-S_e′ = { S_(e,test) if S_(e,test) > 0 'MPa'; 0.5 S_ut if S_ut ≤ 1400 'MPa'; 700 'MPa' otherwise } = ?? MPa
+S_e′ = { S_(e,test) if S_(e,test) > 0 'MPa'; 0.5 × S_ut if S_ut ≤ 1400 'MPa'; 700 'MPa' otherwise } = ?? MPa
 ```
 
 ### Surface factor
@@ -92,7 +92,7 @@ b_s = -0.265_
 ```
 
 ```calc {description="Surface factor, Eq. 6-19"}
-k_a = a_s (S_ut / (1 'MPa'))^b_s = ??
+k_a = a_s × (S_ut / (1 'MPa'))^b_s = ??
 ```
 
 ### Size factor
@@ -104,7 +104,7 @@ d_e = 32 mm_
 ```
 
 ```calc {description="Size factor, Eq. 6-20"}
-k_b = { (d_e / (7.62 'mm'))^(-0.107) if d_e ≤ 51 'mm'; 1.51 (d_e / (1 'mm'))^(-0.157) otherwise } = ??
+k_b = { (d_e / (7.62 'mm'))^(-0.107) if d_e ≤ 51 'mm'; 1.51 × (d_e / (1 'mm'))^(-0.157) otherwise } = ??
 ```
 
 ### Temperature, reliability and other effects
@@ -120,7 +120,7 @@ T_F = T / (1 '°R') - 459.67 = ??
 ```
 
 ```calc {description="Temperature factor, Eq. 6-27"}
-k_d = { 1 if T_F ≤ 70; 0.975 + 0.432e-3 T_F - 0.115e-5 T_F^2 + 0.104e-8 T_F^3 - 0.595e-12 T_F^4 otherwise } = ??
+k_d = { 1 if T_F ≤ 70; 0.975 + 0.432e-3 × T_F - 0.115e-5 × T_F^2 + 0.104e-8 × T_F^3 - 0.595e-12 × T_F^4 otherwise } = ??
 ```
 
 The reliability factor assumes an 8 % standard deviation of the endurance limit (Eq. 6-29). z_a is the standard normal variate of the reliability: 0 at 50 %, 1.288 at 90 %, 1.645 at 95 %, 2.326 at 99 %, 3.091 at 99.9 % (Shigley Table 6-5).
@@ -130,7 +130,7 @@ z_a = 0_
 ```
 
 ```calc {description="Reliability factor, Eq. 6-29"}
-k_e = 1 - 0.08 z_a = ??
+k_e = 1 - 0.08 × z_a = ??
 ```
 
 The miscellaneous factor covers plating, corrosion, fretting, residual stresses and the like; 1 when none applies. It is not the notch factor K_f.
@@ -142,7 +142,7 @@ k_f = 1_
 ### Endurance limit of the part
 
 ```calc {description="Endurance limit of the part, Eq. 6-18 (k_c = 1)"}
-S_e = k_a k_b k_d k_e k_f S_e′ = ?? MPa
+S_e = k_a × k_b × k_d × k_e × k_f × S_e′ = ?? MPa
 ```
 
 ### Range of the fits

@@ -69,15 +69,15 @@ D = 8 mm_
 
 ```calc
 > What the tapped hole's tolerance costs at the clearance hole, B-5
-k = 1 + 2 P / D = ??
+k = 1 + 2 × P / D = ??
 > Clearance hole needed, B-5
-H_req = F + T_1 + T_2 k = ?? mm
+H_req = F + T_1 + T_2 × k = ?? mm
 > Clearance hole a projected zone on the tapped hole would allow, B-4
 H_proj = F + T_1 + T_2 = ?? mm
 > Tapped hole tolerance left by the clearance hole's T₁
 T_(2,av) = (H - F - T_1) / k = ?? mm
 > Clearance hole tolerance left by the tapped hole's T₂
-T_(1,av) = H - F - T_2 k = ?? mm
+T_(1,av) = H - F - T_2 × k = ?? mm
 > Equal tolerance in both parts, B-5 with T₁ = T₂
 T_eq = (H - F) / (1 + k) = ?? mm
 ```

@@ -142,37 +142,37 @@ Shigley asks the centre distance to be no more than three times the sum of the s
 > Pitch length, Table 17-11
 L_p = L_i + L_add = ?? in
 > Centre distance, Eq. 17-16b
-C = 0.25 ((L_p - π (D + d) / 2) + sqrt((L_p - π (D + d) / 2)^2 - 2 (D - d)^2)) = ?? in
+C = 0.25 × ((L_p - π × (D + d) / 2) + sqrt((L_p - π × (D + d) / 2)^2 - 2 × (D - d)^2)) = ?? in
 > Wrap on the small sheave, Eq. 17-1
-φ = π - 2 asin((D - d) / (2 C)) = ??
+φ = π - 2 × asin((D - d) / (2 × C)) = ??
 > Tension ratio exp(f_e φ), Eq. 17-18
-r_t = exp(f_e φ) = ??
+r_t = exp(f_e × φ) = ??
 > Belt speed
-V = n d / 2 = ?? ft/min
+V = n × d / 2 = ?? ft/min
 ```
 
 ### Power and belts
 
 ```calc
 > Allowable power per belt, Eq. 17-17
-H_a = K_1 K_2 H_tab = ?? hp
+H_a = K_1 × K_2 × H_tab = ?? hp
 > Design power, Eq. 17-19
-H_d = H_nom K_s n_d = ?? hp
+H_d = H_nom × K_s × n_d = ?? hp
 > Belts needed, Eq. 17-20
 N_(b,req) = ceil(H_d / H_a) = ??
 > Factor of safety, Eq. 17-26
-n_fs = H_a N_b / (H_nom K_s) = ??
+n_fs = H_a × N_b / (H_nom × K_s) = ??
 ```
 
 ### Tensions per belt
 
 ```calc
 > Centrifugal tension, Eq. 17-21
-F_c = K_c (V / (1000 'ft/min'))^2 = ?? lbf
+F_c = K_c × (V / (1000 'ft/min'))^2 = ?? lbf
 > Power-transmitting tension difference, Eq. 17-22
 ΔF = H_d / N_b / V = ?? lbf
 > Tight-side tension, Eq. 17-23
-F_1 = F_c + ΔF r_t / (r_t - 1) = ?? lbf
+F_1 = F_c + ΔF × r_t / (r_t - 1) = ?? lbf
 > Slack-side tension, Eq. 17-24
 F_2 = F_1 - ΔF = ?? lbf
 > Initial tension, Eq. 17-25
@@ -191,7 +191,7 @@ T_2 = F_1 + K_b / D = ?? lbf
 > Passes to failure, Eq. 17-27
 N_P = 1 / ((K_life / T_1)^(-b_life) + (K_life / T_2)^(-b_life)) = ??
 > Life in hours, Eq. 17-28 (at most N_max passes)
-t_life = min(N_P, N_max) L_p / V = ?? h
+t_life = min(N_P, N_max) × L_p / V = ?? h
 ```
 
 ### Checks
@@ -207,7 +207,7 @@ Enough belts for the design power, a small sheave no smaller than the section al
 ```
 
 ```calc
-@test D ≤ C ≤ 3 (D + d)
+@test D ≤ C ≤ 3 × (D + d)
 ```
 
 ```calc

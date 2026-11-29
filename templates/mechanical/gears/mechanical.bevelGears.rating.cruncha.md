@@ -112,13 +112,13 @@ m_G = N_G / N_P = ??
 > Pinion pitch angle
 γ = atan(sin(Σ) / (m_G + cos(Σ))) = ?? °
 > Outer pitch diameter of the pinion
-d_P = N_P m = ?? in
+d_P = N_P × m = ?? in
 > Outer cone distance, Eq. 15-25
-A_0 = d_P / (2 sin(γ)) = ?? in
+A_0 = d_P / (2 × sin(γ)) = ?? in
 > Largest face width, Eq. 15-24
-F_max = min(0.3 A_0, 10 m) = ?? in
+F_max = min(0.3 × A_0, 10 × m) = ?? in
 > Pitch-line velocity at the outer pitch circle, Eq. 15-7
-v_t = n_P d_P / 2 = ?? ft/min
+v_t = n_P × d_P / 2 = ?? ft/min
 > Transmitted load
 W_t = H / v_t = ?? lbf
 ```
@@ -132,17 +132,17 @@ Shigley's U.S. customary forms: F in inches, P in teeth per inch, v_t in ft/min.
 f = F / (1 'in') = ??
 P = 1 'in' / m = ??
 > Dynamic factor, Eqs. 15-5 and 15-6
-B = 0.25 (12 - Q_v)^(2 / 3) = ??
-A = 50 + 56 (1 - B) = ??
+B = 0.25 × (12 - Q_v)^(2 / 3) = ??
+A = 50 + 56 × (1 - B) = ??
 K_v = ((A + sqrt(v_t / (1 'ft/min'))) / A)^B = ??
 > Top of the Qv curve, Eq. 15-8
 v_max = (A + Q_v - 3)^2 × 1 'ft/min' = ?? ft/min
 > Size factor for bending, Eq. 15-10
 K_s = {0.5 if P > 16; 0.4867 + 0.2132 / P otherwise} = ??
 > Size factor for pitting, Eq. 15-9
-C_s = {0.5 if f < 0.5; 0.125 f + 0.4375 if f ≤ 4.5; 1 otherwise} = ??
+C_s = {0.5 if f < 0.5; 0.125 × f + 0.4375 if f ≤ 4.5; 1 otherwise} = ??
 > Load-distribution factor, Eq. 15-11
-K_m = K_mb + 0.0036 f^2 = ??
+K_m = K_mb + 0.0036 × f^2 = ??
 ```
 
 ### Geometry factors and materials
@@ -203,9 +203,9 @@ H_(B,G) = 180_
 
 ```calc
 > Elastic coefficient, Eq. 15-21
-C_p = sqrt(1 / (π ((1 - ν_P^2) / E_P + (1 - ν_G^2) / E_G))) = ?? √psi
+C_p = sqrt(1 / (π × ((1 - ν_P^2) / E_P + (1 - ν_G^2) / E_G))) = ?? √psi
 > Hardness ratio factor of the gear, Eq. 15-16
-C_H = 1 + {0 if H_(B,P) / H_(B,G) < 1.2; 0.00898 min(H_(B,P) / H_(B,G), 1.7) - 0.00829 otherwise} (m_G - 1) = ??
+C_H = 1 + {0 if H_(B,P) / H_(B,G) < 1.2; 0.00898 × min(H_(B,P) / H_(B,G), 1.7) - 0.00829 otherwise} × (m_G - 1) = ??
 ```
 
 ### Life, reliability and temperature
@@ -234,15 +234,15 @@ function KL(N, critical)
         return 2.7
     end
     if N < 3e6
-        return 6.1514 N^(-0.1192)
+        return 6.1514 * N^(-0.1192)
     end
-    return {1.683 N^(-0.0323) if critical == 1; 1.3558 N^(-0.0178) otherwise}
+    return {1.683 * N^(-0.0323) if critical == 1; 1.3558 * N^(-0.0178) otherwise}
 end
 ```
 
 ```calc
 function CL(N)
-    return {2 if N < 10000; 3.4822 N^(-0.0602) otherwise}
+    return {2 if N < 10000; 3.4822 * N^(-0.0602) otherwise}
 end
 ```
 
@@ -254,7 +254,7 @@ K_(L,G) = KL(N_L / m_G, critical) = ??
 C_(L,P) = CL(N_L) = ??
 C_(L,G) = CL(N_L / m_G) = ??
 > Reliability factor for bending, Eqs. 15-19 and 15-20
-K_R = {0.50 - 0.25 log10(1 - R) if R ≥ 0.99; 0.70 - 0.15 log10(1 - R) otherwise} = ??
+K_R = {0.50 - 0.25 × log10(1 - R) if R ≥ 0.99; 0.70 - 0.15 × log10(1 - R) otherwise} = ??
 > Reliability factor for pitting
 C_R = sqrt(K_R) = ??
 > Temperature factor, Eq. 15-18
@@ -265,16 +265,16 @@ K_T = {1 if θ ≤ 250 '°F'; θ / (710 '°R') otherwise} = ??
 
 ```calc
 > Contact stress, Eq. 15-1
-σ_c = C_p sqrt(W_t / (F d_P I) K_o K_v K_m C_s C_xc) = ?? psi
+σ_c = C_p × sqrt(W_t / (F × d_P × I) × K_o × K_v × K_m × C_s × C_xc) = ?? psi
 > Bending stresses, Eq. 15-3 (Kx = 1 for straight bevels)
-σ_(t,P) = W_t / (F m) K_o K_v K_s K_m / J_P = ?? psi
-σ_(t,G) = W_t / (F m) K_o K_v K_s K_m / J_G = ?? psi
+σ_(t,P) = W_t / (F × m) × K_o × K_v × K_s × K_m / J_P = ?? psi
+σ_(t,G) = W_t / (F × m) × K_o × K_v × K_s × K_m / J_G = ?? psi
 > Bending strengths at a factor of safety of 1, Eq. 15-4
-s_(wt,P) = s_(at,P) K_(L,P) / (K_T K_R) = ?? psi
-s_(wt,G) = s_(at,G) K_(L,G) / (K_T K_R) = ?? psi
+s_(wt,P) = s_(at,P) × K_(L,P) / (K_T × K_R) = ?? psi
+s_(wt,G) = s_(at,G) × K_(L,G) / (K_T × K_R) = ?? psi
 > Contact strengths at a factor of safety of 1, Eq. 15-2
-s_(wc,P) = s_(ac,P) C_(L,P) / (K_T C_R) = ?? psi
-s_(wc,G) = s_(ac,G) C_(L,G) C_H / (K_T C_R) = ?? psi
+s_(wc,P) = s_(ac,P) × C_(L,P) / (K_T × C_R) = ?? psi
+s_(wc,G) = s_(ac,G) × C_(L,G) × C_H / (K_T × C_R) = ?? psi
 > Bending factors of safety
 S_(F,P) = s_(wt,P) / σ_(t,P) = ??
 S_(F,G) = s_(wt,G) / σ_(t,G) = ??
@@ -295,9 +295,9 @@ n_H = 1_
 
 ```calc
 > Power at which the weaker member reaches the bending design factor
-H_b = H min(S_(F,P), S_(F,G)) / n_F = ?? hp
+H_b = H × min(S_(F,P), S_(F,G)) / n_F = ?? hp
 > Power at which it reaches the wear design factor (σc goes as √Wt)
-H_w = H min(S_(H,P), S_(H,G))^2 / n_H^2 = ?? hp
+H_w = H × min(S_(H,P), S_(H,G))^2 / n_H^2 = ?? hp
 > Rated power
 H_r = min(H_b, H_w) = ?? hp
 ```

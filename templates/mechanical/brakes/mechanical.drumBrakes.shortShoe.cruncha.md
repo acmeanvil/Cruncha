@@ -94,13 +94,13 @@ p_a = 0.4 MPa_
 
 ```calc
 > Normal force, self-energizing, Eq. 18.13
-N_en = F c / (b - f a) = ?? N
+N_en = F × c / (b - f × a) = ?? N
 > Braking torque, self-energizing
-T_en = f N_en r = ?? N·m
+T_en = f × N_en × r = ?? N·m
 > Normal force, deenergizing (drum turning the other way), Eq. 18.14
-N_de = F c / (b + f a) = ?? N
+N_de = F × c / (b + f × a) = ?? N
 > Braking torque, deenergizing
-T_de = f N_de r = ?? N·m
+T_de = f × N_de × r = ?? N·m
 > Friction coefficient at which the energizing shoe self-locks, Eq. 18.15
 f_lock = b / a = ??
 ```
@@ -109,19 +109,19 @@ f_lock = b / a = ??
 
 ```calc
 > Projected area of the shoe, width × chord
-A_p = w 2 r sin(θ_s / 2) = ?? mm²
+A_p = w × 2 × r × sin(θ_s / 2) = ?? mm²
 > Average pressure, self-energizing
 p_en = N_en / A_p = ?? MPa
 > Average pressure, deenergizing
 p_de = N_de / A_p = ?? MPa
 > Applying force that brings the energizing shoe to p_a
-F_max = p_a A_p (b - f a) / c = ?? N
+F_max = p_a × A_p × (b - f × a) / c = ?? N
 ```
 
 ### Checks
 
 ```calc
-@test f a < b
+@test f × a < b
 ```
 
 ```calc

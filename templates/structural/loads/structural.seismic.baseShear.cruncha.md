@@ -166,13 +166,13 @@ W = 5000 kN_
 
 ```calc
 > MCE_R spectral acceleration at short periods, Eq. 11.4-1
-S_MS = F_a S_S = ??
+S_MS = F_a × S_S = ??
 > MCE_R spectral acceleration at 1 s, Eq. 11.4-2
-S_M1 = F_v S_1 = ??
+S_M1 = F_v × S_1 = ??
 > Design spectral acceleration at short periods, Eq. 11.4-3
-S_DS = 2/3 S_MS = ??
+S_DS = 2/3 × S_MS = ??
 > Design spectral acceleration at 1 s, Eq. 11.4-4
-S_D1 = 2/3 S_M1 = ??
+S_D1 = 2/3 × S_M1 = ??
 ```
 
 ### Seismic design category
@@ -195,11 +195,11 @@ SDC = {"A" if n_SDC == 1; "B" if n_SDC == 2; "C" if n_SDC == 3; "D" if n_SDC == 
 ### Period
 
 ```calc {description="Approximate fundamental period, Eq. 12.8-7"}
-T_a = C_t (h_n / (1 'ft'))^x × 1 's' = ?? s
+T_a = C_t × (h_n / (1 'ft'))^x × 1 's' = ?? s
 ```
 
 ```calc {description="Period used: Ta, or the analysis period not above Cu Ta (Sec. 12.8.2)"}
-T = {T_a if T_an ≤ 0 's'; min(T_an, C_u T_a) otherwise} = ?? s
+T = {T_a if T_an ≤ 0 's'; min(T_an, C_u × T_a) otherwise} = ?? s
 ```
 
 ### Seismic response coefficient and base shear
@@ -208,15 +208,15 @@ T = {T_a if T_an ≤ 0 's'; min(T_an, C_u T_a) otherwise} = ?? s
 > Cs, Eq. 12.8-2
 C_(s,2) = S_DS / (R / I_e) = ??
 > Upper limit, Eq. 12.8-3 (T ≤ T_L) or 12.8-4 (T > T_L)
-C_(s,max) = {S_D1 × 1 's' / (T R / I_e) if T ≤ T_L; S_D1 T_L × 1 's' / (T^2 R / I_e) otherwise} = ??
+C_(s,max) = {S_D1 × 1 's' / (T × R / I_e) if T ≤ T_L; S_D1 × T_L × 1 's' / (T^2 × R / I_e) otherwise} = ??
 > Lower limit, Eq. 12.8-5, and Eq. 12.8-6 where S_1 ≥ 0.6
-C_(s,min) = max(0.044 S_DS I_e, 0.01, {0.5 S_1 / (R / I_e) if S_1 ≥ 0.6; 0 otherwise}) = ??
+C_(s,min) = max(0.044 × S_DS × I_e, 0.01, {0.5 × S_1 / (R / I_e) if S_1 ≥ 0.6; 0 otherwise}) = ??
 > Seismic response coefficient
 C_s = max(min(C_(s,2), C_(s,max)), C_(s,min)) = ??
 ```
 
 ```calc {description="Seismic base shear, Eq. 12.8-1 (strength level)"}
-V = C_s W = ?? kN
+V = C_s × W = ?? kN
 ```
 
 ```calc {description="Distribution exponent k, Sec. 12.8.3"}

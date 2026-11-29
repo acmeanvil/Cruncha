@@ -100,9 +100,9 @@ function dutyLoad(t, n, F, a, p)
     F_1 = max(a ∘ F)
     s = 0
     for k in 1:length(t)
-        s = s + t[k] n[k] / r (a[k] F[k] / F_1)^p
+        s = s + t[k] * n[k] / r * (a[k] * F[k] / F_1)^p
     end
-    return F_1 s^(1 / p)
+    return F_1 * s^(1 / p)
 end
 ```
 
@@ -114,7 +114,7 @@ F_eq = dutyLoad(t, n, F_e, a_f, p) = ?? lbf
 > Mean speed of the cycle
 n_m = sum(t ∘ n) / sum(t) = ?? rpm
 > Rating life in revolutions, Eq. 11-3
-L_10 = L_R (C_10 / F_eq)^p = ??
+L_10 = L_R × (C_10 / F_eq)^p = ??
 > Rating life in hours at the mean speed
-L_(10,h) = L_10 / (n_m / (2 π)) = ?? h
+L_(10,h) = L_10 / (n_m / (2 × π)) = ?? h
 ```

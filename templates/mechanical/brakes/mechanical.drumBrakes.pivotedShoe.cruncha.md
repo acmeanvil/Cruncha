@@ -67,13 +67,13 @@ p_a = 0.8 MPa_
 
 ```calc
 > Pivot distance from the drum centre, Eq. 16-15
-a = 4 r sin(θ_2) / (2 θ_2 + sin(2 θ_2)) = ?? mm
+a = 4 × r × sin(θ_2) / (2 × θ_2 + sin(2 × θ_2)) = ?? mm
 > Normal force, along the pivot line (R_x), Eq. 16-16
-N = p_a b r (2 θ_2 + sin(2 θ_2)) / 2 = ?? N
+N = p_a × b × r × (2 × θ_2 + sin(2 × θ_2)) / 2 = ?? N
 > Friction force, across the pivot line, Eq. 16-17
-R_y = f N = ?? N
+R_y = f × N = ?? N
 > Braking torque, Eq. 16-18
-T = a f N = ?? N·m
+T = a × f × N = ?? N·m
 ```
 
 ### Checks

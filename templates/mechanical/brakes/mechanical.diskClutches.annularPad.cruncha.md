@@ -92,24 +92,24 @@ p_allow = 400 psi_
 > Torque each pad carries
 T_pad = T / n_p = ?? lbf·in
 > Largest pressure, at the inner radius, from the pad torque, Eq. 16-34
-p_a = 2 T_pad / (θ_p f r_i (r_o^2 - r_i^2)) = ?? psi
+p_a = 2 × T_pad / (θ_p × f × r_i × (r_o^2 - r_i^2)) = ?? psi
 > Actuating force on each pad, Eq. 16-33
-F = θ_p p_a r_i (r_o - r_i) = ?? lbf
+F = θ_p × p_a × r_i × (r_o - r_i) = ?? lbf
 > Equivalent (friction) radius, T_pad = f F r_e, Eq. 16-35
 r_e = (r_o + r_i) / 2 = ?? in
 > Radius of the line of action of F, where the piston goes, Eq. 16-36
-r̄ = 2 sin(θ_p / 2) / θ_p r_e = ?? in
+r̄ = 2 × sin(θ_p / 2) / θ_p × r_e = ?? in
 ```
 
 ```calc
 > Friction radius of a new pad, uniform pressure, Eq. 16-39
-r_(e,new) = 2 (r_o^3 - r_i^3) / (3 (r_o^2 - r_i^2)) = ?? in
+r_(e,new) = 2 × (r_o^3 - r_i^3) / (3 × (r_o^2 - r_i^2)) = ?? in
 > Line of action of F on a new pad, Eq. 16-40
-r̄_new = 2 sin(θ_p / 2) / θ_p r_(e,new) = ?? in
+r̄_new = 2 × sin(θ_p / 2) / θ_p × r_(e,new) = ?? in
 ```
 
 ```calc {description="Hydraulic pressure that makes F in one cylinder"}
-p_h = F / (π d_c^2 / 4) = ?? psi
+p_h = F / (π × d_c^2 / 4) = ?? psi
 ```
 
 ### Checks

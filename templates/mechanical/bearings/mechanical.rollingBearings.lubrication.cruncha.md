@@ -65,11 +65,11 @@ Cruncha's rpm is an angular speed (2π radians a revolution), so the revolutions
 
 ```calc
 > Revolutions per unit time
-n_r = n / (2 π) = ?? 1/min
+n_r = n / (2 × π) = ?? 1/min
 > Mean (pitch) diameter
 d_m = (d + D) / 2 = ?? mm
 > Speed factor n·dm
-n_d = n_r d_m = ?? mm/min
+n_d = n_r × d_m = ?? mm/min
 ```
 
 Below about 10 000 mm/min the speed is too low to build a full film without a high viscosity; above about 500 000 (400 000 for d_m over 200 mm) the operating temperature needs watching (SKF p. 102).
@@ -84,7 +84,7 @@ Below about 10 000 mm/min the speed is too low to build a full film without a hi
 
 ```calc
 > Reference viscosity, ISO 281 (n in r/min, dm in mm)
-ν_1 = {45000 (n_r · 1 'min')^(-0.83) (d_m / 1 'mm')^(-0.5) if n_r < 1000 '1/min'; 4500 (n_r · 1 'min')^(-0.5) (d_m / 1 'mm')^(-0.5) otherwise} × 1 'mm²/s' = ?? mm²/s
+ν_1 = {45000 × (n_r · 1 'min')^(-0.83) × (d_m / 1 'mm')^(-0.5) if n_r < 1000 '1/min'; 4500 × (n_r · 1 'min')^(-0.5) × (d_m / 1 'mm')^(-0.5) otherwise} × 1 'mm²/s' = ?? mm²/s
 > Viscosity ratio
 κ = ν / ν_1 = ??
 ```
@@ -122,9 +122,9 @@ P = 5 kN_
 
 ```calc
 > Friction torque, JTEKT Eq. 8-2
-M = μ P d / 2 = ?? N·m
+M = μ × P × d / 2 = ?? N·m
 > Power lost to friction
-P_loss = M n = ?? W
+P_loss = M × n = ?? W
 ```
 
 ### Checks

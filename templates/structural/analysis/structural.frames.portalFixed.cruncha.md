@@ -87,20 +87,20 @@ P = 20 kN_
 ### Relative stiffness
 
 ```calc {description="Stiffness of the beam relative to the columns, (I_b/L)/(I_c/h)"}
-k = I_b h / (I_c L) = ??
+k = I_b × h / (I_c × L) = ??
 ```
 
 ### Gravity load on the beam
 
 ```calc
 > Horizontal thrust at each base, inwards
-H_g = w L^2 / (4 h (k + 2)) = ?? kN
+H_g = w × L^2 / (4 × h × (k + 2)) = ?? kN
 > Moment at each base from gravity
-M_(A,g) = w L^2 / (12 (k + 2)) = ?? kN·m
+M_(A,g) = w × L^2 / (12 × (k + 2)) = ?? kN·m
 > Moment at each knee from gravity (hogging)
-M_(B,g) = -w L^2 / (6 (k + 2)) = ?? kN·m
+M_(B,g) = -w × L^2 / (6 × (k + 2)) = ?? kN·m
 > Moment at mid-span of the beam (sagging)
-M_mid = w L^2 / 8 + M_(B,g) = ?? kN·m
+M_mid = w × L^2 / 8 + M_(B,g) = ?? kN·m
 ```
 
 ### Lateral load
@@ -109,13 +109,13 @@ Each column takes P/2 of shear. A stiff beam (large k) makes the columns bend in
 
 ```calc
 > Moment at each base from the lateral load
-M_(A,lat) = P h (3 k + 1) / (2 (6 k + 1)) = ?? kN·m
+M_(A,lat) = P × h × (3 × k + 1) / (2 × (6 × k + 1)) = ?? kN·m
 > Moment at each knee from the lateral load
-M_(B,lat) = 3 k P h / (2 (6 k + 1)) = ?? kN·m
+M_(B,lat) = 3 × k × P × h / (2 × (6 × k + 1)) = ?? kN·m
 > Vertical reaction from overturning, down at A and up at D
-V_lat = 3 P h k / (L (6 k + 1)) = ?? kN
+V_lat = 3 × P × h × k / (L × (6 × k + 1)) = ?? kN
 > Sway of the beam (drift)
-Δ = P h^3 (3 k + 2) / (12 E I_c (6 k + 1)) = ?? mm
+Δ = P × h^3 × (3 × k + 2) / (12 × E × I_c × (6 × k + 1)) = ?? mm
 ```
 
 ### Combined
@@ -126,9 +126,9 @@ H_A = H_g - P / 2 = ?? kN
 > Horizontal reaction at D (positive to the right)
 H_D = -H_g - P / 2 = ?? kN
 > Vertical reaction at A
-V_A = w L / 2 - V_lat = ?? kN
+V_A = w × L / 2 - V_lat = ?? kN
 > Vertical reaction at D
-V_D = w L / 2 + V_lat = ?? kN
+V_D = w × L / 2 + V_lat = ?? kN
 > Moment at base A, windward (positive: tension inside)
 M_A = M_(A,g) - M_(A,lat) = ?? kN·m
 > Moment at knee B, windward (positive: tension inside)

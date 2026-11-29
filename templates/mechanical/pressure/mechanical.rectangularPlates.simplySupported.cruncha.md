@@ -106,23 +106,23 @@ function navierUniform(r, nu)
     mx = 0
     my = 0
     for i in 1:50
-        m = 2 i - 1
+        m = 2 * i - 1
         for j in 1:50
-            n = 2 j - 1
+            n = 2 * j - 1
             s = (-1)^((m + n) / 2 - 1)
-            d = m n (m^2 + n^2 r^2)^2
+            d = m * n * (m^2 + n^2 * r^2)^2
             w = w + roundSig(s / d, 16)
-            mx = mx + roundSig(s (m^2 + nu n^2 r^2) / d, 16)
-            my = my + roundSig(s (nu m^2 + n^2 r^2) / d, 16)
+            mx = mx + roundSig(s * (m^2 + nu * n^2 * r^2) / d, 16)
+            my = my + roundSig(s * (nu * m^2 + n^2 * r^2) / d, 16)
         end
     end
-    return [16 w / π^6, 16 mx / π^4, 16 my / π^4]
+    return [16 * w / π^6, 16 * mx / π^4, 16 * my / π^4]
 end
 ```
 
 ```calc
 > Flexural rigidity
-D = E t^3 / (12 (1 - ν^2)) = ?? N·m
+D = E × t^3 / (12 × (1 - ν^2)) = ?? N·m
 > Navier coefficients at the centre
 c_N = navierUniform(a / b, ν) = !
 > Deflection coefficient, w = α p₀a⁴/D
@@ -137,12 +137,12 @@ c_N = navierUniform(a / b, ν) = !
 
 ```calc
 > Largest deflection, at the centre
-w = α p_0 a^4 / D = ?? mm
+w = α × p_0 × a^4 / D = ?? mm
 > Bending moments per unit length at the centre
-M_x = β_x p_0 a^2 = ?? N·m/m
-M_y = β_y p_0 a^2 = ?? N·m/m
+M_x = β_x × p_0 × a^2 = ?? N·m/m
+M_y = β_y × p_0 × a^2 = ?? N·m/m
 > Largest bending stress, Den Hartog Eq. 68
-σ = 6 max(M_x, M_y) / t^2 = ?? MPa
+σ = 6 × max(M_x, M_y) / t^2 = ?? MPa
 > Factor of safety on yield
 n_y = S_y / σ = ??
 ```

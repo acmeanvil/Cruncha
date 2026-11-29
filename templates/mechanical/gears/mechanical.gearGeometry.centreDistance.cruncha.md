@@ -120,11 +120,11 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Transverse base pitch, Eq. 13-7
-p_b = π m_t cos(φ_t) = ?? in
+p_b = π × m_t × cos(φ_t) = ?? in
 > Normal base pitch, Eq. 14-24
-p_N = π m_n cos(φ_n) = ?? in
+p_N = π × m_n × cos(φ_n) = ?? in
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Gear ratio
 m_G = N_G / N_P = ??
 ```
@@ -135,20 +135,20 @@ The normal tooth thickness on the standard pitch circle is half the normal pitch
 
 ```calc
 > Pitch diameters, Eq. 13-2
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Base diameters, Eq. 13-6
-d_(b,P) = d_P cos(φ_t) = ?? in
-d_(b,G) = d_G cos(φ_t) = ?? in
+d_(b,P) = d_P × cos(φ_t) = ?? in
+d_(b,G) = d_G × cos(φ_t) = ?? in
 > Tip (outside) diameters
-d_(a,P) = d_P + 2 (k_a + x_P) m_n = ?? in
-d_(a,G) = d_G + 2 (k_a + x_G) m_n = ?? in
+d_(a,P) = d_P + 2 × (k_a + x_P) × m_n = ?? in
+d_(a,G) = d_G + 2 × (k_a + x_G) × m_n = ?? in
 > Root diameters
-d_(f,P) = d_P - 2 (k_f - x_P) m_n = ?? in
-d_(f,G) = d_G - 2 (k_f - x_G) m_n = ?? in
+d_(f,P) = d_P - 2 × (k_f - x_P) × m_n = ?? in
+d_(f,G) = d_G - 2 × (k_f - x_G) × m_n = ?? in
 > Normal tooth thicknesses on the standard pitch circle
-s_(n,P) = m_n (π / 2 + 2 x_P tan(φ_n)) = ?? in
-s_(n,G) = m_n (π / 2 + 2 x_G tan(φ_n)) = ?? in
+s_(n,P) = m_n × (π / 2 + 2 × x_P × tan(φ_n)) = ?? in
+s_(n,G) = m_n × (π / 2 + 2 × x_G × tan(φ_n)) = ?? in
 ```
 
 ### Operating centre distance
@@ -159,17 +159,17 @@ a = 3.99 in_
 
 ```calc
 > Standard centre distance
-a_0 = (N_P + N_G) m_t / 2 = ?? in
+a_0 = (N_P + N_G) × m_t / 2 = ?? in
 > Operating transverse pressure angle (exactly φ_t at the standard centres, where acos(cos φ_t) would leave a rounding error)
-φ_w = {φ_t if a == a_0; acos(a_0 cos(φ_t) / a) otherwise} = ?? °
+φ_w = {φ_t if a == a_0; acos(a_0 × cos(φ_t) / a) otherwise} = ?? °
 > Operating pitch diameters
-d_(w,P) = 2 a N_P / (N_P + N_G) = ?? in
-d_(w,G) = d_(w,P) m_G = ?? in
+d_(w,P) = 2 × a × N_P / (N_P + N_G) = ?? in
+d_(w,G) = d_(w,P) × m_G = ?? in
 > Transverse tooth thicknesses on the operating pitch circles, AGMA 2002 Eq. 4.8
-t_(w,P) = d_(w,P) (s_(n,P) / (cos(ψ) d_P) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
-t_(w,G) = d_(w,G) (s_(n,G) / (cos(ψ) d_G) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
+t_(w,P) = d_(w,P) × (s_(n,P) / (cos(ψ) × d_P) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
+t_(w,G) = d_(w,G) × (s_(n,G) / (cos(ψ) × d_G) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
 > Transverse circular backlash on the operating pitch circles
-B_t = π d_(w,P) / N_P - t_(w,P) - t_(w,G) = ?? in
+B_t = π × d_(w,P) / N_P - t_(w,P) - t_(w,G) = ?? in
 ```
 
 ### Contact ratios and load sharing
@@ -178,13 +178,13 @@ The length of the line of action in the transverse plane is Shigley's Eq. 14-25 
 
 ```calc
 > Length of the line of action, Eq. 14-25
-Z = sqrt((d_(a,P) / 2)^2 - (d_(b,P) / 2)^2) + sqrt((d_(a,G) / 2)^2 - (d_(b,G) / 2)^2) - a sin(φ_w) = ?? in
+Z = sqrt((d_(a,P) / 2)^2 - (d_(b,P) / 2)^2) + sqrt((d_(a,G) / 2)^2 - (d_(b,G) / 2)^2) - a × sin(φ_w) = ?? in
 > Transverse contact ratio, Eq. 13-9
 m_p = Z / p_b = ??
 > Face contact ratio, Eq. 14-19 (F/p_x)
-m_F = F sin(ψ) / (π m_n) = ??
+m_F = F × sin(ψ) / (π × m_n) = ??
 > Load-sharing ratio, Eq. 14-21
-m_N = {1 if ψ == 0; p_N / (0.95 Z) otherwise} = ??
+m_N = {1 if ψ == 0; p_N / (0.95 × Z) otherwise} = ??
 ```
 
 ### Interference
@@ -193,11 +193,11 @@ A tip that reaches past the mate's interference point, where the line of action 
 
 ```calc
 > Largest pinion tip radius free of interference, Juvinall Eq. 15.8
-r_(a,max,P) = sqrt((d_(b,P) / 2)^2 + (a sin(φ_w))^2) = ?? in
+r_(a,max,P) = sqrt((d_(b,P) / 2)^2 + (a × sin(φ_w))^2) = ?? in
 > Largest gear tip radius free of interference
-r_(a,max,G) = sqrt((d_(b,G) / 2)^2 + (a sin(φ_w))^2) = ?? in
+r_(a,max,G) = sqrt((d_(b,G) / 2)^2 + (a × sin(φ_w))^2) = ?? in
 > Fewest pinion teeth without interference, unshifted, Eq. 13-22
-N_(P,min) = 2 k_a cos(ψ) / ((1 + 2 m_G) sin(φ_t)^2) (m_G + sqrt(m_G^2 + (1 + 2 m_G) sin(φ_t)^2)) = ??
+N_(P,min) = 2 × k_a × cos(ψ) / ((1 + 2 × m_G) × sin(φ_t)^2) × (m_G + sqrt(m_G^2 + (1 + 2 × m_G) × sin(φ_t)^2)) = ??
 ```
 
 ### Checks

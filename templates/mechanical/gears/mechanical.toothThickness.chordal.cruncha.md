@@ -93,30 +93,30 @@ m_t = m_n / cos(ψ) = ?? mm
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Pitch diameter, Eq. 13-2
-d = N m_t = ?? mm
+d = N × m_t = ?? mm
 > Base diameter, Eq. 13-6
-d_b = d cos(φ_t) = ?? mm
+d_b = d × cos(φ_t) = ?? mm
 > Tip (outside) diameter
-d_a = d + 2 (k_a + x) m_n = ?? mm
+d_a = d + 2 × (k_a + x) × m_n = ?? mm
 > Normal tooth thickness on the pitch circle (Machinery's p. 2015)
-s_n = m_n (π / 2 + 2 x tan(φ_n)) = ?? mm
+s_n = m_n × (π / 2 + 2 × x × tan(φ_n)) = ?? mm
 > Transverse tooth thickness at the base circle, AGMA 2002 Eq. 4.11
-t_b = d_b (s_n / (cos(ψ) d) + tan(φ_t) - φ_t) = ?? mm
+t_b = d_b × (s_n / (cos(ψ) × d) + tan(φ_t) - φ_t) = ?? mm
 ```
 
 ### Chordal thickness
 
 ```calc
 > Radius of the measuring circle, a standard addendum below the tip
-r_m = d_a / 2 - k_a m_n = ?? mm
+r_m = d_a / 2 - k_a × m_n = ?? mm
 > Helix angle at the measuring circle
-ψ_m = atan(2 r_m sin(ψ) / (N m_n)) = ?? °
+ψ_m = atan(2 × r_m × sin(ψ) / (N × m_n)) = ?? °
 > Transverse arc tooth thickness at the measuring circle, AGMA 2002 Eq. 4.8
-t_m = 2 r_m (t_b / d_b - tan(acos(d_b / (2 r_m))) + acos(d_b / (2 r_m))) = ?? mm
+t_m = 2 × r_m × (t_b / d_b - tan(acos(d_b / (2 × r_m))) + acos(d_b / (2 × r_m))) = ?? mm
 > Chordal tooth thickness, normal to the helix, AGMA 2002 Sec. 5
-t_c = 2 r_m cos(ψ_m) sin(t_m / (2 r_m)) = ?? mm
+t_c = 2 × r_m × cos(ψ_m) × sin(t_m / (2 × r_m)) = ?? mm
 > Chordal addendum (caliper depth setting from the tip), AGMA 2002 Sec. 5
-a_c = d_a / 2 - r_m cos(t_m cos(ψ_m)^2 / (2 r_m)) = ?? mm
+a_c = d_a / 2 - r_m × cos(t_m × cos(ψ_m)^2 / (2 × r_m)) = ?? mm
 ```

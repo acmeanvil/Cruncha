@@ -76,11 +76,11 @@ T = 0.3 mm_
 
 ```calc
 > Zone through the corners of the ± square, the worst position the square allows
-T_c = 2 hypot(t_x, t_y) = ?? mm
+T_c = 2 × hypot(t_x, t_y) = ?? mm
 > Largest round zone inside the square
-T_i = 2 min(t_x, t_y) = ?? mm
+T_i = 2 × min(t_x, t_y) = ?? mm
 > Equal ± whose square fits inside the zone T
-t_eq = T / (2 sqrt(2)) = ?? mm
+t_eq = T / (2 × sqrt(2)) = ?? mm
 > ± in y that, with ± t_x, puts the square's corners on the zone T
 t_(y,T) = sqrt(T^2 / 4 - t_x^2) = ?? mm
 ```

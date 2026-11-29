@@ -92,8 +92,8 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Pitch diameters
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Gear ratio
 m_G = N_G / N_P = ??
 ```
@@ -118,12 +118,12 @@ Q_v = 6_
 
 ```calc
 > Pitch-line velocity
-V = n_P d_P / 2 = ?? ft/min
+V = n_P × d_P / 2 = ?? ft/min
 > Transmitted tangential load
 W_t = H / V = ?? lbf
 > Dynamic factor exponent and constant, Eq. 14-28
-B = 0.25 (12 - Q_v)^(2 / 3) = ??
-A = 50 + 56 (1 - B) = ??
+B = 0.25 × (12 - Q_v)^(2 / 3) = ??
+A = 50 + 56 × (1 - B) = ??
 > Dynamic factor, Eq. 14-27 (V in ft/min)
 K_v = ((A + sqrt(V / (1 'ft/min'))) / A)^B = ??
 > Top of the Qv curve, Eq. 14-29
@@ -176,19 +176,19 @@ m_(B,G) = 2_
 
 ```calc
 > Size factors, Shigley Sec. 14-10 Eq. (a)
-K_(s,P) = max(1, 1.192 ((F / (1 'in')) sqrt(Y_P) (m_n / (1 'in')))^0.0535) = ??
-K_(s,G) = max(1, 1.192 ((F / (1 'in')) sqrt(Y_G) (m_n / (1 'in')))^0.0535) = ??
+K_(s,P) = max(1, 1.192 × ((F / (1 'in')) × sqrt(Y_P) × (m_n / (1 'in')))^0.0535) = ??
+K_(s,G) = max(1, 1.192 × ((F / (1 'in')) × sqrt(Y_G) × (m_n / (1 'in')))^0.0535) = ??
 > Face width in inches, for Eqs. 14-32 and 14-34
 f = F / (1 'in') = ??
 > Pinion proportion factor, Eq. 14-32
-C_pf = {max(F / (10 d_P), 0.05) - 0.025 if f ≤ 1; max(F / (10 d_P), 0.05) - 0.0375 + 0.0125 f if f ≤ 17; max(F / (10 d_P), 0.05) - 0.1109 + 0.0207 f - 0.000228 f^2 otherwise} = ??
+C_pf = {max(F / (10 × d_P), 0.05) - 0.025 if f ≤ 1; max(F / (10 × d_P), 0.05) - 0.0375 + 0.0125 × f if f ≤ 17; max(F / (10 × d_P), 0.05) - 0.1109 + 0.0207 × f - 0.000228 × f^2 otherwise} = ??
 > Mesh alignment factor, Eq. 14-34
-C_ma = a_ma + b_ma f + c_ma f^2 = ??
+C_ma = a_ma + b_ma × f + c_ma × f^2 = ??
 > Load-distribution factor, Eq. 14-30
-K_m = 1 + C_mc (C_pf C_pm + C_ma C_e) = ??
+K_m = 1 + C_mc × (C_pf × C_pm + C_ma × C_e) = ??
 > Rim-thickness factors, Eq. 14-40
-K_(B,P) = {1 if m_(B,P) ≥ 1.2; 1.6 ln(2.242 / m_(B,P)) otherwise} = ??
-K_(B,G) = {1 if m_(B,G) ≥ 1.2; 1.6 ln(2.242 / m_(B,G)) otherwise} = ??
+K_(B,P) = {1 if m_(B,P) ≥ 1.2; 1.6 × ln(2.242 / m_(B,P)) otherwise} = ??
+K_(B,G) = {1 if m_(B,G) ≥ 1.2; 1.6 × ln(2.242 / m_(B,G)) otherwise} = ??
 ```
 
 ### Geometry factors
@@ -205,11 +205,11 @@ J_G = 0.40_
 
 ```calc
 > Length of the line of action, Eq. 14-25
-Z = sqrt((d_P / 2 + m_n)^2 - (d_P cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G cos(φ_t) / 2)^2) - (d_P + d_G) / 2 sin(φ_t) = ?? in
+Z = sqrt((d_P / 2 + m_n)^2 - (d_P × cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G × cos(φ_t) / 2)^2) - (d_P + d_G) / 2 × sin(φ_t) = ?? in
 > Load-sharing ratio, Eq. 14-21 (1 for spur gears)
-m_N = {1 if ψ == 0; π m_n cos(φ_n) / (0.95 Z) otherwise} = ??
+m_N = {1 if ψ == 0; π × m_n × cos(φ_n) / (0.95 × Z) otherwise} = ??
 > Pitting geometry factor, Eq. 14-23 (external gears)
-I = cos(φ_t) sin(φ_t) / (2 m_N) m_G / (m_G + 1) = ??
+I = cos(φ_t) × sin(φ_t) / (2 × m_N) × m_G / (m_G + 1) = ??
 ```
 
 ### Materials
@@ -258,11 +258,11 @@ H_(B,G) = 200_
 
 ```calc
 > Elastic coefficient, Eq. 14-13
-C_p = sqrt(1 / (π ((1 - ν_P^2) / E_P + (1 - ν_G^2) / E_G))) = ?? √psi
+C_p = sqrt(1 / (π × ((1 - ν_P^2) / E_P + (1 - ν_G^2) / E_G))) = ?? √psi
 > Hardness ratio
 r_H = H_(B,P) / H_(B,G) = ??
 > Hardness ratio factor of the gear, Eq. 14-36
-C_H = 1 + {0 if r_H < 1.2; 0.00698 if r_H > 1.7; 8.98e-3 r_H - 8.29e-3 otherwise} (m_G - 1) = ??
+C_H = 1 + {0 if r_H < 1.2; 0.00698 if r_H > 1.7; 8.98e-3 × r_H - 8.29e-3 otherwise} × (m_G - 1) = ??
 ```
 
 ### Life and reliability
@@ -299,9 +299,9 @@ function YN(N, curve, band)
     if n < 3e6
         a = {2.3194 if curve == 1; 4.9404 if curve == 2; 9.4518 if curve == 3; 3.517 if curve == 4; 6.1514 if curve == 5}
         b = {-0.0538 if curve == 1; -0.1045 if curve == 2; -0.148 if curve == 3; -0.0817 if curve == 4; -0.1192 if curve == 5}
-        return a n^b
+        return a * n^b
     end
-    return {1.3558 n^(-0.0178) if band == 1; 1.6831 n^(-0.0323) otherwise}
+    return {1.3558 * n^(-0.0178) if band == 1; 1.6831 * n^(-0.0323) otherwise}
 end
 ```
 
@@ -309,9 +309,9 @@ end
 function ZN(N, curve, band)
     n = max(N, 10000)
     if n < 1e7
-        return {1.249 n^(-0.0138) if curve == 4; 2.466 n^(-0.056) otherwise}
+        return {1.249 * n^(-0.0138) if curve == 4; 2.466 * n^(-0.056) otherwise}
     end
-    return {1.4488 n^(-0.023) if band == 1; 2.466 n^(-0.056) otherwise}
+    return {1.4488 * n^(-0.023) if band == 1; 2.466 * n^(-0.056) otherwise}
 end
 ```
 
@@ -330,26 +330,26 @@ The transverse diametral pitch 1/m_t goes into Eq. 14-15.
 
 ```calc
 > Bending stress of the pinion, Eq. 14-15
-σ_P = W_t K_o K_v K_(s,P) / (m_t F) K_m K_(B,P) / J_P = ?? psi
+σ_P = W_t × K_o × K_v × K_(s,P) / (m_t × F) × K_m × K_(B,P) / J_P = ?? psi
 > Bending stress of the gear
-σ_G = W_t K_o K_v K_(s,G) / (m_t F) K_m K_(B,G) / J_G = ?? psi
+σ_G = W_t × K_o × K_v × K_(s,G) / (m_t × F) × K_m × K_(B,G) / J_G = ?? psi
 > Bending factor of safety of the pinion, Eq. 14-41
-S_(F,P) = S_(t,P) Y_(N,P) / (K_T K_R) / σ_P = ??
+S_(F,P) = S_(t,P) × Y_(N,P) / (K_T × K_R) / σ_P = ??
 > Bending factor of safety of the gear
-S_(F,G) = S_(t,G) Y_(N,G) / (K_T K_R) / σ_G = ??
+S_(F,G) = S_(t,G) × Y_(N,G) / (K_T × K_R) / σ_G = ??
 ```
 
 ### Pitting
 
 ```calc
 > Contact stress of the pinion, Eq. 14-16
-σ_(c,P) = C_p sqrt(W_t K_o K_v K_(s,P) K_m / (d_P F) C_f / I) = ?? psi
+σ_(c,P) = C_p × sqrt(W_t × K_o × K_v × K_(s,P) × K_m / (d_P × F) × C_f / I) = ?? psi
 > Contact stress of the gear
-σ_(c,G) = C_p sqrt(W_t K_o K_v K_(s,G) K_m / (d_P F) C_f / I) = ?? psi
+σ_(c,G) = C_p × sqrt(W_t × K_o × K_v × K_(s,G) × K_m / (d_P × F) × C_f / I) = ?? psi
 > Wear factor of safety of the pinion, Eq. 14-42
-S_(H,P) = S_(c,P) Z_(N,P) / (K_T K_R) / σ_(c,P) = ??
+S_(H,P) = S_(c,P) × Z_(N,P) / (K_T × K_R) / σ_(c,P) = ??
 > Wear factor of safety of the gear (with CH)
-S_(H,G) = S_(c,G) Z_(N,G) C_H / (K_T K_R) / σ_(c,G) = ??
+S_(H,G) = S_(c,G) × Z_(N,G) × C_H / (K_T × K_R) / σ_(c,G) = ??
 ```
 
 ### Checks
@@ -373,7 +373,7 @@ Both factors of safety at least 1 for each gear, inside the scope of Eq. 14-30, 
 ```
 
 ```calc
-@test F ≤ 2 d_P
+@test F ≤ 2 × d_P
 ```
 
 ```calc

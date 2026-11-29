@@ -160,21 +160,21 @@ d = 8 in_
 > Plate thickness as corroded
 t = t_n - c = ?? in
 > Effective width, 13-8(d) eq. (2) with the Table 13-8(e) note
-w_2 = t Δ sqrt(r_E) / sqrt(S_y) = ?? in
+w_2 = t × Δ × sqrt(r_E) / sqrt(S_y) = ?? in
 > Effective width, not more than the pitch, 13-8(d)(3)
 w = min(w_2, p) = ?? in
 ```
 
 ```calc
 function compositeX(A, Xs, t, b)
-    return (A (t + Xs) + b t t / 2) / (A + b t)
+    return (A * (t + Xs) + b * t * t / 2) / (A + b * t)
 end
 ```
 
 ```calc
 function compositeI(A, Is, Xs, t, b)
-    X = (A (t + Xs) + b t t / 2) / (A + b t)
-    return Is + A (t + Xs - X)^2 + b t^3 / 12 + b t (X - t / 2)^2
+    X = (A * (t + Xs) + b * t * t / 2) / (A + b * t)
+    return Is + A * (t + Xs - X)^2 + b * t^3 / 12 + b * t * (X - t / 2)^2
 end
 ```
 
@@ -199,57 +199,57 @@ c_op = -(t + d - X_p) = ?? in
 > Short side's centroidal length over the long side's, α₁ = H₁/h₁
 α_1 = {L_o1 / L_1 if L ≥ L_o; L_1 / L_o1 otherwise} = ??
 > Stiffness ratio K = (I₂₁/I₁₁) α₁
-K = {I_w / I_o α_1 if L ≥ L_o; I_o / I_w α_1 otherwise} = ??
+K = {I_w / I_o × α_1 if L ≥ L_o; I_o / I_w × α_1 otherwise} = ??
 > Frame factor (1 + α₁²K)/(1 + K)
-f = (1 + α_1^2 K) / (1 + K) = ??
+f = (1 + α_1^2 × K) / (1 + K) = ??
 > Long side's inside length h
 h = max(L, L_o) = ?? in
 > Membrane stress from the adjacent sides' pressure, 13-8(e) eqs. (3), (4)
-S_m = P L_o p / (2 (A_s + p t)) = ?? psi
+S_m = P × L_o × p / (2 × (A_s + p × t)) = ?? psi
 ```
 
 ### Moments and stresses
 
 ```calc
 > Load per length on one stiffener
-q = P p = ?? lbf/in
+q = P × p = ?? lbf/in
 > Moment at mid-span, 13-8(e) eqs. (5), (7) without c/I
-M_mid = q (-3 L^2 + 2 h^2 f) / 24 = ?? lbf·in
+M_mid = q × (-3 × L^2 + 2 × h^2 × f) / 24 = ?? lbf·in
 > Moment at the corners, 13-8(e) eqs. (6), (8) without c/I
-M_end = q h^2 f / 12 = ?? lbf·in
+M_end = q × h^2 × f / 12 = ?? lbf·in
 ```
 
 At mid-span under internal pressure the plate is in compression and the section of width w acts; at the corners it is in tension and the whole pitch acts.
 
 ```calc
 > Bending stress at mid-span, plate's inside surface
-S_(i,mid) = M_mid X_w / I_w = ?? psi
+S_(i,mid) = M_mid × X_w / I_w = ?? psi
 > Bending stress at mid-span, stiffener's outer fibre
-S_(o,mid) = M_mid c_ow / I_w = ?? psi
+S_(o,mid) = M_mid × c_ow / I_w = ?? psi
 > Bending stress at the corners, plate's inside surface
-S_(i,end) = M_end X_p / I_p = ?? psi
+S_(i,end) = M_end × X_p / I_p = ?? psi
 > Bending stress at the corners, stiffener's outer fibre
-S_(o,end) = M_end c_op / I_p = ?? psi
+S_(o,end) = M_end × c_op / I_p = ?? psi
 > Total stresses, membrane plus bending
 σ_(i,mid) = S_m + S_(i,mid) = ?? psi
 σ_(o,mid) = S_m + S_(o,mid) = ?? psi
 σ_(i,end) = S_m + S_(i,end) = ?? psi
 σ_(o,end) = S_m + S_(o,end) = ?? psi
 > Limit at the plate, 13-4(b)
-S_ai = min(1.5 S E, 2 / 3 S_y) = ?? psi
+S_ai = min(1.5 × S × E, 2 / 3 × S_y) = ?? psi
 > Limit at the stiffener's outer fibre, 13-4(b)
-S_ao = min(1.5 S_st E, 2 / 3 S_yst) = ?? psi
+S_ao = min(1.5 × S_st × E, 2 / 3 × S_yst) = ?? psi
 ```
 
 ### Deflection, shear and section modulus
 
 ```calc
 > Mid-span deflection: the simply supported beam less the corner couples' share (Roark Table 8.1)
-δ = 5 q L^4 / (384 E_2 I_w) - M_end L^2 / (8 E_2 I_w) = ?? in
+δ = 5 × q × L^4 / (384 × E_2 × I_w) - M_end × L^2 / (8 × E_2 × I_w) = ?? in
 > End shear
-V = q L / 2 = ?? lbf
+V = q × L / 2 = ?? lbf
 > Shear flow the stiffener-to-plate welds carry at the corners, both sides together (13-8(b))
-q_w = V p t (X_p - t / 2) / I_p = ?? lbf/in
+q_w = V × p × t × (X_p - t / 2) / I_p = ?? lbf/in
 > Section modulus at the outer fibre, width w
 Z_o = I_w / abs(c_ow) = ?? in³
 > Section modulus the largest moment needs, with the membrane stress taken off the limit
@@ -259,7 +259,7 @@ Z_req = max(abs(M_mid), abs(M_end)) / (S_ao - abs(S_m)) = ?? in³
 ### Checks
 
 ```calc
-@test abs(S_m) ≤ S E
+@test abs(S_m) ≤ S × E
 ```
 
 ```calc

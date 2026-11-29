@@ -84,7 +84,7 @@ p = 6 in_
 > Share of the length the intermittent weld must cover, w_c / w_i
 R = w_c / w_i = ??
 > Segment length needed at the chosen pitch
-l_req = R p = ?? in
+l_req = R × p = ?? in
 > Share the chosen length and pitch cover
 R_used = l_i / p = ??
 > Load the intermittent weld carries over the continuous weld's
@@ -102,5 +102,5 @@ q_ratio = R_used / R = ??
 ```
 
 ```calc
-@test l_i ≥ max(4 w_i, 1.5 'in')
+@test l_i ≥ max(4 × w_i, 1.5 'in')
 ```

@@ -75,21 +75,21 @@ b = 300 mm_
 
 ```calc
 > Plate constant (flexural rigidity), Den Hartog Eq. 6a
-D = E t^3 / (12 (1 - ν^2)) = ?? N·m
+D = E × t^3 / (12 × (1 - ν^2)) = ?? N·m
 > Mass per area
-μ_1 = ρ t = ?? kg/m²
+μ_1 = ρ × t = ?? kg/m²
 ```
 
 Rows of ω are i = 1, 2, 3 half-waves along a; columns j = 1, 2, 3 along b.
 
 ```calc {description="Natural frequencies ω_ij, i = 1 to 3 down, j = 1 to 3 across"}
-ω = π^2 (([1; 2; 3] / a)^2 [1, 1, 1] + [1; 1; 1] ([1, 2, 3] / b)^2) sqrt(D / μ_1) = ?? rad/s
+ω = π^2 * (([1; 2; 3] / a)^2 * [1, 1, 1] + [1; 1; 1] * ([1, 2, 3] / b)^2) * sqrt(D / μ_1) = ?? rad/s
 ```
 
 ```calc
 > Fundamental, one half-wave each way
-ω_11 = π^2 ((1 / a)^2 + (1 / b)^2) sqrt(D / μ_1) = ?? rad/s
-f_11 = ω_11 / (2 π) = ?? Hz
+ω_11 = π^2 × ((1 / a)^2 + (1 / b)^2) × sqrt(D / μ_1) = ?? rad/s
+f_11 = ω_11 / (2 × π) = ?? Hz
 ```
 
 ### Separation from the forcing frequency

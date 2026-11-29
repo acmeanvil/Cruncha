@@ -105,14 +105,14 @@ R = D_i / 2 + t / 2 = ?? mm
 > Slenderness; the membrane formulas need R/t > 10
 R_t = R / t = ??
 > Hoop stress, Table 13.1 cases 1b and 1c
-σ_2 = q R / t = ?? MPa
+σ_2 = q × R / t = ?? MPa
 > Longitudinal stress, case 1c (zero with open ends, case 1b)
-σ_1 = {q R / (2 t) if capped == 1; 0 'MPa' if capped == 0} = ?? MPa
+σ_1 = {q × R / (2 × t) if capped == 1; 0 'MPa' if capped == 0} = ?? MPa
 ```
 
 ```calc
 > Von Mises stress (the radial stress neglected)
-σ_vm = sqrt(σ_1^2 - σ_1 σ_2 + σ_2^2) = ?? MPa
+σ_vm = sqrt(σ_1^2 - σ_1 × σ_2 + σ_2^2) = ?? MPa
 > Largest shear stress, half the largest difference of σ1, σ2 and 0
 τ_max = (max(σ_1, σ_2, 0 'MPa') - min(σ_1, σ_2, 0 'MPa')) / 2 = ?? MPa
 > Factor of safety on yield, distortion energy
@@ -125,9 +125,9 @@ The change in the mid-surface diameter and in the length l. A capped cylinder gr
 
 ```calc
 > Change in mid-surface diameter, Table 13.1 cases 1b and 1c
-ΔD = {2 q R^2 / (E t) (1 - ν / 2) if capped == 1; 2 q R^2 / (E t) if capped == 0} = ?? mm
+ΔD = {2 × q × R^2 / (E × t) × (1 - ν / 2) if capped == 1; 2 × q × R^2 / (E × t) if capped == 0} = ?? mm
 > Change in length l
-Δl = {q R l / (E t) (0.5 - ν) if capped == 1; -q R ν l / (E t) if capped == 0} = ?? mm
+Δl = {q × R × l / (E × t) × (0.5 - ν) if capped == 1; -q × R × ν × l / (E × t) if capped == 0} = ?? mm
 ```
 
 ### Checks

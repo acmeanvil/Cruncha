@@ -94,11 +94,11 @@ g = 9.80665 m/s²
 
 ```calc
 > Kinetic energy given up, Eq. 18.10
-KE = M (v_0^2 - v_f^2) / 2 = ?? J
+KE = M × (v_0^2 - v_f^2) / 2 = ?? J
 > Potential energy given up, Eq. 18.12
-PE = M g h = ?? J
+PE = M × g × h = ?? J
 > Energy this brake absorbs
-E = s_b (KE + PE) = ?? J
+E = s_b × (KE + PE) = ?? J
 ```
 
 ### Deceleration, distance and power
@@ -109,18 +109,18 @@ a = (v_0 - v_f) / t = ?? m/s²
 > In g
 a_g = a / g = ??
 > Stopping distance
-d = (v_0 + v_f) t / 2 = ?? m
+d = (v_0 + v_f) × t / 2 = ?? m
 > Average braking power of this brake
 P_avg = E / t = ?? W
 > Peak braking power, at the start of the stop
-P_peak = E / d v_0 = ?? W
+P_peak = E / d × v_0 = ?? W
 ```
 
 ### Temperature
 
 ```calc
 > Temperature rise of the parts, Shigley Eq. 16-55
-ΔT = E / (m c_p) = ?? ΔK
+ΔT = E / (m × c_p) = ?? ΔK
 > Temperature at the end of the stop
 T_end = T_amb + ΔT = ?? °C
 ```

@@ -55,7 +55,7 @@ p_g = 100 kPa_
 
 ```calc
 > Depth at which the gauge pressure is reached
-h = p_g / (ρ g) = ?? m
+h = p_g / (ρ × g) = ?? m
 > Absolute pressure there
 p = p_0 + p_g = ?? kPa
 ```

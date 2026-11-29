@@ -75,18 +75,18 @@ n_m = {[0.5; 1.5; 2.5; 3.5; 4.5] if ends == 1; [1; 2; 3; 4; 5] if ends == 2} = ?
 
 ```calc
 > Longitudinal natural frequencies, Den Hartog Eqs. 19 and 20
-ω_ax = n_m π c_L / l = ?? rad/s
+ω_ax = n_m × π × c_L / l = ?? rad/s
 > Torsional natural frequencies of a round shaft
-ω_tor = n_m π c_T / l = ?? rad/s
+ω_tor = n_m × π × c_T / l = ?? rad/s
 ```
 
 ```calc
 > First longitudinal mode
 ω_(ax,1) = ω_ax[1] = ?? rad/s
-f_(ax,1) = ω_(ax,1) / (2 π) = ?? Hz
+f_(ax,1) = ω_(ax,1) / (2 × π) = ?? Hz
 > First torsional mode
 ω_(tor,1) = ω_tor[1] = ?? rad/s
-f_(tor,1) = ω_(tor,1) / (2 π) = ?? Hz
+f_(tor,1) = ω_(tor,1) / (2 × π) = ?? Hz
 ```
 
 ### Separation from the forcing frequency

@@ -197,23 +197,23 @@ def standard_tables(dump):
 
 PIPE_BODY = """
 ```calc {{description="Inside diameter"}}
-d = D - 2 t = ?? {u}
+d = D - 2 × t = ?? {u}
 ```
 
 ```calc {{description="Metal area"}}
-A = π/4 (D^2 - d^2) = ?? {u}²
+A = π/4 × (D^2 - d^2) = ?? {u}²
 ```
 
 ```calc {{description="Bore (flow) area"}}
-A_b = π/4 d^2 = ?? {u}²
+A_b = π/4 × d^2 = ?? {u}²
 ```
 
 ```calc {{description="Second moment of area"}}
-I = π/64 (D^4 - d^4) = ?? {u}⁴
+I = π/64 × (D^4 - d^4) = ?? {u}⁴
 ```
 
 ```calc {{description="Polar second moment (torsion constant)"}}
-J = 2 I = ?? {u}⁴
+J = 2 × I = ?? {u}⁴
 ```
 
 ```calc {{description="Elastic section modulus"}}

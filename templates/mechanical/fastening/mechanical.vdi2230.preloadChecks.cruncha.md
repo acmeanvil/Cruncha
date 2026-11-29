@@ -220,9 +220,9 @@ I_BT = 100000 mm^4_
 
 ```calc
 > Clamp load for friction grip against transverse load and torque, Eq. R2/1
-F_KQerf = F_Q / (q_F μ_T) + M_Y / (q_F r_a μ_T) = ?? N
+F_KQerf = F_Q / (q_F × μ_T) + M_Y / (q_F × r_a × μ_T) = ?? N
 > Clamp load against opening at one side, Eq. R2/3
-F_KA = max(0 'N', F_Amax A_D (a u - s_sym u) / (I_BT + s_sym u A_D)) = ?? N
+F_KA = max(0 'N', F_Amax × A_D × (a × u - s_sym × u) / (I_BT + s_sym × u × A_D)) = ?? N
 > Required clamp load, Eq. R2/4
 F_Kerf = max(F_KQerf, F_KP + F_KA) = ?? N
 ```
@@ -233,24 +233,24 @@ The least preload must hold the required clamp load after the bolt has taken its
 
 ```calc
 > Minimum assembly preload, Eq. R5/1 (no thermal change)
-F_Mmin = F_Kerf + (1 - Φ) F_Amax + F_Z = ?? N
+F_Mmin = F_Kerf + (1 - Φ) × F_Amax + F_Z = ?? N
 > Maximum assembly preload, Eq. R6/1
-F_Mmax = α_A F_Mmin = ?? N
+F_Mmax = α_A × F_Mmin = ?? N
 ```
 
 The permissible preload is the tension at which tension and the torsion from thread friction during tightening reach ν R_p0.2 together (von Mises), with the plastic reserve in torsion (the 3/2 of Eq. 144), on the stress section of the thread.
 
 ```calc
 > Pitch diameter (DIN 13)
-d_2 = d - 0.649519 P = ?? mm
+d_2 = d - 0.649519 × P = ?? mm
 > Stress diameter (d₂ + d₃)/2 (DIN 13)
-d_S = d - 0.938194 P = ?? mm
+d_S = d - 0.938194 × P = ?? mm
 > Tensile stress area
-A_S = π d_S^2 / 4 = ?? mm²
+A_S = π × d_S^2 / 4 = ?? mm²
 > Permissible assembly stress, Eq. 144
-σ_Mzul = ν R_p02 / sqrt(1 + 3 (3 / 2 × d_2 / d_S (P / (π d_2) + 1.155 μ_G))^2) = ?? MPa
+σ_Mzul = ν × R_p02 / sqrt(1 + 3 × (3 / 2 × d_2 / d_S × (P / (π × d_2) + 1.155 × μ_G))^2) = ?? MPa
 > Permissible assembly preload, Eq. 143
-F_Mzul = σ_Mzul A_S = ?? kN
+F_Mzul = σ_Mzul × A_S = ?? kN
 ```
 
 ```calc
@@ -262,7 +262,7 @@ If this fails, choose a larger diameter or property class, or a tightening metho
 ### Tightening torque (R13)
 
 ```calc {description="Tightening torque for F_Mzul at the smallest friction, Eq. 127 (R13/1)"}
-M_A = F_Mzul (0.16 P + 0.58 d_2 μ_G + (d_W + d_ha) / 4 × μ_K) = ?? N·m
+M_A = F_Mzul × (0.16 × P + 0.58 × d_2 × μ_G + (d_W + d_ha) / 4 × μ_K) = ?? N·m
 ```
 
 ### Working stress (R8)
@@ -271,15 +271,15 @@ In service the bolt carries the permissible preload plus its share of the axial 
 
 ```calc
 > Largest bolt force, Eq. R8/1
-F_Smax = F_Mzul + Φ F_Amax = ?? N
+F_Smax = F_Mzul + Φ × F_Amax = ?? N
 > Tensile stress, Eq. R8/2
 σ_z = F_Smax / A_S = ?? MPa
 > Thread moment of tightening
-M_G = F_Mzul d_2 / 2 × (P / (π d_2) + 1.155 μ_G) = ?? N·m
+M_G = F_Mzul × d_2 / 2 × (P / (π × d_2) + 1.155 × μ_G) = ?? N·m
 > Torsional stress, Eq. R8/3
-τ = M_G / (π d_S^3 / 16) = ?? MPa
+τ = M_G / (π × d_S^3 / 16) = ?? MPa
 > Reduced (von Mises) working stress with k_τ = 0.5, Eq. R8/4
-σ_redB = sqrt(σ_z^2 + 3 (0.5 τ)^2) = ?? MPa
+σ_redB = sqrt(σ_z^2 + 3 × (0.5 × τ)^2) = ?? MPa
 > Safety against exceeding the proof stress
 S_F = R_p02 / σ_redB = ??
 ```
@@ -298,17 +298,17 @@ N_Z = 2000000_
 
 ```calc
 > Stress amplitude in the thread, concentric, Eq. R9/1
-σ_a = Φ abs(F_Amax - F_Amin) / (2 A_S) = ?? MPa
+σ_a = Φ × abs(F_Amax - F_Amin) / (2 × A_S) = ?? MPa
 > Endurance limit of threads rolled before heat treatment, Eq. R9/5 (d in mm)
-σ_ASV = 0.85 (150 'mm' / d + 45) × 1 'MPa' = ?? MPa
+σ_ASV = 0.85 × (150 'mm' / d + 45) × 1 'MPa' = ?? MPa
 > Fatigue strength at N_Z cycles, Eq. R9/6
-σ_AS = { σ_ASV (2000000 / N_Z)^(1 / 3) if N_Z < 2000000; σ_ASV otherwise } = ?? MPa
+σ_AS = { σ_ASV × (2000000 / N_Z)^(1 / 3) if N_Z < 2000000; σ_ASV otherwise } = ?? MPa
 > Safety against fatigue failure
 S_D = { σ_AS / σ_a if σ_a > 0 'MPa'; "static: no alternating load" otherwise } = ??
 ```
 
 ```calc
-@test 1.2 σ_a ≤ σ_AS
+@test 1.2 × σ_a ≤ σ_AS
 ```
 
 ```calc
@@ -331,9 +331,9 @@ p_G = 900 MPa_
 > Smallest bearing area under the head
 A_pmin = π / 4 × (d_W^2 - d_ha^2) = ?? mm²
 > Surface pressure at assembly, Eqs. R10/1 and R10/3
-p_Mmax = c_p F_Mzul / A_pmin = ?? MPa
+p_Mmax = c_p × F_Mzul / A_pmin = ?? MPa
 > Surface pressure in service, Eq. R10/2
-p_Bmax = (F_Mzul - F_Z + Φ F_Amax) / A_pmin = ?? MPa
+p_Bmax = (F_Mzul - F_Z + Φ × F_Amax) / A_pmin = ?? MPa
 > Governing surface pressure
 p_max = max(p_Mmax, p_Bmax) = ?? MPa
 ```
@@ -356,15 +356,15 @@ S_Gmin = 1.2_
 
 ```calc
 > Least residual clamp load at the interface, Eq. R12/1
-F_KRmin = F_Mzul / α_A - (1 - Φ) F_Amax - F_Z = ?? N
+F_KRmin = F_Mzul / α_A - (1 - Φ) × F_Amax - F_Z = ?? N
 > Safety against slipping
 S_G = { F_KRmin / F_KQerf if F_KQerf > 0 'N'; "no transverse load" otherwise } = ??
 > Shear stress in the bolt if the joint slips
-τ_Q = F_Q / (π d^2 / 4) = ?? MPa
+τ_Q = F_Q / (π × d^2 / 4) = ?? MPa
 ```
 
 ```calc
-@test F_KRmin ≥ S_Gmin F_KQerf
+@test F_KRmin ≥ S_Gmin × F_KQerf
 ```
 
 ```calc

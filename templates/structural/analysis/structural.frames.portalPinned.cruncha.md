@@ -87,7 +87,7 @@ P = 20 kN_
 ### Relative stiffness
 
 ```calc {description="Stiffness of the beam relative to the columns, (I_b/L)/(I_c/h)"}
-k = I_b h / (I_c L) = ??
+k = I_b × h / (I_c × L) = ??
 ```
 
 ### Gravity load on the beam
@@ -96,11 +96,11 @@ The frame spreads under the beam load, and the bases push back inwards with the 
 
 ```calc
 > Horizontal thrust at each base
-H_g = w L^2 / (4 h (2 k + 3)) = ?? kN
+H_g = w × L^2 / (4 × h × (2 × k + 3)) = ?? kN
 > Moment at each knee from gravity (hogging)
-M_(B,g) = -H_g h = ?? kN·m
+M_(B,g) = -H_g × h = ?? kN·m
 > Moment at mid-span of the beam (sagging)
-M_mid = w L^2 / 8 + M_(B,g) = ?? kN·m
+M_mid = w × L^2 / 8 + M_(B,g) = ?? kN·m
 ```
 
 ### Lateral load
@@ -109,11 +109,11 @@ With pinned bases the shear in each column is P/2, so each knee carries Ph/2; ov
 
 ```calc
 > Vertical reaction from overturning, down at A and up at D
-V_lat = P h / L = ?? kN
+V_lat = P × h / L = ?? kN
 > Moment at each knee from the lateral load
-M_(B,lat) = P h / 2 = ?? kN·m
+M_(B,lat) = P × h / 2 = ?? kN·m
 > Sway of the beam (drift)
-Δ = P h^3 (2 k + 1) / (12 E I_c k) = ?? mm
+Δ = P × h^3 × (2 × k + 1) / (12 × E × I_c × k) = ?? mm
 ```
 
 ### Combined
@@ -124,9 +124,9 @@ H_A = H_g - P / 2 = ?? kN
 > Horizontal reaction at D (positive to the right)
 H_D = -H_g - P / 2 = ?? kN
 > Vertical reaction at A
-V_A = w L / 2 - V_lat = ?? kN
+V_A = w × L / 2 - V_lat = ?? kN
 > Vertical reaction at D
-V_D = w L / 2 + V_lat = ?? kN
+V_D = w × L / 2 + V_lat = ?? kN
 > Moment at knee B, windward (positive: tension inside)
 M_B = M_(B,g) + M_(B,lat) = ?? kN·m
 > Moment at knee C, leeward (positive: tension inside)

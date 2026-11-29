@@ -121,7 +121,7 @@ dz = z - Z = ?? mm
 > Distance from true position
 r = sqrt(dx^2 + dy^2 + dz^2) = ?? mm
 > Position deviation, the diameter of the smallest sphere holding the centre
-d_p = 2 r = ?? mm
+d_p = 2 × r = ?? mm
 ```
 
 ### Tolerance allowed at the actual size

@@ -138,15 +138,15 @@ The origin is the outline's bottom-left corner. The second moments are of the li
 
 ```calc
 > Total length of weld
-L_w = (n_t + n_b) b + (n_l + n_r) d = ?? in
+L_w = (n_t + n_b) × b + (n_l + n_r) × d = ?? in
 > Centroid from the left side
-x_c = ((n_t + n_b) b^2 / 2 + n_r b d) / L_w = ?? in
+x_c = ((n_t + n_b) × b^2 / 2 + n_r × b × d) / L_w = ?? in
 > Centroid from the bottom
-y_c = (n_t b d + (n_l + n_r) d^2 / 2) / L_w = ?? in
+y_c = (n_t × b × d + (n_l + n_r) × d^2 / 2) / L_w = ?? in
 > Second moment of the line about the horizontal centroidal axis
-I_w = n_t b d^2 + (n_l + n_r) d^3 / 3 - L_w y_c^2 = ?? in³
+I_w = n_t × b × d^2 + (n_l + n_r) × d^3 / 3 - L_w × y_c^2 = ?? in³
 > Second moment of the line about the vertical centroidal axis
-I_wy = (n_t + n_b) b^3 / 3 + n_r d b^2 - L_w x_c^2 = ?? in³
+I_wy = (n_t + n_b) × b^3 / 3 + n_r × d × b^2 - L_w × x_c^2 = ?? in³
 > Polar moment of the line about the centroid, Jw = Iw + Iwy
 J_w = I_w + I_wy = ?? in³
 > Section modulus of the line, at the fibre farther from the axis
@@ -156,11 +156,11 @@ Z_w = I_w / max(y_c, d - y_c) = ?? in²
 ### Forces per length
 
 ```calc {description="Twisting moment about the centroid, V·e_V"}
-T = V e_V = ?? lbf·in
+T = V × e_V = ?? lbf·in
 ```
 
 ```calc {description="Bending moment about the horizontal centroidal axis, V·a_V"}
-M = V a_V = ?? lbf·in
+M = V × a_V = ?? lbf·in
 ```
 
 ```calc
@@ -176,10 +176,10 @@ At a point (X, Y) from the centroid, the twist adds a force per length T·r/Jw a
 
 ```calc
 function weldPoint(X, Y, on, V, P, T, M, L, I, J)
-    f_h = T Y / J
-    f_v = abs(V) / L + abs(T X) / J
-    f_n = abs(P) / L + abs(M Y / I)
-    return min(on, 1) sqrt(f_h^2 + f_v^2 + f_n^2)
+    f_h = T * Y / J
+    f_v = abs(V) / L + abs(T * X) / J
+    f_n = abs(P) / L + abs(M * Y / I)
+    return min(on, 1) * sqrt(f_h^2 + f_v^2 + f_n^2)
 end
 ```
 
@@ -199,11 +199,11 @@ f = max(f_1, f_2, f_3, f_4) = ?? lbf/in
 ### Leg and throat stress
 
 ```calc {description="Leg that carries f at the allowable throat shear, f / (0.707 τ_all)"}
-w_req = f / (sqrt(2) / 2 τ_all) = ?? in
+w_req = f / (sqrt(2) / 2 × τ_all) = ?? in
 ```
 
 ```calc {description="Shear stress on the throat of the leg chosen, f / (0.707 w)"}
-τ = f / (sqrt(2) / 2 w) = ?? ksi
+τ = f / (sqrt(2) / 2 × w) = ?? ksi
 ```
 
 Round the leg up to a size that can be welded and check it against the code's minimum fillet size for the thicker part joined (AWS D1.1 Table 5.8, AISC 360 Table J2.4). The base metal at the weld needs its own check. Long welds don't share load evenly; Schaum reduces the allowable to about 90 %.

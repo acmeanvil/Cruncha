@@ -77,7 +77,7 @@ KG = 1.5 m_
 > Displaced volume
 V = m / ρ_f = ?? m³
 > Draft
-T = V / (L B) = ?? m
+T = V / (L × B) = ?? m
 > Freeboard
 f = D - T = ?? m
 ```
@@ -88,7 +88,7 @@ f = D - T = ?? m
 > Centre of buoyancy above the keel (half the draft for a box)
 KB = T / 2 = ?? m
 > Second moment of the waterplane about the roll axis
-I = L B^3 / 12 = ?? m⁴
+I = L × B^3 / 12 = ?? m⁴
 > Metacentric radius
 BM = I / V = ?? m
 > Metacentric height, Marks Sec. 11.3

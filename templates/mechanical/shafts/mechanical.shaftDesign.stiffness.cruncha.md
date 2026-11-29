@@ -89,13 +89,13 @@ G = 79.3 GPa_
 
 ```calc
 > Polar second moment of area
-J = π (d^4 - d_i^4) / 32 = ?? mm^4
+J = π × (d^4 - d_i^4) / 32 = ?? mm^4
 > Angle of twist, Eq. 7-20 for one segment
-θ = T L / (G J) = ?? deg
+θ = T × L / (G × J) = ?? deg
 > Twist per length
 θ′ = θ / L = ?? deg/m
 > Diameter for the allowable twist per length, bore ratio held
-d_θ = (32 abs(T) / (π G θ_all′ (1 - (d_i / d)^4)))^(1/4) = ?? mm
+d_θ = (32 × abs(T) / (π × G × θ_all′ × (1 - (d_i / d)^4)))^(1/4) = ?? mm
 ```
 
 ### Deflection and slope
@@ -124,9 +124,9 @@ s_all = 0.001_
 
 ```calc
 > Diameter for the allowable deflection, Eq. 7-17
-d_y = d abs(n_d y / y_all)^(1/4) = ?? mm
+d_y = d × abs(n_d × y / y_all)^(1/4) = ?? mm
 > Diameter for the allowable slope, Eq. 7-18
-d_s = d abs(n_d s / s_all)^(1/4) = ?? mm
+d_s = d × abs(n_d × s / s_all)^(1/4) = ?? mm
 ```
 
 ### Critical speed
@@ -140,7 +140,7 @@ d_s = d abs(n_d s / s_all)^(1/4) = ?? mm
 ```
 
 ```calc {description="Diameter for the wanted critical speed, Juvinall Eq. 17.5"}
-d_ω = d sqrt(ω_req / ω_c) = ?? mm
+d_ω = d × sqrt(ω_req / ω_c) = ?? mm
 ```
 
 ### Checks
@@ -150,9 +150,9 @@ d_ω = d sqrt(ω_req / ω_c) = ?? mm
 ```
 
 ```calc
-@test n_d abs(y) ≤ y_all
+@test n_d × abs(y) ≤ y_all
 ```
 
 ```calc
-@test n_d abs(s) ≤ s_all
+@test n_d × abs(s) ≤ s_all
 ```

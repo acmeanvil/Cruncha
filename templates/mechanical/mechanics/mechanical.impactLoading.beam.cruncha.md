@@ -101,28 +101,28 @@ k_sup = 200 lbf/in_
 
 ```calc
 > Rate of the beam at the point struck
-k_b = {48 E I / L^3 if beam == 1; 3 E I / L^3 if beam == 2} = ?? lbf/in
+k_b = {48 × E × I / L^3 if beam == 1; 3 × E × I / L^3 if beam == 2} = ?? lbf/in
 > Rate of the system (beam and supporting springs in series)
 k = {k_b if support == 0; 1 / (1 / k_b + 1 / k_sup) if support == 1} = ?? lbf/in
 > Static deflection
 δ_st = W / k = ?? in
 > Impact factor, Eqs. 7.1 and 7.2
-IF = 1 + sqrt(1 + 2 h / δ_st) = ??
+IF = 1 + sqrt(1 + 2 × h / δ_st) = ??
 > Impact deflection
-δ = IF δ_st = ?? in
+δ = IF × δ_st = ?? in
 > Equivalent static force
-F_e = k δ = ?? lbf
+F_e = k × δ = ?? lbf
 > Deflection of the beam itself
 δ_b = F_e / k_b = ?? in
 > Energy absorbed: the work of the falling weight
-U = W (h + δ) = ?? in·lbf
+U = W × (h + δ) = ?? in·lbf
 ```
 
 ### Stress
 
 ```calc
 > Largest bending moment: under the load, or at the cantilever's root
-M = {F_e L / 4 if beam == 1; F_e L if beam == 2} = ?? in·lbf
+M = {F_e × L / 4 if beam == 1; F_e × L if beam == 2} = ?? in·lbf
 > Peak bending stress
 σ = M / Z = ?? psi
 ```

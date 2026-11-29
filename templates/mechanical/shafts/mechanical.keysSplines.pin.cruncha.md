@@ -74,15 +74,15 @@ n_d = 1.5_
 
 ```calc
 > Small-end diameter, Eq. 7-35
-d_s = d_L - k_t L_p = ?? in
+d_s = d_L - k_t × L_p = ?? in
 > Diameter at the smaller shear plane, the pin centred in the shaft
-d_p = d_L - k_t (L_p + D) / 2 = ?? in
+d_p = d_L - k_t × (L_p + D) / 2 = ?? in
 > Shear yield strength of the pin
-S_sy = 0.577 S_y = ?? kpsi
+S_sy = 0.577 × S_y = ?? kpsi
 > Torque at shear yield in double shear, Juvinall Eq. 17.6
-T_cap = π d_p^2 D S_sy / 4 = ?? lbf·in
+T_cap = π × d_p^2 × D × S_sy / 4 = ?? lbf·in
 > Shear stress in the pin
-τ = 4 abs(T) / (π d_p^2 D) = ?? psi
+τ = 4 × abs(T) / (π × d_p^2 × D) = ?? psi
 > Factor of safety in shear
 n = S_sy / τ = ??
 ```

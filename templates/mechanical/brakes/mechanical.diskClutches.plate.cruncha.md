@@ -116,13 +116,13 @@ F = 4484 N_
 
 ```calc
 > Friction radius, so that each interface carries f F r_e, Eqs. 18.3 and 18.7
-r_e = {(r_o + r_i) / 2 if model == 1; 2 (r_o^3 - r_i^3) / (3 (r_o^2 - r_i^2)) if model == 2} = ?? mm
+r_e = {(r_o + r_i) / 2 if model == 1; 2 × (r_o^3 - r_i^3) / (3 × (r_o^2 - r_i^2)) if model == 2} = ?? mm
 > Clamping force at the allowable pressure, Eqs. 18.1 and 18.5
-F_max = {2 π p_a r_i (r_o - r_i) if model == 1; π p_a (r_o^2 - r_i^2) if model == 2} = ?? N
+F_max = {2 × π × p_a × r_i × (r_o - r_i) if model == 1; π × p_a × (r_o^2 - r_i^2) if model == 2} = ?? N
 > Torque per interface at p_a
-T_1 = F_max f r_e = ?? N·m
+T_1 = F_max × f × r_e = ?? N·m
 > Torque capacity of N interfaces, Eqs. 18.2 and 18.6
-T_cap = N T_1 = ?? N·m
+T_cap = N × T_1 = ?? N·m
 > Margin of the capacity over the torque required
 n = T_cap / T_req = ??
 ```
@@ -135,20 +135,20 @@ Rounding the interfaces needed up to an even number puts the two end disks in th
 > Interfaces needed at p_a
 N_req = T_req / T_1 = ??
 > Next even number of interfaces
-N_even = max(2, 2 ceil(N_req / 2)) = ??
+N_even = max(2, 2 × ceil(N_req / 2)) = ??
 > Clamping force that just carries T_req on N interfaces, Eqs. 18.3 and 18.7
-F_T = T_req / (f r_e N) = ?? N
+F_T = T_req / (f × r_e × N) = ?? N
 ```
 
 ### At the given clamping force
 
 ```calc
 > Torque the clamping force carries
-T_F = F f r_e N = ?? N·m
+T_F = F × f × r_e × N = ?? N·m
 > Largest pressure it makes: at the inner radius by uniform wear, everywhere by uniform pressure
-p_F = {F / (2 π r_i (r_o - r_i)) if model == 1; F / (π (r_o^2 - r_i^2)) if model == 2} = ?? kPa
+p_F = {F / (2 × π × r_i × (r_o - r_i)) if model == 1; F / (π × (r_o^2 - r_i^2)) if model == 2} = ?? kPa
 > Pressure at the outer radius, Eq. 18.4
-p_(F,o) = {p_F r_i / r_o if model == 1; p_F if model == 2} = ?? kPa
+p_(F,o) = {p_F × r_i / r_o if model == 1; p_F if model == 2} = ?? kPa
 > Safety factor against slipping
 n_F = T_F / T_req = ??
 ```

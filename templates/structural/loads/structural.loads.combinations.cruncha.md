@@ -103,49 +103,49 @@ f_L = 1_
 `0 D` below stands for a load that is absent (zero, in the loads' unit).
 
 ```calc {description="LRFD 1: 1.4D"}
-U_1 = 1.4 D = ?? kips
+U_1 = 1.4 × D = ?? kips
 ```
 
 ```calc
 > LRFD 2: 1.2D + 1.6L + 0.5(Lr or S or R), largest
-U_(2,max) = 1.2 D + max(0 D, 1.6 L) + max(0 D, 0.5 L_r, 0.5 S, 0.5 R) = ?? kips
+U_(2,max) = 1.2 × D + max(0 × D, 1.6 × L) + max(0 × D, 0.5 × L_r, 0.5 × S, 0.5 × R) = ?? kips
 > LRFD 2, least
-U_(2,min) = 1.2 D + min(0 D, 1.6 L) + min(0 D, 0.5 L_r, 0.5 S, 0.5 R) = ?? kips
+U_(2,min) = 1.2 × D + min(0 × D, 1.6 × L) + min(0 × D, 0.5 × L_r, 0.5 × S, 0.5 × R) = ?? kips
 ```
 
 ```calc
 > LRFD 3: 1.2D + 1.6(Lr or S or R) + (L or 0.5W), largest
-U_(3,max) = 1.2 D + max(0 D, 1.6 L_r, 1.6 S, 1.6 R) + max(0 D, f_L L, 0.5 abs(W)) = ?? kips
+U_(3,max) = 1.2 × D + max(0 × D, 1.6 × L_r, 1.6 × S, 1.6 × R) + max(0 × D, f_L × L, 0.5 × abs(W)) = ?? kips
 > LRFD 3, least
-U_(3,min) = 1.2 D + min(0 D, 1.6 L_r, 1.6 S, 1.6 R) + min(0 D, f_L L, -0.5 abs(W)) = ?? kips
+U_(3,min) = 1.2 × D + min(0 × D, 1.6 × L_r, 1.6 × S, 1.6 × R) + min(0 × D, f_L × L, -0.5 × abs(W)) = ?? kips
 ```
 
 ```calc
 > LRFD 4: 1.2D + 1.0W + L + 0.5(Lr or S or R), largest
-U_(4,max) = 1.2 D + abs(W) + max(0 D, f_L L) + max(0 D, 0.5 L_r, 0.5 S, 0.5 R) = ?? kips
+U_(4,max) = 1.2 × D + abs(W) + max(0 × D, f_L × L) + max(0 × D, 0.5 × L_r, 0.5 × S, 0.5 × R) = ?? kips
 > LRFD 4, least
-U_(4,min) = 1.2 D - abs(W) + min(0 D, f_L L) + min(0 D, 0.5 L_r, 0.5 S, 0.5 R) = ?? kips
+U_(4,min) = 1.2 × D - abs(W) + min(0 × D, f_L × L) + min(0 × D, 0.5 × L_r, 0.5 × S, 0.5 × R) = ?? kips
 ```
 
 ```calc
 > LRFD 5: 1.2D + 1.0E + L + 0.2S, largest
-U_(5,max) = 1.2 D + abs(E) + max(0 D, f_L L) + max(0 D, 0.2 S) = ?? kips
+U_(5,max) = 1.2 × D + abs(E) + max(0 × D, f_L × L) + max(0 × D, 0.2 × S) = ?? kips
 > LRFD 5, least
-U_(5,min) = 1.2 D - abs(E) + min(0 D, f_L L) + min(0 D, 0.2 S) = ?? kips
+U_(5,min) = 1.2 × D - abs(E) + min(0 × D, f_L × L) + min(0 × D, 0.2 × S) = ?? kips
 ```
 
 ```calc
 > LRFD 6: 0.9D + 1.0W, largest
-U_(6,max) = 0.9 D + abs(W) = ?? kips
+U_(6,max) = 0.9 × D + abs(W) = ?? kips
 > LRFD 6, least
-U_(6,min) = 0.9 D - abs(W) = ?? kips
+U_(6,min) = 0.9 × D - abs(W) = ?? kips
 ```
 
 ```calc
 > LRFD 7: 0.9D + 1.0E, largest
-U_(7,max) = 0.9 D + abs(E) = ?? kips
+U_(7,max) = 0.9 × D + abs(E) = ?? kips
 > LRFD 7, least
-U_(7,min) = 0.9 D - abs(E) = ?? kips
+U_(7,min) = 0.9 × D - abs(E) = ?? kips
 ```
 
 ```calc {description="LRFD governing (largest) load effect"}
@@ -164,58 +164,58 @@ U_(a1) = D = ?? kips
 
 ```calc
 > ASD 2: D + L, largest
-U_(a2,max) = D + max(0 D, L) = ?? kips
+U_(a2,max) = D + max(0 × D, L) = ?? kips
 > ASD 2, least
-U_(a2,min) = D + min(0 D, L) = ?? kips
+U_(a2,min) = D + min(0 × D, L) = ?? kips
 ```
 
 ```calc
 > ASD 3: D + (Lr or S or R), largest
-U_(a3,max) = D + max(0 D, L_r, S, R) = ?? kips
+U_(a3,max) = D + max(0 × D, L_r, S, R) = ?? kips
 > ASD 3, least
-U_(a3,min) = D + min(0 D, L_r, S, R) = ?? kips
+U_(a3,min) = D + min(0 × D, L_r, S, R) = ?? kips
 ```
 
 ```calc
 > ASD 4: D + 0.75L + 0.75(Lr or S or R), largest
-U_(a4,max) = D + max(0 D, 0.75 L) + max(0 D, 0.75 L_r, 0.75 S, 0.75 R) = ?? kips
+U_(a4,max) = D + max(0 × D, 0.75 × L) + max(0 × D, 0.75 × L_r, 0.75 × S, 0.75 × R) = ?? kips
 > ASD 4, least
-U_(a4,min) = D + min(0 D, 0.75 L) + min(0 D, 0.75 L_r, 0.75 S, 0.75 R) = ?? kips
+U_(a4,min) = D + min(0 × D, 0.75 × L) + min(0 × D, 0.75 × L_r, 0.75 × S, 0.75 × R) = ?? kips
 ```
 
 ```calc
 > ASD 5: D + (0.6W or 0.7E), largest
-U_(a5,max) = D + max(0 D, 0.6 abs(W), 0.7 abs(E)) = ?? kips
+U_(a5,max) = D + max(0 × D, 0.6 × abs(W), 0.7 × abs(E)) = ?? kips
 > ASD 5, least
-U_(a5,min) = D + min(0 D, -0.6 abs(W), -0.7 abs(E)) = ?? kips
+U_(a5,min) = D + min(0 × D, -0.6 × abs(W), -0.7 × abs(E)) = ?? kips
 ```
 
 ```calc
 > ASD 6a: D + 0.75L + 0.75(0.6W) + 0.75(Lr or S or R), largest
-U_(a6a,max) = D + max(0 D, 0.75 L) + 0.45 abs(W) + max(0 D, 0.75 L_r, 0.75 S, 0.75 R) = ?? kips
+U_(a6a,max) = D + max(0 × D, 0.75 × L) + 0.45 × abs(W) + max(0 × D, 0.75 × L_r, 0.75 × S, 0.75 × R) = ?? kips
 > ASD 6a, least
-U_(a6a,min) = D + min(0 D, 0.75 L) - 0.45 abs(W) + min(0 D, 0.75 L_r, 0.75 S, 0.75 R) = ?? kips
+U_(a6a,min) = D + min(0 × D, 0.75 × L) - 0.45 × abs(W) + min(0 × D, 0.75 × L_r, 0.75 × S, 0.75 × R) = ?? kips
 ```
 
 ```calc
 > ASD 6b: D + 0.75L + 0.75(0.7E) + 0.75S, largest
-U_(a6b,max) = D + max(0 D, 0.75 L) + 0.525 abs(E) + max(0 D, 0.75 S) = ?? kips
+U_(a6b,max) = D + max(0 × D, 0.75 × L) + 0.525 × abs(E) + max(0 × D, 0.75 × S) = ?? kips
 > ASD 6b, least
-U_(a6b,min) = D + min(0 D, 0.75 L) - 0.525 abs(E) + min(0 D, 0.75 S) = ?? kips
+U_(a6b,min) = D + min(0 × D, 0.75 × L) - 0.525 × abs(E) + min(0 × D, 0.75 × S) = ?? kips
 ```
 
 ```calc
 > ASD 7: 0.6D + 0.6W, largest
-U_(a7,max) = 0.6 D + 0.6 abs(W) = ?? kips
+U_(a7,max) = 0.6 × D + 0.6 × abs(W) = ?? kips
 > ASD 7, least
-U_(a7,min) = 0.6 D - 0.6 abs(W) = ?? kips
+U_(a7,min) = 0.6 × D - 0.6 × abs(W) = ?? kips
 ```
 
 ```calc
 > ASD 8: 0.6D + 0.7E, largest
-U_(a8,max) = 0.6 D + 0.7 abs(E) = ?? kips
+U_(a8,max) = 0.6 × D + 0.7 × abs(E) = ?? kips
 > ASD 8, least
-U_(a8,min) = 0.6 D - 0.7 abs(E) = ?? kips
+U_(a8,min) = 0.6 × D - 0.7 × abs(E) = ?? kips
 ```
 
 ```calc {description="ASD governing (largest) load effect"}

@@ -35,7 +35,7 @@ impl Backend for Fake {
         };
         results.insert("L".into(), r("L = 24 ft", &[("L", "24 ft")]));
         results.insert("W".into(), r("w = 1.5 kip/ft", &[("w", "1.5 kip/ft")]));
-        results.insert("M".into(), r("M = w L^2 / 8 = 108 kip·ft", &[("M", "108 kip·ft")]));
+        results.insert("M".into(), r("M = w × L^2 / 8 = 108 kip·ft", &[("M", "108 kip·ft")]));
         results.insert(
             "T".into(),
             ResultView { text: "M < 100 kip·ft, n.g.".into(), check: Some(false), ..Default::default() },
@@ -47,7 +47,7 @@ impl Backend for Fake {
             cells: vec![
                 cell("L", "calc", "L = 24 ft", &["L"], &[]),
                 cell("W", "calc", "w = 1.5 kip/ft", &["w"], &[]),
-                cell("M", "calc", "M = w L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
+                cell("M", "calc", "M = w × L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
                 cell("T", "calc", "@test M < 100 'kip·ft'", &[], &["M"]),
                 cell("P", "calc", "Fy_ = 50 ksi", &["Fy_"], &["nope"]),
             ],
@@ -98,8 +98,8 @@ impl Backend for Fake {
             effects: vec![Effect {
                 id: "M".into(),
                 kind: "calc".into(),
-                before: Some(ResultView { text: "M = w L^2 / 8 = 108 kip·ft".into(), ..Default::default() }),
-                after: Some(ResultView { text: "M = w L^2 / 8 = 75 kip·ft".into(), ..Default::default() }),
+                before: Some(ResultView { text: "M = w × L^2 / 8 = 108 kip·ft".into(), ..Default::default() }),
+                after: Some(ResultView { text: "M = w × L^2 / 8 = 75 kip·ft".into(), ..Default::default() }),
             }],
             ..Default::default()
         })
@@ -193,7 +193,7 @@ async fn tools_over_http() {
         }
     };
     let doc = text(&call("read_doc", serde_json::json!({})).await);
-    assert!(doc.contains("```calc {#M}\nM = w L^2 / 8 = ?? kip·ft\n```\n> ⇒ **M = w L^2 / 8 = 108 kip·ft**"), "{doc}");
+    assert!(doc.contains("```calc {#M}\nM = w × L^2 / 8 = ?? kip·ft\n```\n> ⇒ **M = w × L^2 / 8 = 108 kip·ft**"), "{doc}");
 
     let ex = text(&call("explain", serde_json::json!({"cell_id": "M"})).await);
     assert!(ex.contains("- w: defined in W, = 1.5 kip/ft"), "{ex}");
@@ -220,7 +220,7 @@ async fn tools_over_http() {
         "changes": [{"op": "modify", "id": "L", "source": "L = 20 ft"}]
     })).await);
     assert!(p.contains("Proposal P1 recorded") && p.contains("modify L"), "{p}");
-    assert!(p.contains("  now:\n  > ⇒ **M = w L^2 / 8 = 108 kip·ft**\n  if accepted:\n  > ⇒ **M = w L^2 / 8 = 75 kip·ft**"), "{p}");
+    assert!(p.contains("  now:\n  > ⇒ **M = w × L^2 / 8 = 108 kip·ft**\n  if accepted:\n  > ⇒ **M = w × L^2 / 8 = 75 kip·ft**"), "{p}");
     let stale = call("propose_edit", serde_json::json!({
         "message": "x", "base_version": 2, "changes": [{"op": "delete", "id": "L"}]
     })).await;

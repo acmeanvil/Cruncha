@@ -87,16 +87,16 @@ q = p_i - p_o = ?? MPa
 > Mid-surface radius of the circumference at the section
 R = D_i / 2 + t / 2 = ?? mm
 > Slenderness R2/t, R2 = R/cos α; the membrane formulas need it over 10
-R_t = R / (t cos(α)) = ??
+R_t = R / (t × cos(α)) = ??
 > Meridional stress, Table 13.1 case 2a
-σ_1 = q R / (2 t cos(α)) = ?? MPa
+σ_1 = q × R / (2 × t × cos(α)) = ?? MPa
 > Hoop stress, case 2a
-σ_2 = q R / (t cos(α)) = ?? MPa
+σ_2 = q × R / (t × cos(α)) = ?? MPa
 ```
 
 ```calc
 > Von Mises stress (the radial stress neglected)
-σ_vm = sqrt(σ_1^2 - σ_1 σ_2 + σ_2^2) = ?? MPa
+σ_vm = sqrt(σ_1^2 - σ_1 × σ_2 + σ_2^2) = ?? MPa
 > Factor of safety on yield, distortion energy
 n_y = S_y / σ_vm = ??
 ```
@@ -107,11 +107,11 @@ n_y = S_y / σ_vm = ??
 
 ```calc
 > Change in mid-surface diameter, case 2a
-ΔD = 2 q R^2 / (E t cos(α)) (1 - ν / 2) = ?? mm
+ΔD = 2 × q × R^2 / (E × t × cos(α)) × (1 - ν / 2) = ?? mm
 > Change in the apex-to-section distance, case 2a
-Δy = q R^2 / (4 E t sin(α)) (1 - 2 ν - 3 tan(α)^2) = ?? mm
+Δy = q × R^2 / (4 × E × t × sin(α)) × (1 - 2 × ν - 3 × tan(α)^2) = ?? mm
 > Rotation of the meridian, case 2a
-ψ = 3 q R tan(α) / (2 E t cos(α)) = ?? rad
+ψ = 3 × q × R × tan(α) / (2 × E × t × cos(α)) = ?? rad
 ```
 
 ### Checks

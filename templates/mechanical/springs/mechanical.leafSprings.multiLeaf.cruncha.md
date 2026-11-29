@@ -161,19 +161,19 @@ F = { W / 2 if mount == 1; W otherwise } = ?? N
 > Total number of leaves
 n = n_g + n_f = ??
 > Deflection: the centre relative to the eyes, or the free end
-δ = { 6 F L^3 / (n E b t^3) if nip == 1; 12 F L^3 / (E b t^3 (3 n_f + 2 n_g)) otherwise } = ?? mm
+δ = { 6 × F × L^3 / (n × E × b × t^3) if nip == 1; 12 × F × L^3 / (E × b × t^3 × (3 × n_f + 2 × n_g)) otherwise } = ?? mm
 > Rate
 k = W / δ = ?? N/mm
 > Bending stress in the graduated leaves
-σ_g = { 6 F L / (n b t^2) if nip == 1; 12 F L / (b t^2 (3 n_f + 2 n_g)) otherwise } = ?? MPa
+σ_g = { 6 × F × L / (n × b × t^2) if nip == 1; 12 × F × L / (b × t^2 × (3 × n_f + 2 × n_g)) otherwise } = ?? MPa
 > Bending stress in the full-length leaves
-σ_f = { σ_g if nip == 1; 18 F L / (b t^2 (3 n_f + 2 n_g)) otherwise } = ?? MPa
+σ_f = { σ_g if nip == 1; 18 × F × L / (b × t^2 × (3 × n_f + 2 × n_g)) otherwise } = ?? MPa
 > Stress in the most stressed leaves
 σ_max = { σ_g if n_f == 0; σ_f otherwise } = ?? MPa
 > Factor of safety on yield
 n_y = S_y / σ_max = ??
 > Energy stored
-U = W δ / 2 = ?? J
+U = W × δ / 2 = ?? J
 ```
 
 ### Nip
@@ -182,9 +182,9 @@ The gap between the full-length and graduated leaves, before clamping, that make
 
 ```calc
 > Nip that equalises the stresses at W
-C = 2 F L^3 / (n E b t^3) = ?? mm
+C = 2 × F × L^3 / (n × E × b × t^3) = ?? mm
 > Clamp force that closes the nip
-P_i = { 2 if mount == 1; 1 otherwise } n_f n_g F / (n (3 n_f + 2 n_g)) = ?? N
+P_i = { 2 if mount == 1; 1 otherwise } × n_f × n_g × F / (n × (3 × n_f + 2 × n_g)) = ?? N
 ```
 
 ### NPTEL cross-check
@@ -193,9 +193,9 @@ P_i = { 2 if mount == 1; 1 otherwise } n_f n_g F / (n (3 n_f + 2 n_g)) = ?? N
 > Share of full-length leaves
 m = n_f / n = ??
 > NPTEL's deflection correction factor, Eq. 7.3.9
-δ_c = { 1 if n_f == 0; (1 - 4 m + 2 m^2 (1.5 - ln(m))) / (1 - m)^3 otherwise } = ??
+δ_c = { 1 if n_f == 0; (1 - 4 × m + 2 × m^2 × (1.5 - ln(m))) / (1 - m)^3 otherwise } = ??
 > NPTEL's deflection, Eq. 7.3.9
-δ_NPTEL = δ_c 6 F L^3 / (E n b t^3) = ?? mm
+δ_NPTEL = δ_c × 6 × F × L^3 / (E × n × b × t^3) = ?? mm
 ```
 
 ### Fatigue
@@ -220,15 +220,15 @@ S_n = 700 MPa_
 
 ```calc
 > Alternating stress in the most stressed leaves
-σ_a = K_f σ_max (W - W_min) / (2 W) = ?? MPa
+σ_a = K_f × σ_max × (W - W_min) / (2 × W) = ?? MPa
 > Mean stress
-σ_m = K_f σ_max (W + W_min) / (2 W) = ?? MPa
+σ_m = K_f × σ_max × (W + W_min) / (2 × W) = ?? MPa
 > Slope of the load line
 q = σ_a / σ_m = ??
 > Fatigue safety factor to Goodman's line
 n_Goodman = 1 / (σ_a / S_n + σ_m / S_u) = ??
 > Mean stress where the load line meets Gerber's parabola
-σ_(m,lim) = (-q + sqrt(q^2 + 4 S_n^2 / S_u^2)) / (2 S_n / S_u^2) = ?? MPa
+σ_(m,lim) = (-q + sqrt(q^2 + 4 × S_n^2 / S_u^2)) / (2 × S_n / S_u^2) = ?? MPa
 > Fatigue safety factor to Gerber's parabola
 n_Gerber = σ_(m,lim) / σ_m = ??
 ```

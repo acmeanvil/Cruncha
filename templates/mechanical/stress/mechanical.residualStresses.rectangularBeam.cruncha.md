@@ -87,11 +87,11 @@ M_r = 2000 N·m_
 > Distance from the neutral axis to the surface
 c = h / 2 = ?? mm
 > Second moment of area
-I = b h^3 / 12 = ?? mm⁴
+I = b × h^3 / 12 = ?? mm⁴
 > Yield moment: the surfaces just reach S_y
-M_e = S_y b h^2 / 6 = ?? N·m
+M_e = S_y × b × h^2 / 6 = ?? N·m
 > Plastic moment: the whole section yielded
-M_p = S_y b h^2 / 4 = ?? N·m
+M_p = S_y × b × h^2 / 4 = ?? N·m
 ```
 
 ### Under load
@@ -100,7 +100,7 @@ The moment of the stress block, a rectangle of S_y over each yielded layer and a
 
 ```calc
 > Half-depth of the elastic core (c while the beam is elastic)
-y_e = { c if M ≤ M_e; sqrt(3 (c^2 - M / (S_y b))) otherwise } = ?? mm
+y_e = { c if M ≤ M_e; sqrt(3 × (c^2 - M / (S_y × b))) otherwise } = ?? mm
 > Depth of yielding from each surface
 a_y = c - y_e = ?? mm
 ```
@@ -109,22 +109,22 @@ a_y = c - y_e = ?? mm
 
 ```calc
 > Elastic stress removed at the surface on unloading
-σ_e = M c / I = ?? MPa
+σ_e = M × c / I = ?? MPa
 > Residual stress at the surface, Juvinall Fig. 4.44b
 σ_(r,s) = { 0 'MPa' if M ≤ M_e; S_y - σ_e otherwise } = ?? MPa
 > Residual stress at the edge of the elastic core, Fig. 4.44b
-σ_(r,c) = { 0 'MPa' if M ≤ M_e; S_y - M y_e / I otherwise } = ?? MPa
+σ_(r,c) = { 0 'MPa' if M ≤ M_e; S_y - M × y_e / I otherwise } = ?? MPa
 ```
 
 ### What the overload leaves
 
 ```calc
 > Moment, opposite to M, that frees the core of stress and holds the beam straight, Fig. 4.44c
-M_s = { 0 'N·m' if M ≤ M_e; S_y I / y_e - M otherwise } = ?? N·m
+M_s = { 0 'N·m' if M ≤ M_e; S_y × I / y_e - M otherwise } = ?? N·m
 > Elastic capacity afterwards in the direction of the overload, Fig. 4.44d
 M_fwd = max(M, M_e) = ?? N·m
 > Elastic capacity afterwards in the opposite direction, Fig. 4.44e
-M_rev = { M_e if M ≤ M_e; 2 M_e - M otherwise } = ?? N·m
+M_rev = { M_e if M ≤ M_e; 2 × M_e - M otherwise } = ?? N·m
 ```
 
 The overload raises the elastic capacity in its own direction and lowers it in the other by the same amount.
@@ -133,9 +133,9 @@ The overload raises the elastic capacity in its own direction and lowers it in t
 
 ```calc
 > Curvature under load: the core's edge is at yield strain
-κ_L = { M / (E I) if M ≤ M_e; S_y / (E y_e) otherwise } = ?? m^-1
+κ_L = { M / (E × I) if M ≤ M_e; S_y / (E × y_e) otherwise } = ?? m^-1
 > Curvature the beam keeps after unloading
-κ_r = κ_L - M / (E I) = ?? m^-1
+κ_r = κ_L - M / (E × I) = ?? m^-1
 ```
 
 ### Checks

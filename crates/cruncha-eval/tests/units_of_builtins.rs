@@ -61,10 +61,10 @@ const TABLE: &[Row] = &[
         ("round(-0.7 'ft') = ?? ft", "-1 ft"),
         ("s = 7.6 'in'\nround(s) = ?? in", "8 in"),
         // A plain factor keeps the unit: 2 × 2.6 in = 5.2 in → 5 in.
-        ("s = 2.6 'in'\nround(2 s) = ?? in", "5 in"),
+        ("s = 2.6 'in'\nround(2 × s) = ?? in", "5 in"),
         ("round(21.6 '°C') = ?? °C", "22 °C"),
         // A product of quantities has no stated unit, only its SI value.
-        ("a = 2 'in'\nb = 3 'in'\nround(a b) = ?? in^2", "Error. round rounds in the unit"),
+        ("a = 2 'in'\nb = 3 'in'\nround(a × b) = ?? in^2", "Error. round rounds in the unit"),
         ("round(2.5) = ?", "3"),
     ]),
     ("ceil", Keeps, &[
@@ -85,14 +85,14 @@ const TABLE: &[Row] = &[
         ("roundn(5.678 'in', \"f1\") = ?? in", "5.7 in"),
         ("roundn(12.3456 'ft', \"r3\") = ?? ft", "12.3 ft"),
         ("roundn(3.14159, \"f2\") = ?", "3.14"),
-        ("a = 2 'in'\nb = 3 'in'\nroundn(a b, \"f1\") = ?? in^2", "Error. roundn rounds in the unit"),
+        ("a = 2 'in'\nb = 3 'in'\nroundn(a × b, \"f1\") = ?? in^2", "Error. roundn rounds in the unit"),
     ]),
     ("roundSig", Keeps, &[
         ("roundSig(5.3456 'in', 2) = ?? in", "5.3 in"),
         ("roundSig(1234 'lbf', 2) = ?? lbf", "1,200 lbf"),
         // Significant digits are the same relative precision in any unit, so a product without
         // a stated unit is rounded in SI: 2 m × 3.14159 m = 6.28318 m² → 6.28 m².
-        ("a = 2 'm'\nb = 3.14159 'm'\nroundSig(a b, 3) = ?? m^2", "6.28 m^2"),
+        ("a = 2 'm'\nb = 3.14159 'm'\nroundSig(a × b, 3) = ?? m^2", "6.28 m^2"),
     ]),
     ("mod", Equal, &[
         ("mod(7 'in', 2 'in') = ?? in", "1 in"),
@@ -284,11 +284,11 @@ const TABLE: &[Row] = &[
     ("ones", None, &[("ones(2, 1) = ?", "[1; 1]"), ("ones(2 'in', 1) = ?", UNIT_IN)]),
     ("zeros", None, &[("zeros(2, 1) = ?", "[0; 0]"), ("zeros(2 'in', 1) = ?", UNIT_IN)]),
     // Complex numbers: real and imaginary parts of plain numbers.
-    ("real", None, &[("real(3 + 4 j) = ?", "3")]),
-    ("imag", None, &[("imag(3 + 4 j) = ?", "4")]),
-    ("conj", None, &[("conj(3 + 4 j) = ?", "3 - j 4")]),
+    ("real", None, &[("real(3 + 4 × j) = ?", "3")]),
+    ("imag", None, &[("imag(3 + 4 × j) = ?", "4")]),
+    ("conj", None, &[("conj(3 + 4 × j) = ?", "3 - j 4")]),
     // angle(1 + j) = π/4.
-    ("angle", None, &[("angle(1 + 1 j) = ?", "0.785398163397448")]),
+    ("angle", None, &[("angle(1 + 1 × j) = ?", "0.785398163397448")]),
     // Text, logic, dates and the rest: no numbers with units.
     ("Char", None, &[("Char(65) = ?", "A"), ("Char(65 'in') = ?", UNIT_IN)]),
     ("Int", NotNumbers, &[
@@ -400,7 +400,7 @@ fn operators_and_display_units_respect_units() {
         // EVAL-7: a unit inside a matrix literal is refused, as for a variable.
         ("[1 'm'; 2 'ft'] = ?", "Error. Matrix elements cannot contain a unit."),
         ("[1 'm'; 2 'm'] = ?", "Error. Matrix elements cannot contain a unit."),
-        ("L = 2 'ft'\nq = [L; 2 L] = ?", "Error. Matrix elements cannot contain a unit."),
+        ("L = 2 'ft'\nq = [L; 2 × L] = ?", "Error. Matrix elements cannot contain a unit."),
         ("[1; 2] 'm' = ?? cm", "[100; 200] cm"),
         // A ratio whose units cancel is a plain number (ADR-0025).
         ("t = 3 'mm'\nr = 6 'mm'\nq = [t / r; 1] = ?", "[0.5; 1]"),
@@ -424,7 +424,7 @@ fn operators_and_display_units_respect_units() {
         ("T = 20 °C\nq = -T = ?? °C", "-20 °C"),
         // With a dimensioned factor a temperature is absolute: air at 20 °C,
         // ρ = 101325 / (287.05 × 293.15) = 1.2041183163746… kg/m³.
-        ("p = 101325 Pa\nR = 287.05 J/(kg·K)\nT = 20 °C\nρ = p / (R T) = ?? kg/m^3", "1.20411831637462 kg/m^3"),
+        ("p = 101325 Pa\nR = 287.05 J/(kg·K)\nT = 20 °C\nρ = p / (R × T) = ?? kg/m^3", "1.20411831637462 kg/m^3"),
         // A plain factor keeps the stated unit, so rounding still works in it: 5.2 ft → 5 ft.
         ("L = 10.4 ft\nq = round(L / 2) = ?? ft", "5 ft"),
         // Two gauge pressures: the atmosphere would count twice.

@@ -85,7 +85,7 @@ R = D_i / 2 + t / 2 = ?? mm
 > Slenderness; the membrane formulas need R/t > 10
 R_t = R / t = ??
 > Meridional and hoop stress, Table 13.1 case 3a
-σ = q R / (2 t) = ?? MPa
+σ = q × R / (2 × t) = ?? MPa
 ```
 
 With two equal principal stresses and the radial stress neglected, the von Mises stress is the membrane stress itself.
@@ -96,7 +96,7 @@ With two equal principal stresses and the radial stress neglected, the von Mises
 > Factor of safety on yield, distortion energy
 n_y = S_y / σ_vm = ??
 > Change in mid-surface diameter, Table 13.1 case 3a
-ΔD = q R^2 (1 - ν) / (E t) = ?? mm
+ΔD = q × R^2 × (1 - ν) / (E × t) = ?? mm
 ```
 
 ### Checks

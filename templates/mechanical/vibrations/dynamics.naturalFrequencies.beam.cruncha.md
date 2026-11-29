@@ -76,17 +76,17 @@ a = [3.52; 22.0; 61.7; 121; 200]_
 
 ```calc
 > Mass per length
-μ_1 = ρ A = ?? kg/m
+μ_1 = ρ × A = ?? kg/m
 > Natural frequencies, Den Hartog Eq. 21
-ω = a sqrt(E I / (μ_1 l^4)) = ?? rad/s
+ω = a × sqrt(E × I / (μ_1 × l^4)) = ?? rad/s
 > The same in cycles per second
-f = ω / (2 π) = ?? Hz
+f = ω / (2 × π) = ?? Hz
 ```
 
 ```calc
 > Fundamental
 ω_1 = ω[1] = ?? rad/s
-f_1 = ω_1 / (2 π) = ?? Hz
+f_1 = ω_1 / (2 × π) = ?? Hz
 ```
 
 ### Separation from the forcing frequency

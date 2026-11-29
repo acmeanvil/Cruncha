@@ -82,18 +82,18 @@ t_r = 1.5 s_
 T_r = P_r / n_r = ?? N·m
 > Slope and intercept of the motor's torque line, Eq. 16-65
 a = -T_r / (n_s - n_r) = ?? N·m·s
-b = T_r n_s / (n_s - n_r) = ?? N·m
+b = T_r × n_s / (n_s - n_r) = ?? N·m
 ```
 
 ### Motor torque at the end of the punch
 
 ```calc
 function punchTorque(T_r, T_L, k)
-    lo = T_r (1 + 1e-9)
-    hi = T_L (1 - 1e-12)
+    lo = T_r * (1 + 1e-9)
+    hi = T_L * (1 - 1e-12)
     for i in 1:200
         mid = (lo + hi) / 2
-        if ln(mid / T_r) - k ln((T_L - T_r) / (T_L - mid)) > 0
+        if ln(mid / T_r) - k * ln((T_L - T_r) / (T_L - mid)) > 0
             lo = mid
         else
             hi = mid
@@ -114,11 +114,11 @@ n_2 = (T_2 - b) / a = ?? rpm
 
 ```calc
 > Inertia, Eq. 16-69 (its magnitude)
-I = abs(a) t_r / ln(T_2 / T_r) = ?? kg·m²
+I = abs(a) × t_r / ln(T_2 / T_r) = ?? kg·m²
 > Coefficient of speed fluctuation that results, Eq. 16-62
 C_s = (n_r - n_2) / ((n_r + n_2) / 2) = ??
 > Energy the flywheel gives up during the punch
-E_p = I (n_r^2 - n_2^2) / 2 = ?? J
+E_p = I × (n_r^2 - n_2^2) / 2 = ?? J
 ```
 
 ### Checks
@@ -128,5 +128,5 @@ E_p = I (n_r^2 - n_2^2) / 2 = ?? J
 ```
 
 ```calc
-@test t_r < (T_L - T_r) / T_r t_p
+@test t_r < (T_L - T_r) / T_r × t_p
 ```

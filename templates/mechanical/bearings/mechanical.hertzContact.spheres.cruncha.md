@@ -115,20 +115,20 @@ s_d = {1 / d_1 + 1 / d_2 if body_2 == 1; 1 / d_1 if body_2 == 2; 1 / d_1 - 1 / d
 
 ```calc
 > Radius of the circular contact, Eq. 3-68
-a = (3 F / 8 · Δ / s_d)^(1/3) = ?? mm
+a = (3 × F / 8 · Δ / s_d)^(1/3) = ?? mm
 > Maximum contact pressure, Eq. 3-69
-p_max = 3 F / (2 π a^2) = ?? MPa
+p_max = 3 × F / (2 × π × a^2) = ?? MPa
 > Mean contact pressure, 2/3 of the maximum
-p_mean = F / (π a^2) = ?? MPa
+p_mean = F / (π × a^2) = ?? MPa
 ```
 
 The approach δ is how much closer two points far from the contact come (Roark Table 14.1 case 1, with K_D = 1/s_d and C_E = Δ). The contact stiffens as the load grows, F ∝ δ^1.5 (RP-1105 Eq. 45), so its tangent stiffness at this load is 1.5F/δ.
 
 ```calc
 > Approach of the two bodies, Roark Table 14.1 case 1
-δ = 1.040 (F^2 Δ^2 s_d)^(1/3) = ?? µm
+δ = 1.040 × (F^2 × Δ^2 × s_d)^(1/3) = ?? µm
 > Tangent contact stiffness at this load
-k_c = 1.5 F / δ = ?? N/mm
+k_c = 1.5 × F / δ = ?? N/mm
 ```
 
 ### Stresses below the surface
@@ -142,7 +142,7 @@ body_z = 1_
 ```calc
 function sphereShear(ζ, ν)
     r = max(ζ, 1e-12)
-    σ_x = -((1 - r atan(1 / r)) (1 + ν) - 1 / (2 (1 + r^2)))
+    σ_x = -((1 - r * atan(1 / r)) * (1 + ν) - 1 / (2 * (1 + r^2)))
     σ_z = -1 / (1 + r^2)
     return abs(σ_x - σ_z) / 2
 end
@@ -154,10 +154,10 @@ function peakDepth(ν)
     ζ_b = 0
     k = 0
     while k ≤ 600
-        g = sphereShear(3 k / 600, ν)
+        g = sphereShear(3 * k / 600, ν)
         if g > best
             best = g
-            ζ_b = 3 k / 600
+            ζ_b = 3 * k / 600
         end
         k = k + 1
     end
@@ -165,8 +165,8 @@ function peakDepth(ν)
     hi = ζ_b + 0.005
     k = 0
     while k < 60
-        m_1 = roundSig(hi - 0.6180339887 (hi - lo), 15)
-        m_2 = roundSig(lo + 0.6180339887 (hi - lo), 15)
+        m_1 = roundSig(hi - 0.6180339887 * (hi - lo), 15)
+        m_2 = roundSig(lo + 0.6180339887 * (hi - lo), 15)
         if sphereShear(m_1, ν) > sphereShear(m_2, ν)
             hi = m_2
         else
@@ -184,9 +184,9 @@ end
 > Depth of the largest shear, as a fraction of a
 ζ_τ = peakDepth(ν_z) = ??
 > Largest shear stress on the axis, Eq. 3-72
-τ_max = p_max sphereShear(ζ_τ, ν_z) = ?? MPa
+τ_max = p_max × sphereShear(ζ_τ, ν_z) = ?? MPa
 > Its depth below the surface
-z_τ = ζ_τ a = ?? mm
+z_τ = ζ_τ × a = ?? mm
 > Largest von Mises stress on the axis, Eq. 5-12 with σ_x = σ_y
-σ_vm = 2 τ_max = ?? MPa
+σ_vm = 2 × τ_max = ?? MPa
 ```

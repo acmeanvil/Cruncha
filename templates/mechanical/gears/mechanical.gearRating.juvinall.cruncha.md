@@ -87,10 +87,10 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Pitch diameters
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Pitch-line velocity, Eq. 15.13
-V = n_P d_P / 2 = ?? ft/min
+V = n_P × d_P / 2 = ?? ft/min
 > Transmitted tangential load, Eq. 15.14
 F_t = H / V = ?? lbf
 ```
@@ -117,7 +117,7 @@ v = V / (1 'ft/min') = ??
 > Velocity factor, Fig. 15.24
 K_v = {sqrt((78 + sqrt(v)) / 78) if curve == 1; (78 + sqrt(v)) / 78 if curve == 2; (50 + sqrt(v)) / 50 if curve == 3; (1200 + v) / 1200 if curve == 4; (600 + v) / 600 if curve == 5} = ??
 > Mounting factor as used (0.93 K_m for helical gears, Eq. 16.12)
-K_(m,eff) = {K_m if ψ == 0; 0.93 K_m otherwise} = ??
+K_(m,eff) = {K_m if ψ == 0; 0.93 × K_m otherwise} = ??
 ```
 
 ### Bending
@@ -164,11 +164,11 @@ k_ms = 1.4_
 > Gradient factor by the normal diametral pitch, Sec. 15.8
 C_G = {0.85 if m_n ≥ 0.2 'in'; 1 otherwise} = ??
 > Bending stresses, Eq. 15.17 (16.12 helical)
-σ_P = F_t / (m_t b J_P) K_v K_o K_(m,eff) = ?? psi
-σ_G = F_t / (m_t b J_G) K_v K_o K_(m,eff) = ?? psi
+σ_P = F_t / (m_t × b × J_P) × K_v × K_o × K_(m,eff) = ?? psi
+σ_G = F_t / (m_t × b × J_G) × K_v × K_o × K_(m,eff) = ?? psi
 > Endurance limits, Eq. 15.18
-S_(n,P) = S_(n,P)′ C_G C_(S,P) k_r k_t k_ms = ?? ksi
-S_(n,G) = S_(n,G)′ C_G C_(S,G) k_r k_t k_ms = ?? ksi
+S_(n,P) = S_(n,P)′ × C_G × C_(S,P) × k_r × k_t × k_ms = ?? ksi
+S_(n,G) = S_(n,G)′ × C_G × C_(S,G) × k_r × k_t × k_ms = ?? ksi
 > Bending factors of safety (ratios of load)
 SF_(b,P) = S_(n,P) / σ_P = ??
 SF_(b,G) = S_(n,G) / σ_G = ??
@@ -212,18 +212,18 @@ C_R = 1_
 
 ```calc
 > Elastic coefficient, Eq. 15.22
-C_p = 0.564 sqrt(1 / ((1 - ν^2) / E_P + (1 - ν^2) / E_G)) = ?? √psi
+C_p = 0.564 × sqrt(1 / ((1 - ν^2) / E_P + (1 - ν^2) / E_G)) = ?? √psi
 > Ratio of pitch diameters
 R = N_G / N_P = ??
 > Geometry factor, Eq. 15.23
-I = sin(φ_t) cos(φ_t) / 2 R / (R + 1) = ??
+I = sin(φ_t) × cos(φ_t) / 2 × R / (R + 1) = ??
 > Transverse contact ratio of standard full-depth teeth, Eq. 15.9
-CR = (sqrt((d_P / 2 + m_n)^2 - (d_P cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G cos(φ_t) / 2)^2) - (d_P + d_G) / 2 sin(φ_t)) / (π m_t cos(φ_t)) = ??
+CR = (sqrt((d_P / 2 + m_n)^2 - (d_P × cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G × cos(φ_t) / 2)^2) - (d_P + d_G) / 2 × sin(φ_t)) / (π × m_t × cos(φ_t)) = ??
 > Hertz stress at the pitch point, Eq. 15.24 (16.13 helical)
-σ_H = C_p sqrt(F_t / (b d_P I) {1 if ψ == 0; cos(ψ) / (0.95 CR) otherwise} K_v K_o K_(m,eff)) = ?? psi
+σ_H = C_p × sqrt(F_t / (b × d_P × I) × {1 if ψ == 0; cos(ψ) / (0.95 × CR) otherwise} × K_v × K_o × K_(m,eff)) = ?? psi
 > Surface fatigue strengths, Eq. 15.25
-S_(H,P) = S_(fe,P) C_(Li,P) C_R = ?? ksi
-S_(H,G) = S_(fe,G) C_(Li,G) C_R = ?? ksi
+S_(H,P) = S_(fe,P) × C_(Li,P) × C_R = ?? ksi
+S_(H,G) = S_(fe,G) × C_(Li,G) × C_R = ?? ksi
 > Surface factors of safety (ratios of load)
 SF_(s,P) = (S_(H,P) / σ_H)^2 = ??
 SF_(s,G) = (S_(H,G) / σ_H)^2 = ??
@@ -232,7 +232,7 @@ SF_(s,G) = (S_(H,G) / σ_H)^2 = ??
 ### Capacity
 
 ```calc {description="Power at which the first factor of safety reaches 1"}
-H_cap = H min(SF_(b,P), SF_(b,G), SF_(s,P), SF_(s,G)) = ?? hp
+H_cap = H × min(SF_(b,P), SF_(b,G), SF_(s,P), SF_(s,G)) = ?? hp
 ```
 
 ```calc

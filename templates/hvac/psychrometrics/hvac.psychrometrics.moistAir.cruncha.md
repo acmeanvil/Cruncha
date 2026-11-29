@@ -78,24 +78,24 @@ p = 101.325 kPa_
 > Absolute temperature as a number of kelvins
 θ = T_db / (1 'K') = ??
 > Saturation pressure over liquid water, Handbook Eq. 6
-p_ws = exp(-5.8002206e3 / θ + 1.3914993 - 4.8640239e-2 θ + 4.1764768e-5 θ^2 - 1.4452093e-8 θ^3 + 6.5459673 ln(θ)) 'Pa' = ?? kPa
+p_ws = exp(-5.8002206e3 / θ + 1.3914993 - 4.8640239e-2 × θ + 4.1764768e-5 × θ^2 - 1.4452093e-8 × θ^3 + 6.5459673 × ln(θ)) 'Pa' = ?? kPa
 > Partial pressure of the water vapor
-p_w = φ p_ws = ?? kPa
+p_w = φ × p_ws = ?? kPa
 ```
 
 ### Mixture
 
 ```calc {description="Humidity ratio, kg of water vapor per kg of dry air"}
-W = 0.621945 p_w / (p - p_w) = ??
+W = 0.621945 × p_w / (p - p_w) = ??
 ```
 
 ```calc
 > Dry-bulb temperature as a number of degrees Celsius
 t = θ - 273.15 = ??
 > Specific enthalpy per kg of dry air
-h = (1.006 t + W (2501 + 1.86 t)) 'kJ/kg' = ?? kJ/kg
+h = (1.006 × t + W × (2501 + 1.86 × t)) 'kJ/kg' = ?? kJ/kg
 > Specific volume per kg of dry air
-v = 0.287042 θ (1 + 1.607858 W) 'm³/kg' / (p / (1 'kPa')) = ?? m³/kg
+v = 0.287042 × θ × (1 + 1.607858 × W) 'm³/kg' / (p / (1 'kPa')) = ?? m³/kg
 ```
 
 ### Dew point
@@ -104,7 +104,7 @@ v = 0.287042 θ (1 + 1.607858 W) 'm³/kg' / (p / (1 'kPa')) = ?? m³/kg
 > ln of the vapor pressure in kPa
 α = ln(p_w / (1 'kPa')) = ??
 > Dew-point temperature in °C, 0 to 93 °C
-t_d = 6.54 + 14.526 α + 0.7389 α^2 + 0.09486 α^3 + 0.4569 (p_w / (1 'kPa'))^0.1984 = ??
+t_d = 6.54 + 14.526 × α + 0.7389 × α^2 + 0.09486 × α^3 + 0.4569 × (p_w / (1 'kPa'))^0.1984 = ??
 > Dew-point temperature
 T_dp = (t_d + 273.15) 'K' = ?? °C
 ```

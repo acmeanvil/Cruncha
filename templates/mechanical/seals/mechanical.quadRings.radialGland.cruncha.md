@@ -110,9 +110,9 @@ t_G = 0 in_
 
 ```calc
 > Stretch of the ring's ID, percent
-s = 100 (D_i - ID) / ID = ??
+s = 100 × (D_i - ID) / ID = ??
 > Greatest stretch
-s_max = 100 (D_i + t_i - (ID - t_ID)) / (ID - t_ID) = ??
+s_max = 100 × (D_i + t_i - (ID - t_ID)) / (ID - t_ID) = ??
 > Gland depth, clearance included
 L = (D_o - D_i) / 2 = ?? in
 L_min = (D_o - t_o - (D_i + t_i)) / 2 = ?? in
@@ -122,11 +122,11 @@ L_max = (D_o + t_o - (D_i - t_i)) / 2 = ?? in
 > Least squeeze
 δ_min = W - t_W - L_max = ?? in
 > Squeeze, percent
-δ_p = 100 δ / W = ??
+δ_p = 100 × δ / W = ??
 > Gland fill with the Quad-Ring's section 0.8215 W², Equation 8, percent
-φ_g = 100 × 0.8215 W^2 / (L G) = ??
+φ_g = 100 × 0.8215 × W^2 / (L × G) = ??
 > Greatest fill
-φ_(g,max) = 100 × 0.8215 (W + t_W)^2 / (L_min (G - t_G)) = ??
+φ_(g,max) = 100 × 0.8215 × (W + t_W)^2 / (L_min × (G - t_G)) = ??
 ```
 
 ### Clearance and extrusion

@@ -87,7 +87,7 @@ b_s = min(a, b) = ?? mm
 ```
 
 ```calc {description="Elastic critical shear stress"}
-τ_cr = K E / (1 - ν^2) (t / b_s)^2 = ?? MPa
+τ_cr = K × E / (1 - ν^2) × (t / b_s)^2 = ?? MPa
 ```
 
 ```calc {description="Shear yield stress, von Mises"}

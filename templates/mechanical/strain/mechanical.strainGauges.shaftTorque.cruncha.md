@@ -90,9 +90,9 @@ d_i = 0 mm_
 
 ```calc
 > Shear modulus, isotropic material
-G = E / (2 (1 + ν)) = ?? GPa
+G = E / (2 × (1 + ν)) = ?? GPa
 > Polar section modulus J/r at the outside surface
-Z_p = π (D^4 - d_i^4) / (16 D) = ?? mm³
+Z_p = π × (D^4 - d_i^4) / (16 × D) = ?? mm³
 ```
 
 ### Reading
@@ -109,15 +109,15 @@ V_o = 2 mV_
 
 ```calc
 > Strain along each gauge, Eo/E = F N ε / 4
-ε = 4 V_o / (F N V_ex) = ?? µm/m
+ε = 4 × V_o / (F × N × V_ex) = ?? µm/m
 > Shear strain at the surface
-γ = 2 ε = ?? µm/m
+γ = 2 × ε = ?? µm/m
 > Shear stress at the surface
-τ = G γ = ?? MPa
+τ = G × γ = ?? MPa
 ```
 
 ```calc {description="Torque on the shaft, τ J/r"}
-T = τ Z_p = ?? N·m
+T = τ × Z_p = ?? N·m
 ```
 
 ### Expected output
@@ -130,9 +130,9 @@ T_r = 100 N·m_
 
 ```calc
 > Strain along each gauge at the rated torque
-ε_r = T_r / (2 G Z_p) = ?? µm/m
+ε_r = T_r / (2 × G × Z_p) = ?? µm/m
 > Bridge output at the rated torque
-V_r = F N ε_r / 4 × V_ex = ?? mV
+V_r = F × N × ε_r / 4 × V_ex = ?? mV
 > Sensitivity: output per volt of excitation per N·m
-S_T = V_r / (V_ex T_r) = ?? µV/V/N/m
+S_T = V_r / (V_ex × T_r) = ?? µV/V/N/m
 ```

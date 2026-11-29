@@ -151,13 +151,13 @@ a_f = 1_
 
 ```calc
 > Radial factor in use
-X = {X_1 if F_a ≤ e V F_r; X_2 otherwise} = ??
+X = {X_1 if F_a ≤ e × V × F_r; X_2 otherwise} = ??
 > Axial factor in use
-Y = {Y_1 if F_a ≤ e V F_r; Y_2 otherwise} = ??
+Y = {Y_1 if F_a ≤ e × V × F_r; Y_2 otherwise} = ??
 > Dynamic equivalent load, Eq. 11-12
-F_e = X V F_r + Y F_a = ?? lbf
+F_e = X × V × F_r + Y × F_a = ?? lbf
 > Design load with the application factor
-F_D = a_f F_e = ?? lbf
+F_D = a_f × F_e = ?? lbf
 ```
 
 ### Rating life
@@ -170,9 +170,9 @@ Cruncha's rpm is an angular speed (2π radians a revolution), so the revolutions
 
 ```calc
 > Revolutions per unit time
-n_r = n / (2 π) = ?? 1/min
+n_r = n / (2 × π) = ?? 1/min
 > Rating life in revolutions, Eq. 11-3
-L_10 = L_R (C_10 / F_D)^p = ??
+L_10 = L_R × (C_10 / F_D)^p = ??
 > Rating life in hours at the speed
 L_(10,h) = L_10 / n_r = ?? h
 ```
@@ -191,11 +191,11 @@ R_D = 0.90_
 
 ```calc
 > Design life in rating lives
-x_D = L_D n_r / L_R = ??
+x_D = L_D × n_r / L_R = ??
 > Catalogue rating the design life needs, Eq. 11-9
-C_req = F_D (x_D / (x_0 + (θ - x_0) ln(1 / R_D)^(1 / b_W)))^(1 / p) = ?? lbf
+C_req = F_D × (x_D / (x_0 + (θ - x_0) × ln(1 / R_D)^(1 / b_W)))^(1 / p) = ?? lbf
 > Life measure the bearing reaches at the design load
-x_R = x_D (F_D / C_10)^p = ??
+x_R = x_D × (F_D / C_10)^p = ??
 > Reliability at the design life, Eq. 11-21
 R = exp(-(max(x_R - x_0, 0) / (θ - x_0))^b_W) = ??
 ```
@@ -214,7 +214,7 @@ a_ISO = 1_
 
 ```calc
 > Modified rating life, ISO 281
-L_nm = a_1 a_ISO L_10 = ??
+L_nm = a_1 × a_ISO × L_10 = ??
 > In hours at the speed
 L_(nm,h) = L_nm / n_r = ?? h
 ```
@@ -237,7 +237,7 @@ s_(0,min) = 1_
 
 ```calc
 > Static equivalent load
-P_0 = max(F_r, X_0 F_r + Y_0 F_a) = ?? lbf
+P_0 = max(F_r, X_0 × F_r + Y_0 × F_a) = ?? lbf
 > Static safety factor
 s_0 = C_0 / P_0 = ??
 ```

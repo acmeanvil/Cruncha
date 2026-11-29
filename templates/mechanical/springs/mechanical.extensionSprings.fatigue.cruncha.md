@@ -83,11 +83,11 @@ D = OD - d = ?? in
 > Spring index, Eq. 10-1
 C = D / d = ??
 > Bergsträsser factor, Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Minimum tensile strength, Eq. 10-14
 S_ut = A / (d / d_A)^m = ?? kpsi
 > Torsional ultimate strength, Eq. 10-30
-S_su = 0.67 S_ut = ?? kpsi
+S_su = 0.67 × S_ut = ?? kpsi
 > Fully reversed torsional endurance strength, Gerber through Zimmerli's point
 S_se = S_sa / (1 - (S_sm / S_su)^2) = ?? kpsi
 > Fully reversed bending endurance strength, for the hook at A
@@ -98,7 +98,7 @@ The Gerber factor of safety on the load line through the origin, for an alternat
 
 ```calc
 function gerberFactor(a, m, S_u, S_e)
-    return 0.5 (S_u / m)^2 (a / S_e) (-1 + sqrt(1 + (2 m S_e / (S_u a))^2))
+    return 0.5 * (S_u / m)^2 * (a / S_e) * (-1 + sqrt(1 + (2 * m * S_e / (S_u * a))^2))
 end
 ```
 
@@ -123,9 +123,9 @@ F_m = (F_max + F_min) / 2 = ?? lbf
 
 ```calc
 > Alternating shear stress
-τ_a = K_B 8 F_a D / (π d^3) = ?? kpsi
+τ_a = K_B × 8 × F_a × D / (π × d^3) = ?? kpsi
 > Mean shear stress
-τ_m = K_B 8 F_m D / (π d^3) = ?? kpsi
+τ_m = K_B × 8 × F_m × D / (π × d^3) = ?? kpsi
 > Fatigue factor of safety of the body, Gerber
 n_(f,body) = gerberFactor(τ_a, τ_m, S_su, S_se) = ??
 ```
@@ -138,11 +138,11 @@ r_1 = 0.106 in_
 
 ```calc
 > Bending stress-correction factor at A, Eq. 10-35
-K_hookA = (4 (2 r_1 / d)^2 - 2 r_1 / d - 1) / (4 (2 r_1 / d) (2 r_1 / d - 1)) = ??
+K_hookA = (4 × (2 × r_1 / d)^2 - 2 × r_1 / d - 1) / (4 × (2 × r_1 / d) × (2 × r_1 / d - 1)) = ??
 > Alternating stress at A, Eq. 10-34
-σ_a = F_a (K_hookA 16 D / (π d^3) + 4 / (π d^2)) = ?? kpsi
+σ_a = F_a × (K_hookA × 16 × D / (π × d^3) + 4 / (π × d^2)) = ?? kpsi
 > Mean stress at A, Eq. 10-34
-σ_m = F_m (K_hookA 16 D / (π d^3) + 4 / (π d^2)) = ?? kpsi
+σ_m = F_m × (K_hookA × 16 × D / (π × d^3) + 4 / (π × d^2)) = ?? kpsi
 > Fatigue factor of safety at A, Gerber
 n_(f,A) = gerberFactor(σ_a, σ_m, S_ut, S_e) = ??
 ```
@@ -155,11 +155,11 @@ r_2 = 0.089 in_
 
 ```calc
 > Torsional stress-correction factor at B, Eq. 10-37
-K_hookB = (4 (2 r_2 / d) - 1) / (4 (2 r_2 / d) - 4) = ??
+K_hookB = (4 × (2 × r_2 / d) - 1) / (4 × (2 × r_2 / d) - 4) = ??
 > Alternating shear stress at B, Eq. 10-36
-τ_(a,B) = K_hookB 8 F_a D / (π d^3) = ?? kpsi
+τ_(a,B) = K_hookB × 8 × F_a × D / (π × d^3) = ?? kpsi
 > Mean shear stress at B, Eq. 10-36
-τ_(m,B) = K_hookB 8 F_m D / (π d^3) = ?? kpsi
+τ_(m,B) = K_hookB × 8 × F_m × D / (π × d^3) = ?? kpsi
 > Fatigue factor of safety at B, Gerber
 n_(f,B) = gerberFactor(τ_(a,B), τ_(m,B), S_su, S_se) = ??
 ```

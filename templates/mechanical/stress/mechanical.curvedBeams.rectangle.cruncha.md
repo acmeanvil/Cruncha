@@ -72,7 +72,7 @@ F = 5000 lbf_
 > Radius of the outer fibre
 r_o = r_i + h = ?? in
 > Area
-A = b h = ?? in²
+A = b × h = ?? in²
 > Radius of the centroidal axis
 r_c = r_i + h / 2 = ?? in
 > Radius of the neutral axis, Table 3-4
@@ -89,22 +89,22 @@ c_o = r_o - r_n = ?? in
 
 ```calc
 > Inner fibre stress, Eq. 3-65 with F/A
-σ_i = F / A + M c_i / (A e r_i) = ?? ksi
+σ_i = F / A + M × c_i / (A × e × r_i) = ?? ksi
 > Outer fibre stress
-σ_o = F / A - M c_o / (A e r_o) = ?? ksi
+σ_o = F / A - M × c_o / (A × e × r_o) = ?? ksi
 ```
 
 ### Against straight-beam theory
 
 ```calc
 > Second moment of area about the centroidal axis
-I = b h^3 / 12 = ?? in⁴
+I = b × h^3 / 12 = ?? in⁴
 > Shigley's approximation e ≈ I/(r_c A), Eq. 3-66
-e_approx = I / (r_c A) = ?? in
+e_approx = I / (r_c × A) = ?? in
 > Straight-beam bending stress M c/I at the inner fibre
-σ_st = M (r_c - r_i) / I = ?? ksi
+σ_st = M × (r_c - r_i) / I = ?? ksi
 > Curvature factor, inner fibre, Eq. 4.11
-K_i = (c_i / (A e r_i)) / ((r_c - r_i) / I) = ??
+K_i = (c_i / (A × e × r_i)) / ((r_c - r_i) / I) = ??
 > Curvature factor, outer fibre
-K_o = (c_o / (A e r_o)) / ((r_o - r_c) / I) = ??
+K_o = (c_o / (A × e × r_o)) / ((r_o - r_c) / I) = ??
 ```

@@ -72,12 +72,12 @@ a_p = 10.21_
 
 ```calc
 > Plate constant (flexural rigidity), Eq. 6a
-D = E t^3 / (12 (1 - ν^2)) = ?? N·m
+D = E × t^3 / (12 × (1 - ν^2)) = ?? N·m
 > Mass per area
-μ_1 = ρ t = ?? kg/m²
+μ_1 = ρ × t = ?? kg/m²
 > Natural frequency, Eq. 25
-ω_n = a_p sqrt(D / (μ_1 r^4)) = ?? rad/s
-f_n = ω_n / (2 π) = ?? Hz
+ω_n = a_p × sqrt(D / (μ_1 × r^4)) = ?? rad/s
+f_n = ω_n / (2 × π) = ?? Hz
 ```
 
 ### Separation from the forcing frequency

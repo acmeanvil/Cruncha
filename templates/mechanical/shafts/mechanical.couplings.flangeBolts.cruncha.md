@@ -78,15 +78,15 @@ n_d = 2_
 
 ```calc
 > Force on each bolt at the bolt circle
-F_b = 2 abs(T) / (n_b D_c) = ?? lbf
+F_b = 2 × abs(T) / (n_b × D_c) = ?? lbf
 > Shear stress in each bolt
-τ_b = F_b / (π d_b^2 / 4) = ?? psi
+τ_b = F_b / (π × d_b^2 / 4) = ?? psi
 > Bearing stress on the flange
-σ_br = F_b / (d_b t_f) = ?? psi
+σ_br = F_b / (d_b × t_f) = ?? psi
 > Torque at which the bolts reach shear yield
-T_s = n_b π d_b^2 / 4 S_(sy,b) D_c / 2 = ?? lbf·in
+T_s = n_b × π × d_b^2 / 4 × S_(sy,b) × D_c / 2 = ?? lbf·in
 > Torque at which the flange reaches bearing yield
-T_br = n_b d_b t_f S_(y,f) D_c / 2 = ?? lbf·in
+T_br = n_b × d_b × t_f × S_(y,f) × D_c / 2 = ?? lbf·in
 > Factor of safety of the bolts in shear
 n_s = T_s / abs(T) = ??
 > Factor of safety of the flange in bearing

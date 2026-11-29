@@ -62,16 +62,16 @@ t = 6 mm_
 ```
 
 ```calc
-@test 2 t ≤ min(b, h)
+@test 2 × t ≤ min(b, h)
 ```
 
 ### The hole
 
 ```calc
 > Inside width, zero for a solid section
-b_i = max(b - 2 t, 0 'mm') = ?? mm
+b_i = max(b - 2 × t, 0 'mm') = ?? mm
 > Inside depth, zero for a solid section
-h_i = max(h - 2 t, 0 'mm') = ?? mm
+h_i = max(h - 2 × t, 0 'mm') = ?? mm
 ```
 
 ### Properties
@@ -79,27 +79,27 @@ h_i = max(h - 2 t, 0 'mm') = ?? mm
 Each property is the outer rectangle's less the hole's.
 
 ```calc {description="Area"}
-A = b h - b_i h_i = ?? mm²
+A = b × h - b_i × h_i = ?? mm²
 ```
 
 ```calc
 > Second moment of area about x
-I_x = (b h^3 - b_i h_i^3) / 12 = ?? mm⁴
+I_x = (b × h^3 - b_i × h_i^3) / 12 = ?? mm⁴
 > Elastic section modulus about x
-S_x = 2 I_x / h = ?? mm³
+S_x = 2 × I_x / h = ?? mm³
 > Plastic section modulus about x
-Z_x = (b h^2 - b_i h_i^2) / 4 = ?? mm³
+Z_x = (b × h^2 - b_i × h_i^2) / 4 = ?? mm³
 > Radius of gyration about x
 r_x = sqrt(I_x / A) = ?? mm
 ```
 
 ```calc
 > Second moment of area about y
-I_y = (h b^3 - h_i b_i^3) / 12 = ?? mm⁴
+I_y = (h × b^3 - h_i × b_i^3) / 12 = ?? mm⁴
 > Elastic section modulus about y
-S_y = 2 I_y / b = ?? mm³
+S_y = 2 × I_y / b = ?? mm³
 > Plastic section modulus about y
-Z_y = (h b^2 - h_i b_i^2) / 4 = ?? mm³
+Z_y = (h × b^2 - h_i × b_i^2) / 4 = ?? mm³
 > Radius of gyration about y
 r_y = sqrt(I_y / A) = ?? mm
 ```

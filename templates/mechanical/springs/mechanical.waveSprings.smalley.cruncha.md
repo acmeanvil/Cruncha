@@ -146,11 +146,11 @@ The deflection of one turn is P K D_m³ / (E b t³ N⁴) × D_i/D_o, which goes 
 > Deflection multiplier for the arrangement (Z in series, 1/Z in parallel)
 Z_f = { 1 if mode == 1; Z if mode == 2; 1 / Z if mode == 3 } = ??
 > Deflection under the load
-f = P K D_m^3 / (E b t^3 N^4) (D_i / D_o) Z_f = ?? mm
+f = P × K × D_m^3 / (E × b × t^3 × N^4) × (D_i / D_o) × Z_f = ?? mm
 > Rate
 k = P / f = ?? N/mm
 > Operating stress (shared by the layers when nested)
-S = 3 π P D_m / (4 b t^2 N^2) / { Z if mode == 3; 1 otherwise } = ?? MPa
+S = 3 × π × P × D_m / (4 × b × t^2 × N^2) / { Z if mode == 3; 1 otherwise } = ?? MPa
 > Work height under the load
 H_w = H - f = ?? mm
 > Stress as a share of the tensile strength

@@ -103,16 +103,16 @@ M_air = 28.965 g/mol
 > Moles of O₂ per mole of fuel for complete combustion
 a_s = x + y / 4 - z / 2 = ??
 > Molar mass of the fuel, from the atomic weights of C, H and O
-M_f = (12.011 x + 1.008 y + 15.999 z) 'g/mol' = ?? g/mol
+M_f = (12.011 × x + 1.008 × y + 15.999 × z) 'g/mol' = ?? g/mol
 > Stoichiometric air–fuel ratio by mass
-AFR_s = a_s / X_O2 M_air / M_f = ??
+AFR_s = a_s / X_O2 × M_air / M_f = ??
 ```
 
 ### Actual air and products
 
 ```calc
 > Actual air–fuel ratio by mass
-AFR = (1 + e) AFR_s = ??
+AFR = (1 + e) × AFR_s = ??
 > Equivalence ratio (below 1: lean)
 ϕ = AFR_s / AFR = ??
 ```
@@ -123,9 +123,9 @@ n_CO2 = x = ??
 > H₂O per mole of fuel
 n_H2O = y / 2 = ??
 > Excess O₂ per mole of fuel
-n_O2 = e a_s = ??
+n_O2 = e × a_s = ??
 > N₂ per mole of fuel
-n_N2 = (1 + e) a_s (1 - X_O2) / X_O2 = ??
+n_N2 = (1 + e) × a_s × (1 - X_O2) / X_O2 = ??
 > CO₂ mole fraction in the dry flue gas
 X_(CO2,dry) = n_CO2 / (n_CO2 + n_O2 + n_N2) = ??
 ```

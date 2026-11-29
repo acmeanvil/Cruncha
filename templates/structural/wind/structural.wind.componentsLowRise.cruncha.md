@@ -146,17 +146,17 @@ GC_(neg,2) = -1.1_
 ### End-zone width
 
 ```calc {description="End-zone width a: 10 % of the least dimension or 0.4h, the smaller, but not below 4 % of it or 3 ft"}
-a = max(min(0.1 b_min, 0.4 h), max(0.04 b_min, 3 'ft')) = ?? ft
+a = max(min(0.1 × b_min, 0.4 × h), max(0.04 × b_min, 3 'ft')) = ?? ft
 ```
 
 ### Pressure coefficients at A
 
 ```calc {description="Positive GCp at the effective wind area"}
-GC_pos = {GC_(pos,1) if A ≤ A_1; GC_(pos,2) if A ≥ A_2; GC_(pos,1) + (GC_(pos,2) - GC_(pos,1)) ln(A / A_1) / ln(A_2 / A_1) otherwise} = ??
+GC_pos = {GC_(pos,1) if A ≤ A_1; GC_(pos,2) if A ≥ A_2; GC_(pos,1) + (GC_(pos,2) - GC_(pos,1)) × ln(A / A_1) / ln(A_2 / A_1) otherwise} = ??
 ```
 
 ```calc {description="Negative GCp at the effective wind area"}
-GC_neg = {GC_(neg,1) if A ≤ A_1; GC_(neg,2) if A ≥ A_2; GC_(neg,1) + (GC_(neg,2) - GC_(neg,1)) ln(A / A_1) / ln(A_2 / A_1) otherwise} = ??
+GC_neg = {GC_(neg,1) if A ≤ A_1; GC_(neg,2) if A ≥ A_2; GC_(neg,1) + (GC_(neg,2) - GC_(neg,1)) × ln(A / A_1) / ln(A_2 / A_1) otherwise} = ??
 ```
 
 ### Design pressures, Eq. 30.4-1
@@ -165,9 +165,9 @@ The positive pressure is worst with internal suction (−GC_pi), the negative wi
 
 ```calc
 > Net positive pressure (toward the surface)
-p_pos = q_h (GC_pos + GC_pi) = ?? psf
+p_pos = q_h × (GC_pos + GC_pi) = ?? psf
 > Net negative pressure (away from the surface)
-p_neg = q_h (GC_neg - GC_pi) = ?? psf
+p_neg = q_h × (GC_neg - GC_pi) = ?? psf
 ```
 
 ```calc

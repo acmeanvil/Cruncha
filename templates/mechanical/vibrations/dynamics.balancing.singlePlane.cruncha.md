@@ -73,20 +73,20 @@ The readings become complex numbers in units of the first reading V_0, and the w
 
 ```calc
 function polar(r, θ)
-    return [r cos(θ), r sin(θ)]
+    return [r * cos(θ), r * sin(θ)]
 end
 ```
 
 ```calc
 function cmul(a, b)
-    return [a[1] b[1] - a[2] b[2], a[1] b[2] + a[2] b[1]]
+    return [a[1] * b[1] - a[2] * b[2], a[1] * b[2] + a[2] * b[1]]
 end
 ```
 
 ```calc
 function cdiv(a, b)
     d = b[1]^2 + b[2]^2
-    return [(a[1] b[1] + a[2] b[2]) / d, (a[2] b[1] - a[1] b[2]) / d]
+    return [(a[1] * b[1] + a[2] * b[2]) / d, (a[2] * b[1] - a[1] * b[2]) / d]
 end
 ```
 
@@ -98,7 +98,7 @@ end
 
 ```calc
 function carg(a)
-    return mod(atan2(a[1], a[2]), 2 π)
+    return mod(atan2(a[1], a[2]), 2 * π)
 end
 ```
 
@@ -118,7 +118,7 @@ The influence number holds for this machine at this speed, and can be reused to 
 
 ```calc
 > Size of the influence number: vibration per unit weight
-A = cabs(α) V_0 / W_t = ??
+A = cabs(α) × V_0 / W_t = ??
 > Its phase
 θ_A = carg(α) = ?? °
 ```
@@ -127,7 +127,7 @@ The correction equals the unbalance and lies 180° opposite it. Remove the trial
 
 ```calc
 > Correction weight
-W_c = cabs(u) W_t = ?? g
+W_c = cabs(u) × W_t = ?? g
 > Its angle from the reference mark
 ψ_c = carg(-u) = ?? °
 ```

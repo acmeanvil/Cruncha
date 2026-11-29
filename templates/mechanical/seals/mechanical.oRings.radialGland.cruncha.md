@@ -126,23 +126,23 @@ The ring's inside diameter is stretched over the diameter it sits on (or, in a r
 
 ```calc
 function loss(x)
-    return {0 if x ≤ 0; max(0, -0.005 + 1.19 x - 0.19 x^2 - 0.001 x^3 + 0.008 x^4) if x ≤ 3; 0.56 + 0.59 x - 0.0046 x^2 otherwise}
+    return {0 if x ≤ 0; max(0, -0.005 + 1.19 * x - 0.19 * x^2 - 0.001 * x^3 + 0.008 * x^4) if x ≤ 3; 0.56 + 0.59 * x - 0.0046 * x^2 otherwise}
 end
 ```
 
 ```calc
 > Stretch of the ring's ID, percent
-s = 100 (D_i - ID) / ID = ??
+s = 100 × (D_i - ID) / ID = ??
 > Least stretch
-s_min = 100 (D_i - t_i - (ID + t_ID)) / (ID + t_ID) = ??
+s_min = 100 × (D_i - t_i - (ID + t_ID)) / (ID + t_ID) = ??
 > Greatest stretch
-s_max = 100 (D_i + t_i - (ID - t_ID)) / (ID - t_ID) = ??
+s_max = 100 × (D_i + t_i - (ID - t_ID)) / (ID - t_ID) = ??
 > Cross-section after stretch, Parker Fig. 3-3
-W_s = W (1 - loss(s) / 100) = ?? in
+W_s = W × (1 - loss(s) / 100) = ?? in
 > Smallest: thinnest ring, most stretch
-W_(s,min) = (W - t_W) (1 - loss(s_max) / 100) = ?? in
+W_(s,min) = (W - t_W) × (1 - loss(s_max) / 100) = ?? in
 > Largest: thickest ring, least stretch
-W_(s,max) = (W + t_W) (1 - loss(s_min) / 100) = ?? in
+W_(s,max) = (W + t_W) × (1 - loss(s_min) / 100) = ?? in
 ```
 
 ### Depth, squeeze and fill
@@ -157,13 +157,13 @@ L_max = (D_o + t_o - (D_i - t_i)) / 2 = ?? in
 > Least squeeze
 δ_min = W_(s,min) - L_max = ?? in
 > Squeeze as a percentage of the cross-section
-δ_p = 100 δ / W_s = ??
+δ_p = 100 × δ / W_s = ??
 > Greatest squeeze, percent
-δ_(p,max) = 100 (W_(s,max) - L_min) / W_(s,max) = ??
+δ_(p,max) = 100 × (W_(s,max) - L_min) / W_(s,max) = ??
 > Gland fill: the ring's section over the gland's, percent
-φ_g = 100 π W_s^2 / (4 L G) = ??
-φ_(g,min) = 100 π W_(s,min)^2 / (4 L_max (G + t_G)) = ??
-φ_(g,max) = 100 π W_(s,max)^2 / (4 L_min (G - t_G)) = ??
+φ_g = 100 × π × W_s^2 / (4 × L × G) = ??
+φ_(g,min) = 100 × π × W_(s,min)^2 / (4 × L_max × (G + t_G)) = ??
+φ_(g,max) = 100 × π × W_(s,max)^2 / (4 × L_min × (G - t_G)) = ??
 ```
 
 ### Clearance and extrusion

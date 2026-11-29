@@ -85,28 +85,28 @@ r_i = 0 in_
 
 ```calc
 > Inertia that holds the fluctuation to C_s, Eq. 16-64
-I = ΔE / (C_s n^2) = ?? lbf·s²·in
+I = ΔE / (C_s × n^2) = ?? lbf·s²·in
 > Fastest speed, Eqs. 16-62 and 16-63
-n_2 = n (2 + C_s) / 2 = ?? rpm
+n_2 = n × (2 + C_s) / 2 = ?? rpm
 > Slowest speed
-n_1 = 2 n - n_2 = ?? rpm
+n_1 = 2 × n - n_2 = ?? rpm
 > Kinetic energy at the fastest, Eq. 16-61
-E_2 = I n_2^2 / 2 = ?? lbf·in
+E_2 = I × n_2^2 / 2 = ?? lbf·in
 ```
 
 ### A flat disk of that inertia
 
 ```calc
 > Thickness for the inertia
-t = 2 I / (π ρ (r_o^4 - r_i^4)) = ?? in
+t = 2 × I / (π × ρ × (r_o^4 - r_i^4)) = ?? in
 > Mass
-m = π ρ t (r_o^2 - r_i^2) = ?? lb
+m = π × ρ × t × (r_o^2 - r_i^2) = ?? lb
 > Rim speed at the fastest
-v = n_2 r_o = ?? ft/s
+v = n_2 × r_o = ?? ft/s
 > Largest tangential stress at the fastest speed, Eq. 3-55: at the centre (solid) or at the bore
-σ_t = {(3 + ν) ρ n_2^2 r_o^2 / 8 if r_i == 0 'in'; ρ n_2^2 ((3 + ν) r_o^2 + (1 - ν) r_i^2) / 4 otherwise} = ?? psi
+σ_t = {(3 + ν) × ρ × n_2^2 × r_o^2 / 8 if r_i == 0 'in'; ρ × n_2^2 × ((3 + ν) × r_o^2 + (1 - ν) × r_i^2) / 4 otherwise} = ?? psi
 > Largest radial stress, Eq. 3-55: at the centre (solid) or at √(r_i r_o)
-σ_r = (3 + ν) ρ n_2^2 (r_o - r_i)^2 / 8 = ?? psi
+σ_r = (3 + ν) × ρ × n_2^2 × (r_o - r_i)^2 / 8 = ?? psi
 ```
 
 ### Checks

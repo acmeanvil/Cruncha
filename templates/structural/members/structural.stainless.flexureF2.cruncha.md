@@ -152,41 +152,41 @@ M_a = 35 kip·ft_
 
 ```calc
 > Plastic moment, Eq. F2-1
-M_p = F_y Z_x = ?? kip·ft
+M_p = F_y × Z_x = ?? kip·ft
 > Yield moment
-M_y = F_y S_x = ?? kip·ft
+M_y = F_y × S_x = ?? kip·ft
 ```
 
 ### Lateral-torsional buckling
 
 ```calc
 > J c / (S_x h_o)
-j_c = J c / (S_x h_o) = ??
+j_c = J × c / (S_x × h_o) = ??
 > Limiting unbraced length for yielding
-L_p = β_pLT r_ts sqrt(E / F_y) = ?? ft
+L_p = β_pLT × r_ts × sqrt(E / F_y) = ?? ft
 > Limiting unbraced length for the linear range
-L_y = 1.95 β_yLT r_ts β_LT E / F_y sqrt(j_c + sqrt(j_c^2 + 6.76 (F_y / (β_LT E))^2)) = ?? ft
+L_y = 1.95 × β_yLT × r_ts × β_LT × E / F_y × sqrt(j_c + sqrt(j_c^2 + 6.76 × (F_y / (β_LT × E))^2)) = ?? ft
 > Limiting unbraced length for inelastic LTB
-L_r = 1.95 r_ts β_LT E / (0.30 F_y) sqrt(j_c + sqrt(j_c^2 + 6.76 (0.30 F_y / (β_LT E))^2)) = ?? ft
+L_r = 1.95 × r_ts × β_LT × E / (0.30 × F_y) × sqrt(j_c + sqrt(j_c^2 + 6.76 × (0.30 × F_y / (β_LT × E))^2)) = ?? ft
 ```
 
 ```calc
 > Exponent of the inelastic curve, Eq. F2-6
-α_LT = { 0.60 - 0.40 (L_b - L_y) / (L_r - L_y) if L_y < L_b ≤ L_r; 0.60 otherwise } = ??
+α_LT = { 0.60 - 0.40 × (L_b - L_y) / (L_r - L_y) if L_y < L_b ≤ L_r; 0.60 otherwise } = ??
 > Critical stress for elastic LTB, Eq. F2-5 (beyond L_r only)
-F_cr = { C_b π^2 E / (L_b / r_ts)^2 sqrt(1 + 0.078 j_c (L_b / r_ts)^2) if L_b > L_r; 0 'ksi' otherwise } = ?? ksi
+F_cr = { C_b × π^2 × E / (L_b / r_ts)^2 × sqrt(1 + 0.078 × j_c × (L_b / r_ts)^2) if L_b > L_r; 0 'ksi' otherwise } = ?? ksi
 > Nominal strength for LTB, Eqs. F2-2 to F2-4
-M_(n,LTB) = { M_p if L_b ≤ L_p; min(C_b (M_p - (M_p - M_y) (L_b - L_p) / (L_y - L_p)), M_p) if L_b ≤ L_y; min(C_b (M_y - 0.70 M_y ((L_b - L_y) / (L_r - L_y))^α_LT), M_p) if L_b ≤ L_r; min(β_LT F_cr S_x, M_p) otherwise } = ?? kip·ft
+M_(n,LTB) = { M_p if L_b ≤ L_p; min(C_b × (M_p - (M_p - M_y) × (L_b - L_p) / (L_y - L_p)), M_p) if L_b ≤ L_y; min(C_b × (M_y - 0.70 × M_y × ((L_b - L_y) / (L_r - L_y))^α_LT), M_p) if L_b ≤ L_r; min(β_LT × F_cr × S_x, M_p) otherwise } = ?? kip·ft
 ```
 
 ### Flange local buckling
 
 ```calc
 > Compact and noncompact limits of the flange, Table B4.1b
-λ_pf = 0.33 sqrt(E / F_y) = ??
-λ_rf = 0.41 sqrt(E / F_y) = ??
+λ_pf = 0.33 × sqrt(E / F_y) = ??
+λ_rf = 0.41 × sqrt(E / F_y) = ??
 > Nominal strength for flange local buckling, Eq. F3-1
-M_(n,FLB) = { M_p if λ_f ≤ λ_pf; M_p - (M_p - M_y) (λ_f - λ_pf) / (λ_rf - λ_pf) otherwise } = ?? kip·ft
+M_(n,FLB) = { M_p if λ_f ≤ λ_pf; M_p - (M_p - M_y) × (λ_f - λ_pf) / (λ_rf - λ_pf) otherwise } = ?? kip·ft
 ```
 
 ### Strength
@@ -196,7 +196,7 @@ M_n = min(M_(n,LTB), M_(n,FLB)) = ?? kip·ft
 ```
 
 ```calc {description="Design flexural strength (LRFD, ϕb = 0.90)"}
-ϕM_n = 0.90 M_n = ?? kip·ft
+ϕM_n = 0.90 × M_n = ?? kip·ft
 ```
 
 ```calc {description="Allowable flexural strength (ASD, Ωb = 1.67)"}
@@ -206,7 +206,7 @@ M_(n,ASD) = M_n / 1.67 = ?? kip·ft
 ### Checks
 
 ```calc
-@test λ_w ≤ 2.54 sqrt(E / F_y)
+@test λ_w ≤ 2.54 × sqrt(E / F_y)
 ```
 
 ```calc

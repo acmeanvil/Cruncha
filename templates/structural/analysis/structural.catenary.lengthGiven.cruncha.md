@@ -72,24 +72,24 @@ The length decreases steadily as H grows, so H is found by bisection (on a log s
 ```calc
 function cableLength(q, l, d, H)
     a = H / q
-    x0 = l / 2 - a asinh(d / (2 a sinh(l / (2 a))))
-    return a (sinh((l - x0) / a) + sinh(x0 / a))
+    x0 = l / 2 - a * asinh(d / (2 * a * sinh(l / (2 * a))))
+    return a * (sinh((l - x0) / a) + sinh(x0 / a))
 end
 ```
 
 ```calc
 function tensionForLength(q, l, d, S)
-    lo = q l / 40
-    hi = q l 1e7
+    lo = q * l / 40
+    hi = q * l * 1e7
     for i in 1:100
-        m = roundSig(sqrt(lo hi), 15)
+        m = roundSig(sqrt(lo * hi), 15)
         if cableLength(q, l, d, m) > S
             lo = m
         else
             hi = m
         end
     end
-    return sqrt(lo hi)
+    return sqrt(lo * hi)
 end
 ```
 
@@ -105,7 +105,7 @@ The low point sits at x₀ = l/2 − a·asinh(d/(2a·sinh(l/2a))) from A; it lie
 > Catenary parameter, the radius of curvature at the low point
 a = H / q = ?? m
 > Low point, horizontally from A
-x_0 = l / 2 - a asinh(d / (2 a sinh(l / (2 a)))) = ?? m
+x_0 = l / 2 - a × asinh(d / (2 × a × sinh(l / (2 × a)))) = ?? m
 ```
 
 ### End reactions
@@ -114,9 +114,9 @@ The support pulls along the cable, so its vertical component is H times the slop
 
 ```calc
 > Vertical force at A (up positive)
-V_A = H sinh(x_0 / a) = ?? N
+V_A = H × sinh(x_0 / a) = ?? N
 > Vertical force at B (up positive)
-V_B = H sinh((l - x_0) / a) = ?? N
+V_B = H × sinh((l - x_0) / a) = ?? N
 > Total tension at A
 T_A = sqrt(H^2 + V_A^2) = ?? N
 > Total tension at B
@@ -133,20 +133,20 @@ The sag below the chord is the largest depth under the straight line from A to B
 
 ```calc
 > Cable length between the supports, (V_A + V_B)/q
-S = a (sinh((l - x_0) / a) + sinh(x_0 / a)) = ?? m
+S = a × (sinh((l - x_0) / a) + sinh(x_0 / a)) = ?? m
 > Where the sag below the chord is greatest, from A
-x_s = max(0 'm', min(l, x_0 + a asinh(d / l))) = ?? m
+x_s = max(0 'm', min(l, x_0 + a × asinh(d / l))) = ?? m
 > Sag below the chord
-s = d x_s / l - a (cosh((x_s - x_0) / a) - cosh(x_0 / a)) = ?? m
+s = d × x_s / l - a × (cosh((x_s - x_0) / a) - cosh(x_0 / a)) = ?? m
 > Depth of the low point below the lower support (0 when the low point is outside the span)
-s_low = { min(0 'm', d) - a (1 - cosh(x_0 / a)) if 0 'm' ≤ x_0 ≤ l; 0 'm' otherwise } = ?? m
+s_low = { min(0 'm', d) - a × (1 - cosh(x_0 / a)) if 0 'm' ≤ x_0 ≤ l; 0 'm' otherwise } = ?? m
 ```
 
 For comparison, a load uniform per horizontal length hangs as a parabola with mid-span sag ql²/8H (Den Hartog Fig. 69). For level supports it is a little smaller than the catenary's: about 0.1 % at sag/span 1/32 and 2 % at 1/8, so it serves for ordinary lines.
 
 ```calc
 > Parabola's sag for level supports at the same H
-s_par = q l^2 / (8 H) = ?? m
+s_par = q × l^2 / (8 × H) = ?? m
 > How far the parabola's sag is below the catenary's (level supports)
 e_par = s / s_par - 1 = ??
 ```
@@ -154,5 +154,5 @@ e_par = s / s_par - 1 = ??
 ### Checks
 
 ```calc
-@test S_c > sqrt(l^2 + d^2) and abs(S - S_c) < 1e-6 S_c
+@test S_c > sqrt(l^2 + d^2) and abs(S - S_c) < 1e-6 × S_c
 ```

@@ -28,7 +28,7 @@ L = 10 ft_
 ```
 
 ```calc {description="Midspan moment"}
-M = w L^2 / 8 = ?? kip·ft
+M = w × L^2 / 8 = ?? kip·ft
 ```
 
 ```python
@@ -95,7 +95,7 @@ fn a_written_snippet_reads_back_with_its_inputs() {
         Cell::Prose { source: r#"{"type":"paragraph","content":[{"type":"text","text":"Load \"case\" A"}]}"#.into() },
         Cell::Calc { source: "w = 2 kN/m_".into(), description: Some(r#"Uniform "dead" load \ per `metre`"#.into()) },
         Cell::Calc { source: "L = 6 m_".into(), description: None },
-        Cell::Calc { source: "M = w L^2 / 8 = ?? kN·m".into(), description: None },
+        Cell::Calc { source: "M = w × L^2 / 8 = ?? kN·m".into(), description: None },
         Cell::Code { lang: "python".into(), source: "s = \"```\"\nprint(s)".into(), description: None },
     ];
     assert_eq!(cruncha_templates::placeholder_inputs(&cells), ["w", "L"]);

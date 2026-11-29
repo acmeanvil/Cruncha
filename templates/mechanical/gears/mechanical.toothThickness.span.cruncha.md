@@ -121,17 +121,17 @@ m_t = m_n / cos(ψ) = ?? mm
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Pitch diameter, Eq. 13-2
-d = N m_t = ?? mm
+d = N × m_t = ?? mm
 > Base diameter, Eq. 13-6
-d_b = d cos(φ_t) = ?? mm
+d_b = d × cos(φ_t) = ?? mm
 > Tip (outside) diameter
-d_a = d + 2 (k_a + x) m_n = ?? mm
+d_a = d + 2 × (k_a + x) × m_n = ?? mm
 > Normal tooth thickness on the pitch circle (Machinery's p. 2015)
-s_n = m_n (π / 2 + 2 x tan(φ_n)) = ?? mm
+s_n = m_n × (π / 2 + 2 × x × tan(φ_n)) = ?? mm
 > Transverse tooth thickness at the base circle, AGMA 2002 Eq. 4.11
-t_b = d_b (s_n / (cos(ψ) d) + tan(φ_t) - φ_t) = ?? mm
+t_b = d_b × (s_n / (cos(ψ) × d) + tan(φ_t) - φ_t) = ?? mm
 ```
 
 ### Span
@@ -142,13 +142,13 @@ S = 5_
 
 ```calc
 > Transverse base pitch
-p_b = π d_b / N = ?? mm
+p_b = π × d_b / N = ?? mm
 > Best number of teeth to span, AGMA 2002 Eqs. 7.7 and 7.8
-S_best = max(2, round((sqrt((d_a - 2 k_a m_n)^2 - d_b^2) / cos(ψ_b) - t_b cos(ψ_b)) / (p_b cos(ψ_b)) + 1)) = ??
+S_best = max(2, round((sqrt((d_a - 2 × k_a × m_n)^2 - d_b^2) / cos(ψ_b) - t_b × cos(ψ_b)) / (p_b × cos(ψ_b)) + 1)) = ??
 > Span over S teeth in the normal plane, AGMA 2002 Eq. 7.10
-M_s = ((S - 1) p_b + t_b) cos(ψ_b) = ?? mm
+M_s = ((S - 1) × p_b + t_b) × cos(ψ_b) = ?? mm
 > Radius at which the anvils touch the flanks
-r_c = sqrt((d_b / 2)^2 + (M_s / (2 cos(ψ_b)))^2) = ?? mm
+r_c = sqrt((d_b / 2)^2 + (M_s / (2 × cos(ψ_b)))^2) = ?? mm
 ```
 
 ### Check

@@ -93,21 +93,21 @@ h_allow = 0.5 mm_
 
 ```calc
 > Sliding distance
-S = v t = ?? m
+S = v × t = ?? m
 > Volume worn from the softer surface, Eq. 9.1a
-W = K F S / H = ?? mm³
+W = K × F × S / H = ?? mm³
 > Wear depth, spread evenly over A
 h = W / A = ?? mm
 > Lower end of the depth band, K ÷ 4
 h_low = h / 4 = ?? mm
 > Upper end of the depth band, K × 4
-h_high = 4 h = ?? mm
+h_high = 4 × h = ?? mm
 > Apparent contact pressure
 p = F / A = ?? MPa
 > Pressure-velocity product
-pv = p v = ?? MPa·m/s
+pv = p × v = ?? MPa·m/s
 > Running time to wear through the allowed depth, Eq. 9.1
-t_life = h_allow H / (K p v) = ?? h
+t_life = h_allow × H / (K × p × v) = ?? h
 ```
 
 ### Checks

@@ -101,7 +101,7 @@ t_n = 8 mm_
 
 ```calc
 > Outside diameter of the skirt
-D_o = D + 2 t_n = ?? mm
+D_o = D + 2 × t_n = ?? mm
 > Inside crown radius, corroded
 L_c = L + c = ?? mm
 > Inside knuckle radius, corroded
@@ -109,7 +109,7 @@ r_c = r + c = ?? mm
 > Appendix 1-4(d) factor
 M = (3 + sqrt(L_c / r_c)) / 4 = ??
 > Required thickness, 1-4(d) eq. (3)
-t = P L_c M / (2 S E - 0.2 P) = ?? mm
+t = P × L_c × M / (2 × S × E - 0.2 × P) = ?? mm
 > Thickness with the corrosion allowance (before forming allowances; the knuckle thins in forming)
 t_c = t + c = ?? mm
 ```
@@ -120,13 +120,13 @@ t_c = t + c = ?? mm
 > Thickness available, corroded
 t_a = t_n - c = ?? mm
 > MAWP at the corroded thickness, 1-4(d) eq. (3)
-MAWP = 2 S E t_a / (L_c M + 0.2 t_a) = ?? MPa
+MAWP = 2 × S × E × t_a / (L_c × M + 0.2 × t_a) = ?? MPa
 ```
 
 ### Geometry
 
 ```calc {description="Inside depth of the new head from the tangent line (EN 13445-3 7.5.3.2 Note 3)"}
-h = L - sqrt((L - D / 2) (L + D / 2 - 2 r)) = ?? mm
+h = L - sqrt((L - D / 2) × (L + D / 2 - 2 × r)) = ?? mm
 ```
 
 ### Checks
@@ -142,11 +142,11 @@ The nominal plate must reach the required thickness. UG-32(j): the crown radius 
 ```
 
 ```calc
-@test r ≥ 0.06 D_o
+@test r ≥ 0.06 × D_o
 ```
 
 ```calc
-@test r ≥ 3 t_n
+@test r ≥ 3 × t_n
 ```
 
 ```calc

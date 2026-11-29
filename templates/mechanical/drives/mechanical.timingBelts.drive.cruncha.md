@@ -124,34 +124,34 @@ The pitch diameter of a pulley is its grooves times the pitch over π (Table 36)
 
 ```calc
 > Small pulley pitch diameter, Table 36
-d = N_1 p / π = ?? in
+d = N_1 × p / π = ?? in
 > Large pulley pitch diameter
-D = N_2 p / π = ?? in
+D = N_2 × p / π = ?? in
 > Wrap on the small pulley, Shigley Eq. 17-1
-φ = π - 2 asin((D - d) / (2 C)) = ??
+φ = π - 2 × asin((D - d) / (2 × C)) = ??
 > Belt pitch length for this centre distance, Shigley Eq. 17-2
-L = sqrt(4 C^2 - (D - d)^2) + (D (2 π - φ) + d φ) / 2 = ?? in
+L = sqrt(4 × C^2 - (D - d)^2) + (D × (2 × π - φ) + d × φ) / 2 = ?? in
 > Teeth on the belt, nearest whole number
 N_L = round(L / p) = ??
 > Pitch length of that belt
-L_p = N_L p = ?? in
+L_p = N_L × p = ?? in
 > Teeth in mesh on the small pulley
-N_m = floor(N_1 φ / (2 π)) = ??
+N_m = floor(N_1 × φ / (2 × π)) = ??
 > Belt speed
-V = n d / 2 = ?? ft/min
+V = n × d / 2 = ?? ft/min
 ```
 
 ### Power
 
 ```calc
 > Design power
-H_d = H_nom K_s = ?? hp
+H_d = H_nom × K_s = ?? hp
 > Pitch diameter (in) times speed (1000 rev/min)
-d_r = (d / (1 'in')) (n / (1000 'rpm')) = ??
+d_r = (d / (1 'in')) × (n / (1000 'rpm')) = ??
 > Rated power of the widest belt, Machinery's p. 2416
-H_r = d_r (a_r - b_r d_r^2) × 1 'hp' = ?? hp
+H_r = d_r × (a_r - b_r × d_r^2) × 1 'hp' = ?? hp
 > Rated power of the belt chosen
-H_a = H_r K_z K_w = ?? hp
+H_a = H_r × K_z × K_w = ?? hp
 > Rated over design power
 n_r = H_a / H_d = ??
 ```

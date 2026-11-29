@@ -83,11 +83,11 @@ n_d = 1.2_
 
 ```calc
 > Plasticity-corrected shape term of Eq. 6.4
-q = 0.39 - 0.053 (σ / S_y)^2 = ??
+q = 0.39 - 0.053 × (σ / S_y)^2 = ??
 > The equivalent geometry factor, K = Yσ√(πa)
-Y = 1 / sqrt(π q) = ??
+Y = 1 / sqrt(π × q) = ??
 > Stress intensity, Eq. 6.4
-K_I = σ sqrt(a / q) = ?? ksi·√in
+K_I = σ × sqrt(a / q) = ?? ksi·√in
 > Safety factor against fast fracture
 n = K_Ic / K_I = ??
 ```
@@ -96,19 +96,19 @@ n = K_Ic / K_I = ??
 
 ```calc
 > Largest flaw the applied stress allows: Eq. 6.4 with K = KIc, as Sample Problem 6.2
-a_cr = q (K_Ic / σ)^2 = ?? in
+a_cr = q × (K_Ic / σ)^2 = ?? in
 > Stress at which this flaw runs: Eq. 6.4 with K = KIc, solved for σ
-σ_c = sqrt(0.39 K_Ic^2 / (a + 0.053 K_Ic^2 / S_y^2)) = ?? ksi
+σ_c = sqrt(0.39 × K_Ic^2 / (a + 0.053 × K_Ic^2 / S_y^2)) = ?? ksi
 ```
 
 ### Checks
 
 ```calc {description="Eq. 6.4 holds for σ/Sy below 0.8"}
-@test σ ≤ 0.8 S_y
+@test σ ≤ 0.8 × S_y
 ```
 
 ```calc {description="Eq. 6.4 holds for cracks less than half the thickness deep"}
-@test a ≤ 0.5 t
+@test a ≤ 0.5 × t
 ```
 
 ```calc {description="Design factor against fast fracture"}

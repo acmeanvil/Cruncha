@@ -49,7 +49,7 @@ T_A = 500 N·m_
 
 ```calc
 > Right axle speed, Willis' equation with e = −1
-ω_R = 2 ω_A - ω_L = ?? rpm
+ω_R = 2 × ω_A - ω_L = ?? rpm
 > Torque on each axle
 T_axle = T_A / 2 = ?? N·m
 ```

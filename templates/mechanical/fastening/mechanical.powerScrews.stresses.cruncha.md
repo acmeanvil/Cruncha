@@ -99,26 +99,26 @@ d_r = d - p = ?? mm
 
 ```calc
 > Torsional shear at the root diameter, Eq. 8-7
-τ = 16 T_raise / (π d_r^3) = ?? MPa
+τ = 16 × T_raise / (π × d_r^3) = ?? MPa
 > Axial stress, Eq. 8-8: compressive when the screw pushes the load
-σ_a = -4 F / (π d_r^2) = ?? MPa
+σ_a = -4 × F / (π × d_r^2) = ?? MPa
 > Distortion-energy stress of the body, Juvinall Sec. 10.4.3
-σ_body′ = sqrt(σ_a^2 + 3 τ^2) = ?? MPa
+σ_body′ = sqrt(σ_a^2 + 3 × τ^2) = ?? MPa
 ```
 
 ### First engaged thread
 
 ```calc
 > Bearing stress on the first thread, Eq. 8-10
-σ_B = -2 x_1 F / (π d_m p) = ?? MPa
+σ_B = -2 × x_1 × F / (π × d_m × p) = ?? MPa
 > Bending stress at the root of the first thread, Eq. 8-11
-σ_b = 6 x_1 F / (π d_r p) = ?? MPa
+σ_b = 6 × x_1 × F / (π × d_r × p) = ?? MPa
 ```
 
 At the root of the first thread, the thread's bending stress, the body's axial stress and its torsional shear act together. Shigley Example 8-1 combines them by Eq. 5-14 with σx = σb, σy = 0, σz = σa and τyz = τ.
 
 ```calc {description="Von Mises stress at the root of the first thread"}
-σ′ = sqrt((σ_b^2 + σ_a^2 + (σ_a - σ_b)^2) / 2 + 3 τ^2) = ?? MPa
+σ′ = sqrt((σ_b^2 + σ_a^2 + (σ_a - σ_b)^2) / 2 + 3 × τ^2) = ?? MPa
 ```
 
 ### Thread bearing over the nut
@@ -126,7 +126,7 @@ At the root of the first thread, the thread's bending stress, the body's axial s
 The average over the t/p threads in contact, with the nut's minor diameter taken as the screw's root diameter (Juvinall Eq. 10.10). The first thread carries more than its share, so compare it with a low allowable bearing pressure for the screw and nut materials.
 
 ```calc {description="Average thread bearing stress over the nut"}
-σ_Bav = 4 F p / (π (d^2 - d_r^2) t_n) = ?? MPa
+σ_Bav = 4 × F × p / (π × (d^2 - d_r^2) × t_n) = ?? MPa
 ```
 
 ### Check

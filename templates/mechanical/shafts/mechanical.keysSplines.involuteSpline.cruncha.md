@@ -66,7 +66,7 @@ D_re = { (N - 1.35) / P if form ≤ 2; (N - 1.8) / P if form == 3 and P ≤ 12 '
 > Major diameter of the internal spline (the root of its teeth)
 D_ri = { (N + 1.35) / P if form == 1; (N + 1) / P if form == 2; (N + 1.8) / P if form == 3 } = ?? in
 > Circular tooth thickness at the pitch line
-t = π / (2 P) = ?? in
+t = π / (2 × P) = ?? in
 > Depth of engagement
 h = { 0.9 / P if form ≤ 2; 1 / P if form == 3 } = ?? in
 ```
@@ -113,13 +113,13 @@ c_sp = 4_
 
 ```calc
 > Shear stress under the roots of the external teeth, Eqs. 1 and 2
-S_(s,root) = 16 T D_re K_a / (π (D_re^4 - D_h^4) K_f) = ?? psi
+S_(s,root) = 16 × T × D_re × K_a / (π × (D_re^4 - D_h^4) × K_f) = ?? psi
 > Shear stress at the pitch line of the teeth, Eq. 3
-S_(s,pitch) = c_sp T K_a K_m / (D N L_e t K_f) = ?? psi
+S_(s,pitch) = c_sp × T × K_a × K_m / (D × N × L_e × t × K_f) = ?? psi
 > Compressive stress on the tooth sides, Eq. 4 (flexible) or Eq. 5 (fixed)
-S_c = { 2 T K_m K_a / (D N L_e h K_w) if flex == 1; 2 T K_m K_a / (9 D N L_e h K_f) otherwise } = ?? psi
+S_c = { 2 × T × K_m × K_a / (D × N × L_e × h × K_w) if flex == 1; 2 × T × K_m × K_a / (9 × D × N × L_e × h × K_f) otherwise } = ?? psi
 > Longest effective length of a fixed spline without helix modification, Machinery's p. 2141 (in, lb·in)
-L_(e,max) = 5000 (D / 1 'in')^3.5 / (T / 1 'lbf·in') × 1 'in' = ?? in
+L_(e,max) = 5000 × (D / 1 'in')^3.5 / (T / 1 'lbf·in') × 1 'in' = ?? in
 ```
 
 ### Bursting of the internal member
@@ -140,13 +140,13 @@ n = 3000 rpm_
 > Wall under the roots of the internal teeth
 t_w = (D_oi - D_ri) / 2 = ?? in
 > Radial-load tensile stress, Eq. 6 (30° pressure angle)
-S_1 = T tan(30°) / (π D t_w L) = ?? psi
+S_1 = T × tan(30°) / (π × D × t_w × L) = ?? psi
 > Centrifugal tensile stress, Eq. 7 (empirical: rev/min, in, psi)
-S_2 = 1.656 (n / 1 'rpm')^2 ((D_oi / 1 'in')^2 + 0.212 (D_ri / 1 'in')^2) / 10^6 × 1 'psi' = ?? psi
+S_2 = 1.656 × (n / 1 'rpm')^2 × ((D_oi / 1 'in')^2 + 0.212 × (D_ri / 1 'in')^2) / 10^6 × 1 'psi' = ?? psi
 > Beam-loading tensile stress of the teeth, Eq. 8 (Y = 1.5 for 30° internal splines)
-S_3 = 4 T / (D^2 L_e 1.5) = ?? psi
+S_3 = 4 × T / (D^2 × L_e × 1.5) = ?? psi
 > Total tensile stress bursting the rim
-S_t = (K_a K_m (S_1 + S_3) + S_2) / K_f = ?? psi
+S_t = (K_a × K_m × (S_1 + S_3) + S_2) / K_f = ?? psi
 ```
 
 ### Allowable stresses and checks

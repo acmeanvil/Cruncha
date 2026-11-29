@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How number literals are read (ADR-0035): a sign, a name, a second number, a power after a
-//! unit and a comma next to a number. Every expected value is worked by hand; an error is
-//! checked by the advice its message gives.
+//! How a calc is read (ADR-0035): a sign before a number, no implied multiplication, two
+//! numbers in a row, a power after a unit and a comma next to a number, and the rewriter that
+//! makes old calcs explicit. Every expected value is worked by hand; an error is checked by
+//! the advice its message gives.
 
 use cruncha_eval::{Options, UnitAware, Vars, calculate};
 
-/// Run `lines` in one document; the result text of the last line (after its last " = ").
+fn opts() -> Options {
+    Options { unit_aware: UnitAware::Always, ..Options::default() }
+}
+
+/// Run `lines` in one document; the result text of the last line.
 fn last(lines: &[&str]) -> String {
-    let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
+    let opts = opts();
     let mut vars = Vars::new();
     let mut out = String::new();
     for l in lines {
@@ -16,6 +21,7 @@ fn last(lines: &[&str]) -> String {
     out
 }
 
+/// The result of the last line (after its last " = ").
 fn result(lines: &[&str]) -> String {
     last(lines).rsplit(" = ").next().unwrap_or_default().to_string()
 }
@@ -77,55 +83,104 @@ fn minus_before_a_power() {
     assert_eq!(result(&["L = -5 m", "y = L = ?? m"]), "-5 m");
 }
 
-/// §2: a number written against a name multiplies it, exactly as with a space.
+/// §2: no implied multiplication. Two factors side by side are an error that shows the calc
+/// with its operators; with the operator, the value is the hand-worked one.
 #[test]
-fn number_against_a_name() {
-    let doc = ["h = 3 m", "d = 0.5 m", "m = 5 kg", "a = 4"];
+fn no_implied_multiplication() {
+    let doc = ["h = 3 m", "d = 0.5 m", "w = 2 'kN/m'", "L = 3 'm'", "a = 6", "b = 2", "c = 3"];
+    errors(
+        &doc,
+        &[
+            ("x = w L^2/8 = ?? kN·m", "The calc with its operators: x = w × L^2/8 = ?? kN·m"),
+            ("x = 2 h = ?", "write 2 × h"),
+            ("x = 2h = ?", "write 2 × h"),
+            ("x = 2h/3d = ?", "write 2 × h"),
+            ("x = 2 (a + 1) = ?", "x = 2 × (a + 1) = ?"),
+            ("x = 2(a + 1) = ?", "x = 2 × (a + 1) = ?"),
+            ("x = (a)(b) = ?", "x = (a) × (b) = ?"),
+            ("x = (a + b) c = ?", "x = (a + b) × c = ?"),
+            // The suggestion keeps Hurmet's left-to-right reading: (a/b)·c.
+            ("x = a/b c = ?", "x = a/b × c = ?"),
+            ("x = 3 a b = ?", "x = 3 × a × b = ?"),
+            ("x = 2π = ?", "write 2 × π"),
+            ("x = 2sin(0) = ?", "no implied multiplication"),
+            ("x = sin a b = ?", "x = sin a × b = ?"),
+            ("x = sqrt 4 a = ?", "Error."),
+            ("x = [a b] = ?", "no implied multiplication"),
+            ("x = L 'mm' = ?", "write L × 1 'mm'"),
+            ("@test a b > 1", "@test a × b > 1"),
+        ],
+    );
+    // In a function, the function is the error.
+    let f = last(&["function f(x)\n  return 2 x\nend"]);
+    assert!(f.contains("no implied multiplication"), "{f}");
+    // A number against a unit name that isn't defined: the unit hint too.
+    errors(&[], &[("x = 2h = ?", "quote the unit: 2 'h'"), ("x = 2 kN = ?", "quote the unit: 2 'kN'")]);
+    // A keyword after a number.
+    errors(&[], &[("x = 2in = ?", "quote the unit (2 'in')")]);
     check(
         &doc,
         &[
-            ("2h", "6 m"),
-            ("2 h", "6 m"),
-            ("2m", "10 kg"),
-            ("2 m", "10 kg"),
-            ("3d", "1.5 m"),
-            ("0.5h", "1.5 m"),
-            // Implicit multiplication has the precedence of × and /, left to right: 2·(h/3)·d.
-            ("2h/3d", "1 m²"),
-            ("2h/(3d)", "4"),
-            ("2a", "8"),
-            ("2a^2", "32"),
-            ("1/2a", "2"),
+            ("2 × h", "6 m"),
+            ("2 × h/(3 × d)", "4"),
+            ("2 × h/3 × d", "1 m²"),
+            ("a/b × c", "9"),
+            ("a/(b × c)", "1"),
+            ("2 · h", "6 m"),
+            ("2 * h", "6 m"),
+            ("2 × π", "6.28318530717959"),
             ("2 'h'", "7,200 s"),
-            ("2π", "6.28318530717959"),
-            ("2sin(0)", "0"),
+            ("(a + b) 'mm'", "0.008 m"),
             ("30°", "0.523598775598299"),
+            ("sin(0)", "0"),
+            ("sin 0", "0"),
+            ("sqrt 4", "2"),
+            ("5!", "120"),
+            ("∑_(i=1)^3 2 × i", "12"),
+            ("∑_(i=1)^(3) 2 × i", "12"),
         ],
     );
-    // The name is a read: a calc that writes `2h` depends on h.
-    let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
-    let stmt = cruncha_eval::prepare("x = 2h/3d = ?", &opts).unwrap();
-    assert_eq!(stmt.reads, ["h", "d"]);
-    // Not defined: an error saying to quote the unit, never two hours.
-    errors(
-        &[],
-        &[
-            ("x = 2h = ?", "quote it: 'h'"),
-            ("x = 2m = ?", "quote it: 'm'"),
-            ("x = 3d = ?", "quote it: 'd'"),
-            ("x = 2 h = ?", "quote it: 'h'"),
-            ("x = 2in = ?", "quote the unit (2 'in')"),
-        ],
-    );
-    // A name that isn't a unit gets the plain message.
-    let q = last(&["x = 3q = ?"]);
-    assert!(q.contains("not found") && !q.contains("quote"), "{q}");
-    // A literal assignment keeps its unit, whatever the document defines.
+    assert_eq!(result(&doc.iter().copied().chain(["x = w × L^2/8 = ?? kN·m"]).collect::<Vec<_>>()), "2.25 kN·m");
+    assert_eq!(result(&["x = 3 'kN'/2 'm' = ?? kN/m"]), "1.5 kN/m");
+    // A literal assignment is a quantity, whatever the document defines.
     assert_eq!(result(&["h = 3 m", "t = 2 h", "y = t = ?? min"]), "120 min");
     assert_eq!(result(&["m = 5 kg", "L = 2m", "y = L = ?? cm"]), "200 cm");
+    // A calc with an operator reads the name: the graph sees it.
+    let stmt = cruncha_eval::prepare("x = 2 × h/(3 × d) = ?", &opts()).unwrap();
+    assert_eq!(stmt.reads, ["h", "d"]);
 }
 
-/// §3: two numbers in a row are an error, never a product; a mixed fraction is one number.
+/// §8: the rewriter keeps Hurmet's value: `a/b c` was (a/b)·c = 9 with a = 6, b = 2, c = 3.
+#[test]
+fn rewriter_keeps_the_old_value() {
+    for (src, want) in [
+        ("x = a/b c = ?", "9"),
+        ("x = 8/2(2 + 2) = ?", "16"),
+        ("x = 1/2 a = ?", "3"),
+        ("x = 2 × 3 1/2 = ?", "7"),
+        ("x = c (a + b) = ?", "24"),
+    ] {
+        let e = cruncha_eval::explicit_products(src, &opts());
+        assert!(e.changed() && e.left.is_empty(), "{src}: {e:?}");
+        let got = result(&["a = 6", "b = 2", "c = 3", &e.source]);
+        assert_eq!(got, want, "{src} → {}", e.source);
+    }
+    // What Hurmet read wrongly is left for the error.
+    for src in ["x = 2h = ?", "x = 12 500 = ?", "x = 12 500/2 = ?"] {
+        assert!(!cruncha_eval::explicit_products(src, &opts()).changed(), "{src}");
+    }
+    // Between two vectors × is the cross product; with the values at hand the rewriter
+    // writes * (Hurmet's product: here the outer product), so the value stays.
+    let mut vars = Vars::new();
+    for l in ["u = [1; 2; 3]", "v = [1, 1, 1]"] {
+        calculate(l, &mut vars, &opts());
+    }
+    let e = cruncha_eval::explicit_products_checked("x = u v = ?", &vars, &opts());
+    assert_eq!(e.source, "x = u * v = ?");
+    assert_eq!(result(&["u = [1; 2; 3]", "v = [1, 1, 1]", &e.source]), "(1, 1, 1; 2, 2, 2; 3, 3, 3)");
+}
+
+/// §3: two numbers in a row are an error, never a product or a sum; mixed fractions too.
 #[test]
 fn two_numbers_in_a_row() {
     errors(
@@ -138,30 +193,27 @@ fn two_numbers_in_a_row() {
             ("x = 2 5 = ?", "write 25"),
             ("x = 1’234.56 = ?", "write 1234.56"),
             ("x = 2 × 1’000 = ?", "write 1000"),
-            ("x = 12 500/2 = ?", "write 12500/2"),
-            ("x = 3 000/7 = ?", "write 3000/7"),
-            ("x = 1 3/2 = ?", "write 13/2"),
+            ("x = 3 1/2 = ?", "write 3 + 1/2 for 3.5, or 3 × 1/2 for the product 1.5"),
+            ("x = 5 15/16 = ?", "write 5 + 15/16 for 5.9375"),
+            ("x = -3 1/2 = ?", "write -(3 + 1/2) for -3.5"),
+            ("x = 12 500/2 = ?", "12500/2"),
+            ("x = 3 000/7 = ?", "3000/7"),
             // Literal assignments say the same.
             ("F = 12 500 N", "write 12500"),
-            ("F = 12 500/2 N", "write 12500/2"),
+            ("d = 5 15/16 in", "write 5 + 15/16 for 5.9375"),
             ("F = 1’234 N", "write 1234"),
+            ("x = [1 2] = ?", "Two numbers in a row"),
         ],
     );
     check(
         &["a = 4"],
-        &[
-            ("3 1/2", "3.5"),
-            ("5 15/16", "5.9375"),
-            ("2 (3)", "6"),
-            ("2 a", "8"),
-            ("∑_(i=1)^3 2 i", "12"),
-        ],
+        &[("3 + 1/2", "3.5"), ("3 × 1/2", "1.5"), ("5 + 15/16", "5.9375"), ("2 × (3)", "6"), ("2 × a", "8")],
     );
-    assert_eq!(result(&["L = 3 1/2 in", "y = L = ?? in"]), "3.5 in");
+    assert_eq!(result(&["L = 3.5 in", "y = L = ?? in"]), "3.5 in");
     assert_eq!(result(&["α = 12e-6 1/°C", "y = α = ?? 1/K"]), "0.000012 1/K");
 }
 
-/// §4: a power after a quoted unit is an error; what is typeset is what is computed.
+/// §4: a power after a quoted unit is an error.
 #[test]
 fn power_after_a_unit() {
     errors(
@@ -196,7 +248,6 @@ fn comma_between_digits() {
         ],
     );
     check(&[], &[("sum([1, 5])", "6"), ("max(1,5)", "5")]);
-    // A multiple assignment, with a space after the comma, is unchanged.
     assert_eq!(result(&["q, r = 1, 2 = ?", "y = r = ?"]), "2");
 }
 
@@ -217,10 +268,10 @@ fn stated_unit_in_functions() {
     assert_eq!(result(&[r, "L = 250 cm", "y = r(L) = ?? cm"]), "250 cm");
     // 4.2 ft / 2 = 2.1 ft; ceil in feet is 3 ft.
     assert_eq!(result(&[c, "y = c(4.2 'ft') = ?? ft"]), "3 ft");
-    // 2.54 cm rounds to 3 cm in its own unit (1.18110236220472 in).
+    // 2.54 cm rounds to 3 cm in its own unit.
     assert_eq!(result(&[f, "y = f(2.54 'cm') = ?? cm"]), "3 cm");
     // A product of quantities has no single unit, inside a function as outside.
-    let p = "function p(a, b)\n  return round(a b)\nend";
+    let p = "function p(a, b)\n  return round(a × b)\nend";
     let got = last(&[p, "y = p(2 'm', 3 'm') = ?? m^2"]);
     assert!(got.contains("no single unit"), "{got}");
 }

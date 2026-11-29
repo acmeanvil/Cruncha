@@ -109,9 +109,9 @@ b = D_i / 2 = ?? mm
 > Outer radius
 a = b + t = ?? mm
 > Lamé's constant term
-A_L = (p_i b^2 - p_o a^2) / (a^2 - b^2) = ?? MPa
+A_L = (p_i × b^2 - p_o × a^2) / (a^2 - b^2) = ?? MPa
 > Lamé's 1/r² term
-B_L = (p_i - p_o) a^2 b^2 / (a^2 - b^2) = ?? MPa·mm²
+B_L = (p_i - p_o) × a^2 × b^2 / (a^2 - b^2) = ?? MPa·mm²
 > Longitudinal stress (zero with free ends)
 σ_1 = {A_L if capped == 1; 0 'MPa' if capped == 0} = ?? MPa
 > Hoop stress at the bore
@@ -141,11 +141,11 @@ Hooke's law at each surface: Δr = r[σ2 − ν(σ3 + σ1)]/E, and the length ch
 
 ```calc
 > Change in the bore
-ΔD_i = 2 b / E (σ_(2,b) - ν (σ_(3,b) + σ_1)) = ?? mm
+ΔD_i = 2 × b / E × (σ_(2,b) - ν × (σ_(3,b) + σ_1)) = ?? mm
 > Change in the outside diameter
-ΔD_o = 2 a / E (σ_(2,a) - ν (σ_(3,a) + σ_1)) = ?? mm
+ΔD_o = 2 × a / E × (σ_(2,a) - ν × (σ_(3,a) + σ_1)) = ?? mm
 > Change in length l
-Δl = l / E (σ_1 - ν (σ_(2,b) + σ_(3,b))) = ?? mm
+Δl = l / E × (σ_1 - ν × (σ_(2,b) + σ_(3,b))) = ?? mm
 ```
 
 ### Check

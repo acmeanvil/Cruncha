@@ -125,13 +125,13 @@ end
 
 ```calc
 > Geometric mean of the size row
-D = sqrt(max(D_1, 1 'mm') D_2) = ?? mm
+D = sqrt(max(D_1, 1 'mm') × D_2) = ?? mm
 > Standard tolerance unit
-i = { (0.45 (D / 1 'mm')^(1/3) + 0.001 D / 1 'mm') × 1 'µm' if D ≤ 500 'mm'; (0.004 D / 1 'mm' + 2.1) × 1 'µm' otherwise } = ?? µm
+i = { (0.45 × (D / 1 'mm')^(1/3) + 0.001 × D / 1 'mm') × 1 'µm' if D ≤ 500 'mm'; (0.004 × D / 1 'mm' + 2.1) × 1 'µm' otherwise } = ?? µm
 > Hole standard tolerance
-IT_h = gradeFactor(n_h) i = ?? µm
+IT_h = gradeFactor(n_h) × i = ?? µm
 > Shaft standard tolerance
-IT_s = gradeFactor(n_s) i = ?? µm
+IT_s = gradeFactor(n_s) × i = ?? µm
 ```
 
 ### Shaft deviations
@@ -140,7 +140,7 @@ The fundamental deviation of a clearance shaft is its upper deviation es, a func
 
 ```calc
 > Upper deviation of the shaft, its fundamental deviation
-es = { -16 (D / 1 'mm')^0.44 if pos == 1; -11 (D / 1 'mm')^0.41 if pos == 2; -5.5 (D / 1 'mm')^0.41 if pos == 3; -2.5 (D / 1 'mm')^0.34 if pos == 4; 0 if pos == 5 } × 1 'µm' = ?? µm
+es = { -16 × (D / 1 'mm')^0.44 if pos == 1; -11 × (D / 1 'mm')^0.41 if pos == 2; -5.5 × (D / 1 'mm')^0.41 if pos == 3; -2.5 × (D / 1 'mm')^0.34 if pos == 4; 0 if pos == 5 } × 1 'µm' = ?? µm
 > Lower deviation of the shaft
 ei = es - IT_s = ?? µm
 ```

@@ -61,13 +61,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Reaction at A (the light end)
-R_A = w L / 6 = ?? kN
+R_A = w × L / 6 = ?? kN
 > Reaction at B (the heavy end), the largest shear
-R_B = w L / 3 = ?? kN
+R_B = w × L / 3 = ?? kN
 > Position of the largest moment, from A (zero shear)
 x_M = L / sqrt(3) = ?? m
 > Largest moment
-M_max = w L^2 / (9 sqrt(3)) = ?? kN·m
+M_max = w × L^2 / (9 × sqrt(3)) = ?? kN·m
 ```
 
 ### Slopes and deflection
@@ -76,13 +76,13 @@ The deflected shape is y = w x (7L⁴ − 10L²x² + 3x⁴)/(360EIL) from A; it 
 
 ```calc
 > Slope at A
-θ_A = 7 w L^3 / (360 E I) = ??
+θ_A = 7 × w × L^3 / (360 × E × I) = ??
 > Slope at B
-θ_B = 8 w L^3 / (360 E I) = ??
+θ_B = 8 × w × L^3 / (360 × E × I) = ??
 > Position of the largest deflection, from A
-x_m = L sqrt(1 - sqrt(8 / 15)) = ?? m
+x_m = L × sqrt(1 - sqrt(8 / 15)) = ?? m
 > Largest deflection
-y_max = w x_m (7 L^4 - 10 L^2 x_m^2 + 3 x_m^4) / (360 E I L) = ?? mm
+y_max = w × x_m × (7 × L^4 - 10 × L^2 × x_m^2 + 3 × x_m^4) / (360 × E × I × L) = ?? mm
 ```
 
 ### Diagrams

@@ -59,11 +59,11 @@ g_n = 9.80665 m/s²
 
 ```calc
 > Kinetic energy at contact, Eq. g
-U = W v^2 / (2 g_n) = ?? J
+U = W × v^2 / (2 × g_n) = ?? J
 > Impact deflection, Eq. 7.3b
-δ = sqrt(2 U / k) = ?? mm
+δ = sqrt(2 × U / k) = ?? mm
 > Equivalent static force, Eq. 7.4b
-F_e = sqrt(2 U k) = ?? N
+F_e = sqrt(2 × U × k) = ?? N
 > Static deflection under the weight at rest
 δ_st = W / k = ?? mm
 > Impact factor, Eq. 7.3a
@@ -75,5 +75,5 @@ IF = δ / δ_st = ??
 Juvinall's Table 7.1 compares the time the load takes to come on with the natural period of the weight on the structure: in less than half the period it is an impact, in more than three periods it is effectively static.
 
 ```calc {description="Natural period of the weight on the structure, Eq. a"}
-τ_n = 2 π sqrt(W / (g_n k)) = ?? s
+τ_n = 2 × π × sqrt(W / (g_n × k)) = ?? s
 ```

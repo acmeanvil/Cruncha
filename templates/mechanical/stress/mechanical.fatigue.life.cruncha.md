@@ -75,7 +75,7 @@ S_e = 67.5 ksi_
 > True fracture strength, approximated as Sut + 50 kpsi (Sec. 6-7)
 σ_F′ = S_ut + 345 'MPa' = ?? ksi
 > Rotating-beam endurance limit of Eq. 6-8, to which Fig. 6-18 is drawn
-S_(e,ref) = { 0.5 S_ut if S_ut ≤ 1400 'MPa'; 700 'MPa' otherwise } = ?? ksi
+S_(e,ref) = { 0.5 × S_ut if S_ut ≤ 1400 'MPa'; 700 'MPa' otherwise } = ?? ksi
 > Exponent of the specimen's line, Eq. 6-11
 b_F = -log10(σ_F′ / S_(e,ref)) / log10(2e6) = ??
 ```
@@ -85,11 +85,11 @@ f = { 0.9 if S_ut < 70 'ksi'; σ_F′ / S_ut × (2e3)^b_F otherwise } = ??
 ```
 
 ```calc {description="S-N line coefficient, Eq. 6-14"}
-a_SN = (f S_ut)^2 / S_e = ?? ksi
+a_SN = (f × S_ut)^2 / S_e = ?? ksi
 ```
 
 ```calc {description="S-N line exponent, Eq. 6-15"}
-b_SN = -log10(f S_ut / S_e) / 3 = ??
+b_SN = -log10(f × S_ut / S_e) / 3 = ??
 ```
 
 ### Duty cycle
@@ -115,7 +115,7 @@ N_req = 100000_
 Each level becomes the fully reversed stress that is as damaging, by the Gerber line through (σm, σa) (Shigley Ex. 6-12): σrev = σa / (1 − (σm/Sut)²). A compressive mean gets no benefit (σrev = σa).
 
 ```calc {description="Equivalent fully reversed stress of each level, Gerber"}
-σ_rev = σ_(a,i) / (1 - ((σ_(m,i) + abs(σ_(m,i))) / (2 S_ut))^2) = ?? ksi
+σ_rev = σ_(a,i) / (1 - ((σ_(m,i) + abs(σ_(m,i))) / (2 × S_ut))^2) = ?? ksi
 ```
 
 ```calc {description="Largest equivalent reversed stress of the duty cycle"}
@@ -132,7 +132,7 @@ function minerDamage(n, rev, se, sut, f, a, b)
     for i in 1:length(n)
         s = rev[i]
         if s > se
-            if s ≥ f sut
+            if s ≥ f * sut
                 d = d + n[i] / (s / sut)^(3 / log10(f))
             else
                 d = d + n[i] / (s / a)^(1 / b)
@@ -148,7 +148,7 @@ D = minerDamage(n_i, σ_rev, S_e, S_ut, f, a_SN, b_SN) = ??
 ```
 
 ```calc {description="Damage over the required repetitions"}
-D_tot = N_req D = ??
+D_tot = N_req × D = ??
 ```
 
 ### First-cycle yield

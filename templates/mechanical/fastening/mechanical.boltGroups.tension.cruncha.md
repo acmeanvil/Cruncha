@@ -113,7 +113,7 @@ F_(t,all) = 5 kN_
 > Number of fasteners
 n_b = length(x_b) = ??
 > Area of each fastener
-A_i = π d_b^2 / 4 ∘ ones(n_b, 1) = ?? mm²
+A_i = π × d_b^2 / 4 ∘ ones(n_b, 1) = ?? mm²
 > Centroid of the pattern, Eq. 8-56
 x_c = sum(A_i ∘ x_b) / sum(A_i) = ?? mm
 y_c = sum(A_i ∘ y_b) / sum(A_i) = ?? mm
@@ -121,8 +121,8 @@ y_c = sum(A_i ∘ y_b) / sum(A_i) = ?? mm
 Δx = x_b - x_c = ?? mm
 Δy = y_b - y_c = ?? mm
 > Moments about the centroidal axes, including the tension's offset
-M_x′ = M_x + P_g (p_y - y_c) = ?? N·m
-M_y′ = M_y - P_g (p_x - x_c) = ?? N·m
+M_x′ = M_x + P_g × (p_y - y_c) = ?? N·m
+M_y′ = M_y - P_g × (p_x - x_c) = ?? N·m
 > Second moments and product of the fastener areas about the centroid
 I_xx = sum(A_i ∘ Δy^2) = ?? mm^4
 I_yy = sum(A_i ∘ Δx^2) = ?? mm^4
@@ -136,15 +136,15 @@ The load on fastener i is P A_i / ΣA plus A_i (a Δy_i + b Δx_i), with a and b
 ```calc
 function plateTension(A, dx, dy, P, Mx, My, ixx, iyy, ixy)
     s = ixx + iyy
-    D = ixx iyy - ixy^2
-    f = P A / sum(A)
-    if D > 1e-9 s^2
-        return f + (Mx iyy + My ixy) A ∘ dy / D - (My ixx + Mx ixy) A ∘ dx / D
+    D = ixx * iyy - ixy^2
+    f = P * A / sum(A)
+    if D > 1e-9 * s^2
+        return f + (Mx * iyy + My * ixy) * A ∘ dy / D - (My * ixx + Mx * ixy) * A ∘ dx / D
     end
-    if ixx > 1e-9 s
-        return f + Mx A ∘ dy / ixx
+    if ixx > 1e-9 * s
+        return f + Mx * A ∘ dy / ixx
     end
-    return f - My A ∘ dx / iyy
+    return f - My * A ∘ dx / iyy
 end
 ```
 

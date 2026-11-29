@@ -87,23 +87,23 @@ F_G = 1.5 in_
 > Ratio
 m_G = N_G / N_W = ??
 > Gear pitch diameter
-D = N_G p_x / π = ?? in
+D = N_G × p_x / π = ?? in
 > Centre distance
 C = (d + D) / 2 = ?? in
 > Lead, Eq. 13-27
-L = p_x N_W = ?? in
+L = p_x × N_W = ?? in
 > Lead angle, Eq. 13-28
-λ = atan(L / (π d)) = ?? °
+λ = atan(L / (π × d)) = ?? °
 > Addendum and dedendum, Eqs. 15-39 and 15-40
 a = p_x / π = ?? in
-b = 0.3683 p_x = ?? in
+b = 0.3683 × p_x = ?? in
 > Worm outside diameter and gear throat diameter, Eqs. 15-42 and 15-44
-d_o = d + 2 a = ?? in
-D_t = D + 2 a = ?? in
+d_o = d + 2 × a = ?? in
+D_t = D + 2 × a = ?? in
 > Longest useful worm face, Eq. 15-47
-F_(W,max) = 2 sqrt(2 D a) = ?? in
+F_(W,max) = 2 × sqrt(2 × D × a) = ?? in
 > Effective gear face (no more than 2/3 of the worm diameter)
-F_e = min(F_G, 2 d / 3) = ?? in
+F_e = min(F_G, 2 × d / 3) = ?? in
 ```
 
 ### Speeds, friction and efficiency
@@ -114,20 +114,20 @@ n_W = 1720 rpm_
 
 ```calc
 > Pitch-line velocities of worm and gear
-V_W = n_W d / 2 = ?? ft/min
-V_G = n_W D / (2 m_G) = ?? ft/min
+V_W = n_W × d / 2 = ?? ft/min
+V_G = n_W × D / (2 × m_G) = ?? ft/min
 > Sliding velocity, Eq. 15-62
 V_s = V_W / cos(λ) = ?? ft/min
 > Sliding velocity in ft/min, for Eqs. 15-37 and 15-38
 v_s = V_s / (1 'ft/min') = ??
 > Coefficient of friction, Eq. 15-38
-f = {0.15 if v_s == 0; 0.124 exp(-0.074 v_s^0.645) if v_s ≤ 10; 0.103 exp(-0.110 v_s^0.450) + 0.012 otherwise} = ??
+f = {0.15 if v_s == 0; 0.124 × exp(-0.074 × v_s^0.645) if v_s ≤ 10; 0.103 × exp(-0.110 × v_s^0.450) + 0.012 otherwise} = ??
 > Efficiency with the worm driving, Eq. 15-54
-e_W = (cos(φ_n) - f tan(λ)) / (cos(φ_n) + f / tan(λ)) = ??
+e_W = (cos(φ_n) - f × tan(λ)) / (cos(φ_n) + f / tan(λ)) = ??
 > Efficiency with the gear driving, Eq. 15-55 (negative or zero: it cannot back-drive)
-e_G = (cos(φ_n) - f / tan(λ)) / (cos(φ_n) + f tan(λ)) = ??
+e_G = (cos(φ_n) - f / tan(λ)) / (cos(φ_n) + f × tan(λ)) = ??
 > Self-locking limit, Juvinall Eq. 16.36: the gear cannot drive the worm if f exceeds it
-f_lock = cos(φ_n) tan(λ) = ??
+f_lock = cos(φ_n) × tan(λ) = ??
 ```
 
 ### Forces and powers
@@ -146,18 +146,18 @@ n_d = 1.2_
 
 ```calc
 > Gear tangential load, Eq. 15-58
-W_(t,G) = n_d H_o K_a / (V_G e_W) = ?? lbf
+W_(t,G) = n_d × H_o × K_a / (V_G × e_W) = ?? lbf
 > Worm tangential load (the gear's axial thrust), Eq. 15-57
-W_(t,W) = W_(t,G) (cos(φ_n) sin(λ) + f cos(λ)) / (cos(φ_n) cos(λ) - f sin(λ)) = ?? lbf
+W_(t,W) = W_(t,G) × (cos(φ_n) × sin(λ) + f × cos(λ)) / (cos(φ_n) × cos(λ) - f × sin(λ)) = ?? lbf
 > Worm and gear powers, Eqs. 15-59 and 15-60
-H_W = W_(t,W) V_W = ?? hp
-H_G = W_(t,G) V_G = ?? hp
+H_W = W_(t,W) × V_W = ?? hp
+H_G = W_(t,G) × V_G = ?? hp
 > Friction force, Eq. 15-61
-W_f = f W_(t,G) / (f sin(λ) - cos(φ_n) cos(λ)) = ?? lbf
+W_f = f × W_(t,G) / (f × sin(λ) - cos(φ_n) × cos(λ)) = ?? lbf
 > Power lost to friction, Eq. 15-63
-H_f = abs(W_f) V_s = ?? hp
+H_f = abs(W_f) × V_s = ?? hp
 > Separating (radial) force, Juvinall Eq. 16.32
-W_r = W_(t,W) sin(φ_n) / (cos(φ_n) sin(λ) + f cos(λ)) = ?? lbf
+W_r = W_(t,W) × sin(φ_n) / (cos(φ_n) × sin(λ) + f × cos(λ)) = ?? lbf
 ```
 
 ### AGMA allowable gear load
@@ -173,13 +173,13 @@ casting = 1_
 c_in = C / (1 'in') = ??
 D_in = D / (1 'in') = ??
 > Materials factor, Eqs. 15-32 to 15-35
-C_s = {720 + 10.37 c_in^3 if c_in ≤ 3; 1000 if casting == 1 and D_in ≤ 2.5; 1190 - 477 log10(D_in) if casting == 1; 1000 if casting == 2 and D_in ≤ 8; 1412 - 456 log10(D_in) if casting == 2; 1000 if D_in ≤ 25; 1251 - 180 log10(D_in) otherwise} = ??
+C_s = {720 + 10.37 × c_in^3 if c_in ≤ 3; 1000 if casting == 1 and D_in ≤ 2.5; 1190 - 477 × log10(D_in) if casting == 1; 1000 if casting == 2 and D_in ≤ 8; 1412 - 456 × log10(D_in) if casting == 2; 1000 if D_in ≤ 25; 1251 - 180 × log10(D_in) otherwise} = ??
 > Ratio correction factor, Eq. 15-36
-C_m = {0.02 sqrt(-m_G^2 + 40 m_G - 76) + 0.46 if m_G ≤ 20; 0.0107 sqrt(-m_G^2 + 56 m_G + 5145) if m_G ≤ 76; 1.1483 - 0.00658 m_G otherwise} = ??
+C_m = {0.02 × sqrt(-m_G^2 + 40 × m_G - 76) + 0.46 if m_G ≤ 20; 0.0107 × sqrt(-m_G^2 + 56 × m_G + 5145) if m_G ≤ 76; 1.1483 - 0.00658 × m_G otherwise} = ??
 > Velocity factor, Eq. 15-37
-C_v = {0.659 exp(-0.0011 v_s) if v_s < 700; 13.31 v_s^(-0.571) if v_s < 3000; 65.52 v_s^(-0.774) otherwise} = ??
+C_v = {0.659 × exp(-0.0011 × v_s) if v_s < 700; 13.31 × v_s^(-0.571) if v_s < 3000; 65.52 × v_s^(-0.774) otherwise} = ??
 > Allowable gear tangential load, Eq. 15-28
-W_(t,all) = C_s D_in^0.8 (F_e / (1 'in')) C_m C_v × 1 'lbf' = ?? lbf
+W_(t,all) = C_s × D_in^0.8 × (F_e / (1 'in')) × C_m × C_v × 1 'lbf' = ?? lbf
 ```
 
 ### Gear bending stress
@@ -188,11 +188,11 @@ Buckingham's adaptation of the Lewis equation (Eq. 15-53), with the form factor 
 
 ```calc
 > Normal circular pitch
-p_n = p_x cos(λ) = ?? in
+p_n = p_x × cos(λ) = ?? in
 > Lewis form factor for the pressure angle
 y = {0.100 if φ_n < 17°; 0.125 if φ_n < 22.5°; 0.150 if φ_n < 27.5°; 0.175 otherwise} = ??
 > Gear bending stress, Eq. 15-53
-σ_G = W_(t,G) / (p_n F_e y) = ?? psi
+σ_G = W_(t,G) / (p_n × F_e × y) = ?? psi
 ```
 
 ### Heat balance
@@ -213,13 +213,13 @@ fan = 0_
 
 ```calc
 > Heat loss rate, Eq. 15-49
-H_loss = (1 - e_W) H_W = ?? hp
+H_loss = (1 - e_W) × H_W = ?? hp
 > Overall heat transfer coefficient of the case, Eq. 15-50
 h_CR = ({n_W / (1 'rpm') / 3939 if fan == 1; n_W / (1 'rpm') / 6494 otherwise} + 0.13) × 1 'ft·lbf/(min·in²·Δ°F)' = ?? ft·lbf/(min·in²·Δ°F)
 > Sump (oil) temperature, Eq. 15-51
-t_s = t_a + H_loss / (h_CR A) = ?? °F
+t_s = t_a + H_loss / (h_CR × A) = ?? °F
 > Smallest lateral case area, Eq. 15-52
-A_min = 43.2 c_in^1.7 × 1 'in²' = ?? in²
+A_min = 43.2 × c_in^1.7 × 1 'in²' = ?? in²
 ```
 
 ### Checks

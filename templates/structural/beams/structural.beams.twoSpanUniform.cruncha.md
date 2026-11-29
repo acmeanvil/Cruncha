@@ -63,13 +63,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Reaction at each end support, A and C
-R_A = 3 w L / 8 = ?? kN
+R_A = 3 × w × L / 8 = ?? kN
 > Reaction at the middle support B
-R_B = 10 w L / 8 = ?? kN
+R_B = 10 × w × L / 8 = ?? kN
 > Moment over the middle support (hogging), the largest moment
-M_B = -w L^2 / 8 = ?? kN·m
+M_B = -w × L^2 / 8 = ?? kN·m
 > Largest sagging moment, at 3L/8 from each end
-M_pos = 9 w L^2 / 128 = ?? kN·m
+M_pos = 9 × w × L^2 / 128 = ?? kN·m
 ```
 
 The largest shear is 5wL/8, on either side of B.
@@ -78,9 +78,9 @@ The largest shear is 5wL/8, on either side of B.
 
 ```calc
 > Position of the largest deflection, from an end support
-x_m = L (1 + sqrt(33)) / 16 = ?? m
+x_m = L × (1 + sqrt(33)) / 16 = ?? m
 > Largest deflection, in each span
-y_max = w x_m (L^3 - 3 L x_m^2 + 2 x_m^3) / (48 E I) = ?? mm
+y_max = w × x_m × (L^3 - 3 × L × x_m^2 + 2 × x_m^3) / (48 × E × I) = ?? mm
 ```
 
 ### Diagrams

@@ -98,17 +98,17 @@ K_3 = 1_
 
 ```calc
 > Force at which the most severe point reaches S
-P = min(S A_1 / K_1, S A_2 / K_2, S A_3 / K_3) = ?? kN
+P = min(S × A_1 / K_1, S × A_2 / K_2, S × A_3 / K_3) = ?? kN
 > Energy capacity, Eq. 7.5a summed over the lengths
-U = P^2 (L_1 / A_1 + L_2 / A_2 + L_3 / A_3) / (2 E) = ?? J
+U = P^2 × (L_1 / A_1 + L_2 / A_2 + L_3 / A_3) / (2 × E) = ?? J
 > Volume of the bar
-V = A_1 L_1 + A_2 L_2 + A_3 L_3 = ?? mm³
+V = A_1 × L_1 + A_2 × L_2 + A_3 × L_3 = ?? mm³
 > Ideal: the same volume all stressed to S
-U_ideal = S^2 V / (2 E) = ?? J
+U_ideal = S^2 × V / (2 × E) = ?? J
 > Share of the ideal
 η = U / U_ideal = ??
 > Energy per unit volume
 u = U / V = ?? kJ/m³
 > Modulus of resilience of the material, Sample Problem 7.2
-u_R = S^2 / (2 E) = ?? kJ/m³
+u_R = S^2 / (2 × E) = ?? kJ/m³
 ```

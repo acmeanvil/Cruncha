@@ -121,7 +121,7 @@ T_u = 10 kips_
 The nominal area is the unthreaded body; Table J3.2's stresses already allow for the threads.
 
 ```calc {description="Nominal unthreaded body area"}
-A_b = π d_b^2 / 4 = ?? in²
+A_b = π × d_b^2 / 4 = ?? in²
 ```
 
 ```calc {description="Resistance factor for bolts in shear and tension (J3.7, J3.8)"}
@@ -134,16 +134,16 @@ A_b = π d_b^2 / 4 = ?? in²
 
 ```calc
 > Nominal shear strength, Eq. J3-1
-R_nv = F_nv A_b n_s = ?? kips
+R_nv = F_nv × A_b × n_s = ?? kips
 > Available shear strength
-R_(a,nv) = { ϕ R_nv if LRFD == 1; R_nv / Ω otherwise } = ?? kips
+R_(a,nv) = { ϕ × R_nv if LRFD == 1; R_nv / Ω otherwise } = ?? kips
 ```
 
 ```calc
 > Nominal tensile strength, Eq. J3-1
-R_nt = F_nt A_b = ?? kips
+R_nt = F_nt × A_b = ?? kips
 > Available tensile strength
-R_(a,nt) = { ϕ R_nt if LRFD == 1; R_nt / Ω otherwise } = ?? kips
+R_(a,nt) = { ϕ × R_nt if LRFD == 1; R_nt / Ω otherwise } = ?? kips
 ```
 
 ### Combined tension and shear
@@ -152,11 +152,11 @@ Shear reduces the tension a bolt can take (J3.8). The available tensile stress f
 
 ```calc
 > Required shear stress
-f_rv = V_u / (A_b n_s) = ?? ksi
+f_rv = V_u / (A_b × n_s) = ?? ksi
 > Nominal tensile stress reduced for shear, Eq. J3-3a (LRFD) or J3-3b (ASD)
-F_nt′ = { min(1.3 F_nt - F_nt / (ϕ F_nv) f_rv, F_nt) if LRFD == 1; min(1.3 F_nt - Ω F_nt / F_nv f_rv, F_nt) otherwise } = ?? ksi
+F_nt′ = { min(1.3 × F_nt - F_nt / (ϕ × F_nv) × f_rv, F_nt) if LRFD == 1; min(1.3 × F_nt - Ω × F_nt / F_nv × f_rv, F_nt) otherwise } = ?? ksi
 > Available tensile strength with shear, Eq. J3-2
-R_(a,ntc) = { ϕ F_nt′ A_b if LRFD == 1; F_nt′ A_b / Ω otherwise } = ?? kips
+R_(a,ntc) = { ϕ × F_nt′ × A_b if LRFD == 1; F_nt′ × A_b / Ω otherwise } = ?? kips
 ```
 
 ### Checks

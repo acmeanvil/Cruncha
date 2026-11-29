@@ -1,11 +1,13 @@
 ---
 name: cruncha-calc-authoring
-description: How to write Cruncha calc cells. Covers the Hurmet-style statement form (name = expression = ?? unit), the display selectors ?, %, @ and !, units and dimensional rules, placeholders, data frames with a units row, user functions, and @test assertions. Use it whenever you create or edit a calc cell or turn a hand calculation into a Cruncha calc.
+description: How to write Cruncha calc cells. Always write the multiplication operator (no implied multiplication). Covers the Hurmet-style statement form (name = expression = ?? unit), the display selectors ?, %, @ and !, units and dimensional rules, placeholders, data frames with a units row, user functions, and @test assertions. Use it whenever you create or edit a calc cell or turn a hand calculation into a Cruncha calc.
 ---
 
 # Authoring calc cells
 
 Calc syntax follows Hurmet's (see ADR-0002), with Cruncha's differences called out.
+
+> **Always write the multiplication operator** (ADR-0035): `w × L^2 / 8`, `2 × h`, `2 × (a + 1)`, `ρ × g × h`. Cruncha has **no implied multiplication**: two factors side by side, with or without a space (`w L`, `2h`, `2 (a + 1)`, `(a)(b)`, `2π`), are an error, never a product. This differs from Hurmet, where `a/b c` meant (a/b)·c. Write `×` for numbers and quantities, `·` for a dot product, `*` for a matrix product (or a product of vectors element by element, as `∘`); between two vectors `×` is the cross product. The error shows the calc with its operators; File → `Make multiplication explicit` rewrites a whole document.
 
 ## Statement forms
 
@@ -13,8 +15,8 @@ Calc syntax follows Hurmet's (see ADR-0002), with Cruncha's differences called o
 | --- | --- | --- |
 | Assignment | `L = 3.1 m` | Defines `L` from a literal |
 | Placeholder | `p = 35 psi_` | A template input that a human must confirm; highlighted until they do |
-| Calculation | `M = w L^2 / 8 = ?? kip·ft` | Defines `M`, shows the full working, and displays the result in kip·ft |
-| Anonymous result | `2 L = ?` | Evaluates and displays the result without defining a name |
+| Calculation | `M = w × L^2 / 8 = ?? kip·ft` | Defines `M`, shows the full working, and displays the result in kip·ft |
+| Anonymous result | `2 × L = ?` | Evaluates and displays the result without defining a name |
 | Multiple assignment | `A, I_x, w_s = W12x26["A", "Ix", "weight"] = !` | Unpacks a single row of a data frame |
 
 The display unit after the selector (`kip·ft`) must be dimensionally compatible with the result. If it isn't, the cell is an error; never pick a different unit to make the error go away.
@@ -36,30 +38,32 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 - **Always write numbers in a source with a dot and no thousands separators** (`F = 1234.56 kN`), whatever the document shows. A result such as `1.234,56 kN` in `read_doc` (its header says when) is one thousand two hundred thirty-four.
 - **How a number is read (ADR-0035).** These would otherwise give a number nobody meant, so Cruncha reads them as mathematics or refuses them with a message saying what to write:
   - `-2^2` is −4 (the minus applies after the power, as in `-a^2`); `10^-2^2` is 10⁻⁴; write `(-2)^2` for 4.
-  - Two numbers separated by a space are an error, never a product: `12 500`, `3 000`, `1 234.5` and `1’234` (a number copied from a result with separators) say to write `12500` or `12 × 500`. A mixed fraction `3 1/2` is one number only when proper and short (`5 15/16`); `12 500/2` is an error.
+  - Two numbers side by side are an error, never a product or a sum: `12 500`, `3 000`, `1 234.5` and `1’234` (a number copied from a result with separators) say to write `12500` or `12 × 500`. **Mixed fractions too:** `3 1/2` is an error; write `3 + 1/2` (3.5) or `3 × 1/2` (1.5). In a literal, write the decimal: `d = 5.9375 in`, not `5 15/16 in`.
   - A comma between digits outside brackets (`1,5`, `1.234,5`) is an error: write `1.5`. A list with a comma and a space (`a, b = 1, 2 = ?`) and commas inside brackets (`[1, 5]`, `max(1, 5)`) are unchanged; there a comma always separates, so `max(1,5)` is 5, never 1.5.
 - A `format = "f3"` calc changes the places for the cells after it, down to the next `format` calc (ADR-0036; Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Calcs above it keep the document's setting. A document may have several; `format` is the one name that can be assigned more than once. Values from Python and Rust cells, and names unpacked from one value (`a, b = v`), are shown in the format in force where they are defined, and an echo shows a value as it was defined. Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
 
 ## Units
 
-- Write units after the number: `100 lbf/ft`, `25 MPa`, `3 ft 6 in`. Use `·` or a space for products, and `/` and `^` (or superscripts) in compound units.
+- Write units after the number: `100 lbf/ft`, `25 MPa`, `3 ft 6 in`. Inside a unit name, use `·` or a space for products, and `/` and `^` (or superscripts) in compound units (`kip·ft`).
 - Mixing systems is fine (`2 m × 4 ft`); conversion is automatic. Pick a display unit that suits the reader's practice.
-- Temperatures: `°C` and `°F` are absolute; `Δ°C`, `Δ°F` and `ΔK` are differences (`10 Δ°C` = 10 K). Adding two temperatures in °C or °F, or scaling one by a plain number (`2 × T`, `T / 2`), is an error (the offset would count twice), and so is the same with gauge pressures (`psig`, `barg`). `T_b - T_a` is a difference: show it in `Δ°C`, `Δ°F` or K (showing it in °C is an error). `T + 5 Δ°C` is a temperature. `mean`, `min`, `max` and `median` take temperatures; `range` and `stddev` give a difference; `sum`, `rms`, `hypot` and `mod` refuse them. Times a dimensioned quantity a temperature is absolute (`p / (R T)` with T in °C is right). In a compound unit °C and °F are per degree, with no offset: `12e-6 1/°C`, `W/(m·°C)`.
+- Temperatures: `°C` and `°F` are absolute; `Δ°C`, `Δ°F` and `ΔK` are differences (`10 Δ°C` = 10 K). Adding two temperatures in °C or °F, or scaling one by a plain number (`2 × T`, `T / 2`), is an error (the offset would count twice), and so is the same with gauge pressures (`psig`, `barg`). `T_b - T_a` is a difference: show it in `Δ°C`, `Δ°F` or K (showing it in °C is an error). `T + 5 Δ°C` is a temperature. `mean`, `min`, `max` and `median` take temperatures; `range` and `stddev` give a difference; `sum`, `rms`, `hypot` and `mod` refuse them. Times a dimensioned quantity a temperature is absolute (`p / (R × T)` with T in °C is right). In a compound unit °C and °F are per degree, with no offset: `12e-6 1/°C`, `W/(m·°C)`.
 - Half-integer powers work in units: `MPa·√m`, `ksi·√in`, `m^0.5`, `m^(3/2)`. Give stress intensity and fracture toughness their units (`K_Ic = 50 MPa·√m`). `kpsi` and `Mpsi` are Shigley's spellings of ksi and 10⁶ psi.
-- `rpm`, `rev/s` and `rad/s` are angular rates: `300 rpm` is 31.4 rad/s. A formula written for revolutions (Sommerfeld's N, V = πDN) needs `n = N / (1 'rev')`; pitch-line speed is `V = n d / 2`. Showing a value given in rpm in Hz (or one given in Hz in rpm) is an error, because the radian has no dimension and the conversion would be off by 2π: write `f = n / 1 'rev' = ?? Hz` and `n = f × 1 'rev' = ?? rpm`. A computed rad/s shown in Hz is not caught: write `f = ω / (2π)`.
+- `rpm`, `rev/s` and `rad/s` are angular rates: `300 rpm` is 31.4 rad/s. A formula written for revolutions (Sommerfeld's N, V = πDN) needs `n = N / (1 'rev')`; pitch-line speed is `V = n × d / 2`. Showing a value given in rpm in Hz (or one given in Hz in rpm) is an error, because the radian has no dimension and the conversion would be off by 2π: write `f = n / 1 'rev' = ?? Hz` and `n = f × 1 'rev' = ?? rpm`. A computed rad/s shown in Hz is not caught: write `f = ω / (2 × π)`.
 - Loops in a function work on exact fractions that grow; round each step of a long iteration (`x = roundSig(…, 15)`) or it slows down and can overflow.
 - Display units may use parentheses and reciprocals: `= ?? 1/(N·m)`, `= ?? W/(m^2·K)`, `4 1/in`. The ohm is `Ω` or `ohm` (`kΩ`).
 - Inside an expression a unit is quoted (`2 'in'`), and it binds to the number before it, so `(…)^2 'in'` makes `2 'in'` the exponent: write `(…)^2 × 1 'in'`.
-- In an expression, letters right after a number are a name the number multiplies, exactly as with a space (ADR-0035): with `h = 3 m`, `2h` and `2 h` are 6 m, never two hours; `2π` and `2sin(x)` work. When the name isn't defined the error says so, and says to quote it if it is a unit (`2 'h'`); `2in` is an error (in is a keyword). Implicit multiplication has the precedence of `×` and `/`, left to right: `2h/3d` is 2·(h/3)·d, so write `(2h)/(3d)` or `2h/(3d)`. Only a literal assignment, with no selector (`L = 3 m`, `t = 2 h`), reads letters after a number as a unit; symbols such as `30°` and `5″` are units everywhere.
+- A quoted unit may follow only a number or a closing bracket (`3 'kN'`, `(a + b) 'mm'`, `[1; 2] 'm'`). After a name it is an error, because Hurmet multiplied by the unit (`L 'mm'` was L × 1 mm): write `L × 1 'mm'` for that product, or put the unit after the selector to show L in mm (`= ?? mm`).
+- In an expression, letters right after a number are refused like any other juxtaposition (`2h`: write `2 × h`, or `2 'h'` for two hours). Only a literal assignment, with no selector (`L = 3 m`, `t = 2 h`), reads letters after a number as a unit, whatever the document defines; symbols such as `30°` and `5″` are units everywhere. `2in` (in is a keyword) is an error that says to quote the unit.
+- Functions: write `sin(x)`. Hurmet's `sin x` still means the sine of the one factor after it; `sin 2x` and `sin x y` are errors (write `sin(2 × x)` or `sin(x) × y`).
 - A power right after a quoted unit is an error, because it would raise the whole quantity (`3 'm'^2` was 9 m², typeset as 3 m²): write `(3 'm')^2` or `3 'm^2'`.
 - Unitless ratios (utilization, `ϕ`, `t / r`) are plain numbers, also inside a matrix literal. A result of `0.87` that should be unitless but carries `in/ft` means the formula is wrong.
-- A matrix literal can't hold units (`[1 'm'; 2 'ft']`, `[L; 2 L]` are errors): write the unit outside, `[1; 2] 'm'`.
+- A matrix literal can't hold units (`[1 'm'; 2 'ft']`, `[L; 2 × L]` are errors): write the unit outside, `[1; 2] 'm'`.
 - A display unit that isn't a unit name (`= ?? kNm`) is an error, as on a quoted literal; check the Units palette for the name (`kN·m`).
-- Rounding works in the unit the value is in: `round(5.3 'in')` is 5 in, `ceil(t)` with `t = 9.2 mm` is 10 mm, `roundn(2.54 'cm', "f0")` is 3 cm (whatever unit it is shown in). A value is in the unit it was written or shown in, kept through `-x`, a plain factor (`L / 2`) and sums in that unit; a product of quantities has none, so `round(a b)` is an error: write `round(a b / 1 'in^2') × 1 'in^2'` (significant digits, `roundSig` and `roundn(x, "r3")`, are the same relative precision in any unit, so there such a value is rounded in SI). `string(x, "f1")` gives the number in its unit with the unit (`2.5 cm`).
+- Rounding works in the unit the value is in: `round(5.3 'in')` is 5 in, `ceil(t)` with `t = 9.2 mm` is 10 mm, `roundn(2.54 'cm', "f0")` is 3 cm (whatever unit it is shown in). A value is in the unit it was written or shown in, kept through `-x`, a plain factor (`L / 2`) and sums in that unit; a product of quantities has none, so `round(a × b)` is an error: write `round(a × b / 1 'in^2') × 1 'in^2'` (significant digits, `roundSig` and `roundn(x, "r3")`, are the same relative precision in any unit, so there such a value is rounded in SI). `string(x, "f1")` gives the number in its unit with the unit (`2.5 cm`).
 
 ## Names
 
-- Names can be Unicode with subscripts: `f_c′`, `ϕM_n`, `L_b`, `Δ_max`. Case and boldface matter. A prime goes after the subscript: `σ_body′`, `F_nt′` (`σ′_body` reads as `σ′` times `body`).
+- Names can be Unicode with subscripts: `f_c′`, `ϕM_n`, `L_b`, `Δ_max`. Case and boldface matter. A prime goes after the subscript: `σ_body′`, `F_nt′` (`σ′_body` is `σ′` and `body` side by side, an error).
 - A fraction isn't a literal: write a thread pitch of 1/13 in as `0.0769230769 in`, or calculate it (`P = 1 / 13 'in' = ?? in`).
 - **Each name is defined exactly once in the whole document** (ADR-0004). For a second check of the same quantity, use a qualified name (`M_(u,2)`, `V_(u,end)`: a subscript with a comma goes in parentheses), not a redefinition. `M_u,2` is not one name.
 - Define inputs above their use. Upward references still compute, but they get a lint badge.
@@ -93,7 +97,7 @@ end
 
 - Functions are pure: they see only their parameters, not the document's other values. They can be defined anywhere, and can call other user functions (not themselves, directly or through another). Locals may have subscripts (`k_1`).
 - An expression needs a display selector to define its name: `x = t / r` defines nothing (a lint says so); write `x = t / r = ??`, or `= !` to hide the result. Only a literal (`x = 5 mm`) assigns without one.
-- Element-wise products of two vectors use `∘` (`s ∘ t`); juxtaposition is a matrix product and refuses mismatched lengths.
+- Element-wise products of two vectors use `∘` (`s ∘ t`); `*` is the matrix product (it refuses mismatched lengths); `×` is the cross product of two vectors and `·` their dot product.
 - `[403]` is a one-entry vector; `vcat([1; 2], 3)` stacks numbers and columns.
 - A piecewise may end without `otherwise` (`{1 if k == 1; 2 if k == 2}`); if no condition holds, it's an error. Comparisons in conditions use `==`, not `=`.
 - Assertions: `@test ϕM_n ≥ M_u`, or a range `@test 0.1 ≤ t/r ≤ 40` (or `and`/`or`); chains work in piecewise conditions too. Every pass/fail criterion of a check should be an `@test`, so CI can catch regressions. The report's cover lists every `@test` with OK or NOT OK and the sheet it is on. A test that couldn't be evaluated (an error, or an input from Python that hasn't run) is listed as ERROR or NOT CALCULATED, never as OK.
@@ -120,6 +124,7 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 
 ## Checklist before proposing a calc
 
+- [ ] Every product is written with an operator (`×`); no two factors side by side.
 - [ ] Every input has a unit, and a cited source or a placeholder `_`.
 - [ ] Inputs and key results have a description (`attrs.description`).
 - [ ] `?` on every check result, so the echo is visible.

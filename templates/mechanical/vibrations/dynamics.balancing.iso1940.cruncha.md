@@ -62,7 +62,7 @@ n = 3000 rpm_
 > Permissible specific unbalance (eccentricity of the centre of mass)
 e_per = G / n = ?? mm
 > Permissible residual unbalance
-U_per = e_per m = ?? g·mm
+U_per = e_per × m = ?? g·mm
 ```
 
 ### Allocation to the bearing planes
@@ -79,9 +79,9 @@ L_B = 0.5 m_
 
 ```calc
 > Permissible residual unbalance in bearing plane A
-U_(per,A) = U_per min(max(L_B / (L_A + L_B), 0.3), 0.7) = ?? g·mm
+U_(per,A) = U_per × min(max(L_B / (L_A + L_B), 0.3), 0.7) = ?? g·mm
 > Permissible residual unbalance in bearing plane B
-U_(per,B) = U_per min(max(L_A / (L_A + L_B), 0.3), 0.7) = ?? g·mm
+U_(per,B) = U_per × min(max(L_A / (L_A + L_B), 0.3), 0.7) = ?? g·mm
 ```
 
 ### Check

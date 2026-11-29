@@ -134,11 +134,11 @@ P_a = 100 kips_
 
 ```calc
 > Elastic buckling stress, the more slender axis, Eq. E3-5
-F_e = π^2 E / max(L_cx / r_x, L_cy / r_y)^2 = ?? ksi
+F_e = π^2 × E / max(L_cx / r_x, L_cy / r_y)^2 = ?? ksi
 > Fy over Fe
 ρ = F_y / F_e = ??
 > Critical stress on the curve, Eqs. E3-2 to E3-4
-F_cr = { F_y if ρ ≤ (β_0 / π)^2; 1.2 β_1^(ρ^α) F_y if ρ ≤ 3.20; β_2 F_e otherwise } = ?? ksi
+F_cr = { F_y if ρ ≤ (β_0 / π)^2; 1.2 × β_1^(ρ^α) × F_y if ρ ≤ 3.20; β_2 × F_e otherwise } = ?? ksi
 ```
 
 ### Effective area, E7
@@ -147,34 +147,34 @@ A wall is fully effective while λ ≤ λ_r √(F_y/F_cr) (Eq. E7-2); otherwise 
 
 ```calc
 function effectiveWidth(λ, t, λ_r, F_y, F_cr, E)
-    b = λ t
-    if λ ≤ λ_r sqrt(F_y / F_cr)
+    b = λ * t
+    if λ ≤ λ_r * sqrt(F_y / F_cr)
         return b
     end
-    F_el = 4 π^2 E / (12 (1 - 0.3^2)) / λ^2
-    return min(b, 0.772 b (1 - 0.10 sqrt(F_el / F_cr)) sqrt(F_el / F_cr))
+    F_el = 4 * π^2 * E / (12 * (1 - 0.3^2)) / λ^2
+    return min(b, 0.772 * b * (1 - 0.10 * sqrt(F_el / F_cr)) * sqrt(F_el / F_cr))
 end
 ```
 
 ```calc
 > Limiting width-to-thickness ratio of a wall, Table B4.1a
-λ_r = 1.24 sqrt(E / F_y) = ??
+λ_r = 1.24 × sqrt(E / F_y) = ??
 > Effective width of the B walls, Eq. E7-3
 b_e = effectiveWidth(λ_b, t, λ_r, F_y, F_cr, E) = ?? in
 > Effective width of the H walls, Eq. E7-3
 h_e = effectiveWidth(λ_h, t, λ_r, F_y, F_cr, E) = ?? in
 > Effective area, two walls of each pair
-A_e = A_g - 2 (λ_b t - b_e) t - 2 (λ_h t - h_e) t = ?? in²
+A_e = A_g - 2 × (λ_b × t - b_e) × t - 2 × (λ_h × t - h_e) × t = ?? in²
 ```
 
 ### Strength
 
 ```calc {description="Nominal compressive strength, Eq. E7-1"}
-P_n = F_cr A_e = ?? kips
+P_n = F_cr × A_e = ?? kips
 ```
 
 ```calc {description="Design compressive strength (LRFD, ϕc = 0.90)"}
-ϕP_n = 0.90 P_n = ?? kips
+ϕP_n = 0.90 × P_n = ?? kips
 ```
 
 ```calc {description="Allowable compressive strength (ASD, Ωc = 1.67)"}

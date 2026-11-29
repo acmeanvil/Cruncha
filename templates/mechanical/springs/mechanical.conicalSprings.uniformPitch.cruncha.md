@@ -98,9 +98,9 @@ Juvinall & Marshek approximate the cone as a helical spring at the average mean 
 R_1 = D_1 / 2 = ?? mm
 R_2 = D_2 / 2 = ?? mm
 > Rate before any coil bottoms, Shigley Prob. 10-29
-k = d^4 G / (16 N_a (R_1 + R_2) (R_1^2 + R_2^2)) = ?? N/mm
+k = d^4 × G / (16 × N_a × (R_1 + R_2) × (R_1^2 + R_2^2)) = ?? N/mm
 > Juvinall's approximation at the average mean diameter
-k_J = d^4 G / (8 (R_1 + R_2)^3 N_a) = ?? N/mm
+k_J = d^4 × G / (8 × (R_1 + R_2)^3 × N_a) = ?? N/mm
 > Deflection under the load
 y = F / k = ?? mm
 ```
@@ -113,9 +113,9 @@ D_max = max(D_1, D_2) = ?? mm
 > Spring index at the largest coil
 C = D_max / d = ??
 > Bergsträsser curvature factor, Shigley Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Shear stress at the largest coil, Shigley Eq. 10-7
-τ = K_B 8 F D_max / (π d^3) = ?? MPa
+τ = K_B × 8 × F × D_max / (π × d^3) = ?? MPa
 > Factor of safety on torsional yield
 n = S_sy / τ = ??
 ```
@@ -125,7 +125,7 @@ n = S_sy / τ = ??
 If each coil nests inside the next (telescopes), the spring closes to about one wire diameter; if not, it closes to about N_a d, given here.
 
 ```calc {description="Solid height of the active coils, coils not telescoping"}
-L_s = N_a d = ?? mm
+L_s = N_a × d = ?? mm
 ```
 
 ### Check

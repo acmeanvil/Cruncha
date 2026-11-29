@@ -100,7 +100,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -149,23 +149,23 @@ t_e = w / sqrt(2) = ?? in
 ```
 
 ```calc {description="Directional strength increase factor, Eq. J2-5"}
-k_ds = 1 + 0.50 sin(θ)^1.5 = ??
+k_ds = 1 + 0.50 × sin(θ)^1.5 = ??
 ```
 
 ```calc
 > Long-weld reduction factor, Eq. J2-1 (end-loaded, over 100w)
-β = { min(1.2 - 0.002 l / w, 1) if endLoaded == 1 and l > 100 w; 1 otherwise } = ??
+β = { min(1.2 - 0.002 × l / w, 1) if endLoaded == 1 and l > 100 × w; 1 otherwise } = ??
 > Effective length: β l, or 180w over 300w, J2.2b(d)
-l_e = { 180 w if endLoaded == 1 and l > 300 w; β l otherwise } = ?? in
+l_e = { 180 × w if endLoaded == 1 and l > 300 × w; β × l otherwise } = ?? in
 ```
 
 ```calc
 > Nominal stress of the weld metal, Table J2.5
-F_nw = 0.60 F_EXX = ?? ksi
+F_nw = 0.60 × F_EXX = ?? ksi
 > Effective area of the weld (J2.2a)
-A_we = t_e l_e = ?? in²
+A_we = t_e × l_e = ?? in²
 > Nominal strength, Eq. J2-4
-R_n = F_nw A_we k_ds = ?? kips
+R_n = F_nw × A_we × k_ds = ?? kips
 ```
 
 ϕ = 0.75 and Ω = 2.00 for fillet welds (Table J2.5).
@@ -175,7 +175,7 @@ R_a = avail(R_n, 0.75, 2.00, LRFD) = ?? kips
 ```
 
 ```calc {description="Available strength per length of weld"}
-r_a = avail(F_nw t_e k_ds, 0.75, 2.00, LRFD) = ?? kips/in
+r_a = avail(F_nw × t_e × k_ds, 0.75, 2.00, LRFD) = ?? kips/in
 ```
 
 ### Size and length limits
@@ -197,5 +197,5 @@ w_max = { t_edge if t_edge < 0.25 'in'; t_edge - 0.0625 'in' otherwise } = ?? in
 ```
 
 ```calc
-@test l ≥ 4 w
+@test l ≥ 4 × w
 ```

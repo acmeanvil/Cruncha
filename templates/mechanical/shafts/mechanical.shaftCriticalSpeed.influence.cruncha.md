@@ -62,7 +62,7 @@ g = 9.80665 m/s²
 
 ```calc
 > Static deflections under the weights, Eq. 7-25
-y = δ W = ?? in
+y = δ * W = ?? in
 > Largest static deflection
 y_max = max(y) = ?? in
 ```
@@ -72,10 +72,10 @@ function rayleigh(W, y, g)
     p = 0 'N·m'
     q = 0 'N·m^2'
     for i in 1:length(W)
-        p = p + W[i] y[i]
-        q = q + W[i] y[i]^2
+        p = p + W[i] * y[i]
+        q = q + W[i] * y[i]^2
     end
-    return sqrt(g p / q)
+    return sqrt(g * p / q)
 end
 ```
 
@@ -83,7 +83,7 @@ end
 function dunkerley(W, D, g)
     s = 0 's^2'
     for i in 1:length(W)
-        s = s + W[i] / g D[i, i]
+        s = s + W[i] / g * D[i, i]
     end
     return 1 / sqrt(s)
 end
@@ -96,12 +96,12 @@ function exactSpeed(W, D, g)
     λ = 0
     λ_0 = -1
     k = 0
-    while abs(λ - λ_0) > 1e-13 abs(λ) and k < 200
+    while abs(λ - λ_0) > 1e-13 * abs(λ) and k < 200
         λ_0 = λ
         for i in 1:n
             t = 0
             for j in 1:n
-                t = t + sqrt(W[i] W[j]) / g D[i, j] / 1 's^2' v[j]
+                t = t + sqrt(W[i] * W[j]) / g * D[i, j] / 1 's^2' * v[j]
             end
             if i == 1
                 w = [t]
@@ -112,14 +112,14 @@ function exactSpeed(W, D, g)
         p = 0
         q = 0
         for i in 1:n
-            p = p + w[i] v[i]
+            p = p + w[i] * v[i]
             q = q + w[i]^2
         end
         λ = p
         v = w / sqrt(q)
         k = k + 1
     end
-    return 1 / sqrt(λ 1 's^2')
+    return 1 / sqrt(λ * 1 's^2')
 end
 ```
 

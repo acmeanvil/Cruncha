@@ -86,15 +86,15 @@ k_p = 1.290_
 > Pad radius over its eccentricity, the argument of Table 16-1
 R_e = R / e_p = ??
 > Equivalent friction radius, Eq. 16-41
-r_e = δ e_p = ?? in
+r_e = δ × e_p = ?? in
 > Average pad pressure
 p_av = p_max / k_p = ?? psi
 > Actuating force on each pad, Eq. 16-42
-F = π R^2 p_av = ?? lbf
+F = π × R^2 × p_av = ?? lbf
 > Torque of each pad, Eq. 16-43
-T_pad = f F r_e = ?? lbf·in
+T_pad = f × F × r_e = ?? lbf·in
 > Brake torque, all pads
-T = n_p T_pad = ?? lbf·in
+T = n_p × T_pad = ?? lbf·in
 ```
 
 ### Checks

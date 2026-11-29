@@ -139,19 +139,19 @@ A strain indicator shows εi, the strain a linear quarter bridge would give at i
 > Bridge output per volt of excitation
 r = V_o / V_ex = ?? mV/V
 > Indicated strain, the strain an indicator set to F shows
-ε_i = 4 r / F = ?? µm/m
+ε_i = 4 × r / F = ?? µm/m
 ```
 
 ### Strain under the main gauge
 
 ```calc {description="Strain along the main gauge, TN-507 Table 1's correction for the arrangement"}
-ε = { 2 ε_i / (2 - F ε_i) if k == 1; 2 ε_i / (2 (1 + ν) - F ε_i (1 - ν)) if k == 2; ε_i / 2 if k == 3; 2 ε_i / (4 - F ε_i) if k == 4; 2 ε_i / (4 (1 + ν) - F ε_i (1 - ν)) if k == 5; ε_i / (2 (1 + ν)) if k == 6; ε_i / 4 otherwise } = ?? µm/m
+ε = { 2 × ε_i / (2 - F × ε_i) if k == 1; 2 × ε_i / (2 × (1 + ν) - F × ε_i × (1 - ν)) if k == 2; ε_i / 2 if k == 3; 2 × ε_i / (4 - F × ε_i) if k == 4; 2 × ε_i / (4 × (1 + ν) - F × ε_i × (1 - ν)) if k == 5; ε_i / (2 × (1 + ν)) if k == 6; ε_i / 4 otherwise } = ?? µm/m
 ```
 
 The bridge factor N is the output of the arrangement over a quarter bridge's at small strain. Dividing the indicated strain by it is the linear reading; η is that reading's error. Cases 3, 6 and 7 are linear; for the others the error is roughly proportional to the strain.
 
 ```calc {description="Bridge factor: small-strain output relative to one active gauge"}
-N = { 1 if k == 1; 1 + ν if k == 2; 2 if k == 3; 2 if k == 4; 2 (1 + ν) if k == 5; 2 (1 + ν) if k == 6; 4 otherwise } = ??
+N = { 1 if k == 1; 1 + ν if k == 2; 2 if k == 3; 2 if k == 4; 2 × (1 + ν) if k == 5; 2 × (1 + ν) if k == 6; 4 otherwise } = ??
 ```
 
 ```calc
@@ -170,5 +170,5 @@ E = 200 GPa_
 ```
 
 ```calc {description="Uniaxial stress along the main gauge"}
-σ = E ε = ?? MPa
+σ = E × ε = ?? MPa
 ```

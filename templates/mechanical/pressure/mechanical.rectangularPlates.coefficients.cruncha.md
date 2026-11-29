@@ -106,11 +106,11 @@ n_d = 1.5_
 
 ```calc
 > Largest deflection, Den Hartog §19
-w = α_w p_0 a^4 / (E t^3) = ?? mm
+w = α_w × p_0 × a^4 / (E × t^3) = ?? mm
 > Largest bending moment per unit length, §19
-M_1 = β_M p_0 a^2 = ?? N·m/m
+M_1 = β_M × p_0 × a^2 = ?? N·m/m
 > Largest bending stress, Eq. 68
-σ = 6 M_1 / t^2 = ?? MPa
+σ = 6 × M_1 / t^2 = ?? MPa
 > Factor of safety on yield
 n_y = S_y / σ = ??
 ```

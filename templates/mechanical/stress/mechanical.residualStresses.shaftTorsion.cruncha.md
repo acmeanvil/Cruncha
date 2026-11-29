@@ -83,11 +83,11 @@ c = d / 2 = ?? mm
 > Bore radius
 c_i = d_i / 2 = ?? mm
 > Polar second moment of area
-J = π (c^4 - c_i^4) / 2 = ?? mm⁴
+J = π × (c^4 - c_i^4) / 2 = ?? mm⁴
 > Yield torque: the surface just reaches τ_y
-T_e = τ_y J / c = ?? N·m
+T_e = τ_y × J / c = ?? N·m
 > Plastic torque: the whole wall yielded
-T_p = 2 π τ_y (c^3 - c_i^3) / 3 = ?? N·m
+T_p = 2 × π × τ_y × (c^3 - c_i^3) / 3 = ?? N·m
 ```
 
 ### Under load
@@ -100,7 +100,7 @@ function coreRadius(T, c, c_i, τ_y)
     hi = c
     for k in 1:60
         r = (lo + hi) / 2
-        T_k = 2 π τ_y ((r^4 - c_i^4) / (4 r) + (c^3 - r^3) / 3)
+        T_k = 2 * π * τ_y * ((r^4 - c_i^4) / (4 * r) + (c^3 - r^3) / 3)
         if T_k > T
             lo = r
         else
@@ -117,18 +117,18 @@ end
 > Depth of yielding from the surface
 a_y = c - ρ = ?? mm
 > The torque at that core, to check the solution
-T_ρ = 2 π τ_y ((ρ^4 - c_i^4) / (4 ρ) + (c^3 - ρ^3) / 3) = ?? N·m
+T_ρ = 2 × π × τ_y × ((ρ^4 - c_i^4) / (4 × ρ) + (c^3 - ρ^3) / 3) = ?? N·m
 ```
 
 ### Residual stresses after unloading
 
 ```calc
 > Elastic stress removed at the surface on unloading
-τ_e = T c / J = ?? MPa
+τ_e = T × c / J = ?? MPa
 > Residual shear stress at the surface
 τ_(r,s) = { 0 'MPa' if T ≤ T_e; τ_y - τ_e otherwise } = ?? MPa
 > Residual shear stress at the edge of the elastic core
-τ_(r,c) = { 0 'MPa' if T ≤ T_e; τ_y - T ρ / J otherwise } = ?? MPa
+τ_(r,c) = { 0 'MPa' if T ≤ T_e; τ_y - T × ρ / J otherwise } = ?? MPa
 ```
 
 ### What the overload leaves
@@ -137,16 +137,16 @@ T_ρ = 2 π τ_y ((ρ^4 - c_i^4) / (4 ρ) + (c^3 - ρ^3) / 3) = ?? N·m
 > Elastic capacity afterwards in the direction of the overload
 T_fwd = max(T, T_e) = ?? N·m
 > Elastic capacity afterwards in the opposite direction
-T_rev = { T_e if T ≤ T_e; 2 T_e - T otherwise } = ?? N·m
+T_rev = { T_e if T ≤ T_e; 2 × T_e - T otherwise } = ?? N·m
 ```
 
 ### Twist
 
 ```calc
 > Twist per length under load: the core's edge is at yield strain
-θ_L = { T / (G J) if T ≤ T_e; τ_y / (G ρ) otherwise } = ?? rad/m
+θ_L = { T / (G × J) if T ≤ T_e; τ_y / (G × ρ) otherwise } = ?? rad/m
 > Twist per length the shaft keeps after unloading
-θ_r = θ_L - T / (G J) = ?? rad/m
+θ_r = θ_L - T / (G × J) = ?? rad/m
 ```
 
 ### Checks

@@ -107,11 +107,11 @@ n = 1_
 
 ```calc
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Tension as a taut string, Den Hartog §31
-T_s = 4 μ L^2 f^2 / n^2 = ?? kN
+T_s = 4 × μ × L^2 × f^2 / n^2 = ?? kN
 > Tension with the bending stiffness, pinned ends
-T = T_s - n^2 π^2 E I / L^2 = ?? kN
+T = T_s - n^2 × π^2 × E × I / L^2 = ?? kN
 > How far the string formula is high
 e_s = T_s / T - 1 = ??
 ```
@@ -122,7 +122,7 @@ s_b is the part of the string tension 4μL²f²/n² that the bending stiffness s
 
 ```calc
 > Share of the string tension carried by bending
-s_b = n^2 π^2 E I / (L^2 T_s) = ??
+s_b = n^2 × π^2 × E × I / (L^2 × T_s) = ??
 > Axial stress
 σ = T / A = ?? MPa
 > Share of the ultimate strength

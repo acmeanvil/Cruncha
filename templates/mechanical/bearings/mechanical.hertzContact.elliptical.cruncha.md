@@ -142,7 +142,7 @@ c_y = c_1y + c_2y = ?? 1/mm
 > Curvature sum, 1/R
 R = 1 / (c_x + c_y) = ?? mm
 > Curvature difference (Eq. 19-3, or Roark's cos θ with the planes at φ)
-R_d = R sqrt((c_1x - c_1y)^2 + (c_2x - c_2y)^2 + 2 (c_1x - c_1y) (c_2x - c_2y) cos(2 φ)) = ??
+R_d = R × sqrt((c_1x - c_1y)^2 + (c_2x - c_2y)^2 + 2 × (c_1x - c_1y) × (c_2x - c_2y) × cos(2 × φ)) = ??
 > Effective modulus, Eq. 19-17
 E′ = 2 / ((1 - ν_1^2) / E_1 + (1 - ν_2^2) / E_2) = ?? GPa
 ```
@@ -161,14 +161,14 @@ function ellipticKE(m)
     while n < 12
         c = (a - b) / 2
         a_1 = roundSig((a + b) / 2, 16)
-        b = roundSig(sqrt(a b), 16)
+        b = roundSig(sqrt(a * b), 16)
         a = a_1
-        p = 2 p
-        s = roundSig(s + p c^2, 16)
+        p = 2 * p
+        s = roundSig(s + p * c^2, 16)
         n = n + 1
     end
-    K = π / (2 a)
-    return [K; K (1 - s)]
+    K = π / (2 * a)
+    return [K; K * (1 - s)]
 end
 ```
 
@@ -180,15 +180,15 @@ function ellipticity(r_d)
     lo = 1
     hi = 2
     ke = ellipticKE(sqrt(1 - 1 / hi^2))
-    while hi^2 ke[2] (1 - r_d) - (2 ke[1] - ke[2] (1 + r_d)) < 0
-        hi = 2 hi
+    while hi^2 * ke[2] * (1 - r_d) - (2 * ke[1] - ke[2] * (1 + r_d)) < 0
+        hi = 2 * hi
         ke = ellipticKE(sqrt(1 - 1 / hi^2))
     end
     n = 0
     while n < 100
         m = roundSig((lo + hi) / 2, 16)
         ke = ellipticKE(sqrt(1 - 1 / m^2))
-        if m^2 ke[2] (1 - r_d) - (2 ke[1] - ke[2] (1 + r_d)) < 0
+        if m^2 * ke[2] * (1 - r_d) - (2 * ke[1] - ke[2] * (1 + r_d)) < 0
             lo = m
         else
             hi = m
@@ -215,19 +215,19 @@ When the planes coincide (φ = 0), the major axis 2a lies across the rolling dir
 
 ```calc
 > Major semi-axis, Eq. 19-14
-a = (6 k^2 ℰ F R / (π E′))^(1/3) = ?? mm
+a = (6 × k^2 × ℰ × F × R / (π × E′))^(1/3) = ?? mm
 > Minor semi-axis, Eq. 19-15
-b = (6 ℰ F R / (π k E′))^(1/3) = ?? mm
+b = (6 × ℰ × F × R / (π × k × E′))^(1/3) = ?? mm
 > Maximum contact pressure, Eq. 19-7
-p_max = 3 F / (2 π a b) = ?? MPa
+p_max = 3 × F / (2 × π × a × b) = ?? MPa
 > Mean contact pressure, 2/3 of the maximum
-p_mean = F / (π a b) = ?? MPa
+p_mean = F / (π × a × b) = ?? MPa
 > Elastic approach of the bodies, Eq. 19-16
-δ = ℱ (9 / (2 ℰ R) (F / (π k E′))^2)^(1/3) = ?? µm
+δ = ℱ × (9 / (2 × ℰ × R) × (F / (π × k × E′))^2)^(1/3) = ?? µm
 > Load-deflection constant of F = K δ^1.5, RP-1105 Eq. 45
 K_δ = F / δ^1.5 = ?? N/m^1.5
 > Tangent contact stiffness at this load
-k_c = 1.5 F / δ = ?? N/mm
+k_c = 1.5 × F / δ = ?? N/mm
 ```
 
 ### Orthogonal shear stress
@@ -238,13 +238,13 @@ Lundberg and Palmgren based their rolling-fatigue theory on the largest half-amp
 function auxiliaryT(r)
     lo = 1
     hi = 2
-    while sqrt((hi^2 - 1) (2 hi - 1)) < r
-        hi = 2 hi
+    while sqrt((hi^2 - 1) * (2 * hi - 1)) < r
+        hi = 2 * hi
     end
     n = 0
     while n < 100
         m = roundSig((lo + hi) / 2, 16)
-        if sqrt((m^2 - 1) (2 m - 1)) < r
+        if sqrt((m^2 - 1) * (2 * m - 1)) < r
             lo = m
         else
             hi = m
@@ -259,9 +259,9 @@ end
 > Auxiliary parameter, Eq. 19-23
 t_a = auxiliaryT(1 / k) = ??
 > Orthogonal shear stress amplitude, Eq. 19-28
-τ_0 = p_max sqrt(2 t_a - 1) / (2 t_a (t_a + 1)) = ?? MPa
+τ_0 = p_max × sqrt(2 × t_a - 1) / (2 × t_a × (t_a + 1)) = ?? MPa
 > Its depth, Eqs. 19-24 and 19-26
-z_0 = b / ((t_a + 1) sqrt(2 t_a - 1)) = ?? mm
+z_0 = b / ((t_a + 1) × sqrt(2 × t_a - 1)) = ?? mm
 > Its distance from the centre in the rolling direction, Eqs. 19-25 and 19-27
-x_0 = b t_a / (t_a + 1) sqrt((2 t_a + 1) / (2 t_a - 1)) = ?? mm
+x_0 = b × t_a / (t_a + 1) × sqrt((2 × t_a + 1) / (2 × t_a - 1)) = ?? mm
 ```

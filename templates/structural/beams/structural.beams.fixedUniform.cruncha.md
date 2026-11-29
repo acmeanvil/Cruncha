@@ -61,13 +61,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Each reaction, and the largest shear
-R = w L / 2 = ?? kN
+R = w × L / 2 = ?? kN
 > Moment at each end (hogging), the largest moment
-M_A = -w L^2 / 12 = ?? kN·m
+M_A = -w × L^2 / 12 = ?? kN·m
 > Moment at mid-span (sagging)
-M_mid = w L^2 / 24 = ?? kN·m
+M_mid = w × L^2 / 24 = ?? kN·m
 > Deflection at mid-span, the largest
-y_max = w L^4 / (384 E I) = ?? mm
+y_max = w × L^4 / (384 × E × I) = ?? mm
 ```
 
 ### Diagrams

@@ -97,7 +97,7 @@ q_z = 29.01 psf_
 > Height over least dimension of the structure itself, for Fig. 29.5-1
 r_hD = (h - z_b) / D = ??
 > D√qz in ft and psf, against 2.5 in Figs. 29.5-1 and 29.5-2
-r_Dq = (D / 1 'ft') sqrt(q_z / 1 'psf') = ??
+r_Dq = (D / 1 'ft') × sqrt(q_z / 1 'psf') = ??
 ```
 
 ```calc {description="Force coefficient, Fig. 29.5-1 or 29.5-2"}
@@ -107,9 +107,9 @@ C_f = 0.62_
 ### Force
 
 ```calc {description="Design wind force on the structure, Eq. 29.5-1"}
-F_struct = q_z G C_f A_f = ?? lbf
+F_struct = q_z × G × C_f × A_f = ?? lbf
 ```
 
 ```calc {description="Design force with the 16 psf minimum on Af, Sec. 29.8"}
-F_(struct,d) = max(F_struct, 16 'psf' A_f) = ?? lbf
+F_(struct,d) = max(F_struct, 16 'psf' × A_f) = ?? lbf
 ```
