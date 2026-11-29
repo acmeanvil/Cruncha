@@ -3603,7 +3603,10 @@ mod tests {
         let kept = std::fs::read_to_string(dir.path().join("config/image-sources.json")).unwrap();
         assert!(kept.contains(&first.asset) && kept.contains("stress.png"));
         let doc_files: Vec<_> = walk(&dir.path().join("a.cruncha"));
-        assert!(doc_files.iter().all(|f| !std::fs::read(f).unwrap().windows(4).any(|w| w == b"FEA/")), "no path in the document");
+        // (Not the `.lock` file: the open document holds it, and Windows refuses to read it.)
+        let readable = doc_files.iter().filter(|f| f.file_name().is_none_or(|n| n != ".lock"));
+        assert!(readable.clone().count() > 0);
+        assert!(readable.clone().all(|f| !std::fs::read(f).unwrap().windows(4).any(|w| w == b"FEA/")), "no path in the document");
 
         // An unchanged file is a no-op.
         assert!(read_reload(&source, &prefs).unwrap().is_none());
