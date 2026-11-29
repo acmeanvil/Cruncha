@@ -17,16 +17,15 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0032 | Package 3. Built-ins respect units (EVAL-1, 2, 6, 7, 8, 10, 11, 13; UNIT-1) | Not started | |
 | 0032 | Package 4. The unit table (UNIT-2 to 5) | Not started | |
 | 0032 | Package 5. How numbers are read (EVAL-3, 4, 5, 9, 12, 14): ADR-0035 | Not started | |
-| 0032 | Package 6. A Python cell computes from what the document shows (ENG-1, 2, 3, 7; AGENT-3) | Not started | |
-| 0032 | Package 7. `format` and the number display (ENG-4, 5, 6): ADR-0036 | Not started | |
+| 0032 | Package 7. `format` and the number display (ENG-4, 5, 6): ADR-0036 | Not started | Also: a cell that mutates an array it read changes the worker's held value under the same key |
 | 0032 | Package 8. A Rust cell's build is confined (SBX-3, 9): ADR-0037 | Not started | |
 | 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
-| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | |
+| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling) |
 | 0032 | Package 11. Store hardening (STORE-1 to 9) | Not started | |
-| 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | |
+| 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | "Computed on ‹host›" prints the row's own field |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
-| 0032 | Package 15. Editor, medium and low (UI-6, 7, 8, 10, 11, 14; PLAT-3 to 5; PERF-1, 2) | Not started | Also: an image import that finishes while the "unsaved" dialog is open is dropped without a message |
+| 0032 | Package 15. Editor, medium and low (UI-6, 7, 8, 10, 11, 14; PLAT-3 to 5; PERF-1, 2) | Not started | Also: an image import that finishes while the "unsaved" dialog is open is dropped without a message. A "Run all here" button in the trust banner (AGENT-3) |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |
 | 0033 | 1–8, 10. Help documentation: `cruncha-help`, the command table and menus, generated references, the Help panel and F1, context menus, the Help menu, the PDF manual, the first pages, the static site | Not started | Accepted 2026-11-28; written after ADR-0032's packages 1 to 7. Item 9 (licence: GPL-3.0-or-later) done |
