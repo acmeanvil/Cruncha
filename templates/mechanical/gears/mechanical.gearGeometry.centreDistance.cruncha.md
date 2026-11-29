@@ -160,8 +160,8 @@ a = 3.99 in_
 ```calc
 > Standard centre distance
 a_0 = (N_P + N_G) m_t / 2 = ?? in
-> Operating transverse pressure angle
-φ_w = acos(a_0 cos(φ_t) / a) = ?? °
+> Operating transverse pressure angle (exactly φ_t at the standard centres, where acos(cos φ_t) would leave a rounding error)
+φ_w = {φ_t if a == a_0; acos(a_0 cos(φ_t) / a) otherwise} = ?? °
 > Operating pitch diameters
 d_(w,P) = 2 a N_P / (N_P + N_G) = ?? in
 d_(w,G) = d_(w,P) m_G = ?? in

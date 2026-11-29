@@ -283,6 +283,37 @@
     return lose;
   }
 
+  /** Before the window closes or the app quits (ADR-0032 UI-5): the shown document's edits are
+   *  saved, or the user chooses to lose them (true) or to stay (false). Tabs that aren't
+   *  showing have nothing unsaved: leaving a tab saves it (or loses its edits, if the user
+   *  chose that) before its editor state is kept, and a kept state takes no edits. While one
+   *  "unsaved" question or one leaving is open, another way out waits for it: false. */
+  let leavingApp = false;
+  async function leaveApp(action: string, discard: string): Promise<boolean> {
+    if (leavingApp || unsaved) return false;
+    leavingApp = true;
+    try {
+      return await leaveEditor(action, discard);
+    } finally {
+      leavingApp = false;
+    }
+  }
+
+  /** Quit (⌘Q, the app menu's Quit; on Windows and Linux File → Exit): the backend asks the
+   *  page, which saves as closing the window does and then closes it; the app ends when its
+   *  last window has gone (the backend releases every document then). Nothing is lost
+   *  without the user choosing it. */
+  const quit = () =>
+    attempt(async () => {
+      if (!(await leaveApp("Quit", "Quit and lose them"))) return;
+      try {
+        await getCurrentWindow().destroy();
+      } catch (e) {
+        editor?.thaw();
+        throw `Couldn't quit: ${e}`;
+      }
+    });
+
   /** Show version `s` of the open document; false if the editor's edits couldn't be saved and
    *  the user stayed. */
   async function show(s: Selection): Promise<boolean> {
@@ -410,7 +441,7 @@
     // Save pending edits before the window closes (the backend then releases the document);
     // if they can't be saved, the window stays open unless the user chooses to lose them.
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
-      if (!(await leaveEditor("Close the window", "Close and lose them"))) event.preventDefault();
+      if (!(await leaveApp("Close the window", "Close and lose them"))) event.preventDefault();
     });
     // Results computed in the background (Python cells finished). Older versions' are ignored.
     const unResults = listen<ResultsEvent>("results", (e) => {
@@ -427,6 +458,10 @@
     // The app menu: File → Open… (⌘O) and Close Tab (⌘W).
     const unMenu = listen<string>("menu", (e) => {
       if (e.payload === "open") act("Menu: Open…", openDocument)();
+      if (e.payload === "quit") {
+        logAction("Menu: Quit");
+        void quit();
+      }
       if (e.payload === "close-tab" && doc) {
         logAction("Menu: Close Tab");
         void closeTab(doc.id);

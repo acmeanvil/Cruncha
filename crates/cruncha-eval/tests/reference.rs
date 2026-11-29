@@ -33,11 +33,12 @@ fn every_example_gives_its_result() {
         for l in lines {
             last = calculate(l.as_str().unwrap(), &mut vars, &opts);
         }
-        let got = last.rsplit(" = ").next().unwrap_or_default();
+        let got = last.rsplit(" = ").next().unwrap_or_default().trim();
         if std::env::var_os("CRUNCHA_PRINT_REFERENCE").is_some() {
             println!("{name:>14}: {last}");
         }
-        if !got.contains(want) || last.contains("Error") {
+        // The whole result (ADR-0032, EVAL-13: a substring passed `6` for 16 or 0.6).
+        if got != want || last.contains("Error") {
             failures.push(format!("{name}: `{}` gave `{last}`, expected `{want}`", lines.last().unwrap()));
         }
     }

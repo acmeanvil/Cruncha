@@ -96,8 +96,10 @@ fn idle_workers() -> std::time::Duration {
     std::time::Duration::from_secs(secs)
 }
 
-/// The macOS menu: Tauri's default, except that ⌘W closes the tab (ADR-0024) and Close Window
-/// moves to ⇧⌘W. The Edit menu stays, so copy and paste reach the page.
+/// The macOS menu: Tauri's default, except that ⌘W closes the tab (ADR-0024), Close Window
+/// moves to ⇧⌘W, and Quit (⌘Q) is our own item (ADR-0032 UI-5): the predefined one sends
+/// `terminate:`, which ends the app with no `CloseRequested` and no way for the page to save
+/// what it hasn't sent yet. The Edit menu stays, so copy and paste reach the page.
 #[cfg(target_os = "macos")]
 fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
@@ -106,6 +108,7 @@ fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     let close_window = MenuItemBuilder::with_id("close_window", "Close Window")
         .accelerator("CmdOrCtrl+Shift+W")
         .build(app)?;
+    let quit = MenuItemBuilder::with_id("quit", "Quit Cruncha").accelerator("CmdOrCtrl+Q").build(app)?;
     let cruncha = SubmenuBuilder::new(app, "Cruncha")
         .about(None)
         .separator()
@@ -115,7 +118,7 @@ fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .hide_others()
         .show_all()
         .separator()
-        .quit()
+        .item(&quit)
         .build()?;
     let file = SubmenuBuilder::new(app, "File").item(&open).separator().item(&close_tab).build()?;
     let edit = SubmenuBuilder::new(app, "Edit")
@@ -138,15 +141,120 @@ fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
 }
 
 /// Windows and Linux have no default menu: a File menu, so Open (Ctrl+O) and Close Tab
-/// (Ctrl+W) reach the page as on macOS. The webview handles copy and paste itself.
+/// (Ctrl+W) reach the page as on macOS, and Exit quits as ⌘Q does. The webview handles copy
+/// and paste itself.
 #[cfg(not(target_os = "macos"))]
 fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
     let open = MenuItemBuilder::with_id("open", "&Open…").accelerator("CmdOrCtrl+O").build(app)?;
     let close_tab = MenuItemBuilder::with_id("close_tab", "&Close Tab").accelerator("CmdOrCtrl+W").build(app)?;
-    let close_window = MenuItemBuilder::with_id("close_window", "E&xit").build(app)?;
-    let file = SubmenuBuilder::new(app, "&File").item(&open).separator().item(&close_tab).separator().item(&close_window).build()?;
+    let exit = MenuItemBuilder::with_id("quit", "E&xit").build(app)?;
+    let file = SubmenuBuilder::new(app, "&File").item(&open).separator().item(&close_tab).separator().item(&exit).build()?;
     MenuBuilder::new(app).items(&[&file]).build()
+}
+
+/// What a menu item does.
+#[derive(Debug, PartialEq, Eq)]
+enum MenuAction {
+    /// Tell the page (the `menu` event with this payload): it saves first where it must.
+    Page(&'static str),
+    /// Close the main window (the page's close handler saves first).
+    CloseWindow,
+}
+
+/// The action of the menu item `id`. Quitting goes to the page like closing a tab
+/// (ADR-0032 UI-5): it saves the shown document's edits, or the user chooses to lose them,
+/// before it closes the window; the app ends when its last window has gone (`RunEvent::Exit`
+/// then releases every document). Nothing in the menu ends the app by itself.
+fn menu_action(id: &str) -> Option<MenuAction> {
+    match id {
+        "close_tab" => Some(MenuAction::Page("close-tab")),
+        "open" => Some(MenuAction::Page("open")),
+        "quit" => Some(MenuAction::Page("quit")),
+        "close_window" => Some(MenuAction::CloseWindow),
+        _ => None,
+    }
+}
+
+/// Quitting from outside the menu on macOS (the Dock's Quit, logging out, an Apple event)
+/// sends `terminate:` straight to the application, which tao answers by ending the event loop
+/// with no `CloseRequested` (ADR-0032 UI-5). tao's delegate has no
+/// `applicationShouldTerminate:`; this adds one that asks the page to quit, as ⌘Q does, and
+/// cancels the termination (the page closes the window once the edits are saved or the user
+/// chose to lose them; at logout macOS then says Cruncha interrupted it). With no window
+/// there is nothing to save and it terminates at once.
+#[cfg(target_os = "macos")]
+mod mac_quit {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
+    use std::sync::OnceLock;
+    use tauri::{AppHandle, Manager};
+
+    static APP: OnceLock<AppHandle> = OnceLock::new();
+
+    /// `NSApplicationTerminateReply`.
+    const TERMINATE_CANCEL: usize = 0;
+    const TERMINATE_NOW: usize = 1;
+
+    unsafe extern "C-unwind" fn should_terminate(_this: *mut AnyObject, _cmd: Sel, _sender: *mut AnyObject) -> usize {
+        match APP.get() {
+            Some(app) if app.get_webview_window("main").is_some() => {
+                crate::applog::info("app", "quit requested by the system: asking the page");
+                super::on_menu(app, "quit");
+                TERMINATE_CANCEL
+            }
+            _ => TERMINATE_NOW,
+        }
+    }
+
+    /// Install the handler (on the main thread, once the application has launched).
+    pub fn install(app: &AppHandle) {
+        let _ = APP.set(app.clone());
+        let Some(ns_app_class) = AnyClass::get(c"NSApplication") else {
+            crate::applog::error("app", "quit handler: no NSApplication class");
+            return;
+        };
+        // SAFETY: called on the main thread from Tauri's setup; the selectors and types are
+        // AppKit's (`-(NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)`,
+        // NSUInteger is `Q`), and the function has that signature.
+        unsafe {
+            let ns_app: *mut AnyObject = msg_send![ns_app_class, sharedApplication];
+            let delegate: *mut AnyObject = msg_send![ns_app, delegate];
+            if delegate.is_null() {
+                crate::applog::error("app", "quit handler: the application has no delegate");
+                return;
+            }
+            let class = (*delegate).class() as *const AnyClass as *mut AnyClass;
+            let imp: Imp = std::mem::transmute::<unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject) -> usize, Imp>(should_terminate);
+            let added = objc2::ffi::class_addMethod(class, objc2::sel!(applicationShouldTerminate:), imp, c"Q@:@".as_ptr());
+            if !added.as_bool() {
+                crate::applog::error("app", "quit handler: the delegate already answers applicationShouldTerminate:");
+                return;
+            }
+            // The application reads which delegate methods exist when its delegate is set.
+            let _: () = msg_send![ns_app, setDelegate: delegate];
+        }
+        crate::applog::info("app", "quit handler installed");
+    }
+}
+
+fn on_menu(app: &AppHandle, id: &str) {
+    match menu_action(id) {
+        Some(MenuAction::Page(what)) => {
+            if what == "quit" && app.get_webview_window("main").is_none() {
+                // No page to ask (and so nothing unsaved): end now.
+                app.exit(0);
+            } else if let Err(e) = app.emit("menu", what) {
+                applog::error("app", format!("menu {id}: couldn't reach the page: {e}"));
+            }
+        }
+        Some(MenuAction::CloseWindow) => {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.close();
+            }
+        }
+        None => {}
+    }
 }
 
 /// The in-app agent panel for the open document.
@@ -1510,20 +1618,9 @@ pub fn run() {
             });
             app.manage::<Shared>(shared);
             app.set_menu(app_menu(app.handle())?)?;
-            app.on_menu_event(|app, event| match event.id().as_ref() {
-                "close_tab" => {
-                    let _ = app.emit("menu", "close-tab");
-                }
-                "open" => {
-                    let _ = app.emit("menu", "open");
-                }
-                "close_window" => {
-                    if let Some(w) = app.get_webview_window("main") {
-                        let _ = w.close();
-                    }
-                }
-                _ => {}
-            });
+            app.on_menu_event(|app, event| on_menu(app, event.id().as_ref()));
+            #[cfg(target_os = "macos")]
+            mac_quit::install(app.handle());
             app.manage(AgentServer::default());
             app.manage::<PanelState>(Default::default());
             Ok(())
@@ -1673,4 +1770,38 @@ pub fn run() {
                 applog::stopped();
             }
         });
+}
+
+#[cfg(test)]
+mod menu_tests {
+    use super::{MenuAction, menu_action};
+
+    /// ADR-0032 UI-5: no menu item ends the app by itself. Quit (⌘Q on macOS, File → Exit on
+    /// Windows and Linux) asks the page, which saves (or the user chooses to lose the edits)
+    /// before it closes the window, as closing a tab and opening a document do.
+    #[test]
+    fn quit_and_the_tab_items_go_through_the_page() {
+        assert_eq!(menu_action("quit"), Some(MenuAction::Page("quit")));
+        assert_eq!(menu_action("close_tab"), Some(MenuAction::Page("close-tab")));
+        assert_eq!(menu_action("open"), Some(MenuAction::Page("open")));
+        // Close Window closes the window, whose close the page handles (it saves first).
+        assert_eq!(menu_action("close_window"), Some(MenuAction::CloseWindow));
+        assert_eq!(menu_action("something else"), None);
+    }
+
+    /// Both platforms' menus (read from this file, as only one is compiled here) name only
+    /// items `menu_action` knows, have our Quit, and never the predefined one (`terminate:`,
+    /// which ends the app without asking the page). Menus can't be built without a window
+    /// server, so the source is what is checked.
+    #[test]
+    fn every_menu_item_has_an_action_and_quit_is_ours() {
+        let src = include_str!("lib.rs");
+        let menus = &src[src.find("fn app_menu").unwrap()..src.find("/// What a menu item does.").unwrap()];
+        let ids: Vec<&str> = menus.split("with_id(\"").skip(1).map(|s| &s[..s.find('"').unwrap()]).collect();
+        assert_eq!(ids.iter().filter(|id| **id == "quit").count(), 2, "{ids:?}");
+        for id in ids {
+            assert!(menu_action(id).is_some(), "menu item {id} does nothing");
+        }
+        assert!(!menus.contains(".quit()"), "the predefined Quit item ends the app without asking the page");
+    }
 }

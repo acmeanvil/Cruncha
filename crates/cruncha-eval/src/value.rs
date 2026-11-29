@@ -217,6 +217,71 @@ impl UnitObj {
     }
 }
 
+/// The unit a quantity was written or shown in (ADR-0032, pattern 2). An operand holds its
+/// value in SI with only the dimensions (as in Hurmet), so a built-in that depends on the unit
+/// (rounding, which is not scale-free; `abs` and sums of °C or °F, which are not shift-free)
+/// reads it here. Set by a quoted unit (`250 'cm'`) and by a variable (the unit it was
+/// assigned or shown in); kept where the unit stays the same (negation, a plain factor, the
+/// sum of two quantities in it, the rounding functions, `min`, `max`, …); otherwise `None`.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Stated {
+    pub name: String,
+    pub factor: Rational,
+    pub gauge: Rational,
+    pub expos: Dims,
+    /// Scaled by a plain number since it was stated (`ω / (2π)`): still in this unit for
+    /// rounding, but no longer the stated quantity itself.
+    pub scaled: bool,
+}
+
+impl Stated {
+    pub fn from_unit(u: &cruncha_units::Unit) -> Stated {
+        Stated { name: u.name.clone(), factor: u.factor.clone(), gauge: u.gauge.clone(), expos: u.expos, scaled: false }
+    }
+    pub fn from_obj(u: &UnitObj) -> Option<Stated> {
+        Some(Stated {
+            name: u.name.clone().filter(|n| !n.is_empty())?,
+            factor: u.factor.clone()?,
+            gauge: u.gauge.clone().unwrap_or_else(Rational::zero),
+            expos: u.expos?,
+            scaled: false,
+        })
+    }
+    /// An absolute temperature on a scale with an offset (°C, °F, psig…).
+    pub fn is_offset(&self) -> bool {
+        !self.gauge.is_zero()
+    }
+    /// An SI value in this unit.
+    pub fn in_unit(&self, si: &Rational) -> Rational {
+        si.divide(&self.factor).subtract(&self.gauge)
+    }
+    /// A value in this unit, in SI.
+    pub fn to_si(&self, x: &Rational) -> Rational {
+        x.add(&self.gauge).multiply(&self.factor)
+    }
+    /// `f` applied to each number of `v` (SI values) as read in this unit.
+    pub fn map(&self, v: &V, f: &dyn Fn(&Rational) -> Rational) -> V {
+        match v {
+            V::A(a) => V::A(a.iter().map(|e| self.map(e, f)).collect()),
+            V::R(r) => V::R(self.to_si(&f(&self.in_unit(r)))),
+            other => other.clone(),
+        }
+    }
+    /// The unit of a difference of two values in this one: `Δ°C` for `°C`, the unit itself
+    /// when it has no offset.
+    pub fn difference(&self) -> Stated {
+        if !self.is_offset() {
+            return self.clone();
+        }
+        let name = match self.name.as_str() {
+            "°C" | "℃" | "Celsius" | "celsius" => "Δ°C".to_string(),
+            "°F" | "℉" | "Fahrenheit" | "fahrenheit" => "Δ°F".to_string(),
+            n => format!("Δ{n}"),
+        };
+        Stated { name, factor: self.factor.clone(), gauge: Rational::zero(), expos: self.expos, scaled: self.scaled }
+    }
+}
+
 /// An operand on the evaluation stack.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Operand {
@@ -224,6 +289,8 @@ pub(crate) struct Operand {
     pub unit: OUnit,
     pub dtype: i64,
     pub name: Option<String>,
+    /// The unit the quantity is stated in, when known (see [`Stated`]).
+    pub stated: Option<Box<Stated>>,
 }
 
 impl Operand {
@@ -233,7 +300,16 @@ impl Operand {
             unit,
             dtype,
             name: None,
+            stated: None,
         }
+    }
+    pub fn with_stated(mut self, s: Option<Box<Stated>>) -> Operand {
+        self.stated = s;
+        self
+    }
+    /// An absolute temperature (or gauge pressure) in a unit with an offset.
+    pub fn is_offset(&self) -> bool {
+        self.stated.as_ref().is_some_and(|s| s.is_offset())
     }
     pub fn is_error(&self) -> bool {
         self.dtype == dt::ERROR

@@ -521,7 +521,21 @@
   /** Commit pending edits now. Resolves to false when they couldn't be (the save state says
    *  why). */
   export function flush(): Promise<boolean> {
+    commitPending();
     return sync.flush();
+  }
+
+  /** Text typed into inputs that write to the document only on Enter or blur (an open calc's
+   *  source and description, an image's caption and alt text) goes into the document now, so
+   *  the save that follows carries it (ADR-0032 UI-4). The inputs stay open. Called by
+   *  [`flush`] and [`freeze`], before edits stop being taken. */
+  function commitPending() {
+    if (!view || frozen || !editable) return;
+    type Hosted = HTMLElement & { calcView?: CalcView; imageView?: ImageView };
+    for (const el of host.querySelectorAll<Hosted>(".calc-cell, .image-block")) {
+      el.calcView?.commitPending();
+      el.imageView?.commitPending();
+    }
   }
 
   /** Each load of a document or version (`loadKey`) is a new generation. Work that waits on
@@ -534,8 +548,10 @@
   let frozen = false;
   const still = (g: number) => g === generation && !frozen && !!view;
 
-  /** Take no more edits until the next load (or [`thaw`]). */
+  /** Take no more edits until the next load (or [`thaw`]). What is typed in an open calc (or
+   *  an image's caption) is taken into the document first, so leaving saves it (UI-4). */
   export function freeze() {
+    commitPending();
     frozen = true;
     view?.setProps({ editable: () => false });
   }
