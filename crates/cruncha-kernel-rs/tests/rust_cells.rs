@@ -7,7 +7,7 @@ mod support;
 
 use std::time::Duration;
 
-use cruncha_kernel_rs::cells::{Cells, Request};
+use cruncha_kernel_rs::cells::Request;
 use serde_json::{Value, json};
 
 fn qty(v: f64, name: &str, factor: f64, dims: [f64; 8]) -> Value {
@@ -30,8 +30,7 @@ fn request(source: &str, defines: &[&str]) -> Request {
 #[tokio::test(flavor = "multi_thread")]
 async fn rust_cells_compute_with_units() {
     let Some(tc) = support::toolchain() else { return };
-    let work = std::env::temp_dir().join("cruncha-rust-cells-e2e");
-    let cells = Cells::new(tc, work).unwrap().with_launcher(support::launcher());
+    let (_cache, cells) = support::cells(&tc).await;
 
     let r = cells
         .run(

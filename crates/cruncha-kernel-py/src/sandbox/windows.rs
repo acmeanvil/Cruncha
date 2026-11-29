@@ -52,7 +52,7 @@ use windows_sys::Win32::System::JobObjects::{
     JobObjectBasicUIRestrictions, JobObjectExtendedLimitInformation, SetInformationJobObject,
 };
 use windows_sys::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CREATE_SUSPENDED, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
+    CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
     GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
     PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, PROCESS_INFORMATION,
     ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess, UpdateProcThreadAttribute,
@@ -249,7 +249,7 @@ fn run(args: &[OsString]) -> Result<u32, String> {
     let sid = container_sid()?;
     // A venv's python.exe is a redirector with the real interpreter as its one child.
     let processes = if venv_home(&python).is_some() { 2 } else { 1 };
-    run_in(&sid, processes, args)
+    run_in(&sid, processes, args, None)
 }
 
 /// The build sandbox's AppContainer (ADR-0037): a Rust cell's compiler, apart from the worker's
@@ -290,7 +290,7 @@ pub fn launch_build(args: Vec<OsString>) -> i32 {
         if args.is_empty() {
             return Err("no program given".to_owned());
         }
-        run_in(&sid, BUILD_PROCESSES, &args)
+        run_in(&sid, BUILD_PROCESSES, &args, Some(&build_environment(std::env::vars_os())))
     });
     match r {
         Ok(code) => code as i32,
@@ -301,9 +301,45 @@ pub fn launch_build(args: Vec<OsString>) -> i32 {
     }
 }
 
+/// The variables a cell's build gets (ADR-0037): the system's own location, which Windows
+/// libraries need, and what the app set for the build (its temporary folder; `PATH` to the
+/// system folder). Everything else of the launcher's stays with the launcher: it needs its
+/// profile variables (`USERPROFILE`, `LOCALAPPDATA`) to start a process in an AppContainer,
+/// whose profile lives there; without them `CreateProcessW` fails with error 203
+/// (`ERROR_ENVVAR_NOT_FOUND`).
+pub const BUILD_ENVIRONMENT: &[&str] = &["SystemRoot", "windir", "SystemDrive", "PATH", "TEMP", "TMP", "TMPDIR"];
+
+/// The build's variables out of `vars` (names compared as Windows does, ignoring case).
+pub fn build_environment(vars: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
+    let mut out: Vec<(OsString, OsString)> = vars
+        .filter(|(k, _)| BUILD_ENVIRONMENT.iter().any(|n| k.to_string_lossy().eq_ignore_ascii_case(n)))
+        .collect();
+    // CreateProcessW wants the block sorted by name, case-insensitively.
+    out.sort_by_key(|(k, _)| k.to_string_lossy().to_uppercase());
+    out
+}
+
+/// A Unicode environment block: `K=V\0` each, then one more NUL (an empty block is two NULs).
+pub fn environment_block(vars: &[(OsString, OsString)]) -> Vec<u16> {
+    let mut b = Vec::new();
+    for (k, v) in vars {
+        b.extend(k.encode_wide());
+        b.push(b'=' as u16);
+        b.extend(v.encode_wide());
+        b.push(0);
+    }
+    if vars.is_empty() {
+        b.push(0);
+    }
+    b.push(0);
+    b
+}
+
 /// Run `args` (program first) in the AppContainer `sid`, inside a Job Object of at most
 /// `processes` active processes, with this process's standard handles; wait for its exit code.
-fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
+/// `env`: the child's whole environment, or `None` for this process's own.
+fn run_in(sid: &Sid, processes: u32, args: &[OsString], env: Option<&[(OsString, OsString)]>) -> Result<u32, String> {
+    let block = env.map(environment_block);
     let program = PathBuf::from(args.first().ok_or("no program given")?);
     let mut line = Vec::new();
     for a in args {
@@ -417,8 +453,8 @@ fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
             null(),
             null(),
             i32::from(!inherit.is_empty()),
-            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW,
-            null(),
+            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+            block.as_ref().map_or(null(), |b| b.as_ptr() as *const core::ffi::c_void),
             null(),
             &si.StartupInfo,
             &mut pi,
@@ -443,5 +479,28 @@ fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
         GetExitCodeProcess(pi.hProcess, &mut code);
         CloseHandle(pi.hProcess);
         Ok(code)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_build_gets_only_its_variables_in_a_valid_block() {
+        let vars = [
+            ("Path", "C:\\Windows\\System32"),
+            ("ANTHROPIC_API_KEY", "sk-x"),
+            ("SystemRoot", "C:\\Windows"),
+            ("USERPROFILE", "C:\\Users\\me"),
+            ("TEMP", "C:\\t"),
+        ]
+        .map(|(k, v)| (OsString::from(k), OsString::from(v)));
+        let env = build_environment(vars.into_iter());
+        let names: Vec<String> = env.iter().map(|(k, _)| k.to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["Path", "SystemRoot", "TEMP"]);
+        let block = environment_block(&env);
+        assert_eq!(String::from_utf16(&block).unwrap(), "Path=C:\\Windows\\System32\0SystemRoot=C:\\Windows\0TEMP=C:\\t\0\0");
+        assert_eq!(environment_block(&[]), [0, 0], "an empty block is two NULs");
     }
 }

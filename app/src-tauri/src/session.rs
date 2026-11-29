@@ -563,6 +563,8 @@ pub struct Session {
     python_base: PathBuf,
     /// Cruncha's Rust toolchain (ADR-0006) and the cells built with it, once set up.
     rust_base: PathBuf,
+    /// Tests: a Rust cell cache and prelude of their own (`with_test_rust`), never the app's.
+    rust_dirs: Option<(PathBuf, PathBuf)>,
     rust_cells: Option<Arc<cruncha_kernel_rs::cells::Cells>>,
     /// Static renderings of figures for reports (ADR-0017).
     figures: crate::figures::Cache,
@@ -615,6 +617,7 @@ impl Session {
             prefs_path,
             python_base: std::env::temp_dir().join("cruncha-no-python"),
             rust_base: std::env::temp_dir().join("cruncha-no-rust"),
+            rust_dirs: None,
             rust_cells: None,
             worker_dir: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../python")),
             figures: crate::figures::Cache::new(std::env::temp_dir().join("cruncha-figures")),
@@ -1058,6 +1061,30 @@ impl Session {
         self
     }
 
+    /// Tests: Cruncha's Rust toolchain under `base`, with a fresh cell cache and the tests'
+    /// shared prelude (built once, before any cell runs, so no cell waits on it), under the
+    /// temp folder: never the work folder of the app that may be running (ADR-0037).
+    #[cfg(test)]
+    pub(crate) async fn with_test_rust(mut self, base: PathBuf) -> Session {
+        static WARM: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+        static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let root = std::env::temp_dir().join("cruncha-app-test-rust");
+        let prelude = root.join("prelude");
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let work = root.join(format!("cells-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&work);
+        if let Some(tc) = cruncha_kernel_rs::env::ready(&base) {
+            WARM.get_or_init(|| async {
+                let c = cruncha_kernel_rs::cells::Cells::new(tc, prelude.clone()).expect("a Rust runner");
+                c.prelude().await.expect("the tests' Rust prelude builds");
+            })
+            .await;
+        }
+        self.rust_base = base;
+        self.rust_dirs = Some((work, prelude));
+        self
+    }
+
     pub fn rust_base(&self) -> PathBuf {
         self.rust_base.clone()
     }
@@ -1067,7 +1094,11 @@ impl Session {
         if self.rust_cells.is_none()
             && let Some(tc) = cruncha_kernel_rs::env::ready(&self.rust_base)
         {
-            match cruncha_kernel_rs::cells::Cells::new(tc, cruncha_kernel_rs::env::work_dir(&self.rust_base)) {
+            let (work, prelude) = match &self.rust_dirs {
+                Some((w, p)) => (w.clone(), Some(p.clone())),
+                None => (cruncha_kernel_rs::env::work_dir(&self.rust_base), None),
+            };
+            match cruncha_kernel_rs::cells::Cells::new(tc, work) {
                 // A cell's build runs confined (ADR-0037); on Windows this executable starts it in
                 // its AppContainer (`--build-sandbox`, main.rs), and without that it doesn't build.
                 Ok(c) => {
@@ -1075,7 +1106,12 @@ impl Session {
                         .then(|| std::env::current_exe().ok())
                         .flatten()
                         .map(|program| cruncha_kernel_py::sandbox::Launcher { program, args: vec!["--build-sandbox".into()] });
-                    self.rust_cells = Some(Arc::new(c.with_launcher(launcher)))
+                    let c = c.with_launcher(launcher);
+                    let c = match prelude {
+                        Some(p) => c.with_prelude_root(p),
+                        None => c,
+                    };
+                    self.rust_cells = Some(Arc::new(c))
                 }
                 Err(e) => crate::applog::warn("rust", format!("Rust cells unavailable: {e}")),
             }
@@ -2600,7 +2636,7 @@ mod tests {
             return;
         };
         let dir = tempfile::tempdir().unwrap();
-        let mut session = Session::new(None).with_rust(base);
+        let mut session = Session::new(None).with_test_rust(base).await;
         let (tx, rx) = std::sync::mpsc::channel();
         session.on_results(move |ev| {
             let _ = tx.send(ev);

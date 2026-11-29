@@ -41,7 +41,9 @@ mod bindings {
 use bindings::Cell as CellWorld;
 
 /// The guest crates' sources, built into the binary so an installed app needs no source tree:
-/// the prelude and the `cruncha-units` it uses (paths relative to the guest directory).
+/// the prelude and the `cruncha-units` it uses (paths relative to the guest directory). Only
+/// what the guest compiles: not `cruncha-units`' Units-palette catalog or its tests, so edits
+/// there don't make a new prelude, whose first build takes a minute or two (ADR-0037).
 const GUEST: &[(&str, &str)] = &[
     ("cruncha-prelude/Cargo.toml", include_str!("../guest/cruncha-prelude/Cargo.toml")),
     ("cruncha-prelude/Cargo.lock", include_str!("../guest/cruncha-prelude/Cargo.lock")),
@@ -50,7 +52,6 @@ const GUEST: &[(&str, &str)] = &[
     ("cruncha-units/Cargo.toml", include_str!("../../cruncha-units/Cargo.toml")),
     ("cruncha-units/LICENSE-HURMET", include_str!("../../cruncha-units/LICENSE-HURMET")),
     ("cruncha-units/src/lib.rs", include_str!("../../cruncha-units/src/lib.rs")),
-    ("cruncha-units/src/catalog.rs", include_str!("../../cruncha-units/src/catalog.rs")),
     ("cruncha-units/src/jsmath.rs", include_str!("../../cruncha-units/src/jsmath.rs")),
     ("cruncha-units/src/jsnum.rs", include_str!("../../cruncha-units/src/jsnum.rs")),
     ("cruncha-units/src/rational.rs", include_str!("../../cruncha-units/src/rational.rs")),
@@ -73,6 +74,7 @@ fn guest_text(path: &str, text: &'static str) -> std::borrow::Cow<'static, str> 
             .replace("license.workspace = true", concat!("license = \"", env!("CARGO_PKG_LICENSE"), "\""))
             .into(),
         "cruncha-prelude/src/lib.rs" => text.replace("path: \"../../wit\"", "path: \"../wit\"").into(),
+        "cruncha-units/src/lib.rs" => text.replace("pub mod catalog;\n", "").into(),
         _ => text.into(),
     }
 }
@@ -99,7 +101,8 @@ pub fn prelude_dir(work: &Path) -> std::io::Result<PathBuf> {
     let dir = work.join(format!("guest-{hash}"));
     if !dir.join("cruncha-prelude/Cargo.toml").is_file() {
         // Written aside and renamed into place, so a half-written copy is never used.
-        let tmp = work.join(format!(".guest-{hash}-{}", std::process::id()));
+        // A name of its own per writer: two sessions in one process may write it at once.
+        let tmp = work.join(format!(".guest-{hash}-{}", cells::unique()));
         let _ = std::fs::remove_dir_all(&tmp);
         for (path, text) in GUEST {
             let f = tmp.join(path);
@@ -297,6 +300,8 @@ mod guest_tests {
         files(&prelude, &prelude.join("cruncha-prelude"), &mut on_disk);
         let units = crates.join("cruncha-units");
         files(crates, &units.join("src"), &mut on_disk);
+        // The palette's catalog isn't compiled into the guest (see GUEST).
+        on_disk.retain(|p| p != "cruncha-units/src/catalog.rs");
         let here = Path::new(env!("CARGO_MANIFEST_DIR"));
         files(here, &here.join("wit"), &mut on_disk);
         on_disk.push("cruncha-units/Cargo.toml".into());

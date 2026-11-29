@@ -83,8 +83,21 @@ impl Builder {
         self
     }
 
+    /// Where the prelude is written and built (`<root>/guest-<hash>/`, `<root>/target`);
+    /// `work` unless set. Several cell caches may share one (tests do: one prelude build, a
+    /// fresh cell cache each). Only stage 1 writes it.
+    pub fn with_prelude_root(mut self, root: PathBuf) -> Builder {
+        self.work = root;
+        self
+    }
+
     pub fn toolchain(&self) -> &Toolchain {
         &self.tc
+    }
+
+    /// Whether stage 1 has run (successfully) for this builder.
+    pub fn prelude_checked(&self) -> bool {
+        self.prelude.initialized()
     }
 
     /// Stage 1: the prelude, built (or found fresh) once per builder.
