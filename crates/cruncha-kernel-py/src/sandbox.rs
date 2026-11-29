@@ -16,6 +16,10 @@
 //! directory first. On Windows a sandbox without a launcher is an error, never a fallback.
 //!
 //! Elsewhere the worker runs unsandboxed for now (seccomp on Linux is a follow-up).
+//!
+//! [`Rules`] are the same confinement for other tools: a Rust cell's compiler (ADR-0037), on
+//! macOS by an SBPL profile, on Windows by its own AppContainer and Job Object, on Linux not
+//! yet (an error; ADR-0040 plugs in at [`Rules::command`]).
 
 #[cfg(windows)]
 pub mod windows;
@@ -115,6 +119,126 @@ impl Sandbox {
     }
 }
 
+/// What a confined tool may touch: a Rust cell's compiler (ADR-0037). Unlike the worker's
+/// [`Sandbox`], it may have several writable directories and runs programs from its own trees.
+/// Every program it starts is held to the same rules, with an empty environment except what
+/// [`Rules::command`] is given.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Rules {
+    /// Trees it may read (and list).
+    pub read: Vec<PathBuf>,
+    /// Trees whose programs it may run; also readable.
+    pub exec: Vec<PathBuf>,
+    /// Directories it may write; also readable. Created before the start.
+    pub write: Vec<PathBuf>,
+}
+
+/// `p` resolved as the sandbox sees it (`/var` is `/private/var`).
+fn real(p: &Path) -> PathBuf {
+    std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
+}
+
+fn sbpl_string(p: &Path) -> String {
+    format!("\"{}\"", p.display().to_string().replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+impl Rules {
+    /// The SBPL profile (macOS): deny by default; reads, writes and programs as listed; file
+    /// metadata only of those trees and their ancestors (so a path elsewhere can't even be told
+    /// to exist); no network, no other processes' signals.
+    pub fn profile(&self) -> String {
+        // Both the paths as given and as resolved: looking up `/var/…` reads the `/var` link.
+        let all: Vec<PathBuf> = self.read.iter().chain(&self.exec).chain(&self.write).flat_map(|p| [p.clone(), real(p)]).collect();
+        let mut ancestors: Vec<PathBuf> = Vec::new();
+        for p in &all {
+            for a in p.ancestors().skip(1) {
+                if a != Path::new("/") && !ancestors.iter().any(|x| x == a) {
+                    ancestors.push(a.to_path_buf());
+                }
+            }
+        }
+        let subpaths = |ps: &[PathBuf]| ps.iter().map(|p| format!("(subpath {})", sbpl_string(&real(p)))).collect::<Vec<_>>().join(" ");
+        let literals = ancestors.iter().map(|p| format!("(literal {})", sbpl_string(p))).collect::<Vec<_>>().join(" ");
+        let exec = if self.exec.is_empty() { "(literal \"/nonexistent\")".to_owned() } else { subpaths(&self.exec) };
+        let write = subpaths(&self.write);
+        let read = subpaths(&[self.read.clone(), self.exec.clone(), self.write.clone()].concat());
+        format!(
+            r#"(version 1)
+(deny default)
+(allow process-exec* {exec})
+(allow process-fork)
+(allow signal (target self))
+(allow sysctl-read)
+(allow file-read-metadata (literal "/") {literals})
+(allow file-read*
+  (literal "/") {read}
+  (subpath "/System") (subpath "/usr/lib") (subpath "/usr/share")
+  (subpath "/private/var/db/timezone") (literal "/private/etc/localtime")
+  (literal "/dev/null") (literal "/dev/random") (literal "/dev/urandom"))
+(allow file-write* {write} (literal "/dev/null"))
+(allow file-ioctl (literal "/dev/null"))
+"#
+        )
+    }
+
+    /// `program` confined to these rules, with an empty environment except `env` (and, on
+    /// Windows, `SystemRoot`). The writable directories are created first. `launcher` starts
+    /// it on Windows (`cruncha-app --build-sandbox`, or a test's `cruncha-build-sandbox`); unused
+    /// elsewhere. A sandbox that can't be set up is an error, never an unconfined start.
+    pub fn command(&self, program: &Path, launcher: Option<&Launcher>, env: &[(&str, &std::ffi::OsStr)]) -> Result<Command, String> {
+        for w in &self.write {
+            std::fs::create_dir_all(w).map_err(|e| format!("{}: {e}", w.display()))?;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let _ = launcher;
+            let exec = program_at("/usr/bin/sandbox-exec").ok_or("this Mac has no /usr/bin/sandbox-exec, so the build can't be sandboxed")?;
+            let mut c = Command::new(exec);
+            c.arg("-p").arg(self.profile()).arg(program);
+            c.env_clear();
+            c.env("PATH", "/usr/bin:/bin");
+            for (k, v) in env {
+                c.env(k, v);
+            }
+            Ok(c)
+        }
+        #[cfg(windows)]
+        {
+            let l = launcher.ok_or("the build sandbox has no launcher (ADR-0037)")?;
+            windows::prepare_build(self)?;
+            let mut c = Command::new(&l.program);
+            c.args(&l.args).arg(program);
+            c.env_clear();
+            if let Some(root) = std::env::var_os("SystemRoot") {
+                c.env("PATH", Path::new(&root).join("System32")).env("SystemRoot", root);
+            }
+            for (k, v) in env {
+                c.env(k, v);
+            }
+            Ok(c)
+        }
+        #[cfg(target_os = "linux")]
+        {
+            // ADR-0040 (ADR-0032 package 17) plugs the Linux sandbox in here: Landlock for the
+            // trees above (read, write, execute), no network, no new privileges, the same
+            // cleared environment. Until then a build is refused, never run unconfined.
+            let _ = (program, launcher, env);
+            Err("Rust cells can't be built on Linux yet: there is no build sandbox here (ADR-0040)".into())
+        }
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+        {
+            let _ = (program, launcher, env);
+            Err("there is no build sandbox on this platform (ADR-0037)".into())
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn program_at(p: &'static str) -> Option<&'static Path> {
+    let p = Path::new(p);
+    p.exists().then_some(p)
+}
+
 /// The base interpreter's directory when `python` is a virtual environment's (`home` in the
 /// `pyvenv.cfg` beside its `bin` or `Scripts` directory). On Windows the venv's `python.exe`
 /// is a redirector that starts that interpreter as a child process.
@@ -174,6 +298,54 @@ mod tests {
         // Trailing backslashes are doubled before the closing quote, not elsewhere.
         assert_eq!(line(&["C:\\My Dir\\"]), "\"C:\\My Dir\\\\\"");
         assert_eq!(line(&["a\\\\\"b c"]), "\"a\\\\\\\\\\\"b c\"");
+    }
+
+    #[test]
+    fn rules_profile_lists_reads_writes_programs_and_only_ancestors_metadata() {
+        let r = Rules { read: vec!["/opt/a/r".into()], exec: vec!["/opt/a/x".into()], write: vec!["/opt/b/w".into()] };
+        let p = r.profile();
+        assert!(p.contains("(deny default)"));
+        assert!(p.contains("(allow process-exec* (subpath \"/opt/a/x\"))"), "{p}");
+        assert!(p.contains("(allow file-write* (subpath \"/opt/b/w\")"), "{p}");
+        assert!(p.contains("(subpath \"/opt/a/r\") (subpath \"/opt/a/x\") (subpath \"/opt/b/w\")"), "{p}");
+        // Metadata: the ancestors as literals, never a blanket allow.
+        assert!(p.contains("(allow file-read-metadata (literal \"/\") (literal \"/opt/a\") (literal \"/opt\") (literal \"/opt/b\"))"), "{p}");
+        assert!(!p.contains("(allow file-read-metadata)"), "{p}");
+        assert!(!p.contains("network"), "{p}");
+    }
+
+    /// A confined program reads only its trees, writes only its directories, and sees no
+    /// environment but what it is given (ADR-0037).
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_confined_program_sees_only_its_trees_and_environment() {
+        let d = tempfile::tempdir().unwrap();
+        let (ok, secret, out) = (d.path().join("ok"), d.path().join("secret"), d.path().join("out"));
+        std::fs::create_dir_all(&ok).unwrap();
+        std::fs::create_dir_all(&secret).unwrap();
+        std::fs::write(ok.join("f"), "allowed").unwrap();
+        std::fs::write(secret.join("f"), "not allowed").unwrap();
+        let rules = Rules { read: vec![ok.clone()], exec: vec!["/bin".into(), "/usr/bin".into()], write: vec![out.clone()] };
+        let run = |program: &str, args: Vec<String>| {
+            let mut c = rules.command(Path::new(program), None, &[("CRUNCHA_GIVEN", std::ffi::OsStr::new("yes"))]).unwrap();
+            c.args(args);
+            c
+        };
+        let o = run("/bin/cat", vec![ok.join("f").display().to_string()]).output().await.unwrap();
+        assert_eq!(String::from_utf8_lossy(&o.stdout), "allowed", "{o:?}");
+        let o = run("/bin/cat", vec![secret.join("f").display().to_string()]).output().await.unwrap();
+        assert!(!o.status.success() && o.stdout.is_empty(), "{o:?}");
+        let o = run("/bin/ls", vec![d.path().display().to_string()]).output().await.unwrap();
+        assert!(!o.status.success() && o.stdout.is_empty(), "the parent can't be listed: {o:?}");
+        let o = run("/bin/sh", vec!["-c".into(), format!("echo hi > {}/x && echo hi > {}/y", out.display(), ok.display())]).output().await.unwrap();
+        assert!(out.join("x").is_file() && !ok.join("y").exists(), "{o:?}");
+        // SAFETY: the test sets a variable of its own before starting the child.
+        unsafe { std::env::set_var("CRUNCHA_SECRET_FOR_TEST", "sk-not-a-key") };
+        let o = run("/usr/bin/env", vec![]).output().await.unwrap();
+        let env = String::from_utf8_lossy(&o.stdout);
+        assert!(env.contains("CRUNCHA_GIVEN=yes") && !env.contains("sk-not-a-key") && !env.contains("HOME="), "{env}");
+        let o = run("/usr/bin/curl", vec!["-sS".into(), "--max-time".into(), "5".into(), "http://1.1.1.1/".into()]).output().await.unwrap();
+        assert!(!o.status.success(), "no network: {o:?}");
     }
 
     #[test]

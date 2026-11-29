@@ -20,6 +20,7 @@
     type PermissionView,
   } from "./api";
   import { linkCells, renderMarkdown } from "./agentText";
+  import { applyPatch, newer, type PanelPatch } from "./panelPatch";
   import { date } from "./format";
 
   let {
@@ -104,6 +105,12 @@
   }
 
   let view = $state<PanelView | null>(null);
+  /** Show `v` unless what is shown is newer; whether it was shown. */
+  function show(v: PanelView): boolean {
+    if (!newer(view, v)) return false;
+    view = v;
+    return true;
+  }
   let catalog = $state<AgentDef[]>([]);
   let choice = $state("claude");
   const choiceModels = $derived(known[choice] ?? []);
@@ -123,8 +130,9 @@
     void (async () => {
       try {
         catalog = await api.agentCatalog();
-        view = await api.agentPanelView();
-        if (view.agentId) choice = view.agentId;
+        const first = await api.agentPanelView();
+        show(first);
+        if (first.agentId) choice = first.agentId;
         else {
           const preferred = (await api.getPrefs()).agents?.defaultAgent;
           let saved: string | null = null;
@@ -138,10 +146,12 @@
       } catch (e) {
         error = String(e);
       }
-      off = await listen<PanelView>("agent-panel", (e) => {
-        view = e.payload;
+      // A patch per agent event (ADR-0032 PERF-2); the whole view when one doesn't apply.
+      off = await listen<PanelPatch>("agent-panel", async (e) => {
+        const next = applyPatch(view, e.payload) ?? (await api.agentPanelView().catch(() => null));
+        if (!next || !show(next)) return;
         void follow();
-        void useModelPrefs(e.payload);
+        void useModelPrefs(next);
       });
       await follow();
     })();
@@ -176,10 +186,7 @@
     const model = (await api.getPrefs().catch(() => null))?.agents?.agents[choice]?.model;
     pendingModel = model && choice !== "looking-glass" ? { agent: choice, model } : null;
     const v = await act(() => api.agentStart(choice));
-    if (v) {
-      view = v;
-      void useModelPrefs(v);
-    }
+    if (v && show(v)) void useModelPrefs(v);
   }
 
   async function send() {
@@ -188,7 +195,7 @@
     prompt = "";
     pinned = true;
     const v = await act(() => api.agentPrompt(text));
-    if (v) view = v;
+    if (v) show(v);
     await follow();
   }
 
@@ -198,13 +205,13 @@
       void send();
     } else if (e.key === "Escape" && view?.busy) {
       e.preventDefault();
-      void act(() => api.agentCancel()).then((v) => v && (view = v));
+      void act(() => api.agentCancel()).then((v) => v && show(v));
     }
   }
 
   async function answer(p: PermissionView, option: string | null) {
     const v = await act(() => api.agentPermission(p.id, option));
-    if (v) view = v;
+    if (v) show(v);
   }
 
   async function showPast() {
@@ -406,10 +413,10 @@
             disabled={!view.ready}
           ></textarea>
           <div class="row">
-            <button class="link small" onclick={() => void act(() => api.agentStop()).then((v) => v && (view = v))}>Stop agent</button>
+            <button class="link small" onclick={() => void act(() => api.agentStop()).then((v) => v && show(v))}>Stop agent</button>
             <span class="spacer"></span>
             {#if view.busy}
-              <button onclick={() => void act(() => api.agentCancel()).then((v) => v && (view = v))}>■ Stop</button>
+              <button onclick={() => void act(() => api.agentCancel()).then((v) => v && show(v))}>■ Stop</button>
             {:else}
               <button class="primary" disabled={!view.ready || !prompt.trim()} onclick={send}>Send</button>
             {/if}

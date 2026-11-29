@@ -27,9 +27,11 @@ mod overlay;
 mod login_path;
 mod proposals;
 mod python;
+mod quit;
 mod ran_here;
 mod rename;
 mod report;
+mod scratch;
 mod secrets;
 mod session;
 mod stored;
@@ -246,8 +248,14 @@ fn on_menu(app: &AppHandle, id: &str) {
             if what == "quit" && app.get_webview_window("main").is_none() {
                 // No page to ask (and so nothing unsaved): end now.
                 app.exit(0);
-            } else if let Err(e) = app.emit("menu", what) {
+                return;
+            }
+            if let Err(e) = app.emit("menu", what) {
                 applog::error("app", format!("menu {id}: couldn't reach the page: {e}"));
+            }
+            if what == "quit" {
+                // A page that can't answer (hung, not loaded) doesn't keep the app open.
+                quit::expect_ack(app);
             }
         }
         Some(MenuAction::CloseWindow) => {
@@ -285,6 +293,15 @@ fn skills_dir(app: &AppHandle) -> PathBuf {
         }
     }
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../skills"))
+}
+
+/// The page received a quit request (`menu` "quit"): sent at once, before it saves or asks
+/// anything (`quit.rs`). Deliberately doesn't take the session lock: a long command holding it
+/// must not make a page that answered look hung.
+#[tauri::command]
+fn quit_ack() {
+    quit::WATCH.answer();
+    applog::info("app", "quit: the page acknowledged the request");
 }
 
 #[tauri::command]
@@ -1606,6 +1623,15 @@ pub fn run() {
             app.on_menu_event(|app, event| on_menu(app, event.id().as_ref()));
             #[cfg(target_os = "macos")]
             mac_quit::install(app.handle());
+            #[cfg(windows)]
+            quit::windows::install(app.handle());
+            // Scratch folders left by sessions that ended without closing their documents.
+            std::thread::spawn(|| {
+                let n = scratch::sweep(&std::env::temp_dir());
+                if n > 0 {
+                    applog::info("python", format!("removed {n} scratch folder(s) left by earlier sessions"));
+                }
+            });
             app.manage(AgentServer::default());
             app.manage::<PanelState>(Default::default());
             Ok(())
@@ -1634,6 +1660,7 @@ pub fn run() {
                 .unwrap()
         })
         .invoke_handler(tauri::generate_handler![
+            quit_ack,
             import_image_files,
             image_info,
             reduce_image,
