@@ -165,6 +165,13 @@ impl Cells {
         self
     }
 
+    /// Build the prelude under `root` instead of the work directory (see
+    /// [`Builder::with_prelude_root`]); the cells' own cache stays under the work directory.
+    pub fn with_prelude_root(mut self, root: PathBuf) -> Cells {
+        self.builder = self.builder.with_prelude_root(root);
+        self
+    }
+
     /// Stops the running cell (it traps at its next check).
     pub fn interrupter(&self) -> wasmtime::Engine {
         self.runtime.engine.clone()
@@ -199,19 +206,36 @@ impl Cells {
         let component = match from_cache {
             Some(c) => c,
             None => {
-                let _ = std::fs::remove_file(&cached);
-                std::fs::create_dir_all(dir.join("src")).map_err(|e| internal(e.to_string()))?;
-                std::fs::write(dir.join("src/lib.rs"), code).map_err(|e| internal(e.to_string()))?;
-                let wasm = match self.builder.compile(&dir, &format!("cell_{hash}")).await {
-                    Ok(w) => w,
-                    Err(Failure::Diagnostics(d)) => return Err(compile_error(&d, start)),
-                    Err(Failure::Other(m)) => return Err(internal(m)),
-                };
-                tokio::task::block_in_place(|| self.runtime.compile(&wasm)).map_err(|e| internal(e.to_string()))?
+                // Each build has a folder of its own (source, out/, tmp/), so builds of the same
+                // cell by other sessions or processes sharing this work directory never touch
+                // its files; the module is then renamed over `cell.wasm` in one step, replacing
+                // a damaged one.
+                let staging = dir.join(format!(".build-{}", unique()));
+                let built = async {
+                    std::fs::create_dir_all(staging.join("src")).map_err(|e| internal(e.to_string()))?;
+                    std::fs::write(staging.join("src/lib.rs"), code).map_err(|e| internal(e.to_string()))?;
+                    let wasm = match self.builder.compile(&staging, &format!("cell_{hash}")).await {
+                        Ok(w) => w,
+                        Err(Failure::Diagnostics(d)) => return Err(compile_error(&d, start)),
+                        Err(Failure::Other(m)) => return Err(internal(m)),
+                    };
+                    let component = tokio::task::block_in_place(|| self.runtime.compile(&wasm)).map_err(|e| internal(e.to_string()))?;
+                    std::fs::rename(&wasm, &cached).map_err(|e| internal(format!("caching the module: {e}")))?;
+                    Ok(component)
+                }
+                .await;
+                let _ = std::fs::remove_dir_all(&staging);
+                built?
             }
         };
         self.loaded.lock().unwrap().insert(hash, component.clone());
         Ok((component, t.elapsed().as_secs_f64() * 1e3))
+    }
+
+    /// Whether the prelude was built (or found fresh) by this runner; until then the first
+    /// cell's build waits for it (setup, not the cell's run; ADR-0037).
+    pub fn prelude_checked(&self) -> bool {
+        self.builder.prelude_checked()
     }
 
     /// Build the prelude now if it isn't (setup's warm step, ADR-0037).
@@ -318,6 +342,15 @@ fn build_key(code: &str) -> String {
         .chain_update(code)
         .finalize();
     hex(&h)[..32].to_owned()
+}
+
+/// A name no other writer (this process or another) uses at the same time: process id, a
+/// counter, and the clock.
+pub(crate) fn unique() -> String {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{}-{n}-{t}", std::process::id())
 }
 
 /// rustc's error diagnostics as a cell error at the cell's lines.

@@ -204,7 +204,7 @@ async fn run_runs_a_rust_cell_again() {
         return;
     };
     let dir = tempfile::tempdir().unwrap();
-    let mut session = Session::new(None).with_rust(base);
+    let mut session = Session::new(None).with_test_rust(base).await;
     session.create(&dir.path().join("rust.cruncha")).await.unwrap();
     session
         .commit(vec![up(cell(CellKind::Calc, "L", "a0", "L = 2")), up(cell(CellKind::Rust, "R", "a1", "let y = L * 3.0;"))], "start")
@@ -232,7 +232,7 @@ async fn a_rust_cell_reads_the_python_value_the_document_shows() {
         return;
     };
     let dir = tempfile::tempdir().unwrap();
-    let mut session = Session::new(None).with_python(py, worker()).with_rust(rs);
+    let mut session = Session::new(None).with_python(py, worker()).with_test_rust(rs).await;
     session.create(&dir.path().join("mixed.cruncha")).await.unwrap();
     session
         .commit(

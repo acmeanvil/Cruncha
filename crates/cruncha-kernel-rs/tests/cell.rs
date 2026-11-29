@@ -34,8 +34,8 @@ cruncha_prelude::bindings::export_cell!(C with_types_in cruncha_prelude::binding
 async fn a_cell_has_no_files_environment_or_network_and_can_be_stopped() {
     let Some(tc) = support::toolchain() else { return };
     let dir = tempfile::tempdir().unwrap();
-    let work = std::env::temp_dir().join("cruncha-rust-cells-test-work");
-    let builder = Builder::new(tc, work).with_launcher(support::launcher());
+    let builder = Builder::new(tc, support::prelude_root()).with_launcher(support::launcher());
+    builder.prelude().await.expect("the Rust prelude builds");
     write_cell(&dir.path().join("probe"), PROBE).unwrap();
     let wasm = builder.compile(&dir.path().join("probe"), "probe").await.unwrap();
     let rt = Runtime::new().unwrap();
