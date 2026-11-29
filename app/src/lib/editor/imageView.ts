@@ -265,7 +265,9 @@ export class ImageView implements NodeView {
     }
     const key = JSON.stringify([doc, a.asset, a.orient, a.flip, a.crop, a.angle ?? 0, a.adjust ?? null]);
     const css = this.frame.clientWidth || this.dom.clientWidth || 640;
-    const want = Math.min(css * (window.devicePixelRatio || 1), shownSize(a)[0] || Infinity);
+    // An SVG is drawn at whatever width is asked; a raster never beyond its own pixels.
+    const own = a.mime === "image/svg+xml" ? Infinity : shownSize(a)[0] || Infinity;
+    const want = Math.min(css * (window.devicePixelRatio || 1), own);
     const changed = key !== this.srcKey;
     if (!changed && want <= this.requested) return;
     this.srcKey = key;

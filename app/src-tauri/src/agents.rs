@@ -448,6 +448,10 @@ impl Backend for AppBackend {
         let (t, edits) = s
             .template_edits(&insert.id, &insert.bindings, &insert.rename, insert.after, insert.row.as_deref(), insert.columns.as_deref(), insert.suffix.as_deref())
             .await?;
+        // Agents don't add images (ADR-0031 §9), a template's included.
+        if t.cells.iter().any(|c| c.kind == "prose" && !cruncha_prose::assets(&cruncha_prose::parse_json(&c.source)).is_empty()) {
+            return Err(format!("template {} has images, which agents can't add: ask the engineer to insert it from the Templates tab", insert.id));
+        }
         let what = match &t.row {
             Some(row) => format!("{} {row}", t.summary.title),
             None => t.summary.title.clone(),

@@ -67,6 +67,65 @@ pub struct Manifest {
     /// before the cells.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub table: Option<Table>,
+    /// The images its prose uses (ADR-0031 item 13), in the file itself so a template is one
+    /// file wherever it goes: `[[asset]]` tables, last in the front matter.
+    #[serde(default, rename = "asset", skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<Asset>,
+}
+
+/// An image a template's prose shows: its bytes, base64, named by their SHA-256 as in a
+/// document's `assets/` (`![…](cruncha-asset:<sha256>)` refers to it).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Asset {
+    pub sha256: String,
+    pub mime: String,
+    pub data: String,
+}
+
+/// The most image bytes one template carries.
+pub const MAX_ASSET_BYTES: usize = 10 << 20;
+
+impl Asset {
+    /// An asset of these bytes.
+    pub fn new(bytes: &[u8], mime: &str) -> Asset {
+        use base64::Engine;
+        Asset { sha256: sha256_hex(bytes), mime: mime.to_owned(), data: base64::engine::general_purpose::STANDARD.encode(bytes) }
+    }
+
+    /// Its bytes, if the data decodes and matches its name.
+    pub fn bytes(&self) -> Result<Vec<u8>, String> {
+        use base64::Engine;
+        let b = base64::engine::general_purpose::STANDARD.decode(self.data.split_whitespace().collect::<String>()).map_err(|e| format!("asset {}: {e}", short(&self.sha256)))?;
+        if sha256_hex(&b) != self.sha256 {
+            return Err(format!("asset {}: its data isn't what its name says", short(&self.sha256)));
+        }
+        Ok(b)
+    }
+}
+
+fn short(h: &str) -> &str {
+    &h[..h.len().min(12)]
+}
+
+fn sha256_hex(b: &[u8]) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// The image hashes a template's prose uses, in order.
+pub fn image_assets(cells: &[Cell]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for c in cells {
+        if let Cell::Prose { source } = c {
+            for h in cruncha_prose::assets(&cruncha_prose::parse_json(source)) {
+                if !out.contains(&h) {
+                    out.push(h);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// A source: a work, its edition and where in it.
@@ -407,6 +466,26 @@ pub fn validate(t: &Template) -> Vec<String> {
         {
             problems.push(format!("{label}: checks is \"pass\" or \"fail\", not {c:?}"));
         }
+    }
+    // Images (ADR-0031 item 13): every one the prose shows is in the file, intact; none extra.
+    let used = image_assets(&t.cells);
+    let mut total = 0;
+    for h in &used {
+        match m.assets.iter().find(|a| &a.sha256 == h) {
+            None => problems.push(format!("an image ({}) isn't in the template's [[asset]] list", short(h))),
+            Some(a) => match a.bytes() {
+                Ok(b) => total += b.len(),
+                Err(e) => problems.push(e),
+            },
+        }
+    }
+    for a in &m.assets {
+        if !used.contains(&a.sha256) {
+            problems.push(format!("asset {} isn't used by any image", short(&a.sha256)));
+        }
+    }
+    if total > MAX_ASSET_BYTES {
+        problems.push(format!("its images are {} MB; a template carries up to {} MB", total >> 20, MAX_ASSET_BYTES >> 20));
     }
     problems
 }

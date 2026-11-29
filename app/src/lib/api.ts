@@ -713,6 +713,7 @@ const DOC_COMMANDS = new Set([
   "setup_rust", "trust_document", "run_python", "stop_python", "restart_python", "report_settings",
   "set_report_settings", "export_report", "figures_to_render", "proposals", "accept_proposal", "reject_proposal",
   "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files", "image_info",
+  "template_save", "template_update_cells", "template_store_assets",
 ]);
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
@@ -839,6 +840,8 @@ export const api = {
   templateRow: (key: string, row: string, columns?: string[]) => call<TemplateDetail>("template_row", { key, row, columns }),
   templateSave: (details: SnippetDetails, cells: TemplateCell[]) => call<string>("template_save", { details, cells }),
   templateUpdateCells: (key: string, cells: TemplateCell[]) => call<string>("template_update_cells", { key, cells }),
+  /** Store a template's images in the document before its cells go in (ADR-0031 item 13). */
+  templateStoreAssets: (key: string, doc?: string) => call<number>("template_store_assets", { key, ...(doc ? { doc } : {}) }),
   templateUpdateDetails: (key: string, details: SnippetDetails) => call<string>("template_update_details", { key, details }),
   templateDuplicate: (key: string) => call<string>("template_duplicate", { key }),
   templateDelete: (key: string) => call<void>("template_delete", { key }),

@@ -1333,14 +1333,24 @@ fn log_save(path: PathBuf, text: String) -> Result<()> {
 
 /// Save cells from the editor as a new snippet; returns its key.
 #[tauri::command]
-async fn template_save(details: library::Details, cells: Vec<library::CellView>, s: State<'_, Shared>) -> Result<String> {
-    s.lock("template_save").await.library().save_snippet(&details, &cells)
+async fn template_save(details: library::Details, cells: Vec<library::CellView>, doc: Option<String>, s: State<'_, Shared>) -> Result<String> {
+    let mut s = s.lock("template_save").await;
+    let assets = if s.is_open() { s.on(doc.as_deref())?.snippet_assets(&cells).await? } else { vec![] };
+    s.library().save_snippet(&details, &cells, assets)
 }
 
 /// Replace a snippet's cells with the editor's selection.
 #[tauri::command]
-async fn template_update_cells(key: String, cells: Vec<library::CellView>, s: State<'_, Shared>) -> Result<String> {
-    s.lock("template_update_cells").await.library().update_cells(&key, &cells)
+async fn template_update_cells(key: String, cells: Vec<library::CellView>, doc: Option<String>, s: State<'_, Shared>) -> Result<String> {
+    let mut s = s.lock("template_update_cells").await;
+    let assets = if s.is_open() { s.on(doc.as_deref())?.snippet_assets(&cells).await? } else { vec![] };
+    s.library().update_cells(&key, &cells, assets)
+}
+
+/// Store a template's images (ADR-0031 item 13) in the document before inserting its cells.
+#[tauri::command]
+async fn template_store_assets(key: String, doc: Option<String>, s: State<'_, Shared>) -> Result<usize> {
+    s.lock("template_store_assets").await.on(doc.as_deref())?.store_template_assets(&key).await
 }
 
 /// Change a snippet's title, summary, category and tags; returns its (new) key.
@@ -1613,6 +1623,7 @@ pub fn run() {
             log_save,
             template_save,
             template_update_cells,
+            template_store_assets,
             template_update_details,
             template_duplicate,
             template_delete,

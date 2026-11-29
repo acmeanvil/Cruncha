@@ -7,11 +7,12 @@
   import { EditorState, NodeSelection, Plugin, TextSelection } from "prosemirror-state";
   import { Fragment, Slice, type Node as PMNode } from "prosemirror-model";
   import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
-  import type { Cell, CellResult, CommitView, ImageFacts, ImageView as StoredImage, ImportOutcome, TemplateCell, TemplateDetail } from "./api";
+  import type { Cell, CellResult, CommitView, ImageFacts, ImageView as StoredImage, ImportOutcome, OutputView, TemplateCell, TemplateDetail } from "./api";
   import { CalcView } from "./editor/calcView";
   import { ImageView, type ImageHost } from "./editor/imageView";
   import { afterReduce, cropNeedsChoice, shownSize, swapImage, type ImageAttrs } from "./editor/imageEdit";
   import { withOverlay } from "./editor/overlay";
+  import { figureSvg } from "./editor/figures";
   import { placeOf } from "./editor/imageRow";
   import AnnotateDialog from "./AnnotateDialog.svelte";
   import AdjustDialog from "./AdjustDialog.svelte";
@@ -187,8 +188,8 @@
     view.focus();
   }
 
-  const IMAGE_FILE = /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i;
-  const IMAGE_FILTERS = [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff"] }];
+  const IMAGE_FILE = /\.(png|jpe?g|webp|gif|bmp|tiff?|svg)$/i;
+  const IMAGE_FILTERS = [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "svg"] }];
 
   type AskOutcome = Extract<ImportOutcome, { state: "ask" }>;
   /** Large imports waiting for "reduce?" (Settings → Images: Ask to reduce size). */
@@ -437,6 +438,15 @@
     if (!view) return;
     const nodes = cells.map((c) => cellToNode({ id: null, order_key: null, kind: c.kind, source: c.source, attrs: c.attrs ?? {} } as unknown as Cell));
     if (nodes.length === 0) return;
+    // Its images go into the document first, so the cells that show them can be saved.
+    if (cells.some((c) => c.kind === "prose" && c.source.includes('"type":"image'))) {
+      try {
+        await api.templateStoreAssets(t.key, docId ?? undefined);
+      } catch (e) {
+        onerror?.(`Couldn't add the template's images: ${e}`);
+        return;
+      }
+    }
     // A table template's row (ADR-0027) is part of where the cells came from.
     const from = `template:${t.id}@${t.version}${t.row ? `#${t.row}` : ""}`;
     const message = t.row ? `Insert template ${t.title} ${t.version}: ${t.row}` : `Insert template ${t.title} ${t.version}`;
@@ -514,7 +524,50 @@
   const codeActions = {
     run: (id: string) => void runPython([id]),
     stop: () => void api.stopPython(docId ?? undefined).catch((e) => onerror?.(String(e))),
+    keepImage: (id: string, o: OutputView) => void keepImage(id, o),
   };
+
+  /** "Keep as image" (ADR-0031 item 13): a picture output as an image block after its cell. A
+   *  matplotlib PNG goes in as it is; a figure as its static SVG (so it stays vector). */
+  async function keepImage(cellId: string, o: OutputView) {
+    if (!view || !editable || !docId) return;
+    logAction("Keep output as image");
+    try {
+      const fromDataUrl = (url: string) => {
+        const [head, data] = url.split(",", 2);
+        if (!/^data:image\/(png|jpeg|svg\+xml);base64$/.test(head ?? "")) throw new Error("not an image");
+        return Uint8Array.from(atob(data ?? ""), (c) => c.charCodeAt(0));
+      };
+      let bytes: Uint8Array;
+      let name: string;
+      if (o.kind === "image") {
+        bytes = fromDataUrl(o.src);
+        name = "python-figure.png";
+      } else if (o.kind === "figure") {
+        if (o.staticSrc) {
+          bytes = fromDataUrl(o.staticSrc);
+          name = o.staticSrc.startsWith("data:image/svg") ? "python-figure.svg" : "python-figure.png";
+        } else {
+          bytes = new TextEncoder().encode(await figureSvg(o.mime, o.spec));
+          name = "python-figure.svg";
+        }
+      } else return;
+      const imgs = await settle(await api.importImageBytes(bytes, name, undefined, docId));
+      // After the cell (found again: the document may have changed meanwhile).
+      let at: number | null = null;
+      view.state.doc.forEach((n, p) => {
+        if (n.attrs.id === cellId) at = p + n.nodeSize;
+      });
+      if (at == null || !imgs.length) return;
+      const nodes = imgs.map(newImage);
+      const tr = view.state.tr.insert(at, nodes);
+      tr.setSelection(NodeSelection.create(tr.doc, at));
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+    } catch (e) {
+      onerror?.(`Couldn't keep the output as an image: ${e}`);
+    }
+  }
 
   /** Put the cursor at the block at `pos` and scroll it into view. */
   export function jumpTo(pos: number) {
@@ -1266,6 +1319,9 @@
   /* The fixed output containers lay out as if their children were the grid's own. */
   .editor :global(.code-out-note), .editor :global(.code-outputs), .editor :global(.code-out-rest) { display: contents; }
   .editor :global(.code-plot) { display: grid; gap: 2px; min-width: 0; }
+  .editor :global(.code-keep) { position: relative; min-width: 0; }
+  .editor :global(.code-keep-button) { position: absolute; top: 6px; right: 6px; font-family: var(--sans); font-size: 11.5px; padding: 2px 8px; opacity: 0; transition: opacity 0.12s; }
+  .editor :global(.code-keep:hover .code-keep-button), .editor :global(.code-keep-button:focus-visible) { opacity: 1; }
   .editor :global(.code-plot iframe.figure-frame) { width: 100%; height: 384px; border: 0; background: transparent; display: block; }
   .editor :global(.code-plot-summary) { color: var(--muted); font-size: 0.85em; }
   .editor :global(.code-out pre) { margin: 0; font: 0.96em/1.45 var(--mono); white-space: pre-wrap; }

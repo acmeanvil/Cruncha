@@ -91,12 +91,76 @@ fn mime_of(f: ImageFormat) -> &'static str {
     }
 }
 
-/// The format of `bytes`, if it's one Cruncha takes.
-fn format_of(bytes: &[u8]) -> Result<ImageFormat, String> {
-    let head = &bytes[..bytes.len().min(256)];
-    if String::from_utf8_lossy(head).trim_start().starts_with('<') {
-        return Err("SVG and other vector files can't be inserted yet; export the image as PNG".into());
+/// The largest SVG file Cruncha takes.
+pub const MAX_SVG_BYTES: usize = 20 << 20;
+
+/// Is `bytes` an SVG file (XML whose root is `<svg>`)?
+pub fn is_svg(bytes: &[u8]) -> bool {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).to_ascii_lowercase();
+    head.trim_start_matches('\u{feff}').trim_start().starts_with('<') && head.contains("<svg")
+}
+
+/// Fonts SVG text is drawn with: the report's Inter, then the system's. Loaded once.
+fn svg_fonts() -> std::sync::Arc<resvg::usvg::fontdb::Database> {
+    static DB: std::sync::OnceLock<std::sync::Arc<resvg::usvg::fontdb::Database>> = std::sync::OnceLock::new();
+    DB.get_or_init(|| {
+        let mut db = resvg::usvg::fontdb::Database::new();
+        for data in cruncha_report::BUNDLED_FONTS {
+            db.load_font_data(data.to_vec());
+        }
+        db.load_system_fonts();
+        db.set_sans_serif_family("Inter");
+        std::sync::Arc::new(db)
+    })
+    .clone()
+}
+
+/// An SVG file parsed (ADR-0031 §11): it may embed images as `data:` URLs, never load a file or
+/// anything else from outside; it runs no scripts (usvg doesn't).
+fn svg_tree(bytes: &[u8]) -> Result<resvg::usvg::Tree, String> {
+    if bytes.len() > MAX_SVG_BYTES {
+        return Err(format!("the SVG is {} MB; Cruncha takes up to {} MB", bytes.len() >> 20, MAX_SVG_BYTES >> 20));
     }
+    let opts = resvg::usvg::Options {
+        fontdb: svg_fonts(),
+        font_family: "Inter".into(),
+        image_href_resolver: resvg::usvg::ImageHrefResolver {
+            resolve_data: resvg::usvg::ImageHrefResolver::default_data_resolver(),
+            resolve_string: Box::new(|_, _| None),
+        },
+        ..Default::default()
+    };
+    resvg::usvg::Tree::from_data(bytes, &opts).map_err(|e| format!("can't read the SVG: {e}"))
+}
+
+/// An SVG's own size in pixels (its width and height, or its viewBox).
+fn svg_size(tree: &resvg::usvg::Tree) -> Result<[u32; 2], String> {
+    let s = tree.size();
+    let (w, h) = (s.width().round().max(1.0), s.height().round().max(1.0));
+    if w > 50_000.0 || h > 50_000.0 {
+        return Err(format!("the SVG is {w} × {h}; Cruncha takes up to 50,000 px a side"));
+    }
+    Ok([w as u32, h as u32])
+}
+
+/// An SVG drawn at `scale` × its own size (capped at [`MAX_PIXELS`]), transparent behind.
+fn svg_pixels(tree: &resvg::usvg::Tree, scale: f64) -> Result<DynamicImage, String> {
+    let [w, h] = svg_size(tree)?;
+    let room = (MAX_PIXELS as f64 / (f64::from(w) * f64::from(h))).sqrt();
+    let k = scale.min(room).max(1e-3);
+    let (pw, ph) = (((f64::from(w) * k).round() as u32).max(1), ((f64::from(h) * k).round() as u32).max(1));
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(pw, ph).ok_or("the SVG has no pixels")?;
+    resvg::render(tree, resvg::tiny_skia::Transform::from_scale(pw as f32 / w as f32, ph as f32 / h as f32), &mut pixmap.as_mut());
+    let mut img = image::RgbaImage::new(pw, ph);
+    for (dst, src) in img.pixels_mut().zip(pixmap.pixels()) {
+        let c = src.demultiply();
+        *dst = image::Rgba([c.red(), c.green(), c.blue(), c.alpha()]);
+    }
+    Ok(DynamicImage::ImageRgba8(img))
+}
+
+/// The format of `bytes`, if it's one Cruncha takes (SVG is handled before this).
+fn format_of(bytes: &[u8]) -> Result<ImageFormat, String> {
     match image::guess_format(bytes) {
         Ok(f @ (ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif | ImageFormat::Bmp | ImageFormat::Tiff)) => Ok(f),
         Ok(f) => Err(format!("{f:?} images can't be inserted; use PNG, JPEG, WebP, GIF, BMP or TIFF")),
@@ -165,6 +229,11 @@ fn encode(img: &DynamicImage, format: ImageFormat, jpeg_quality: u8) -> Result<V
 /// keep the size). PNG, JPEG and WebP that need no reduction are stored byte for byte, with
 /// their EXIF orientation as `orient`/`flip`; anything re-encoded is oriented first.
 pub fn prepare(bytes: &[u8], reduce_to: Option<u32>) -> Result<Prepared, String> {
+    // An SVG is stored as it is, at its own size: it's never "large" and never reduced on import.
+    if is_svg(bytes) {
+        let px = svg_size(&svg_tree(bytes)?)?;
+        return Ok(Prepared { bytes: bytes.to_vec(), mime: "image/svg+xml", px, orient: 0, flip: false, reduced: None });
+    }
     let format = format_of(bytes)?;
     let (img, orientation) = decode(bytes, format)?;
     let (orient, flip) = orient_flip(orientation);
@@ -205,6 +274,9 @@ pub fn prepare(bytes: &[u8], reduce_to: Option<u32>) -> Result<Prepared, String>
 /// [`natural_file`].)
 #[cfg(test)]
 pub fn natural(bytes: &[u8]) -> Result<(u8, bool), String> {
+    if is_svg(bytes) {
+        return Ok((0, false));
+    }
     let format = format_of(bytes)?;
     let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
     reader.limits(limits());
@@ -214,6 +286,11 @@ pub fn natural(bytes: &[u8]) -> Result<(u8, bool), String> {
 
 /// [`natural`] for a stored file, reading only as much of it as the header needs.
 pub fn natural_file(path: &Path) -> Result<(u8, bool), String> {
+    let mut head = [0u8; 4096];
+    let n = std::fs::File::open(path).and_then(|mut f| std::io::Read::read(&mut f, &mut head)).unwrap_or(0);
+    if is_svg(&head[..n]) {
+        return Ok((0, false));
+    }
     let reader = ImageReader::open(path).map_err(|e| format!("can't read the image: {}", e.kind()))?;
     let mut reader = reader.with_guessed_format().map_err(|e| format!("can't read the image: {}", e.kind()))?;
     reader.limits(limits());
@@ -278,6 +355,9 @@ pub enum Planned {
 /// Plan the import of `bytes`. `decision`: the user's answer to "reduce?" when the settings
 /// ask (`Some(true)` reduce, `Some(false)` keep); it overrides the setting for large images.
 pub fn plan(bytes: &[u8], prefs: &ImagePrefs, decision: Option<bool>) -> Result<Planned, String> {
+    if is_svg(bytes) {
+        return Ok(Planned::Store(prepare(bytes, None)?));
+    }
     let px = dimensions(bytes)?;
     if !prefs.is_large(px, bytes.len()) {
         return Ok(Planned::Store(prepare(bytes, None)?));
@@ -301,6 +381,9 @@ pub fn plan(bytes: &[u8], prefs: &ImagePrefs, decision: Option<bool>) -> Result<
 
 /// The pixel size of `bytes` without decoding the pixels.
 pub fn dimensions(bytes: &[u8]) -> Result<[u32; 2], String> {
+    if is_svg(bytes) {
+        return svg_size(&svg_tree(bytes)?);
+    }
     let format = format_of(bytes)?;
     let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
     reader.limits(limits());
@@ -478,13 +561,33 @@ pub fn render(src: &[u8], view: &View) -> Result<(Vec<u8>, &'static str), String
 
 /// The asset `src` shown as `view`, as pixels (Copy Image), with the source's format.
 pub fn shown(src: &[u8], view: &View) -> Result<(DynamicImage, ImageFormat), String> {
-    let format = format_of(src)?;
-    let (img, _) = decode(src, format)?;
+    // An SVG (ADR-0031 item 13) is drawn at the size the view needs (never served as SVG); its
+    // crop is in its own pixels, so it scales with the drawing.
+    let (img, format, scale) = if is_svg(src) {
+        let tree = svg_tree(src)?;
+        let [w, h] = svg_size(&tree)?;
+        let turned = if view.orient % 2 == 1 { (h, w) } else { (w, h) };
+        let frame = view.crop.map_or(rotated_size(turned.0, turned.1, view.angle).0, |c| c[2]);
+        let k = if view.width > 0 { f64::from(view.width) / f64::from(frame.max(1)) } else { 1.0 };
+        let img = svg_pixels(&tree, k)?;
+        let k = f64::from(img.width()) / f64::from(w);
+        (img, ImageFormat::Png, k)
+    } else {
+        let format = format_of(src)?;
+        (decode(src, format)?.0, format, 1.0)
+    };
     let mut img = oriented(img, view.orient, view.flip);
     // Free rotation (ADR-0031 §11): on a canvas that holds all of the turned image, so a crop
     // is in its pixels. Scaled down first when the result is to be smaller (rotating the full
     // original for a screen copy would be slow); the crop scales with it.
-    let mut crop = view.crop;
+    let mut crop = view.crop.map(|[x, y, w, h]| {
+        if scale == 1.0 {
+            [x, y, w, h]
+        } else {
+            let s = |v: u32| (f64::from(v) * scale).round() as u32;
+            [s(x), s(y), s(w).max(1), s(h).max(1)]
+        }
+    });
     if view.angle != 0 {
         let (rw, _) = rotated_size(img.width(), img.height(), view.angle);
         let wanted = crop.map_or(rw, |c| c[2]);
@@ -660,6 +763,42 @@ mod tests {
     }
 
     #[test]
+    fn svg_is_stored_as_it_is_and_shown_only_as_pixels() {
+        let secret = std::env::temp_dir().join("cruncha-svg-test-secret.png");
+        std::fs::write(&secret, file(&picture(8, 8), ImageFormat::Png)).unwrap();
+        let svg = format!(
+            r##"<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="50" viewBox="0 0 100 50">
+  <script>alert(1)</script>
+  <rect x="0" y="0" width="50" height="50" fill="#ff0000"/>
+  <rect x="50" y="0" width="50" height="50" fill="#0000ff"/>
+  <image x="0" y="0" width="100" height="50" xlink:href="{}"/>
+  <text x="5" y="45" font-size="10">σ = 212 MPa</text>
+</svg>"##,
+            secret.display()
+        );
+        let bytes = svg.as_bytes();
+        assert!(is_svg(bytes) && !is_svg(&file(&picture(8, 8), ImageFormat::Png)));
+        let p = prepare(bytes, Some(10)).unwrap();
+        assert_eq!((p.mime, p.px, p.bytes.as_slice(), p.reduced), ("image/svg+xml", [100, 50], bytes, None), "stored as it is, never reduced");
+        assert!(matches!(plan(bytes, &ImagePrefs { large_px: 10, ..Default::default() }, None), Ok(Planned::Store(_))));
+        assert_eq!(dimensions(bytes).unwrap(), [100, 50]);
+        // Drawn at the width asked for (vector: sharper, not upscaled pixels), as PNG.
+        let (out, mime) = render(bytes, &View { width: 400, ..View::default() }).unwrap();
+        let img = image::load_from_memory(&out).unwrap().to_rgba8();
+        assert_eq!((mime, img.dimensions()), ("image/png", (400, 200)));
+        assert_eq!(img.get_pixel(100, 20).0[..3], [255, 0, 0], "the local file wasn't drawn over it");
+        // A crop is in the SVG's own pixels: the right half, drawn 200 wide.
+        let (c, _) = shown(bytes, &View { crop: Some([50, 0, 50, 50]), width: 200, ..View::default() }).unwrap();
+        let c = c.to_rgba8();
+        assert_eq!(c.dimensions(), (200, 200));
+        assert_eq!(c.get_pixel(100, 30).0[..3], [0, 0, 255]);
+        // Text is drawn (dark pixels near the bottom left).
+        assert!(img.enumerate_pixels().filter(|(x, y, p)| *x < 300 && *y > 120 && p.0[0] < 100 && p.0[2] < 100).count() > 20);
+        let _ = std::fs::remove_file(secret);
+    }
+
+    #[test]
     fn free_rotation_and_adjustments() {
         let src = file(&picture(200, 100), ImageFormat::Png);
         // 90° by angle matches a quarter turn (bilinear: within a level or two).
@@ -746,7 +885,8 @@ mod tests {
     #[test]
     fn what_isnt_a_usable_image_is_refused_with_a_reason() {
         assert!(prepare(b"not an image at all", None).unwrap_err().contains("PNG"));
-        assert!(prepare(b"<svg xmlns='http://www.w3.org/2000/svg'/>", None).unwrap_err().contains("SVG"));
+        // SVG is taken (item 13), but not a broken one.
+        assert!(prepare(b"<svg xmlns='http://www.w3.org/2000/svg'><rect", None).unwrap_err().contains("SVG"));
         let mut truncated = file(&picture(64, 64), ImageFormat::Png);
         truncated.truncate(80);
         assert!(prepare(&truncated, None).is_err());

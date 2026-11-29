@@ -34,7 +34,7 @@ crates/cruncha-lang/       Hurmet lexer + parser port (spike S1; MIT notice in L
   src/lib.rs `hurmet`      helpers shared with cruncha-eval (doc-hidden, not a stable API)
 crates/cruncha-prose/      prose cells: the stored ProseMirror JSON (one block: paragraph, heading, list, quote, rule) as a tree, written back exactly as the editor writes it
                            (tests/fixtures/canonical.json, also checked by app's markdown.test.ts), Markdown in (pulldown-cmark; fenced calc/python/rust/tex become cells) and out
-crates/cruncha-templates/  templates and snippets (ADR-0014): the `<id>.cruncha.md` format (TOML front matter + Markdown cells via cruncha-prose), validate, run_tests
+crates/cruncha-templates/  templates and snippets (ADR-0014): the `<id>.cruncha.md` format (TOML front matter + Markdown cells via cruncha-prose; images as `[[asset]]` tables in the file, ADR-0031), validate, run_tests
                            (run_tests_with: code cells through a CodeRunner; tests/support/py.rs runs them on the real worker); examples/check.rs checks files while writing them
                            (worked examples evaluated with cruncha-eval, compared in SI); tests/library.rs checks every built-in template under templates/
                            write (a template back to its file) and load_dir (a library folder) for the app's library
@@ -106,7 +106,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
                            src/bench.rs ADR-0031 item 9's benchmarks (ignored tests: images_at_scale, serve_renditions; see docs/spikes/S8-images.md),
                            src/report.rs a version (latest, past or snapshot) as a Report (title block from the meta cell, snapshots as revisions, house style from Prefs),
                            src/overlay.rs image annotations (ADR-0031 §11: the overlay as SVG, the same as editor/overlay.ts by the shared fixture; drawn onto pixels with resvg for view_image and Copy image),
-                           src/images.rs images (ADR-0031): import checks (limits, EXIF orientation: a kept file's tag, applied to the pixels of anything re-encoded; BMP/TIFF/GIF → PNG, reduction under Settings → Images), Reduce stored size… (`reduce`), renditions (oriented, freely rotated, cropped, scaled, adjusted; disk cache in the app cache dir, LRU) served by the `cruncha-image` scheme without the session lock,
+                           src/images.rs images (ADR-0031): import checks (limits; SVG kept as it is and only rasterized by resvg, no external loads; EXIF orientation: a kept file's tag, applied to the pixels of anything re-encoded; BMP/TIFF/GIF → PNG, reduction under Settings → Images), Reduce stored size… (`reduce`), renditions (oriented, freely rotated, cropped, scaled, adjusted; disk cache in the app cache dir, LRU) served by the `cruncha-image` scheme without the session lock,
                            src/image_sources.rs where imported images came from (ADR-0031 §8: full path + file hash by asset, `image-sources.json` beside preferences.json, never in a document; Reload from file),
                            src/figures.rs figures' static SVG cache for reports (keyed by spec, renderer, fonts) and the `cruncha-figure` scheme (frame page in figure/, its own CSP),
                            src/agents.rs the session as cruncha-mcp's Backend; the external server starts only from Settings → Agents outside Cruncha (src/connection.rs: its connection file),

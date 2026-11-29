@@ -11,6 +11,8 @@ cruncha-eval = { path = "../cruncha-eval" }
 cruncha-lang = { path = "../cruncha-lang" }
 serde = { version = "1", features = ["derive"] }
 toml = "1"
+base64 = "0.22"
+sha2 = "0.10"
 
 [dev-dependencies]
 cruncha-kernel-py = { path = "../cruncha-kernel-py" }

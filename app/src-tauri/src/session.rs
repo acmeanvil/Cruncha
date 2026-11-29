@@ -749,6 +749,49 @@ impl Session {
         freed
     }
 
+    /// The images cells for a snippet show (ADR-0031 item 13), read from the selected document,
+    /// to keep in the template's file.
+    pub async fn snippet_assets(&self, cells: &[crate::library::CellView]) -> Result<Vec<cruncha_templates::Asset>> {
+        let mut mimes: Vec<(String, String)> = Vec::new();
+        for c in cells.iter().filter(|c| c.kind == "prose") {
+            let images = match cruncha_prose::parse_json(&c.source) {
+                cruncha_prose::Block::Image(i) => vec![*i],
+                cruncha_prose::Block::ImageRow(r) => r,
+                _ => vec![],
+            };
+            for i in images {
+                if !mimes.iter().any(|(h, _)| h == &i.asset) {
+                    mimes.push((i.asset, i.mime));
+                }
+            }
+        }
+        let store = &self.doc()?.store;
+        let mut out = Vec::new();
+        let mut total = 0;
+        for (hash, mime) in mimes {
+            let bytes = store.read_asset(&hash).await.map_err(|e| format!("image {}: {e}", &hash[..hash.len().min(12)]))?;
+            total += bytes.len();
+            if total > cruncha_templates::MAX_ASSET_BYTES {
+                return Err(format!("the images come to over {} MB, more than a template carries: reduce them first", cruncha_templates::MAX_ASSET_BYTES >> 20));
+            }
+            out.push(cruncha_templates::Asset::new(&bytes, &mime));
+        }
+        Ok(out)
+    }
+
+    /// Store a template's images in the selected document before its cells are inserted (or
+    /// proposed): each checked against its name. Returns how many.
+    pub async fn store_template_assets(&mut self, key: &str) -> Result<usize> {
+        let text = self.library().text(key)?;
+        let t = cruncha_templates::parse(&text)?;
+        let store = &self.doc()?.store;
+        for a in &t.manifest.assets {
+            let bytes = a.bytes()?;
+            store.put_asset(&bytes).await.map_err(err)?;
+        }
+        Ok(t.manifest.assets.len())
+    }
+
     /// The built-in templates in `builtin`; the user's library in `user` unless the
     /// preferences set another folder.
     pub fn with_library(mut self, builtin: PathBuf, user: PathBuf) -> Session {
@@ -3306,6 +3349,47 @@ mod tests {
             ImportOutcome::Stored { image } => image,
             other => panic!("not stored: {other:?}"),
         }
+    }
+
+    #[tokio::test]
+    async fn a_snippet_carries_its_images_into_another_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None)
+            .with_image_cache(dir.path().join("cache"))
+            .with_library(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates")), dir.path().join("library"));
+        session.create(&dir.path().join("a.cruncha")).await.unwrap();
+        let out = session.import_images(vec![("fbd.png".into(), png(64, 32))], None).await.unwrap();
+        let img = stored(&out[0]).clone();
+        let source = cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(cruncha_prose::Image {
+            asset: img.asset.clone(),
+            mime: img.mime.clone(),
+            px: img.px,
+            caption: "Free body".into(),
+            ..Default::default()
+        })));
+        let cells = vec![crate::library::CellView { kind: "prose".into(), source: source.clone(), attrs: serde_json::json!({}) }];
+        // Saved as a snippet: the image goes in the file.
+        let assets = session.snippet_assets(&cells).await.unwrap();
+        assert_eq!(assets.len(), 1);
+        let details = crate::library::Details { title: "Free body".into(), summary: None, category: vec![], tags: vec![] };
+        let key = session.library().save_snippet(&details, &cells, assets).unwrap();
+        let text = session.library().text(&key).unwrap();
+        assert!(text.contains("[[asset]]") && text.contains(&img.asset));
+        assert!(cruncha_templates::validate(&cruncha_templates::parse(&text).unwrap()).is_empty());
+
+        // Inserted into another document (A closed, so nothing can come from it): its images
+        // are stored first, so the cell lists them.
+        session.close().await;
+        session.create(&dir.path().join("b.cruncha")).await.unwrap();
+        let mut cell = Cell::new(CellKind::Prose, "a0", source);
+        cell.id = "FBD".into();
+        session.commit(vec![ChangeView::Upsert { cell: cell.clone() }], "insert").await.unwrap();
+        assert!(session.cells(None).await.unwrap()[0].assets.is_empty(), "no image here yet: nothing to list");
+        assert_eq!(session.store_template_assets(&key).await.unwrap(), 1);
+        cell.source = cell.source.replace("Free body", "Free body diagram");
+        session.commit(vec![ChangeView::Upsert { cell }], "insert").await.unwrap();
+        assert_eq!(session.cells(None).await.unwrap()[0].assets, vec![img.asset.clone()]);
+        assert_eq!(session.doc().unwrap().store.read_asset(&img.asset).await.unwrap(), png(64, 32));
     }
 
     #[tokio::test]

@@ -2003,12 +2003,14 @@ dependencies = [
 name = "cruncha-templates"
 version = "0.0.1"
 dependencies = [
+ "base64 0.22.1",
  "cruncha-eval",
  "cruncha-kernel-py",
  "cruncha-lang",
  "cruncha-prose",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "toml 1.2.1+spec-1.1.0",
 ]

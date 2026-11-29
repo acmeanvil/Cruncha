@@ -302,18 +302,20 @@ export function describe(
   size: (n: number) => string,
   defaultDpi = DEFAULT_DPI,
 ): { text: string; soft: boolean } {
-  const fmt = a.mime.replace("image/", "").toUpperCase() || "Image";
+  // An SVG (ADR-0031 item 13) is drawn at whatever size is needed: never soft.
+  const vector = a.mime === "image/svg+xml";
+  const fmt = vector ? "SVG (vector)" : a.mime.replace("image/", "").toUpperCase() || "Image";
   const [w, h] = shownSize(a);
   const p = printed(a, paper);
   const target = a.dpi ?? defaultDpi;
   const parts = [fmt, `${w} × ${h} px`];
   if (bytes != null) parts.push(size(bytes));
-  parts.push(`prints ${p.inches.toFixed(1)} in wide at ${Math.min(p.dpi, target)} dpi`);
+  parts.push(`prints ${p.inches.toFixed(1)} in wide at ${vector ? target : Math.min(p.dpi, target)} dpi`);
   if (a.reduced) parts.push(`reduced from ${a.reduced[0]} × ${a.reduced[1]}`);
   if (a.angle) parts.push(`straightened ${a.angle > 0 ? "+" : ""}${a.angle}°`);
   if (a.adjust) {
     const pct = (x: number) => `${x > 0 ? "+" : ""}${Math.round(x * 100)} %`;
     parts.push(`brightness ${pct(a.adjust.brightness)}, contrast ${pct(a.adjust.contrast)}`);
   }
-  return { text: parts.join(" · "), soft: p.dpi < SOFT_DPI };
+  return { text: parts.join(" · "), soft: !vector && p.dpi < SOFT_DPI };
 }
