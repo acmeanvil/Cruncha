@@ -40,6 +40,7 @@
     try {
       const j = JSON.parse(src);
       if (j?.type === "image") return imageSummary(j.attrs ?? {});
+      if (j?.type === "image_row") return (j.content ?? []).map((c: { attrs?: object }, i: number) => `${i + 1}. ${imageSummary(c.attrs ?? {})}`).join("\n");
     } catch {
       // not JSON: shown as it is
     }

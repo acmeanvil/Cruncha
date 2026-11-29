@@ -12,6 +12,7 @@
   import { ImageView, type ImageHost } from "./editor/imageView";
   import { afterReduce, cropNeedsChoice, shownSize, swapImage, type ImageAttrs } from "./editor/imageEdit";
   import { withOverlay } from "./editor/overlay";
+  import { placeOf } from "./editor/imageRow";
   import AnnotateDialog from "./AnnotateDialog.svelte";
   import CropDialog from "./CropDialog.svelte";
   import ReduceDialog from "./ReduceDialog.svelte";
@@ -137,11 +138,27 @@
    *  may have changed under the dialog). */
   let imageDialog = $state<{ kind: "crop" | "reduce" | "annotate"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
 
-  function imageAt(id: string): { pos: number; node: PMNode } | null {
+  /** Where an image block is, so it can be found again after other edits: its cell's id, or for an
+   *  image in a row (ADR-0031 item 11), the row's id and `#` and its index. */
+  function imageRef(pos: number): string | null {
     if (!view) return null;
+    const place = placeOf(view.state, pos);
+    if (place) return place.row.attrs.id ? `${place.row.attrs.id}#${place.index}` : null;
+    return (view.state.doc.nodeAt(pos)?.attrs.id as string | null) ?? null;
+  }
+
+  function imageAt(ref: string): { pos: number; node: PMNode } | null {
+    if (!view) return null;
+    const [id, index] = ref.split("#");
     let found: { pos: number; node: PMNode } | null = null;
     view.state.doc.forEach((node, pos) => {
-      if (!found && node.type === schema.nodes.image && node.attrs.id === id) found = { pos, node };
+      if (found || node.attrs.id !== id) return;
+      if (index == null && node.type === schema.nodes.image) found = { pos, node };
+      if (index != null && node.type === schema.nodes.image_row && Number(index) < node.childCount) {
+        let at = pos + 1;
+        for (let i = 0; i < Number(index); i++) at += node.child(i).nodeSize;
+        found = { pos: at, node: node.child(Number(index)) };
+      }
     });
     return found;
   }
@@ -151,7 +168,9 @@
     if (!node || node.type !== schema.nodes.image || !docId) return;
     const attrs = node.attrs as unknown as ImageAttrs;
     logAction(kind === "crop" ? "Crop image…" : kind === "annotate" ? "Annotate image…" : "Reduce image…");
-    imageDialog = { kind, id: node.attrs.id, attrs, facts: await imageFacts(attrs.asset) };
+    const ref = imageRef(pos);
+    if (!ref) return;
+    imageDialog = { kind, id: ref, attrs, facts: await imageFacts(attrs.asset) };
   }
 
   /** One edit of the dialog's image (one undo), selecting it after. */
@@ -253,7 +272,7 @@
 
   /** Replace…: another file in the same block. */
   async function replaceImage(pos: number) {
-    const id = view?.state.doc.nodeAt(pos)?.attrs.id;
+    const id = imageRef(pos);
     const picked = await openDialog({ multiple: false, filters: IMAGE_FILTERS, title: "Replace image" });
     if (!picked || !id) return;
     try {
@@ -268,12 +287,13 @@
    *  run). Resolves to a note when there's nothing to do. */
   async function reloadImage(pos: number): Promise<string | null> {
     const node = view?.state.doc.nodeAt(pos);
-    if (!node || node.type !== schema.nodes.image) return null;
+    const ref = imageRef(pos);
+    if (!node || node.type !== schema.nodes.image || !ref) return null;
     logAction("Reload image…");
     try {
       const r = await api.reloadImage(node.attrs.asset, docId ?? undefined);
       if (r.state === "unchanged") return "The file hasn't changed: this is the image it holds.";
-      await pointAt(node.attrs.id, r.image, "Reload image");
+      await pointAt(ref, r.image, "Reload image");
       return null;
     } catch (e) {
       onerror?.(`Couldn't reload the image: ${e}`);
@@ -1136,6 +1156,9 @@
   .editor :global(.image-frame) { position: relative; max-width: 100%; background: var(--surface, rgb(127 127 127 / 0.08)); border-radius: 3px; }
   .editor :global(.image-frame img) { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
   .editor :global(.image-overlay) { position: absolute; inset: 0; pointer-events: none; }
+  .editor :global(div.image-row) { display: flex; justify-content: space-between; align-items: flex-start; gap: 0; margin: 1em 0; }
+  .editor :global(div.image-row > figure.image-block) { width: var(--w, 49%); flex: none; margin: 0; }
+  .editor :global(div.image-row .image-frame) { width: 100% !important; }
   .editor :global(.image-overlay svg) { display: block; width: 100%; height: 100%; }
   .editor :global(.image-missing) { display: none; position: absolute; inset: 0; place-items: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--border); }
   .editor :global(figure.is-missing .image-missing) { display: grid; }

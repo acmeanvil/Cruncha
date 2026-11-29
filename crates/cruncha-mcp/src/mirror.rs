@@ -51,9 +51,22 @@ pub fn render(doc: &DocSnapshot, range: &Range) -> String {
         let r = doc.results.get(&c.id).unwrap_or(&empty);
         match c.kind.as_str() {
             "prose" => {
-                if let cruncha_prose::Block::Image(i) = cruncha_prose::parse_json(&c.source) {
-                    out.push_str(&format!("{} <!-- #{} -->\n\n", image_line(&i), c.id));
-                    continue;
+                match cruncha_prose::parse_json(&c.source) {
+                    cruncha_prose::Block::Image(i) => {
+                        out.push_str(&format!("{} <!-- #{} -->\n\n", image_line(&i), c.id));
+                        continue;
+                    }
+                    // A row: one line per image, numbered (view_image's and op image's `index`
+                    // count from 0).
+                    cruncha_prose::Block::ImageRow(row) => {
+                        out.push_str(&format!("[image row of {}, side by side] <!-- #{} -->\n", row.len(), c.id));
+                        for (n, i) in row.iter().enumerate() {
+                            out.push_str(&format!("{}. {}\n", n + 1, image_line(i)));
+                        }
+                        out.push('\n');
+                        continue;
+                    }
+                    _ => {}
                 }
                 let text = prose_markdown(&c.source);
                 if !text.trim().is_empty() {
@@ -259,6 +272,14 @@ mod tests {
                         "9f2c".repeat(16)
                     ),
                 ),
+                cell(
+                    "ROW",
+                    "prose",
+                    &format!(
+                        r#"{{"type":"image_row","content":[{{"type":"image","attrs":{{"asset":"{a}","mime":"image/png","px":[4,2],"width":0.49,"caption":"Before"}}}},{{"type":"image","attrs":{{"asset":"{a}","mime":"image/png","px":[4,2],"width":0.49,"caption":"After"}}}}]}}"#,
+                        a = "a".repeat(64)
+                    ),
+                ),
             ],
             results,
             numbers: None,
@@ -276,7 +297,8 @@ mod tests {
     #[test]
     fn mirror_has_ids_results_and_descriptions() {
         let text = render(&doc(), &Range::default());
-        assert!(text.contains("version 7 · 4 cells"), "{text}");
+        assert!(text.contains("version 7 · 5 cells"), "{text}");
+        assert!(text.contains("[image row of 2, side by side] <!-- #ROW -->\n1. [image: Before — PNG 4×2, 49 % width, asset aaaaaaaaaaaa]\n2. [image: After —"), "{text}");
         assert!(text.contains("## Beam <!-- #H -->"), "{text}");
         assert!(text.contains("```calc {#M description=\"Midspan moment\"}\nM = w L^2 / 8 = ?? kip·ft\n```\n> ⇒ **M = w L^2 / 8 = 108 kip·ft**"), "{text}");
         assert!(text.contains("✓ (check holds)"), "{text}");

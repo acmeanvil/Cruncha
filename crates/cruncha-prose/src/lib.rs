@@ -34,8 +34,11 @@ pub enum Block {
     Rule,
     /// A new page in reports (ADR-0028); only at the top level.
     PageBreak,
-    /// An image (ADR-0031); only at the top level (later also in an image row).
+    /// An image (ADR-0031); at the top level or in an image row.
     Image(Box<Image>),
+    /// Two or three images side by side (ADR-0031 §11, item 11); only at the top level. Each
+    /// image's `width` is its share of the row.
+    ImageRow(Vec<Image>),
 }
 
 /// An image block's attributes (ADR-0031 §1, §11), in the order the editor's schema declares
@@ -91,6 +94,13 @@ impl Default for Image {
             adjust: "null".into(),
         }
     }
+}
+
+/// An image row's children, as written.
+#[derive(serde::Deserialize, Default)]
+struct RawRow {
+    #[serde(default)]
+    content: Vec<Box<serde_json::value::RawValue>>,
 }
 
 /// An image block's `overlay` and `adjust`, exactly as written (other attributes are read
@@ -195,6 +205,13 @@ pub fn assets(b: &Block) -> Vec<String> {
             Block::Image(i) => {
                 if !i.asset.is_empty() && !out.contains(&i.asset) {
                     out.push(i.asset.clone());
+                }
+            }
+            Block::ImageRow(images) => {
+                for i in images {
+                    if !i.asset.is_empty() && !out.contains(&i.asset) {
+                        out.push(i.asset.clone());
+                    }
                 }
             }
             Block::BulletList(items) | Block::OrderedList { items, .. } => items.iter().flatten().for_each(|b| walk(b, out)),
@@ -362,6 +379,17 @@ pub fn parse_json(source: &str) -> Block {
     match serde_json::from_str::<Value>(source) {
         // An image's overlay and adjustments keep their exact text.
         Ok(v) if v["type"] == "image" => Block::Image(Box::new(Image::from_value(&v, serde_json::from_str(source).ok()))),
+        // A row's images keep their overlays' exact text too.
+        Ok(v) if v["type"] == "image_row" => {
+            let raw: Vec<Box<serde_json::value::RawValue>> = serde_json::from_str::<RawRow>(source).map(|r| r.content).unwrap_or_default();
+            Block::ImageRow(
+                children(&v)
+                    .enumerate()
+                    .filter(|(_, c)| c["type"] == "image")
+                    .map(|(n, c)| Image::from_value(c, raw.get(n).and_then(|r| serde_json::from_str(r.get()).ok())))
+                    .collect(),
+            )
+        }
         Ok(v) if v.is_object() => block_of(&v, true),
         _ => Block::Paragraph(plain(source)),
     }
@@ -390,6 +418,7 @@ fn block_of(v: &Value, top: bool) -> Block {
         "horizontal_rule" if top => Block::Rule,
         "page_break" if top => Block::PageBreak,
         "image" if top => Block::Image(Box::new(Image::from_value(v, None))),
+        "image_row" if top => Block::ImageRow(children(v).filter(|c| c["type"] == "image").map(|c| Image::from_value(c, None)).collect()),
         "paragraph" | "heading" => Block::Paragraph(inlines_of(v)),
         _ => Block::Paragraph(plain(&text_of(v))),
     }
@@ -507,6 +536,15 @@ fn write_block(s: &mut String, b: &Block) {
         Block::Rule => node(s, "horizontal_rule", None, |_| false),
         Block::PageBreak => node(s, "page_break", None, |_| false),
         Block::Image(i) => node(s, "image", Some(i.attrs_json()), |_| false),
+        Block::ImageRow(images) => node(s, "image_row", None, |s| {
+            for (n, i) in images.iter().enumerate() {
+                if n > 0 {
+                    s.push(',');
+                }
+                node(s, "image", Some(i.attrs_json()), |_| false);
+            }
+            !images.is_empty()
+        }),
     }
 }
 
@@ -565,8 +603,8 @@ struct Builder {
     sub: bool,
     sup: bool,
     links: Vec<Option<String>>,
-    /// An asset image (ADR-0031) in the paragraph being read.
-    image: Option<ImageCapture>,
+    /// Asset images (ADR-0031) in the paragraph being read.
+    images: Vec<ImageCapture>,
 }
 
 /// An `![caption](cruncha-asset:…)` being read. It becomes an image block if it's the whole
@@ -638,7 +676,7 @@ impl Builder {
     }
 
     fn text(&mut self, t: &str) {
-        if let Some(img) = &mut self.image {
+        if let Some(img) = self.images.last_mut() {
             if img.inside {
                 img.caption.push_str(t);
                 return;
@@ -725,7 +763,8 @@ impl Builder {
                 if let Some(asset) = dest_url.strip_prefix(ASSET_SCHEME)
                     && let Some(Frame::Para { content, implicit: false }) = self.stack.last()
                 {
-                    self.image = Some(ImageCapture { asset: asset.to_owned(), caption: String::new(), inside: true, after: String::new(), lead: !content.is_empty() });
+                    let lead = self.images.is_empty() && !content.is_empty();
+                    self.images.push(ImageCapture { asset: asset.to_owned(), caption: String::new(), inside: true, after: String::new(), lead });
                 }
             }
             _ => {}
@@ -735,7 +774,7 @@ impl Builder {
     fn end(&mut self, tag: TagEnd) {
         match tag {
             TagEnd::Image => {
-                if let Some(img) = &mut self.image
+                if let Some(img) = self.images.last_mut()
                     && img.inside
                 {
                     // Kept as text too, in case the paragraph isn't an image block after all.
@@ -745,12 +784,16 @@ impl Builder {
                 }
             }
             TagEnd::Paragraph => {
-                let image = self.image.take();
+                let images = std::mem::take(&mut self.images);
                 if let Some(Frame::Para { content, .. }) = self.stack.pop() {
-                    if let Some(img) = image.filter(|i| !i.lead && self.at_root())
-                        && let Some(block) = image_from_markdown(&img.asset, &img.caption, &img.after)
+                    // A paragraph of nothing but one image is an image block; of two or three,
+                    // an image row (each image's `{…}` may follow it).
+                    if self.at_root()
+                        && (1..=3).contains(&images.len())
+                        && !images[0].lead
+                        && let Some(mut blocks) = images.iter().map(|i| image_from_markdown(&i.asset, &i.caption, &i.after)).collect::<Option<Vec<_>>>()
                     {
-                        self.push_block(Block::Image(Box::new(block)));
+                        self.push_block(if blocks.len() == 1 { Block::Image(Box::new(blocks.remove(0))) } else { Block::ImageRow(blocks) });
                         return;
                     }
                     // A line holding only `\pagebreak` is a page break (ADR-0028).
@@ -872,7 +915,7 @@ fn lines(text: &str, marks: &Marks) -> Vec<Inline> {
 
 /// Markdown (CommonMark: a single line break is a space) as prose blocks and fenced cells.
 pub fn from_markdown(md: &str) -> Vec<Piece> {
-    let mut b = Builder { stack: vec![Frame::Root], pieces: vec![], strong: 0, em: 0, sub: false, sup: false, links: vec![], image: None };
+    let mut b = Builder { stack: vec![Frame::Root], pieces: vec![], strong: 0, em: 0, sub: false, sup: false, links: vec![], images: vec![] };
     for e in Parser::new_ext(md, Options::empty()) {
         b.event(e);
     }
@@ -907,6 +950,8 @@ pub fn to_markdown(b: &Block) -> String {
         Block::Rule => "---".to_owned(),
         Block::PageBreak => PAGE_BREAK.to_owned(),
         Block::Image(i) => image_markdown(i),
+        // One line: the images side by side.
+        Block::ImageRow(images) => images.iter().map(image_markdown).collect::<Vec<_>>().join(" "),
     }
 }
 
@@ -1211,5 +1256,6 @@ pub fn plain_text(b: &Block) -> String {
         Block::Quote(bs) => bs.iter().map(plain_text).collect::<Vec<_>>().join("\n"),
         Block::Rule | Block::PageBreak => String::new(),
         Block::Image(i) => i.caption.clone(),
+        Block::ImageRow(images) => images.iter().map(|i| i.caption.as_str()).filter(|c| !c.is_empty()).collect::<Vec<_>>().join(" · "),
     }
 }

@@ -36,6 +36,8 @@ pub struct ReadDocRequest {
 pub struct ViewImageRequest {
     /// The image block's cell ID (an `[image: …]` line in read_doc).
     pub cell_id: String,
+    /// In an image row: just this image, counting from 0. Omit for every image of the row.
+    pub index: Option<u32>,
     /// A past version to view it at. Omit for the latest.
     pub version: Option<u64>,
     /// A snapshot (e.g. "Rev A") to view it at, archived ones too. Omit for the latest.
@@ -253,17 +255,19 @@ impl<B: Backend> CrunchaTools<B> {
         if req.version.is_some() && req.snapshot.is_some() {
             return fail("give a version or a snapshot, not both".into());
         }
-        match b.view_image(req.cell_id.clone(), req.version, req.snapshot.clone()).await {
-            Ok(img) => {
+        match b.view_image(req.cell_id.clone(), req.index.map(|i| i as usize), req.version, req.snapshot.clone()).await {
+            Ok(images) => {
                 let at = match (&req.snapshot, req.version) {
                     (Some(s), _) => format!(" (snapshot “{s}”)"),
                     (None, Some(v)) => format!(" (version {v})"),
                     (None, None) => String::new(),
                 };
-                Ok(CallToolResult::success(vec![
-                    ContentBlock::text(format!("{}{at} <!-- #{} -->", img.line, req.cell_id)),
-                    ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(&img.bytes), img.mime),
-                ]))
+                let mut out = Vec::new();
+                for img in images {
+                    out.push(ContentBlock::text(format!("{}{at} <!-- #{} -->", img.line, req.cell_id)));
+                    out.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(&img.bytes), img.mime));
+                }
+                Ok(CallToolResult::success(out))
             }
             Err(e) => fail(e),
         }

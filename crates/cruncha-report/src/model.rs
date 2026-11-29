@@ -186,6 +186,9 @@ pub enum Block {
         #[serde(default, skip_serializing_if = "is_zero")]
         unknown_annotations: usize,
     },
+    /// Two or three images side by side (ADR-0031 item 11): `images` are `Image` blocks, each
+    /// filling its column; `widths` are the columns' shares of the text width.
+    ImageRow { id: String, images: Vec<Block>, widths: Vec<f64> },
     /// A cell kind the report can't show yet.
     Other {
         kind: String,

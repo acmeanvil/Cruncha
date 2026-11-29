@@ -193,6 +193,9 @@ pub enum Edit {
         /// size); `[]` removes the crop.
         #[serde(default)]
         crop: Option<Vec<u32>>,
+        /// In an image row: which image, counting from 0 (read_doc numbers them from 1).
+        #[serde(default)]
+        index: Option<usize>,
     },
 }
 
@@ -354,14 +357,16 @@ pub trait Backend: Clone + Send + Sync + 'static {
     }
     /// Propose inserting a template (ADR-0014 §3, §7) into this document, as one proposal.
     /// The image block `cell` as shown, at the latest version, a past `version` or a
-    /// `snapshot` (ADR-0031 §9).
+    /// `snapshot` (ADR-0031 §9): one image, or an image row's images (`index`: just that one,
+    /// counting from 0).
     fn view_image(
         &self,
         cell: String,
+        index: Option<usize>,
         version: Option<u64>,
         snapshot: Option<String>,
-    ) -> impl Future<Output = Result<ImageData, String>> + Send {
-        let _ = (cell, version, snapshot);
+    ) -> impl Future<Output = Result<Vec<ImageData>, String>> + Send {
+        let _ = (cell, index, version, snapshot);
         async { Err("images aren't available here".to_owned()) }
     }
 

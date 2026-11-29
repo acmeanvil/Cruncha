@@ -9,6 +9,7 @@ import type { EditorView, NodeView } from "prosemirror-view";
 import { imageUrl, type ImageFacts } from "../api";
 import { DPI_CHOICES, describe, flip, hasEdits, resetEdits, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
 import { overlaySvg, shapesOf, unknownShapes, withOverlay } from "./overlay";
+import { canJoinNext, joinNext, leaveRow, placeOf } from "./imageRow";
 
 /** What the view needs from the editor around it. */
 export interface ImageHost {
@@ -64,6 +65,8 @@ export class ImageView implements NodeView {
   private tools: HTMLElement;
   private resetButton: HTMLButtonElement;
   private reloadButton: HTMLButtonElement;
+  private joinButton: HTMLButtonElement;
+  private leaveButton: HTMLButtonElement;
   private note: string | null = null;
   private noteTimer: ReturnType<typeof setTimeout> | undefined;
   private dpiSelect: HTMLSelectElement;
@@ -112,6 +115,15 @@ export class ImageView implements NodeView {
     };
     this.resetButton = button("Reset", "Reset edits: undo the crop, turns and mirror", () => void this.reset());
     this.reloadButton = button("Reload", "Reload from file", at((p) => void this.reload(p)));
+    // Image rows (ADR-0031 item 11): beside the next image, or out of the row.
+    this.joinButton = button("Side by side", "Side by side with the image below (a row of up to three)", at((p) => {
+      const tr = joinNext(this.view.state, p);
+      if (tr) this.view.dispatch(tr);
+    }));
+    this.leaveButton = button("Out of row", "Take this image out of its row", at((p) => {
+      const tr = leaveRow(this.view.state, p);
+      if (tr) this.view.dispatch(tr);
+    }));
     this.dpiSelect = document.createElement("select");
     this.dpiSelect.title = "Print resolution: the report draws the image at this many dots per inch (never more than it has)";
     this.dpiSelect.setAttribute("aria-label", "Print resolution");
@@ -130,6 +142,8 @@ export class ImageView implements NodeView {
       button("Copy image", "Copy the image as shown to the clipboard", () => this.host.copy(attrsOf(this.node))),
       button("Replace…", "Replace with another file, keeping the caption and size", at((p) => this.host.replace(p))),
       this.reloadButton,
+      this.joinButton,
+      this.leaveButton,
       this.dpiSelect,
     );
 
@@ -169,6 +183,9 @@ export class ImageView implements NodeView {
     const a = attrsOf(this.node);
     const [w, h] = shownSize(a);
     this.frame.style.width = `${a.width * 100}%`;
+    // In a row the figure takes its share of the row (CSS reads --w) and the frame fills it.
+    this.dom.style.setProperty("--w", `${a.width * 100}%`);
+    this.rowButtons();
     this.frame.style.aspectRatio = w > 0 && h > 0 ? `${w} / ${h}` : "4 / 3";
     this.img.alt = a.alt || a.caption || "image";
     if (document.activeElement !== this.caption) this.caption.value = a.caption;
@@ -274,14 +291,24 @@ export class ImageView implements NodeView {
     if (!this.host.editable() || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    const pos = this.getPos();
+    const row = pos != null ? placeOf(this.view.state, pos) : null;
     const column = this.dom.getBoundingClientRect();
     const centre = column.left + column.width / 2;
+    // In a row: a share of the row, measured from the image's left edge, leaving the others theirs.
+    const rowBox = row ? this.dom.parentElement!.getBoundingClientRect() : null;
+    const others = row ? row.row.content.content.reduce((t, n, i) => (i === row.index ? t : t + (n.attrs.width as number)), 0) : 0;
     this.handle.setPointerCapture(e.pointerId);
     let width = attrsOf(this.node).width;
     const move = (m: PointerEvent) => {
-      // The image is centred: twice the distance from the centre is its width.
-      width = snapWidth((2 * Math.abs(m.clientX - centre)) / column.width, m.altKey);
-      this.frame.style.width = `${width * 100}%`;
+      if (rowBox) {
+        width = Math.round(Math.min(1 - others, Math.max(0.1, (m.clientX - column.left) / rowBox.width)) * 100) / 100;
+        this.dom.style.setProperty("--w", `${width * 100}%`);
+      } else {
+        // The image is centred: twice the distance from the centre is its width.
+        width = snapWidth((2 * Math.abs(m.clientX - centre)) / column.width, m.altKey);
+        this.frame.style.width = `${width * 100}%`;
+      }
       this.dom.dataset.width = `${Math.round(width * 100)} %`;
     };
     const up = () => {
@@ -304,7 +331,16 @@ export class ImageView implements NodeView {
     return true;
   }
 
+  /** Which row action applies here (the neighbours may have changed since the last render). */
+  private rowButtons() {
+    const pos = this.getPos();
+    const inRow = pos != null && !!placeOf(this.view.state, pos);
+    this.leaveButton.hidden = !inRow;
+    this.joinButton.hidden = inRow || pos == null || !canJoinNext(this.view.state, pos);
+  }
+
   selectNode() {
+    this.rowButtons();
     this.dom.classList.add("ProseMirror-selectednode");
   }
 

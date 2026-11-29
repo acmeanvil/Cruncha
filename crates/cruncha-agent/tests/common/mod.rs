@@ -62,11 +62,11 @@ impl Backend for Doc {
     async fn withdraw(&self, id: String) -> Result<ProposalInfo, String> {
         Err(format!("no open proposal {id} of yours"))
     }
-    async fn view_image(&self, cell: String, _version: Option<u64>, _snapshot: Option<String>) -> Result<ImageData, String> {
+    async fn view_image(&self, cell: String, _index: Option<usize>, _version: Option<u64>, _snapshot: Option<String>) -> Result<Vec<ImageData>, String> {
         if cell != "IMG" {
             return Err(format!("cell {cell} isn't an image"));
         }
-        Ok(ImageData { mime: "image/png".into(), bytes: b"\x89PNG fake".to_vec(), line: "[image: Stress — PNG 4×2, 100 % width, asset 9f2c]".into() })
+        Ok(vec![ImageData { mime: "image/png".into(), bytes: b"\x89PNG fake".to_vec(), line: "[image: Stress — PNG 4×2, 100 % width, asset 9f2c]".into() }])
     }
 }
 

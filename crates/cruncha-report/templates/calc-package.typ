@@ -332,6 +332,19 @@
   }
 }
 
+// Two or three images side by side (ADR-0031 item 11): each in its share of the text width,
+// the space left over between them; each captioned one is its own numbered figure.
+#let image-row(b) = {
+  let used = b.widths.sum()
+  let gap = if b.widths.len() > 1 { calc.max(0, 1 - used) / (b.widths.len() - 1) * 100% } else { 0% }
+  block(breakable: false, above: 1em, below: 1em, width: 100%, align(center, grid(
+    columns: b.widths.map(w => w * 100%),
+    column-gutter: gap,
+    align: center + top,
+    ..b.images.map(image-block),
+  )))
+}
+
 // ---------------------------------------------------------------------------------------
 // The calculation
 
@@ -348,6 +361,8 @@
     code-block(b)
   } else if b.type == "image" {
     image-block(b)
+  } else if b.type == "imageRow" {
+    image-row(b)
   } else {
     block(fill: luma(246), inset: 6pt, width: 100%)[#text(size: 0.8em, fill: muted, b.kind) \ #raw(b.source)]
   }

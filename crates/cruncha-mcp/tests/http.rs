@@ -136,12 +136,12 @@ impl Backend for Fake {
         Ok(TemplateFile { info, text: "+++\nid = \"structural.beam\"\n+++\n".into(), problems: vec![], tests: vec!["PASS midspan".into()] })
     }
 
-    async fn view_image(&self, cell: String, version: Option<u64>, snapshot: Option<String>) -> Result<ImageData, String> {
+    async fn view_image(&self, cell: String, _index: Option<usize>, version: Option<u64>, snapshot: Option<String>) -> Result<Vec<ImageData>, String> {
         if cell != "IMG" {
             return Err(format!("cell {cell} isn't an image"));
         }
         assert_eq!((version, snapshot.as_deref()), (Some(3), None));
-        Ok(ImageData { mime: "image/png".into(), bytes: b"\x89PNG fake".to_vec(), line: "[image: Stress — PNG 4×2, 100 % width, asset 9f2c]".into() })
+        Ok(vec![ImageData { mime: "image/png".into(), bytes: b"\x89PNG fake".to_vec(), line: "[image: Stress — PNG 4×2, 100 % width, asset 9f2c]".into() }])
     }
 
     async fn propose_template(&self, insert: TemplateInsert) -> Result<ProposalInfo, String> {

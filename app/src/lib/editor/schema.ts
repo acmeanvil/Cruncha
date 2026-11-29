@@ -126,6 +126,17 @@ const nodes: Record<string, NodeSpec> = {
     },
   },
 
+  /** Two or three images side by side (ADR-0031 item 11): one cell. Each image's `width` is its
+   *  share of the row; the images inside carry no cell identity of their own. */
+  image_row: {
+    group: "block",
+    content: "image{2,3}",
+    isolating: true,
+    attrs: { ...cellAttrs },
+    parseDOM: [{ tag: "div.image-row" }],
+    toDOM: () => ["div", { class: "image-row" }, 0],
+  },
+
   /** A calc statement, edited as text and shown typeset (calcView.ts). */
   calc: {
     group: "block",
@@ -243,4 +254,4 @@ export const CELL_TYPES = new Set([
 ]);
 
 /** Node types stored as prose cells. */
-export const PROSE_TYPES = new Set(["paragraph", "heading", "bullet_list", "ordered_list", "blockquote", "horizontal_rule", "page_break", "image"]);
+export const PROSE_TYPES = new Set(["paragraph", "heading", "bullet_list", "ordered_list", "blockquote", "horizontal_rule", "page_break", "image", "image_row"]);

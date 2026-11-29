@@ -1086,7 +1086,15 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         })
         .filter(|o| matches!(o, cruncha_report::Output::Figure { path: None, .. }))
         .count();
-    let images_missing = report.blocks.iter().filter(|b| matches!(b, cruncha_report::Block::Image { path: None, .. })).count();
+    let images_missing = report
+        .blocks
+        .iter()
+        .flat_map(|b| match b {
+            cruncha_report::Block::ImageRow { images, .. } => images.iter().collect::<Vec<_>>(),
+            b => vec![b],
+        })
+        .filter(|b| matches!(b, cruncha_report::Block::Image { path: None, .. }))
+        .count();
     let rendered = tokio::task::spawn_blocking(move || cruncha_report::render(&report, files))
         .await
         .map_err(|e| e.to_string())?
