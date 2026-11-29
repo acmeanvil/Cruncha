@@ -1,0 +1,61 @@
+xs = [0; 10; 20] 'm'
+ys = [0; 100; 400] 'kN'
+l1 = lerp(xs, ys, 15 'm') = ?
+l2 = lerp(xs, ys, 1500 'cm') = ?
+l3 = lerp(xs, ys, 15) = ?
+l4 = lerp(xs, ys, 15 's') = ?
+l5 = lerp(xs, ys, 49.2126 'ft') = ?
+l6 = lerp([0; 10; 20], [0; 100; 400], 15 'm') = ?
+l7 = lerp([0; 10; 20], ys, 15) = ?
+l8 = lerp(xs, ys, 15 'm') = ?? kN
+xf = [0; 10; 20] 'ft'
+l9 = lerp(xf, ys, 15 'ft') = ?
+l10 = lerp(xf, ys, 15) = ?
+v = [1; 2; 3] 'm'
+w = [1; 2; 3] 'ft'
+a1 = v + w = ?? m
+a2 = v + 1 = ?
+a3 = v + 1 's' = ?
+a4 = max(v) = ?? ft
+a5 = mean(v) = ?? ft
+a6 = sum(v) = ?
+a7 = v^2 = ?
+a8 = v ∘ w = ?? m²
+a9 = accumulate(v) = ?? ft
+a10 = [1 'm'; 2 'ft'] = ?
+a11 = √v = ?
+a12 = v[2] = ?? ft
+a13 = |v| = ?? m
+a14 = v × [1; 0; 0] 'kN' = ?? kN·m
+a15 = min(v, w) = ?
+a16 = max(3 'm', 4) = ?
+a17 = v / 2 's' = ?
+a18 = sin(v) = ?
+a19 = range(v) = ?? ft
+a20 = median(w) = ?? in
+a21 = stddev(v) = ?? ft
+a22 = rms(v) = ?? ft
+a23 = product(v) = ?
+a24 = hypot(3 'm', 4) = ?
+a25 = atan2(3 'm', 400 'cm') = ?
+a26 = 1 'm' == 1
+a27 = {5 'kN' if 2 'm' > 100 'cm'; 6 'kN' otherwise} = ?? kN
+a28 = {5 'kN' if 2 > 1; 6 's' otherwise} = ?
+a29 = abs(v - 2 'm') = ?? m
+a30 = string(1234.5678 'm', "f2") = ?
+a31 = number("12 m") = ?
+a32 = ceil(2.1 'ft') = ?? in
+a33 = floor(250 'cm') = ?? m
+a34 = round(250 'cm') = ?? m
+a35 = roundn(2.54 'cm', "f0") = ?? in
+a36 = roundSig(1234 'mm', 2) = ?? m
+a37 = sign(-3 'm') = ?
+a38 = exp(1 'm' / 100 'cm') = ?
+a39 = ln(200 'kPa' / 1 'bar') = ?
+a40 = (2 'm')^(1 'm'/50 'cm') = ?
+a41 = 10^(3 'dB')  = ?
+a42 = 5 'kN' mod 2 'kN' = ?
+a43 = 1 'ft' mod 5 'in' = ?? in
+a44 = gcd(12, 18) = ?
+a45 = 3 'm' > 2 'ft' and 1 's' < 2 's'
+a46 = floor(7 'ft' / 2 'm') = ?

@@ -1,0 +1,61 @@
+structural.bolts.shearTension            | phiRnv=0.75*54*Ab                  | mine      17.8924 | template         17.9 |   0.043% | ok
+structural.bolts.shearTension            | phiRnt=0.75*90*Ab                  | mine      29.8206 | template         29.8 |   0.069% | ok
+structural.welds.filletStrength          | 0.75*0.6*70*0.707*0.25*10          | mine      55.6847 | template        55.68 |   0.008% | ok
+structural.steel.flexureF2               | phiMp=0.9*50*287/12                | mine      1076.25 | template         1080 |   0.347% | ok
+structural.steel.flexureF2               | Lp=1.76 ry sqrt(E/Fy)/12           | mine      14.1288 | template         14.1 |   0.204% | ok
+structural.steel.flexureF2               | Lr (F2-6)                          | mine      66.6778 | template         66.7 |   0.033% | ok
+structural.basePlates.concentric         | phi Pp                             | mine       788.97 | template       788.97 |   0.000% | ok
+structural.basePlates.concentric         | t_min                              | mine      1.40245 | template          1.4 |   0.175% | ok
+structural.boltedPlate.tension           | bolts                              | mine      107.354 | template       107.35 |   0.004% | ok
+structural.boltedPlate.tension           | yield                              | mine        129.6 | template        129.6 |   0.000% | ok
+structural.boltedPlate.tension           | rupture                            | mine      135.938 | template       135.94 |   0.002% | ok
+structural.boltedPlate.tension           | block shear                        | mine      189.469 | template       189.47 |   0.001% | ok
+structural.ltb.rectBarF11                | Mn inelastic                       | mine      239.187 | template      239.187 |   0.000% | ok
+structural.aluminum.compressionIBeam     | lambda_t                           | mine      35.3528 | template         35.3 |   0.150% | ok
+structural.snow.stepDrift                | hd lee                             | mine      3.80735 | template        3.807 |   0.009% | ok
+structural.snow.stepDrift                | hd wind                            | mine      3.62567 | template        3.625 |   0.019% | ok
+structural.snow.stepDrift                | pd                                 | mine      73.1011 | template         73.1 |   0.001% | ok
+structural.wind.gustRigid                | G                                  | mine      0.81127 | template      0.81127 |   0.000% | ok
+structural.wind.topographicFactor        | Kzt                                | mine      1.92558 | template         1.93 |   0.229% | ok
+structural.wind.velocityPressure         | qz                                 | mine      28.2669 | template       28.267 |   0.000% | ok
+structural.seismic.baseShear             | V                                  | mine      506.235 | template       506.24 |   0.001% | ok
+structural.snow.roof                     | ps                                 | mine      19.0627 | template        19.07 |   0.038% | ok
+structural.beams.proppedPointLoad        | R_A                                | mine      5.18519 | template      5.18519 |   0.000% | ok
+structural.beams.proppedPointLoad        | y_P mm                             | mine     0.987654 | template     0.987654 |   0.000% | ok
+structural.beams.fixedPointLoad          | M_A                                | mine     -8.88889 | template     -8.88889 |   0.000% | ok
+structural.beams.fixedPointLoad          | y_max mm                           | mine     0.435374 | template     0.435374 |   0.000% | ok
+mechanical.columns.eulerJohnson          | lambda_1                           | mine      90.3993 | template         90.4 |   0.001% | ok
+mechanical.columns.eulerJohnson          | Pcr kN                             | mine       87.954 | template           88 |   0.052% | ok
+mechanical.shaftDesign.diameter          | d Goodman                          | mine      1.64581 | template         1.65 |   0.254% | ok
+mechanical.shaftDesign.factorOfSafety    | n Goodman                          | mine      1.62576 | template        1.626 |   0.015% | ok
+mechanical.shaftDesign.factorOfSafety    | n_y                                | mine      4.50123 | template          4.5 |   0.027% | ok
+mechanical.interferenceFits.pressFit     | p_max MPa (Eq. 7-40)               | mine       77.625 | template       77.625 |   0.000% | ok
+mechanical.interferenceFits.pressFit     | T_cap N·m                          | mine      877.918 | template      877.918 |   0.000% | ok
+mechanical.compressionSprings.static     | k                                  | mine      4.11565 | template         4.13 |   0.347% | ok
+mechanical.compressionSprings.static     | F at Ssy                           | mine      6.44593 | template         6.46 |   0.218% | ok
+mechanical.compressionSprings.static     | f_n Hz (test 3)                    | mine      295.375 | template      295.375 |   0.000% | ok
+mechanical.torsionSprings.helical        | k per turn                         | mine      29.1883 | template        29.18 |   0.028% | ok
+mechanical.torsionSprings.helical        | M_y                                | mine       7.5488 | template        7.546 |   0.037% | ok
+mechanical.rollingBearings.life          | L10h                               | mine      16145.7 | template        16150 |   0.027% | ok
+mechanical.rollingBearings.life          | C_req                              | mine      6749.02 | template         6749 |   0.000% | ok
+mechanical.journalBearings.petroff       | f                                  | mine    0.0157914 | template       0.0158 |   0.055% | ok
+mechanical.journalBearings.petroff       | H W                                | mine       248.05 | template          248 |   0.020% | ok
+mechanical.pressureHeads.torispherical   | t                                  | mine     0.448818 | template         0.45 |   0.263% | ok
+mechanical.pressureVessels.thickCylinder | hoop at bore                       | mine           26 | template           26 |   0.000% | ok
+mechanical.boltTorque.simple             | M_A                                | mine      107.783 | template          108 |   0.201% | ok
+mechanical.boltedJoint.tension           | k_b                                | mine      5205.44 | template         5210 |   0.088% | ok
+mechanical.boltedJoint.tension           | k_m (Eq. 8-22)                     | mine      8952.62 | template         8950 |   0.029% | ok
+mechanical.boltedJoint.tension           | n_L                                | mine      2.17702 | template         2.18 |   0.137% | ok
+mechanical.gearRating.agma               | W_t                                | mine      164.772 | template        164.8 |   0.017% | ok
+mechanical.gearRating.agma               | K_v                                | mine      1.37713 | template        1.377 |   0.010% | ok
+mechanical.gearRating.agma               | sigma_P                            | mine      6416.88 | template         6417 |   0.002% | ok
+mechanical.wormGears.agma                | V_s                                | mine      1418.62 | template         1419 |   0.027% | ok
+mechanical.wormGears.agma                | e_W                                | mine     0.818256 | template        0.818 |   0.031% | ok
+mechanical.wormGears.agma                | W_tG                               | mine      1283.73 | template         1284 |   0.021% | ok
+mechanical.wormGears.agma                | W_t,all                            | mine      1456.85 | template         1456 |   0.058% | ok
+mechanical.powerScrews.torque            | T_raise + collar                   | mine       26.177 | template        26.18 |   0.012% | ok
+mechanical.powerScrews.torque            | T_lower + collar                   | mine      9.77443 | template         9.77 |   0.045% | ok
+mechanical.weldCapacity.fillet           | F_all=0.3*70*0.707*0.375*4         | mine      22.2739 | template      22.2739 |   0.000% | ok
+mechanical.fatigue.fluctuating           | n Goodman (axial sa/0.85, Eq. 6-55) | mine      3.02097 | template         3.02 |   0.032% | ok
+mechanical.hertzContact.spheres          | p_max MPa                          | mine      353.147 | template          352 |   0.326% | ok
+60 of 60 agree

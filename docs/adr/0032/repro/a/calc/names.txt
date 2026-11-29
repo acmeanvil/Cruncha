@@ -1,0 +1,40 @@
+e = 0.3 m
+j = 2
+x = 3
+y1 = e^2 = ?
+y2 = 2 e = ?
+y3 = 3 + 4 j = ?
+y4 = exp(1) × e = ?
+y5 = x_1 + x = ?
+M = [1, 2; 3, 4]
+i = 2
+y6 = M[i, 1] = ?
+df = ``#name	A\nW12	7.65\nW14	8.85`` = !
+k = "W14"
+y7 = df[k, "A"] = ?
+y8 = df.W12.A = ?
+function f(a)\n    return a × x\nend
+y9 = f(2) = ?
+function g(a)\n    return f(a) + 1\nend
+y10 = g(2) = ?
+y11 = {x if i > 1; 0 otherwise} = ?
+y12 = "abc" & k = ?
+y13 = sum(M) + π = ?
+y14 = x′ + ẋ = ?
+@test x < i
+y15 = x 'm' = ?
+y16 = 2 x i = ?
+y17 = xi = ?
+y18 = sin x = ?
+y19 = x! = ?
+y20 = M^T = ?
+y21 = x_i = ?
+y22 = x_(i) = ?
+y23 = M[1:i, 1] = ?
+y24 = 1:x = ?
+y25 = "value \(x)" = ?
+y26 = x if i > 1 else 0 = ?
+y27 = √x = ?
+y28 = |x| + ‖M‖ = ?
+y29 = x% = ?
+y30 = (x)(i) = ?

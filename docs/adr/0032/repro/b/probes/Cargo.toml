@@ -1,0 +1,8 @@
+# Review B (ADR-0032): small probe crates that depend on the reviewed crates by path, so the
+# probes build without the reviewed crates' heavy dev-dependencies (DataFusion).
+[workspace]
+members = ["sbx", "guard", "rustcell"]
+resolver = "3"
+
+[profile.dev.package."*"]
+opt-level = 1

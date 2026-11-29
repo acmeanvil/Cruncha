@@ -1,0 +1,13 @@
+[package]
+name = "probe-calc"
+version = "0.0.1"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace]
+
+[dependencies]
+cruncha-eval = { path = "../../Cruncha/crates/cruncha-eval" }
+
+[profile.dev.package."*"]
+opt-level = 2

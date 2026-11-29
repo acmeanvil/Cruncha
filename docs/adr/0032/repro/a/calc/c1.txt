@@ -1,0 +1,90 @@
+# 1 beam: expect 108 kip·ft
+w = 1.5 kip/ft
+L = 24 ft
+M = w L^2/8 = ?? kip·ft
+M_si = w L^2/8 = ??
+M_bad = w L^2/8 = ?? kN
+@test M < 150 'kip·ft'
+@test M < 100 'kip·ft'
+@test M < 150
+@test M < 150 's'
+
+# 2 temperature
+T = 100 °C = ?? °F
+T_k = 0 °C = ?? K
+T_c = 68 °F = ?? °C
+T_r = 500 °R = ?? K
+d = 30 °C - 10 °C = ?? °C
+d_2 = 30 °C - 10 °C = ?? K
+d_3 = 30 °C - 10 °C = ?? Δ°C
+T_2 = 20 °C + 5 Δ°C = ?? °C
+T_3 = 20 °C + 30 °C = ?? °C
+T_4 = 2 × 20 °C = ?? °C
+T_a = 70 °F
+T_b = 100 °F
+d_f = T_b - T_a = ?? Δ°F
+d_g = T_b - T_a = ?? °F
+α = 12e-6 1/Δ°C
+α_2 = 12e-6 1/°C
+δ = α × 10 'm' × 50 'Δ°C' = ?? mm
+δ_2 = α_2 × 10 'm' × 50 'Δ°C' = ?? mm
+δ_3 = α × 10 'm' × 50 '°C' = ?? mm
+c_p = 4.18 kJ/(kg·°C)
+Q = 2 'kg' × c_p × 10 'Δ°C' = ?? kJ
+Q_2 = 2 'kg' × c_p × (T_b - T_a) = ?? kJ
+
+# 3 gauges and pressure
+p = 0 psig = ?? psi
+p_2 = 30 psig = ?? psia
+p_3 = 0 psig = ?? kPa
+p_4 = 1 atm = ?? psi
+p_5 = 1 bar = ?? psi
+p_6 = 1 mmHg = ?? Pa
+p_7 = 1 inHg = ?? Pa
+p_8 = 2 barg = ?? bar
+
+# 4 dimension refusals
+F = 10 kN
+x = 5 m
+bad_1 = F + x = ??
+bad_2 = x + 3 = ?? m
+bad_3 = sin(x) = ?
+bad_4 = exp(x) = ?
+bad_5 = log(F) = ?
+bad_6 = 2^x = ?
+bad_7 = max(x, F) = ?
+bad_8 = F = ?? lb
+bad_9 = 10 'lb' = ?? N
+ok_1 = max(x, 600 'cm') = ?? m
+ok_2 = abs(-3 'm') = ?? m
+ok_3 = sqrt(4 'm²') = ?? m
+ok_4 = x^0.5 = ??
+bad_10 = x^(1/3) = ??
+bad_11 = atan2(x, F) = ?
+bad_12 = x < 3
+bad_13 = {1 if x > 3; 2 otherwise} = ?
+ok_5 = {1 if x > 3 'm'; 2 otherwise} = ?
+c = 5 USD
+c_2 = 5 'USD' + 3 'EUR' = ??
+
+# 5 exact arithmetic
+a = 1/3 + 1/6 = ?
+b = 0.1 + 0.2 = ?
+@test 0.1 + 0.2 == 0.3
+c = 1e16 + 1 - 1e16 = ?
+d = 2^100 = ?
+e_1 = 1/3 = ?
+f = 3 e_1 = ?
+g = 2^0.5 = ?
+h = (-8)^(1/3) = ?
+i = 0^0 = ?
+k = 10 mod 3 = ?
+l = -7 mod 3 = ?
+m = 5! = ?
+n = -2^2 = ?
+o = 2^3^2 = ?
+p = 8/4/2 = ?
+q = 2^-1 = ?
+r = 1/0 = ?
+s = sqrt(-4) = ?
+t = 0/0 = ?

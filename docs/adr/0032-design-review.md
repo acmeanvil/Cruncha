@@ -134,6 +134,157 @@ The lead fills in this ADR's remaining sections. It stays Proposed until the own
 - **Cost:** three agent sessions: two long review runs and the lead's. That is far below Puzzle's eleven reviewers plus four second passes. The owner starts it explicitly. It is a multi-agent run, so it is never started on an agent's own judgment.
 - **Second passes:** at most one per reviewer, for files its report lists as not reached.
 
+## The review, as done (2026-11-28 to 29)
+
+Revision reviewed: **828c1cc** (main). Reports, briefs and reproductions: [`0032/`](0032/README.md).
+
+### How it was done
+
+- **Lead:** one Claude Code session (Claude Opus 5.5 for the set-up, Claude Fable 5.2 from the start of the review). It wrote the briefs, made a clone of 828c1cc for each reviewer under the scratchpad, re-ran findings, and wrote this section. It reviewed no area.
+- **Reviewers:** two general-purpose agents on Claude Fable 5.2, read-only on the code, each with its own clone and build directory. Reviewer A handed area A4 (templates) to a sub-agent of its own, with the reference library mounted, and re-ran that sub-agent's main finding.
+- **Interruption:** both reviewers were stopped once by the account's spend limit, about two-thirds of the way through, and resumed the next morning from their saved state.
+- **Second passes:** none. What that leaves is under "Not covered".
+- **What was run:**
+  - A: a model-based store test (4 seeds × 250 random steps, read back after every prune, archive and reopen); eight store cases; 78 calc lines through `cruncha-eval`; all 377 templates' 991 worked examples, 60 results recomputed by hand, and 163 table rows against the standards.
+  - B: 9 new vitest files mounting the real `App.svelte` and editor; 28 sandbox probes against the real macOS worker; 20 raw-request cases against the MCP guard; a Rust-cell build probe; a 1,011-cell document timed; licences of 1,008 Rust and 175 npm packages.
+
+### How far to trust it
+
+| Trust | Findings |
+| --- | --- |
+| **Re-run by the lead** (the reviewer's command, on the reviewer's copy; output matched) | All 12 criticals: EVAL-1 to EVAL-6, UNIT-1, UNIT-2, ENG-1, UI-1, UI-2, SBX-3. Also ENG-2, ENG-3, ENG-4 and REP-1 (reviewer A's app tests had never been compiled; the lead built and ran them: 6 of 6 fail as the findings say), and EVAL-7 to EVAL-10 and UNIT-3 (same run as the criticals). For UI-1 the lead also read the code path (`App.svelte` `load` sets the new document before the editor's content changes; `sync.ts` reads the document id when the commit is sent). |
+| **Reproduced by a reviewer, not re-run by the lead** | STORE-1, STORE-2, STORE-5; TPL-1; UI-3, UI-4, UI-6 to UI-9; SBX-1, SBX-2, SBX-4 to SBX-8; AGENT-2, AGENT-6; the "what held" lists. |
+| **Read only** (leads to reproduce, not fixes to make on faith) | UI-5 (quit), AGENT-1, AGENT-3 to AGENT-5, AGENT-7 to AGENT-10; PLAT-1, PLAT-2, PLAT-4, PLAT-5; SBX-9, SBX-10; STORE-3; **every A5 report finding except REP-1**; every UX finding; every state-of-the-art claim (the reviewer's knowledge, no source checked). |
+
+Two notes on severity:
+
+- **STORE-1 is re-rated from high to medium.** A prune does delete an open proposal's image after a reopen, at the store. But no route lets an agent propose a new image today (reviewer B tested 24), so no open proposal can hold an image the document doesn't already list. It must be fixed before agents may add images.
+- **The eight calc-engine criticals are all real results of this engine.** Which of them Hurmet shares was not checked (no Hurmet source was at hand). EVAL-3, EVAL-4 and EVAL-5 are probably Hurmet's own parsing rules. That changes how they're fixed (a deliberate difference, recorded), not whether an engineer is misled.
+
+### Not covered
+
+- **The running app.** Nobody drove the window: WKWebView focus and blur, quit (UI-5), drag and drop, IME, screenshots. All of B2 (usability) is from reading the code.
+- **Reports (A5).** No PDF was rendered, `cargo test -p cruncha-report` was not run, and `tex.rs` and `overlay.rs` were not read. A5 is the thinnest area; a second pass could take it.
+- **Rust cells end to end** in the engine (A3); the intermittent test `agents_read_archived_snapshots_and_the_save_log` (112 of 112 runs passed; the one lead is the millisecond VACUUM threshold in `Store::archive_before`, STORE-9).
+- **Store:** kills between individual prune steps; migration of real format 2–6 containers; a power cut (STORE-3 is read only).
+- **Calc engine:** loops, modules, dates, most of data frames, 58 of the 113 function-reference entries; the golden suites were not re-run.
+- **Templates:** fits, GD&T, most of brakes, drives, vibrations, stress and fastening.
+- **Windows and Linux on a real machine; the dmg; a third-party agent end to end;** `cruncha-agent`'s provider clients; the crop, annotate, adjust and reduce dialogs beyond their maths; Settings, History and Library components.
+- **Docs:** `skills/cruncha-history`, `cruncha-calc-review`; `docs/TODO.md`.
+
+### Findings
+
+Defects by area (the reviewers' severities, STORE-1 re-rated):
+
+| Area | Critical | High | Medium | Low |
+| --- | --- | --- | --- | --- |
+| A1 Store and history | 0 | 0 | 4 | 5 |
+| A2 Calc engine | 8 | 3 | 6 | 5 |
+| A3 Evaluation and staleness | 1 | 3 | 3 | 2 |
+| A4 Templates | 0 | 1 | 2 | 2 |
+| A5 Reports | 0 | 0 | 3 | 4 |
+| B1 Editor and front end | 2 | 3 | 4 | 5 |
+| B3 Code cells and sandboxes | 1 | 2 | 4 | 3 |
+| B4 Agents | 0 | 1 | 4 | 5 |
+| B5 Platforms, packaging, scale | 0 | 0 | 2 | 5 |
+| **Total: 93** | **12** | **13** | **32** | **36** |
+
+Apart from these: 24 documentation findings (2 high), 14 usability findings, 9 state-of-the-art gaps, and 24 ADR-conformance entries that point back to the findings above.
+
+**The criticals** (each re-run by the lead):
+
+| ID | What happens | Where |
+| --- | --- | --- |
+| EVAL-1 | `min`, `max`, `sum`, `mean`, `hypot` of two vectors are wrong: `max([1;2;3],[4;0;6])` is `[1;2;3]` | `cruncha-eval` functions |
+| EVAL-2 | `round`, `ceil`, `floor`, `roundn` round the SI value: `round(250 'cm')` is 300 cm, `round(5.3 'in')` is 0 in | `cruncha-eval` functions |
+| EVAL-3 | `-2^2` is 4, `10^-2^2` is 10,000 (while `-a^2` is −a²) | lexer: signed number literals |
+| EVAL-4 | A number directly followed by a name is a unit even when the document defines the name: with `h = 3 m`, `2h` is 7,200 s | lexer: unit after a number |
+| EVAL-5 | Digits separated by a space multiply: `12 500 × 2` is 12,000, `3 000` is 0. ADR-0034's space styles show numbers this way | lexer: implicit multiplication |
+| EVAL-6 | `lerp` ignores the units of all three arguments | `cruncha-eval` functions |
+| UNIT-1 | `1/°C` and `1/°F` keep the temperature offset: `12e-6 1/°C` is 273.150012 1/K | `cruncha-units/src/units.rs:408-416` |
+| UNIT-2 | `mmHg` is 133 Pa, `inHg` 3,378 Pa, and `barg` has no gauge offset | `cruncha-units/src/table.rs` |
+| ENG-1 | A Python cell reading another Python cell's value gets whatever the worker last held under that name: the document shows `a = 2` beside `b = a + 10 = 14`, and the wrong run is stored | `engine.rs`, `python/cruncha_worker/main.py` |
+| UI-1 | A keystroke between a tab switch and the other document appearing is saved into the other document | `App.svelte` `load`, `sync.ts` |
+| UI-2 | After a failed save, leaving the tab and coming back shows the unsaved edit as "Saved"; closing loses it | `sync.ts` `load`, `App.svelte` `leaveTab` |
+| SBX-3 | A Rust cell reads any file the user can, and the app's environment, when it is compiled (`include_str!`, `option_env!`); the value comes back as its result | `cruncha-kernel-rs` build |
+
+**What held** (where not to spend time):
+
+- **The store's core.** Every version, snapshot and asset read back as committed through 1,000 random commits, prunes, archives and reopens; a dormant document never prunes; a future format is refused untouched; a gap in the log fails loudly; the crash test passes.
+- **The calc engine's arithmetic and unit algebra.** 60 of 62 conversions exact, dimension checks refuse, exact rationals hold, ADR-0034's display is as documented, `@test` never passes on an error.
+- **The templates' equations.** 991 worked examples pass, 60 key results agree with hand calculation, 163 table rows agree with the standards; the one numeric defect is TPL-1.
+- **The Python sandbox on macOS.** 28 file, network and process probes refused as promised (the gaps are SBX-4, SBX-5, SBX-7).
+- **The MCP guard** (19 of 20 raw-request cases), **agents and images** (no route adds one), **proposals** (an accepted Python cell waits for Run).
+- **The page.** No document or agent text reaches the DOM as markup; links are checked twice; the CSP has no eval and no remote sources.
+- **The image maths** (crop, turn, mirror, free rotation, annotations: property tests pass), **cell identity** under split, join, paste and rows, and the `isEmpty` pattern (no sibling found).
+- **Scale.** 1,011 cells: open 113 ms, a mid-document edit 196 ms, evaluate all 631 ms, typeset 1.9 s (debug build). Nothing needed a finding.
+- **Licences.** Nothing GPL-incompatible in 1,183 packages.
+
+### The patterns behind the findings
+
+One decision each, not one fix per finding.
+
+1. **Hurmet's reading of numbers was ported, not audited for engineering use.** A sign, a unit or a second number next to a number literal is decided by the lexer, before the document's names or the usual precedence get a say (EVAL-3, 4, 5, 9, 14; and the unit table's values, UNIT-2 to 5). *Decision needed:* Cruncha reads numbers as an engineer writes them, each change recorded in `docs/design/03-hurmet-differences.md` and checked against the template library, which is the regression test.
+2. **Some built-ins work on the SI magnitude and forget the unit** (EVAL-2, 6, 7, 8, 10, 11; UNIT-1). *Decision:* every built-in states what it does with units (keeps, requires equal, requires none, converts), and one table-driven test checks each function against a quantity in a non-SI unit.
+3. **A save belongs to "whatever is on screen when it is sent", and a save cannot fail out loud** (UI-1, 2, 3, 4, 5, 9, 12). *Decision:* a save is bound to its document when the edit is made; `flush` reports failure; nothing leaves a document (switch, close, quit, accept, export) without asking it.
+4. **Identity is trusted where content should be checked.** Trust follows the document's id (SBX-1); worker values are found by name (ENG-1, 2); a stored result is found again instead of run (ENG-3); "not run on this computer" is a host name (AGENT-3); a cell id is accepted into any document (UI-1's backend half). *Decision:* whatever stands for content carries a hash of it, and the check happens at the point of use.
+5. **The sandbox is drawn around the run, not around everything a document's code touches** (SBX-3: the build; SBX-4: the environment; SBX-2 and PLAT-2: a cell that won't stop; SBX-6: limits enforced by the process they limit; PLAT-1: Linux has none). *Decision:* the boundary is the life of the code (compile, run, stop, output), on every platform Cruncha ships for, or the platform says it has none.
+6. **Documents promise more than the code keeps** (the two docs reports; ADR-0034 §2 on `format`, written by the lead and wrong: ENG-4). *Decision:* a promise in CLAUDE.md or a skill names the test that keeps it.
+7. **Tests that cannot fail** (EVAL-13: the reference test passes on a substring; TPL-2: 33 templates checked only against their own formula; STORE-4: the crash test's reach). *Decision:* an example's expected value comes from outside the thing tested.
+
+### Decision
+
+- **Fixed first:** the 12 criticals and 13 highs, in the order of the packages below (lost work, then wrong numbers, then stale numbers, then the sandbox).
+- **ADR-0033's help work starts after packages 1 to 7**, so the manual describes fixed behaviour (§5).
+- **These need the owner's decision, and an ADR, before code:**
+  - how numbers are read (pattern 1: EVAL-3, 4, 5, 14), a semantics change to the calc language;
+  - what trust follows (SBX-1) and what "Stop" guarantees (SBX-2);
+  - how a Rust cell's build is confined (SBX-3), which may change ADR-0006;
+  - what `format = "…"` means (ENG-4): make the code do what ADR-0034 says, or correct ADR-0034;
+  - what the adapter agents may do (AGENT-1) and whether Linux ships without a sandbox (PLAT-1).
+- **Not defects:** the 14 usability findings feed ADR-0033 and the interface work; the 9 state-of-the-art gaps are candidates for later ADRs (equation solving, calc plots, typed-in tables and review comments are the ones engineers would miss first).
+
+### Work packages
+
+Each is one session: read the report, fix, add the finding's test, tests green, one commit. A package marked **decide first** stops for the owner before code, per the workflow.
+
+| # | Package | Findings | Report | Done when |
+| --- | --- | --- | --- | --- |
+| 1 | **Saves can't land in the wrong document or fail silently** | UI-1, UI-2, UI-3, UI-9, UI-12 | b1 | `tabswitch`, `closetab` and `asyncinsert` tests pass; `flush` reports failure and every leave path asks it; the backend refuses a commit for a version the page didn't see |
+| 2 | **An open calc and a quit don't lose work** | UI-4, UI-5 | b1 | `calcopen` passes; ⌘Q checked in the running app with an edit inside the idle window |
+| 3 | **Built-ins respect units** | EVAL-1, EVAL-2, EVAL-6, EVAL-7, EVAL-8, EVAL-10, EVAL-11, EVAL-13, UNIT-1 | a2 | each line of `repro/a/calc/findings.txt` for these gives its expected value or an error; the table-driven unit test of pattern 2 exists; the reference test compares whole results |
+| 4 | **The unit table** | UNIT-2, UNIT-3, UNIT-4, UNIT-5, ADR-0022-2 | a2 | the corrected rows are in `gen_table.py`'s CORRECTIONS with their sources; conversions test to 6 figures |
+| 5 | **How numbers are read** (decide first: an ADR) | EVAL-3, EVAL-4, EVAL-5, EVAL-9, EVAL-12, EVAL-14, ADR-0034-2 | a2 | the ADR is accepted; the lexer follows it; every built-in template still passes; the differences doc lists each change |
+| 6 | **A Python cell computes from what the document shows** | ENG-1, ENG-2, ENG-3, ENG-7, AGENT-3 | a3, b4 | reviewer A's four `review_a` Python tests pass; `RESULT_FORMAT` bumped if the hash changes; a stored result never suppresses an explicit Run |
+| 7 | **`format` and the number display** (decide first: fix the code or ADR-0034) | ENG-4, ENG-5, ENG-6, DOC-2 (A) | a3 | the two `format` tests pass or ADR-0034 is corrected by a superseding note; Python values and unpacked names follow the display |
+| 8 | **A Rust cell's build is confined** (decide first: amends ADR-0006) | SBX-3, SBX-9 | b3 | the `reviewb-rustcell` probe passes: no host file or environment variable reaches a cell's value |
+| 9 | **Trust and Stop** (decide first) | SBX-1, SBX-2, PLAT-2, UX-4, UX-5 | b3 | a changed copy of a trusted document asks before running; a cell that ignores Stop is killed after a grace period and nothing waits on it under the session lock |
+| 10 | **The worker's surroundings** | SBX-4, SBX-5, SBX-6, SBX-7, SBX-8, SBX-10, ADR-0017-1, ADR-0017-2 | b3 | the escape probe's remaining cases pass; stored figure specs are checked like fresh ones |
+| 11 | **Store hardening** | STORE-1 to STORE-9 | a1 | `review_a_cases` passes; writes are flushed; the crash test covers proposals, results and deletions |
+| 12 | **Reports** (with a second pass on A5: render and read) | REP-1 to REP-7 | a5 | REP-1's test passes; a report of a document with every block kind is rendered and read |
+| 13 | **Templates** | TPL-1 to TPL-5 | a4 | EN radii of gyration regenerated to the catalogue's figures; each of the 33 templates has a case from its source or says why not |
+| 14 | **Agents** (AGENT-1: decide first) | AGENT-1, AGENT-2, AGENT-4 to AGENT-10, UI-13 | b4 | the log holds no calc source; a proposal's card shows links and code diffs; the guard refuses two Host headers |
+| 15 | **Editor, medium and low** | UI-6, UI-7, UI-8, UI-10, UI-11, UI-14, PLAT-3, PLAT-4, PLAT-5, PERF-1, PERF-2 | b1, b5 | `roundtrip` passes; a moved block re-keys only itself |
+| 16 | **Docs follow the code** (last) | every DOC finding; the stale ticks in the two conformance reports | a-docs, b-docs | each named sentence is true or gone |
+
+Not packaged: PLAT-1 (Linux sandbox: its own ADR if Linux is to ship), ENG-8, ENG-9 and the remaining lows, which ride with the package that touches their file.
+
+### The owner's decisions (2026-11-29)
+
+- **The work list is accepted** as above, with one addition (package 17).
+- **The solutions the reports propose are accepted**, including for the packages marked "decide first": each of those writes its ADR from the report's proposal (0035 how numbers are read, 0036 `format`, 0037 a Rust cell's build, 0038 trust and Stop, 0039 adapter agents, 0040 the Linux sandbox) and then builds it. An ADR that departs from its report's proposal stays Proposed and goes back to the owner.
+- **Every Python and Rust sandbox finding is solved in a way that works, on every platform.** Not running Python or Rust cells on a platform is not a solution. So PLAT-1 is no longer "its own ADR if Linux is to ship":
+
+| # | Package | Findings | Report | Done when |
+| --- | --- | --- | --- | --- |
+| 17 | **The Linux sandbox** (ADR-0040) | PLAT-1, and packages 8 to 10 on Linux | b3, b5 | on Linux a Python cell and a Rust cell (build and run) are confined to the same rules as on macOS and Windows; CI's Linux job runs the escape probes; a sandbox that can't be set up is an error, never an unsandboxed run |
+
+- **Who does the work:** Opus 5.5 agents, one package at a time in separate worktrees, directed by the lead (`0032/briefs/brief-fix.md`). The lead reads each diff, re-runs its tests and merges it; a package is done when the lead says so here.
+
+### Progress
+
+*(Each package's result is added here as it lands.)*
+
 ## Options Considered
 
 ### Option A: One lead and two reviewers, by concern (chosen)
@@ -187,9 +338,9 @@ Rejected.
 
 ## Action Items
 
-1. [ ] Finish ADR-0031 items 1–8; commit; name the revision the review reads.
-2. [ ] The lead writes the two briefs from §2 and §3 and prepares the scratch copies, then the owner starts the review.
-3. [ ] Reviewer A: reports for A1–A5, ADR conformance and docs, in `docs/adr/0032/`.
-4. [ ] Reviewer B: reports for B1–B5, ADR conformance, docs and the state-of-the-art section.
-5. [ ] The lead: re-run every critical finding; send for second passes where needed; fill in §4 (trust, coverage, findings, patterns, work packages).
-6. [ ] The owner accepts the work list; the packages go into `docs/TODO.md`.
+1. [x] Finish ADR-0031 items 1–8; commit; name the revision the review reads. *(2026-11-28: all of ADR-0031 was finished first; the review read 828c1cc.)*
+2. [x] The lead writes the two briefs from §2 and §3 and prepares the scratch copies, then the owner starts the review. *(2026-11-28: `0032/briefs/`; started by the owner.)*
+3. [x] Reviewer A: reports for A1–A5, ADR conformance and docs, in `docs/adr/0032/`. *(2026-11-29: seven reports; A5 from reading only.)*
+4. [x] Reviewer B: reports for B1–B5, ADR conformance, docs and the state-of-the-art section. *(2026-11-29: eight reports; B2 from reading only.)*
+5. [x] The lead: re-run every critical finding; send for second passes where needed; fill in §4 (trust, coverage, findings, patterns, work packages). *(2026-11-29: all 12 criticals re-run; no second pass was sent: A5 is the candidate, in package 12.)*
+6. [x] The owner accepts the work list; the packages go into `docs/TODO.md`. *(2026-11-29: accepted, with the reports' proposed solutions and package 17; see "The owner's decisions".)*

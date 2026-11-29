@@ -1,0 +1,13 @@
+diff --git a/app/src-tauri/src/lib.rs b/app/src-tauri/src/lib.rs
+index 0bc1193..9af5cad 100644
+--- a/app/src-tauri/src/lib.rs
++++ b/app/src-tauri/src/lib.rs
+@@ -32,6 +32,8 @@ mod report;
+ mod secrets;
+ mod session;
+ mod stored;
++#[cfg(test)]
++mod review_a; // reviewer A probe (ADR-0032), temporary
+ 
+ use std::path::PathBuf;
+ 

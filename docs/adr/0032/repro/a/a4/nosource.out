@@ -1,0 +1,48 @@
+47 of 262 templates have no worked example that names a published example/problem/table/figure
+  chemistry.combustion.stoichiometricAir | 5 | By hand: CH₄ + 2(O₂ + 3.774 N₂); A/F = 2/0.20946 × 28.965/16.043 = 17.24 (commonly quoted 
+  fluids.buoyancy.floatingBox | 3 | Lacewing Lab fluids_test: V = 60 m³, T = 0.5 m, KB = 0.25 m, BM = (20 × 6³/12)/60 = 6 m, G
+  fluids.buoyancy.immersed | 2 | Lacewing Lab fluids_test, after Marks 10th Sec. 3.3: air and hydrogen at 14.696 psia and 5
+  fluids.depthPressure.depth | 2 | Lacewing Lab fluids_test (about 10.3 m of water to an atmosphere). By hand: h = 101 325/(9
+  fluids.depthPressure.gate | 4 | Lacewing Lab fluids_test, after Marks 10th Sec. 3.3: water 1.937 slug/ft³, h_c = 9.5 ft, F
+  mechanical.hertzContact.surfaceFatigue | 3 | Lacewing Lab hertz_contact_test, after Shigley 10th p. 337: the induction-hardened steel-o
+  mechanical.lubricantViscosity.walther | 3 | By hand: W = log log(ν + 0.7); W1 = 0.1802830, W2 = −0.1525574; B = (W1 − W2)/(log 373.15 
+  mechanical.rollingBearings.lubrication | 2 | Lacewing Lab rolling_bearings_test ('the whole check'): d = 50 mm, D = 90 mm, dm = 70 mm, 
+  mechanical.brakeEnergy.clutchEngagement | 3 | Lacewing Lab brakes_test and help, after Juvinall & Marshek 5th Prob. 18.19: 7.33 s, 1382 
+  mechanical.brakeEnergy.movingStop | 2 | Lacewing Lab brakes_test (a moving mass): KE = ½ × 1000 × 20² = 200 kJ, PE = 1000 × 9.8066
+  mechanical.brakeEnergy.rotatingStop | 3 | Lacewing Lab help for Brake energy (the rotating case opens on Juvinall & Marshek 5th Prob
+  mechanical.boltGroups.tension | 5 | Lacewing Lab bolted_joint_test (bolt group tension): each row takes M/(2 · 2y), so the top
+  mechanical.gdtFasteners.fixedTilt | 2 | Lacewing Lab tolerance_calcs_test, after ASME Y14.5-2018 Appendix B-5: H = 6 + 0.2 + 0.4(1
+  mechanical.gdtPosition.coordinates | 4 | Lacewing Lab tolerance_calcs_test: circumscribed 2√(0.1² + 0.1²) = 0.282843; equal ± for T
+  mechanical.gdtPosition.spherical | 3 | Lacewing Lab tolerance_calcs_test: a spherical zone takes dz too, 2√(1 + 4 + 4) = 6
+  mechanical.gearTrains.differential | 2 | Juvinall 5th Sec. 16.9 (also Lacewing Lab gear_trains_test)
+  mechanics.capstan.tension | 3 | Lacewing Lab mechanics_test, after Den Hartog §20i: T1/T0 = 23.1 for one turn at f = 0.5
+  mechanics.capstan.wrap | 3 | Lacewing Lab mechanics_test, after Den Hartog §20i: T1/T0 = 23.1 for one full turn at f = 
+  mechanics.gyroscope.turning | 2 | Lacewing Lab mechanics_test, after Den Hartog §61a: I = 64m lb·in² (k = 8 in), Ω = 1050 ra
+  mechanics.impact.central | 4 | Lacewing Lab mechanics_test, after Den Hartog §53 (e = 1): 2 kg at 3 m/s meets 2 kg at −1 
+  mechanical.pressureHeads.hemispherical | 4 | By hand, UG-32(f), as Lacewing Lab's pressure_heads_test: t = 200 × 30/(27 500 − 40) = 0.2
+  mechanical.pressureVessels.thinCone | 2 | Lacewing Lab pressure_vessels_test (thin cone): σ2 = qR/(t cos α) = 1 × 302.5/(5 cos 30°) 
+  mechanical.stiffenedPlates.stiffener | 3 | By hand, as Lacewing Lab stiffened_plates_test (simply supported: M = −qL²/8, δ = 5qL⁴/(38
+  mechanical.lipSeals.speed | 3 | Lacewing Lab o_rings_test (lip seals): v = π × 0.05 × 2500/60 = 6.545 m/s, under the 6.88 
+  mechanical.couplings.flangeBolts | 2 | Lacewing Lab fits_couplings_test: shear capacity 6 × π 0.25/4 × 50 000 × 3 = 176 714.6 lbf
+  mechanical.couplings.hookeJoint | 3 | Lacewing Lab fits_couplings_test, after Machinery's 26th p. 2327: 100 rev/min at 25° gives
+  mechanical.couplings.twoJoints | 3 | Lacewing Lab fits_couplings_test, after Juvinall 5th Sec. 17.7 and Machinery's 26th p. 232
+  mechanical.conicalSprings.uniformPitch | 3 | Lacewing Lab coil_springs_test: d = 2 mm, D1 = D2 = 16 mm, Na = 6, G = 79 GPa gives the he
+  mechanical.spiralSprings.uniformBending | 2 | Lacewing Lab coil_springs_test (spiral spring σ = 6M/(bt²) = 120 MPa), the rest by hand: I
+  mechanical.torsionBars.round | 5 | Lacewing Lab coil_springs_test (torsion bar): τmax = 16T/(πd³) = 16 × 100 / (π 0.02³) = 63
+  mechanical.waveSprings.smalley | 6 | Lacewing Lab coil_springs_test (wave springs), checked by hand: b = 5 mm, Dm = 45 mm, K = 
+  mechanical.residualStresses.shaftTorsion | 3 | Lacewing Lab residual_stress_test (the torque given finds the core radius), checked by han
+  dynamics.balancing.iso1940 | 2 | By hand: Ω = 3000 × 2π/60 = 314.15927 rad/s, e_per = 6.3/314.15927 = 0.020053523 mm (the L
+  dynamics.balancing.singlePlane | 2 | By hand: influence number 0.15∠30° mil/g, unbalance 40 g at 250°, trial weight 10 g at 0°;
+  dynamics.criticalSpeeds.shaft | 4 | Lacewing Lab vibration_test: a single mass at mid-span of a massless simply supported shaf
+  structural.catenary.lengthGiven | 3 | By hand (bisection on the §16 length (2H/q)·sinh(ql/2H)): H = 2044.2962 N, V = 505 N each 
+  structural.catenary.sagGiven | 2 | Lacewing Lab catenary page defaults (q 10 N/m, span 100 m, level, sag 5 m); by hand (bisec
+  structural.frames.portalFixed | 3 | By hand: k = 1; gravity Hg = 640/(4 × 4 × 3) = 13.333 kN, bases 640/36 = 17.778 kN·m, knee
+  structural.frames.portalPinned | 3 | Lacewing Lab frame2d_test (pinned-base portal, h 4 m, b 6 m, P 20 kN, beam I twice the col
+  structural.tensile.elongation | 3 | Lacewing Lab tensile_test (elongation and stiffness): σ = 100 MPa, elastic 5 mm, thermal 1
+  structural.tensile.modesAtTension | 2 | Lacewing Lab tensile_test (pinned, with tension: exactly the string × √(1 + n²π²EI/(TL²)))
+  structural.tensile.tensionFromFrequency | 5 | Lacewing Lab frequency page defaults (A36: ρ 7850 kg/m³, E 199.95 GPa, Fu 399.9 MPa): by h
+  structural.tensile.tensionFromFrequencyClamped | 2 | Lacewing Lab's own algorithm (tensile.dart, scan and bisection) run by hand in Python: Tc 
+  structural.beams.simpleUniformDiagrams | 2 | Lacewing Lab beam_test: M = wl²/8 = 45 kN·m, y = 5wl⁴/384EI = 8.4375 mm, θ = wl³/24EI = 0.
+  structural.loads.combinations | 5 | Lacewing Lab asce7_loads_test, by hand from Sec. 2.3.2 and 2.4.1 (checked against the ASCE
+  structural.column.alignmentK | 3 | Alignment charts, AISC 360-22 Commentary Figs. C-A-7.1 and C-A-7.2, read as 0.77 and 1.32 
+  structural.ltb.rectBarF11 | 5 | By hand: Sx = 0.75 × 6²/6 = 4.5 in³, Z = 6.75 in³, Mp = min(36 × 6.75, 1.5 × 36 × 4.5) = 2

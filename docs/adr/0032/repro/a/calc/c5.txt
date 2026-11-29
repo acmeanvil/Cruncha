@@ -1,0 +1,8 @@
+x = 5 'm' = ?? foo
+ν = 1 'mm²/s' = ?? cSt
+y = 5 'm' = ?? cSt
+z = 5 'm' = ?? m foo
+A = 3 'm'^2 × 2 = ?
+B = 3 'm²' × 2 = ?
+L = 3 ft 6 in
+L2 = L = ?? in

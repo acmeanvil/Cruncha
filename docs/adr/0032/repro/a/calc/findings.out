@@ -1,0 +1,184 @@
+# EVAL-1 reducers with two vector arguments. Expected: [1; 0; 3], [4; 2; 6], [5; 7; 9], [5; 10] (or one number each)
+e1a = min([1; 2; 3], [4; 0; 6]) = ?
+    => e1a = min([1; 2; 3], [4; 0; 6]) = [0; 0; 0]
+    tex: \mathrm{e1a} = \min\left(\begin{bmatrix}1 \\ 2 \\ 3 \end{bmatrix},\: \begin{bmatrix}4 \\ 0 \\ 6 \end{bmatrix}\right) = \begin{bmatrix}0 \\ 0 \\ 0\end{bmatrix}
+e1b = max([1; 2; 3], [4; 0; 6]) = ?
+    => e1b = max([1; 2; 3], [4; 0; 6]) = [1; 2; 3]
+    tex: \mathrm{e1b} = \max\left(\begin{bmatrix}1 \\ 2 \\ 3 \end{bmatrix},\: \begin{bmatrix}4 \\ 0 \\ 6 \end{bmatrix}\right) = \begin{bmatrix}1 \\ 2 \\ 3\end{bmatrix}
+e1c = sum([1; 2; 3], [4; 5; 6]) = ?
+    => e1c = sum([1; 2; 3], [4; 5; 6]) = [1; 2; 3]
+    tex: \mathrm{e1c} = \operatorname{sum}\left(\begin{bmatrix}1 \\ 2 \\ 3 \end{bmatrix},\: \begin{bmatrix}4 \\ 5 \\ 6 \end{bmatrix}\right) = \begin{bmatrix}1 \\ 2 \\ 3\end{bmatrix}
+e1d = hypot([3; 6], [4; 8]) = ?
+    => e1d = hypot([3; 6], [4; 8]) = [4; 8]
+    tex: \mathrm{e1d} = \operatorname{hypot}\left(\begin{bmatrix}3 \\ 6 \end{bmatrix},\: \begin{bmatrix}4 \\ 8 \end{bmatrix}\right) = \begin{bmatrix}4 \\ 8\end{bmatrix}
+e1e = mean([1; 2; 3], [4; 5; 6]) = ?
+    => e1e = mean([1; 2; 3], [4; 5; 6]) = [0.5; 1; 1.5]
+    tex: \mathrm{e1e} = \operatorname{mean}\left(\begin{bmatrix}1 \\ 2 \\ 3 \end{bmatrix},\: \begin{bmatrix}4 \\ 5 \\ 6 \end{bmatrix}\right) = \begin{bmatrix}0.5 \\ 1 \\ 1.5\end{bmatrix}
+
+# EVAL-2 rounding functions round the SI value, not the value in its unit. Expected: 3 ft, 250 cm (or 2.5 m), 5 in, 1 in
+e2a = ceil(2.1 'ft') = ?? ft
+    => e2a = ceil(2.1 'ft') = 3.28083989501312 ft
+    tex: \mathrm{e2a} = \operatorname{ceil}(2.1 \; {\text{ft}}) = 3.28083989501312 \; {\text{ft}}
+e2b = round(250 'cm') = ?? cm
+    => e2b = round(250 'cm') = 300 cm
+    tex: \mathrm{e2b} = \operatorname{round}(250 \; {\text{cm}}) = 300 \; {\text{cm}}
+e2c = round(5.3 'in') = ?? in
+    => e2c = round(5.3 'in') = 0 in
+    tex: \mathrm{e2c} = \operatorname{round}(5.3 \; {\text{in}}) = 0 \; {\text{in}}
+e2d = roundn(2.54 'cm', "f0") = ?? in
+    => e2d = roundn(2.54 'cm', "f0") = 0 in
+    tex: \mathrm{e2d} = \operatorname{roundn}(2.54 \; {\text{cm}},\: \text{f0}) = 0 \; {\text{in}}
+e2e = floor(250 'cm') = ?? cm
+    => e2e = floor(250 'cm') = 200 cm
+    tex: \mathrm{e2e} = \operatorname{floor}(250 \; {\text{cm}}) = 200 \; {\text{cm}}
+
+# EVAL-3 a leading minus on a number binds tighter than ^. Expected: -4, -4 (as n3c, n3d give), 0.0001, -18
+n3a = -2^2 = ?
+    => n3a = -2^2 = 4
+    tex: \mathrm{n3a} = \text{-}2^{2} = 4
+n3b = 2 × -3^2 = ?
+    => n3b = 2 × -3^2 = 18
+    tex: \mathrm{n3b} = 2 × \text{-}3^{2} = 18
+a = 2
+    => a = 2
+    tex: a = 2
+n3c = -a^2 = ?
+    => n3c = -a^2 = -4
+    tex: \mathrm{n3c} = \text{-} a^{2} = \textcolor{#0000ff}{\text{-} (2)^{2}} = -4
+n3d = 0 - 2^2 = ?
+    => n3d = 0 - 2^2 = -4
+    tex: \mathrm{n3d} = 0 - 2^{2} = -4
+n3e = 10^-2^2 = ?
+    => n3e = 10^-2^2 = 10,000
+    tex: \mathrm{n3e} = 10^{\text{-}2^{2}} = 10,000
+
+# EVAL-4 a number directly followed by a name is a quantity in that unit, even when the document defines the name. Expected: 4, 6 m, 8
+h = 3 m
+    => h = 3 m
+    tex: h = 3\, {\text{m}}
+d = 0.5 m
+    => d = 0.5 m
+    tex: d = 0.5\, {\text{m}}
+a = 4
+    => a = 4
+    tex: a = 4
+n4a = 2h/3d = ?
+    => n4a = 2h/3d = 0.0277777777777778
+    tex: \mathrm{n4a} = \dfrac{2 \; {\text{h}}}{3 \; {\text{d}}} = 0.0277777777777778
+n4b = 2h = ?
+    => n4b = 2h = 7,200 s
+    tex: \mathrm{n4b} = 2 \; {\text{h}} = 7,200 \; {\text{s}}
+n4c = 2a = ?
+    => n4c = 2a = 63,113,851.9494 s
+    tex: \mathrm{n4c} = 2 \; {\text{a}} = 63,113,851.9494 \; {\text{s}}
+n4d = 2 h/(3 d) = ?
+    => n4d = 2 h/(3 d) = 4
+    tex: \mathrm{n4d} = 2 \, \dfrac{h}{3 \, d} = \textcolor{#0000ff}{(2) \, \dfrac{3\, {\text{m}}}{(3) \, (0.5\, {\text{m}})}} = 4
+
+# EVAL-5 two numbers separated by a space multiply. Expected: an error, or 25,000 and 3,000
+n5a = 12 500 × 2 = ?
+    => n5a = 12 500 × 2 = 12,000
+    tex: \mathrm{n5a} = 12 \, 500 × 2 = 12,000
+n5b = 3 000 = ?
+    => n5b = 3 000 = 0
+    tex: \mathrm{n5b} = 3 \, 000 = 0
+n5c = 1 234.5 = ?
+    => n5c = 1 234.5 = 234.5
+    tex: \mathrm{n5c} = 1 \, 234.5 = 234.5
+
+# EVAL-6 lerp ignores units. Expected: 250 kN; an error; an error
+xs = [0; 10; 20] 'm'
+    => xs = [0; 10; 20] 'm'
+    tex: \mathrm{xs} = \begin{bmatrix}0 \\ 10 \\ 20 \end{bmatrix}\, {\text{m}}
+ys = [0; 100; 400] 'kN'
+    => ys = [0; 100; 400] 'kN'
+    tex: \mathrm{ys} = \begin{bmatrix}0 \\ 100 \\ 400 \end{bmatrix}\, {\text{kN}}
+n6a = lerp(xs, ys, 15 'm') = ?
+    => n6a = lerp(xs, ys, 15 'm') = 250,000
+    tex: \mathrm{n6a} = \operatorname{lerp}(\mathrm{xs} ,\: \mathrm{ys} ,\: 15 \; {\text{m}}) = \textcolor{#0000ff}{\operatorname{lerp}\left(\begin{bmatrix}0 \\ 10 \\ 20 \end{bmatrix}\, {\text{m}} ,\: \begin{bmatrix}0 \\ 100 \\ 400 \end{bmatrix}\, {\text{kN}} ,\: 15 \; {\text{m}}\right)} = 250,000
+n6b = lerp(xs, ys, 15 's') = ?
+    => n6b = lerp(xs, ys, 15 's') = 250,000
+    tex: \mathrm{n6b} = \operatorname{lerp}(\mathrm{xs} ,\: \mathrm{ys} ,\: 15 \; {\text{s}}) = \textcolor{#0000ff}{\operatorname{lerp}\left(\begin{bmatrix}0 \\ 10 \\ 20 \end{bmatrix}\, {\text{m}} ,\: \begin{bmatrix}0 \\ 100 \\ 400 \end{bmatrix}\, {\text{kN}} ,\: 15 \; {\text{s}}\right)} = 250,000
+n6c = lerp(xs, ys, 15) = ?
+    => n6c = lerp(xs, ys, 15) = 250,000
+    tex: \mathrm{n6c} = \operatorname{lerp}(\mathrm{xs} ,\: \mathrm{ys} ,\: 15) = \textcolor{#0000ff}{\operatorname{lerp}\left(\begin{bmatrix}0 \\ 10 \\ 20 \end{bmatrix}\, {\text{m}} ,\: \begin{bmatrix}0 \\ 100 \\ 400 \end{bmatrix}\, {\text{kN}} ,\: 15 \right)} = 250,000
+n6d = lerp(xs, ys, 15 'm') = ?? kN
+    ERROR: Error. Calculated units are not compatible with the desired result unit:
+    tex: \mathrm{n6d} = \operatorname{lerp}(\mathrm{xs} ,\: \mathrm{ys} ,\: 15 \; {\text{m}}) = \textcolor{#0000ff}{\operatorname{lerp}\left(\begin{bmatrix}0 \\ 10 \\ 20 \end{bmatrix}\, {\text{m}} ,\: \begin{bmatrix}0 \\ 100 \\ 400 \end{bmatrix}\, {\text{kN}} ,\: 15 \; {\text{m}}\right)} = \textcolor{firebrick}{\text{Error. Calculated units are not compatible with the desired result unit:}} \; {\text{kN}}
+n6e = lerp([0; 20; 10], [0; 100; 400], 15) = ?
+    => n6e = lerp([0; 20; 10], [0; 100; 400], 15) = 75
+    tex: \mathrm{n6e} = \operatorname{lerp}\left(\begin{bmatrix}0 \\ 20 \\ 10 \end{bmatrix},\: \begin{bmatrix}0 \\ 100 \\ 400 \end{bmatrix},\: 15 \right) = 75
+
+# EVAL-7 quoted units inside a matrix literal are dropped. Expected: an error (as for variables), or [1; 0.6096] m
+n7a = [1 'm'; 2 'ft'] = ?
+    => n7a = [1 'm'; 2 'ft'] = [1; 0.6096]
+    tex: \mathrm{n7a} = \begin{bmatrix}1 \; {\text{m}} \\ 2 \;\text{Error. Write a unit name outside a matrix, not inside. Apply one unit to the entire matrix.}\end{bmatrix} = \begin{bmatrix}1 \\ 0.6096\end{bmatrix}
+n7b = [1 'm'; 2 'm'] = ?
+    => n7b = [1 'm'; 2 'm'] = [1; 2]
+    tex: \mathrm{n7b} = \begin{bmatrix}1 \; {\text{m}} \\ 2 \;\text{Error. Write a unit name outside a matrix, not inside. Apply one unit to the entire matrix.}\end{bmatrix} = \begin{bmatrix}1 \\ 2\end{bmatrix}
+
+# EVAL-8 an unknown display unit is printed as a label. Expected: an error
+n8a = 1 'mm²/s' = ?? cSt
+    => n8a = 1 'mm²/s' = 0.000001 cSt m²·s⁻¹
+    tex: \mathrm{n8a} = 1 \; {\text{mm}^{2}\text{/s}} = 0.000001 \; {\text{cSt}} \; {\text{m}^{2}\mkern1mu{\cdot}\mkern1mu\text{}\text{s}^{\text{-}1}}
+n8b = 2 'MPa' = ?? kNm
+    => n8b = 2 'MPa' = 2,000,000 kNm kg·m⁻¹·s⁻²
+    tex: \mathrm{n8b} = 2 \; {\text{MPa}} = 2,000,000 \; {\text{kNm}} \; {\text{kg}\mkern1mu{\cdot}\mkern1mu\text{m}^{\text{-}1}\mkern1mu{\cdot}\mkern1mu\text{}\text{s}^{\text{-}2}}
+
+# EVAL-9 a power after a quoted unit squares the quantity but is typeset as number unit^2. Expected: 6 m² (as written), or parentheses in the typeset form
+n9a = 3 'm'^2 × 2 = ?
+    => n9a = 3 'm'^2 × 2 = 18 m²
+    tex: \mathrm{n9a} = 3 \; {\text{m}}^{2}× 2 = 18 \; {\text{m}^{2}}
+n9b = 10 'm'/2 's'^2 = ?
+    => n9b = 10 'm'/2 's'^2 = 2.5 m·s⁻²
+    tex: \mathrm{n9b} = \dfrac{10 \; {\text{m}}}{2 \; {\text{s}}^{2}} = 2.5 \; {\text{m}\mkern1mu{\cdot}\mkern1mu\text{s}^{\text{-}2}}
+
+# UNIT-1 1/°C and 1/°F carry the temperature offset. Expected: 0.000012 1/K, 0.0000117 1/K, 6 mm
+α = 12e-6 1/°C
+    => α = 12e-6 1/°C
+    tex: α = 12\text{e-}6\, {\text{}^{1}\text{/°C}}
+u1a = α = ?? 1/K
+    => u1a = α = 273.150012 1/K
+    tex: \mathrm{u1a} = α = 273.150012 \; {\text{}^{1}\text{/K}}
+β = 6.5e-6 1/°F
+    => β = 6.5e-6 1/°F
+    tex: β = 6.5\text{e-}6\, {\text{}^{1}\text{/°F}}
+u1b = β = ?? 1/K
+    => u1b = β = 827.4060117 1/K
+    tex: \mathrm{u1b} = β = 827.4060117 \; {\text{}^{1}\text{/K}}
+u1c = α × 10 'm' × 50 'Δ°C' = ?? mm
+    => u1c = α × 10 'm' × 50 'Δ°C' = 136,575,006 mm
+    tex: \mathrm{u1c} = α × 10 \; {\text{m}}× 50 \; {\text{Δ°C}} = \textcolor{#0000ff}{(12\text{e-}6\, {\text{}^{1}\text{/°C}}) × (10) \; {\text{m}}× (50) \; {\text{Δ°C}}} = 136,575,006 \; {\text{mm}}
+
+# UNIT-2 mmHg, inHg and barg. Expected: 133.322 Pa, 3386.39 Pa, 3.01325 bar (psig is a gauge unit: 0 psig = 14.6959 psi)
+u2a = 1 'mmHg' = ?? Pa
+    => u2a = 1 'mmHg' = 133 Pa
+    tex: \mathrm{u2a} = 1 \; {\text{mmHg}} = 133 \; {\text{Pa}}
+u2b = 1 'inHg' = ?? Pa
+    => u2b = 1 'inHg' = 3,378 Pa
+    tex: \mathrm{u2b} = 1 \; {\text{inHg}} = 3,378 \; {\text{Pa}}
+u2c = 2 'barg' = ?? bar
+    => u2c = 2 'barg' = 2 bar
+    tex: \mathrm{u2c} = 2 \; {\text{barg}} = 2 \; {\text{bar}}
+u2d = 0 'psig' = ?? psi
+    => u2d = 0 'psig' = 14.6959 psi
+    tex: \mathrm{u2d} = 0 \; {\text{psig}} = 14.6959 \; {\text{psi}}
+
+# UNIT-3 rpm and Hz. An engineer expects 5 Hz and 3600 rpm
+u3a = 300 'rpm' = ?? Hz
+    => u3a = 300 'rpm' = 31.4159265358979 Hz
+    tex: \mathrm{u3a} = 300 \; {\text{rpm}} = 31.4159265358979 \; {\text{Hz}}
+u3b = 60 'Hz' = ?? rpm
+    => u3b = 60 'Hz' = 572.957795130823 rpm
+    tex: \mathrm{u3b} = 60 \; {\text{Hz}} = 572.957795130823 \; {\text{rpm}}
+
+# EVAL-10 sums and differences of absolute temperatures. Expected: an error, or 20 Δ°C and 50 °C
+t1 = 30 '°C' - 10 '°C' = ?? °C
+    => t1 = 30 '°C' - 10 '°C' = -253.15 °C
+    tex: \mathrm{t1} = 30 \; {\text{°C}}- 10 \; {\text{°C}} = -253.15 \; {\text{°C}}
+t2 = 20 '°C' + 30 '°C' = ?? °C
+    => t2 = 20 '°C' + 30 '°C' = 323.15 °C
+    tex: \mathrm{t2} = 20 \; {\text{°C}}+ 30 \; {\text{°C}} = 323.15 \; {\text{°C}}
+t3 = 2 × 20 '°C' = ?? °C
+    => t3 = 2 × 20 '°C' = 313.15 °C
+    tex: \mathrm{t3} = 2 × 20 \; {\text{°C}} = 313.15 \; {\text{°C}}

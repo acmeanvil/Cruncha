@@ -1,0 +1,12 @@
+[package]
+name = "reviewb-sbx"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+cruncha-kernel-py = { path = "<copy B>/crates/cruncha-kernel-py" }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }

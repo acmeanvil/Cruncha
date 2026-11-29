@@ -1,0 +1,122 @@
+# unit conversions; expected value in the comment
+a01 = 1 lbf = ?? N
+# 4.4482216152605
+a02 = 1 kip·ft = ?? kN·m
+# 1.3558179483314
+a03 = 1 psi = ?? Pa
+# 6894.757293168
+a04 = 1 hp = ?? W
+# 745.69987158227
+a05 = 1 Btu = ?? J
+# 1055.05585262
+a06 = 1 gal = ?? L
+# 3.785411784
+a07 = 1 mph = ?? m/s
+# 0.44704
+a08 = 1 slug = ?? kg
+# 14.593902937206
+a09 = 1 ksi = ?? MPa
+# 6.894757293168
+a10 = 1 ton = ?? kg
+# short ton 907.18474
+a11 = 1 tonne = ?? kg
+a12 = 1 lb = ?? kg
+# 0.45359237
+a13 = 1 acre = ?? m²
+# 4046.8564224
+a14 = 1 cP = ?? Pa·s
+a15 = 1 kWh = ?? MJ
+a16 = 1 cal = ?? J
+a17 = 1 nmi = ?? m
+a18 = 1 ft·lbf = ?? J
+a19 = 1 lbf/ft³ = ?? N/m³
+# 157.087464
+a20 = 1 psf = ?? Pa
+# 47.880259
+a21 = 1 lbf/in = ?? N/mm
+# 0.175126835
+a22 = 1 in⁴ = ?? mm⁴
+# 416231.4256
+a23 = 1 MPa·√m = ?? ksi·√in
+# 0.9100477
+a24 = 1 knot = ?? m/s
+a25 = 1 kgf = ?? N
+a26 = 1 mi = ?? m
+a27 = 1 yd³ = ?? m³
+# 0.764554857984
+a28 = 1 pcf = ?? kg/m³
+a29 = 1 plf = ?? N/m
+a30 = 1 klf = ?? kN/m
+# 14.5939029
+a31 = 1 ksf = ?? kPa
+# 47.880259
+a32 = 1 mil = ?? mm
+a33 = 1 tonf = ?? kN
+a34 = 1 oz = ?? g
+# 28.349523125
+a35 = 1 ft = ?? m
+a36 = 1 bbl = ?? L
+a37 = 1 therm = ?? MJ
+a38 = 1 St = ?? m²/s
+a39 = 1 dyn = ?? N
+a40 = 1 lbf = ?? lb·ft/s²
+# 32.174049
+a41 = 1 rev = ?? °
+a42 = 300 rpm = ?? rad/s
+# 31.4159
+a43 = 300 rpm = ?? Hz
+# an engineer expects 5 Hz
+a44 = 60 Hz = ?? rad/s
+# an engineer expects 376.99
+a45 = 60 Hz = ?? rpm
+# an engineer expects 3600
+a46 = 1 kip = ?? kN
+a47 = 3 ft 6 in = ?? in
+a48 = 1 US ton = ?? kg
+a49 = 1 long ton = ?? kg
+a50 = 1 Mpsi = ?? GPa
+a51 = 1 lbm = ?? kg
+a52 = 1 ozf = ?? N
+a53 = 1 fl oz = ?? mL
+a54 = 1 kcf = ?? kN/m³
+a55 = 1 W/(m·K) = ?? Btu/(h·ft·°F)
+# 0.5777893
+a56 = 1 W/(m^2·K) = ?? Btu/(h·ft^2·°F)
+# 0.1761102
+a57 = 1 Btu/(lb·°F) = ?? kJ/(kg·K)
+# 4.1868
+a58 = 5 N/mm × 2 'in' = ?? lbf
+# 57.1015
+a59 = 30 'kip' / (2 'in' × 0.5 'in') = ?? MPa
+# 206.8427
+a60 = (4 'in') (6 'in')^3 / 12 = ?? in⁴
+# 72
+a61 = 1 Pa·s = ?? lbf·s/ft²
+# 0.020885434
+a62 = 1 ft³/s = ?? gal/min
+# 448.831
+a63 = 1 g = ?? m/s²
+a64 = 1 kPa = ?? psf
+# 20.885434
+a65 = 1 N·m = ?? lbf·in
+# 8.8507458
+a66 = 1 kg/m³ = ?? lb/ft³
+# 0.062427961
+a67 = 1 L/s = ?? ft³/min
+# 2.1188800
+a68 = 1 MPa = ?? N/mm²
+a69 = 1 kJ/kg = ?? Btu/lb
+# 0.4299226
+a70 = 1 ton of refrigeration = ?? kW
+a71 = 1 hp = ?? ft·lbf/s
+# 550
+a72 = 1 in = ?? mm
+a73 = 1 survey foot = ?? m
+a74 = 1 µm = ?? in
+a75 = 1 kN/m² = ?? psi
+# 0.1450377
+a76 = 1 mm²/s = ?? cSt
+a77 = 1 deg = ?? rad
+a78 = 1 gon = ?? °
+a79 = 1 kcal = ?? kJ
+a80 = 1 daN = ?? N

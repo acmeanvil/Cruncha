@@ -1,0 +1,17 @@
+rows compared 1405
+tabulated value is sqrt(I/A) cut to 1 decimal where rounding would go up: 593
+tabulated value is sqrt(I/A) rounded up to 1 decimal: 74
+neither (differs from the rounded value by more than 0.01 cm): 219
+largest shortfall: (-0.05380961755057317, ('IPE 80', 'i_z', 1, 1.057))
+('HE 100 A', 'i_y', 4, 4.059, '-1.44%')
+('HE 100 A', 'i_z', 2.5, 2.512, '-0.49%')
+('HE 300 B', 'i_y', 12.9, 12.99, '-0.69%')
+('HE 200 B', 'i_y', 8.5, 8.54, '-0.47%')
+('HE 300 B', 'i_z', 7.5, 7.578, '-1.03%')
+('HE 200 B', 'i_z', 5, 5.064, '-1.27%')
+('IPE 300', 'i_y', 12.4, 12.463, '-0.50%')
+('IPE 200', 'i_y', 8.2, 8.257, '-0.69%')
+('IPE 300', 'i_z', 3.3, 3.35, '-1.49%')
+('IPE 200', 'i_z', 2.2, 2.234, '-1.54%')
+('UPN 100', 'i_y', 3.9, 3.906, '-0.16%')
+('UPN 100', 'i_z', 1.5, 1.473, '1.82%')

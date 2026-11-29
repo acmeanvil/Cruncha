@@ -1,0 +1,20 @@
+[package]
+name = "probe"
+version = "0.0.1"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace]
+
+[dependencies]
+cruncha-store = { path = "../../Cruncha/crates/cruncha-store" }
+cruncha-eval = { path = "../../Cruncha/crates/cruncha-eval" }
+cruncha-units = { path = "../../Cruncha/crates/cruncha-units" }
+cruncha-lang = { path = "../../Cruncha/crates/cruncha-lang" }
+cruncha-graph = { path = "../../Cruncha/crates/cruncha-graph" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs"] }
+serde_json = "1"
+tempfile = "3"
+
+[profile.dev.package."*"]
+opt-level = 2
