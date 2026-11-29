@@ -40,6 +40,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0034](0034-number-display.md) | How results show numbers: decimal places (Automatic or a fixed 0–8) and separators (1,234.56, 1.234,56, …), app-wide and per document (the document wins); always typed with a dot | Accepted (§2's `format` sentence: see 0036) |
 | [0036](0036-format-statements.md) | A `format = "…"` calc applies from where it stands to the next one; several are allowed; Python values and unpacked names follow the format in force (supersedes a sentence of 0034 §2) | Accepted |
 | [0037](0037-rust-cell-build-confined.md) | A Rust cell's build is confined: one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources; no precompiled code loaded from disk (amends 0006) | Proposed |
+| [0039](0039-adapter-agents.md) | What the agents in the panel may do: the built-in agent reaches only Cruncha's tools; adapter agents are programs on this computer, refused file, command and web actions by default, started without other keys (refines 0009, 0024) | Proposed |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 
