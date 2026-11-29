@@ -231,11 +231,16 @@ The cold prelude figure is higher than S5's 30 s. The difference is mostly the m
 ## Action Items
 
 1. [x] Stages 1 and 2 (`cruncha-kernel-rs` `build.rs`), the cell cache as `.wasm` (`cells.rs`), `CELL_FORMAT` `rust-cell/3`.
+   - *Follow-up 2026-11-29:* each build has its own folder (`cells/<hash>/.build-<unique>`) and renames its module over `cell.wasm` in one step, so sessions sharing a cache can't clash.
+   - The prelude's build is setup: the first Rust job of a session does it before the cell, outside its timeout, shown as "Preparing Rust cells…" and logged.
+   - The guest no longer embeds `cruncha-units`' palette catalog, which it doesn't compile.
 2. [x] `cruncha_kernel_py::sandbox::Rules` (SBPL; Windows grants and launcher, `cfg`-gated), the app's `--build-sandbox`.
 3. [x] The lexical check (`scan::refused`).
 4. [x] Tests: the review's probe (`tests/build_sandbox.rs`), the sandbox past the lexical check, ordinary cells; warm and cold timings from `rs_bench`.
-5. [ ] Windows: run the tests on CI's `windows` job with a real toolchain. The job now sets one up with `examples/setup_rust.rs` and passes it to the tests as `CRUNCHA_TEST_RUST_BASE`. Not run yet:
-   - `cruncha-kernel-py` (`sandbox.rs`, `sandbox/windows.rs`) was type-checked for `x86_64-pc-windows-msvc` on the Mac;
-   - `cruncha-kernel-rs` couldn't be cross-checked there, because wasmtime's zstd needs a Windows C toolchain.
+5. [x] Windows: run the tests on CI's `windows` job with a real toolchain. The job sets one up with `examples/setup_rust.rs` and passes it to the tests as `CRUNCHA_TEST_RUST_BASE`. **Done 2026-11-29** (CI run 46309134272, `windows` job green: every build-sandbox and Rust-cell test). What it took:
+   - **Error 203** (`ERROR_ENVVAR_NOT_FOUND`) from `CreateProcessW`: an AppContainer process's block must carry the profile variables, from which Windows places the container's own folders. The launcher now keeps its own environment and gives the build an explicit, sorted Unicode block of only `windows::BUILD_ENVIRONMENT`. That is the minimum on Windows: `SystemRoot`, `windir`, `SystemDrive`, `PATH` (System32), `TEMP`/`TMP`/`TMPDIR` (the build's `tmp/`), and `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`. The last three name the user's profile folder, not its contents; Windows points `TEMP`/`LOCALAPPDATA` at the container's `…\Packages\io.github.acmeanvil.cruncha.build\AC` for the build.
+   - **"rust-lld.exe: permission denied"**: LLVM's tools expand their own path with `GetLongPathNameW` at start, which lists every folder above it. The build's container is now given list, attributes and traverse, on each folder above its trees only. These are not inherited, and are written with `SetFileSecurityW` so the profile folders aren't re-walked. It can see names there, not read files.
+   - **`0x800703fa`** (`ERROR_KEY_DELETED`) when parallel builds created the container's profile at once: profiles are created one at a time per process with retries, and the launcher only derives the SID.
+   - `link.exe` isn't needed (the wasm link is `wasm-component-ld` → `rust-lld`), and the process limit of 8 holds.
 6. [ ] Linux: the build sandbox (ADR-0040, package 17), at `Rules::command`'s Linux arm.
 7. [ ] Later: confine stage 1; a `cruncha-sandbox` crate.
