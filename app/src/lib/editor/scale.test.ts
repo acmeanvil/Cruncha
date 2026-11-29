@@ -52,12 +52,17 @@ test("PERF-1: at 5,000 cells a keystroke costs the model little, a selection mov
 
   const key = fastest(() => (state = state.apply(state.tr.insertText("x", mid + 1))), 30);
   const select = fastest(() => (state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, mid + 1)))), 30);
-  let saved = 0;
-  sync.changed();
-  const t = performance.now();
-  await sync.flush();
-  saved = performance.now() - t;
-  expect((commit.mock.calls.at(-1)?.[0] as unknown[]).length).toBe(1);
+  // The fastest of several saves, each after one more keystroke: one save on a busy machine
+  // (the whole suite in parallel) can take a GC pause.
+  let saved = Infinity;
+  for (let i = 0; i < 8; i++) {
+    state = state.apply(state.tr.insertText("x", mid + 1));
+    sync.changed();
+    const t = performance.now();
+    await sync.flush();
+    saved = Math.min(saved, performance.now() - t);
+    expect((commit.mock.calls.at(-1)?.[0] as unknown[]).length).toBe(1);
+  }
   console.log(`${n} cells | keystroke (model) ${key.toFixed(2)} ms | selection move ${select.toFixed(3)} ms | save ${saved.toFixed(1)} ms`);
   // Generous bounds (the review measured 10 ms a keystroke and a save over every block):
   // they fail on the linear passes, not on a busy machine.

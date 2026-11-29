@@ -1114,8 +1114,14 @@
       // Not running in Tauri (tests).
     }
   });
+  // Nothing of this editor runs after it has gone (ADR-0032 package 15 follow-up): its timers
+  // and its idle save stop with it. Leaving saved what was pending (`leaveApp`).
   onDestroy(() => {
     unlistenDrop?.();
+    clearTimeout(outlineTimer);
+    clearTimeout(hideTimer);
+    cancelAnimationFrame(frame);
+    sync.stop();
     view?.destroy();
   });
 

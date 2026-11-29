@@ -2,7 +2,7 @@
 // The real App.svelte in jsdom over a fake backend with two open documents (from ADR-0032's
 // review B harness): ProseMirror, DocSync and every component are the real ones; `invoke`,
 // `listen`, the window, the webview and the file dialogs are replaced.
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import type { Cell } from "../lib/api";
 
 export const para = (text: string) => JSON.stringify({ type: "paragraph", content: text ? [{ type: "text", text }] : [] });
@@ -73,6 +73,13 @@ export async function invoke(cmd: string, args: any = {}): Promise<any> {
 }
 
 export const views: any[] = [];
+// A test that failed before unmounting its App leaves its editor's view live: destroyed here, so
+// ProseMirror's observer can't fire after the file's jsdom is gone (see test/views.ts).
+afterEach(async () => {
+  for (const v of views) v.destroy();
+  // The debug log's batch (log.ts, 500 ms) goes now rather than after the file.
+  (await import("../lib/log")).flushLog();
+});
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (c: string, a: any) => invoke(c, a), convertFileSrc: (s: string) => s, Channel: class {} }));
 export const listeners = new Map<string, ((e: { payload: any }) => void)[]>();
 /** Deliver a backend event to the page, as Tauri would. */

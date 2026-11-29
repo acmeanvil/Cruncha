@@ -131,6 +131,11 @@ export class DocSync {
     return [...this.committed.values()].sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : 0));
   }
 
+  /** The editor has gone: no idle save fires after it (a save already sent finishes). */
+  stop() {
+    clearTimeout(this.timer);
+  }
+
   /** Drop the edits not committed yet (the user chose to lose them). */
   discard() {
     clearTimeout(this.timer);

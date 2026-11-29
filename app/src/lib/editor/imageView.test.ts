@@ -5,6 +5,7 @@
 import { expect, test, vi } from "vitest";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import { editorView } from "../../test/views";
 import { undo } from "prosemirror-history";
 import type { Cell } from "../api";
 
@@ -52,7 +53,7 @@ function mount(cells: Cell[], origin = "document:DOC_A@v3") {
   const el = document.createElement("div");
   document.body.append(el);
   const state = EditorState.create({ doc: docFromCells(cells), plugins: editorPlugins(() => {}) });
-  return new EditorView(el, {
+  return editorView(el, {
     state,
     nodeViews: { image: (n, v, getPos) => new ImageView(n, v, getPos, host) },
     transformCopied: (slice) => stampOrigin(slice, origin),
