@@ -109,7 +109,7 @@ describe("saving", () => {
   function setup(cells: Cell[]) {
     let s = stateFor(cells);
     const sync = new DocSync(() => s.doc, () => {}, () => {});
-    sync.load(cells);
+    sync.load(cells, { doc: "D", version: 1 });
     return {
       sync,
       get: () => s,
@@ -134,6 +134,7 @@ describe("saving", () => {
       s = t.get();
       const nodes = [cellToNode(cell(null as unknown as string, "prose", null as unknown as string, para("Beam"))), cellToNode(cell(null as unknown as string, "calc", null as unknown as string, "w = 1 kN/m_"))];
       t.set(s.apply(s.tr.insert(s.doc.content.size, nodes)));
+      return true;
     });
     expect(commit).toHaveBeenCalledTimes(2);
     expect(commit.mock.calls[0][1]).toBe("edit calc M = 3 = ?");
@@ -212,7 +213,7 @@ describe("saving", () => {
     const states: string[] = [];
     let s = stateFor(SAMPLE);
     const sync = new DocSync(() => s.doc, () => {}, (st) => states.push(st.status));
-    sync.load(SAMPLE);
+    sync.load(SAMPLE, { doc: "D", version: 1 });
     s = s.apply(s.tr.insertText("!", 2));
     sync.changed();
     await sync.flush();
@@ -220,6 +221,105 @@ describe("saving", () => {
     await sync.flush();
     expect(commit).toHaveBeenCalledTimes(2);
     expect(sync.state.status).toBe("saved");
+  });
+
+  test("a save goes to the document and version it was loaded with, then builds on its own result (UI-1)", async () => {
+    commit.mockResolvedValueOnce({ info: { id: "D", version: 2 }, results: {} }).mockResolvedValue({ info: { id: "D", version: 4 }, results: {} });
+    const t = setup(SAMPLE);
+    let s = t.get();
+    t.set(s.apply(s.tr.insertText("!", 2)));
+    expect(await t.sync.flush()).toBe(true);
+    expect(commit.mock.calls[0][2]).toEqual({ doc: "D", version: 1 });
+    s = t.get();
+    t.set(s.apply(s.tr.insertText("?", 2)));
+    await t.sync.flush();
+    expect(commit.mock.calls[1][2]).toEqual({ doc: "D", version: 2 });
+  });
+
+  test("with nothing to save into (a past version), an edit fails to save, loudly", async () => {
+    let s = stateFor(SAMPLE);
+    const sync = new DocSync(() => s.doc, () => {}, () => {});
+    sync.load(SAMPLE, null);
+    s = s.apply(s.tr.insertText("!", 2));
+    sync.changed();
+    expect(await sync.flush()).toBe(false);
+    expect(commit).not.toHaveBeenCalled();
+    expect(sync.state.status).toBe("error");
+  });
+
+  test("flush reports whether the edits are committed (UI-2)", async () => {
+    commit.mockRejectedValueOnce("disk full").mockResolvedValue({ info: { id: "D", version: 2 }, results: {} });
+    const t = setup(SAMPLE);
+    const s = t.get();
+    t.set(s.apply(s.tr.insertText("!", 2)));
+    expect(await t.sync.flush()).toBe(false);
+    expect(t.sync.state).toEqual({ status: "error", error: "disk full" });
+    expect(await t.sync.flush()).toBe(true);
+    expect(t.sync.state.status).toBe("saved");
+    // Nothing pending is also everything committed.
+    expect(await t.sync.flush()).toBe(true);
+  });
+
+  test("a kept editor state with uncommitted edits is found out, not shown as saved (UI-2)", async () => {
+    commit.mockResolvedValue({ info: { id: "D", version: 2 }, results: {} });
+    // The tab was left with an edit its save didn't take, and comes back to the same version.
+    let s = stateFor(SAMPLE);
+    s = s.apply(s.tr.insertText("!", 2));
+    const sync = new DocSync(() => s.doc, () => {}, () => {});
+    sync.load(SAMPLE, { doc: "D", version: 1 });
+    expect(sync.state.status).toBe("saved");
+    sync.recheck();
+    expect(sync.state.status).toBe("pending");
+    await sync.flush();
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0][0][0].cell.id).toBe("P");
+    // The same state that matches what's committed is left alone.
+    const clean = new DocSync(() => stateFor(SAMPLE).doc, () => {}, () => {});
+    clean.load(SAMPLE, { doc: "D", version: 1 });
+    clean.recheck();
+    expect(clean.state.status).toBe("saved");
+  });
+
+  test("a template isn't inserted over edits that failed to save: they'd be stamped as its (UI-12)", async () => {
+    commit.mockRejectedValueOnce("disk full").mockResolvedValue({ info: { id: "D", version: 2 }, results: {} });
+    const t = setup(SAMPLE);
+    let s = t.get();
+    // The user's own new block, not saved yet.
+    t.set(s.apply(s.tr.insert(s.doc.content.size, cellToNode(cell(null as unknown as string, "prose", null as unknown as string, para("my note"))))));
+    let inserted = false;
+    await expect(
+      t.sync.insertAs("template:test.beam@1.0.0", "Insert template Beam 1.0.0", () => {
+        inserted = true;
+        return true;
+      }),
+    ).rejects.toThrow("disk full");
+    expect(inserted).toBe(false);
+    // Saved later, it is the user's.
+    await t.sync.flush();
+    const sent = commit.mock.calls[1][0].map((c: { cell: Cell }) => [JSON.parse(c.cell.source).content?.[0]?.text, c.cell.provenance]);
+    expect(sent).toEqual([["my note", { state: "human" }]]);
+  });
+
+  test("an insert that finds the editor moved on commits nothing as imported", async () => {
+    commit.mockResolvedValue({ info: { id: "D", version: 2 }, results: {} });
+    const t = setup(SAMPLE);
+    expect(await t.sync.insertAs("template:test.beam@1.0.0", "Insert template Beam 1.0.0", () => false)).toBe(false);
+    expect(commit).not.toHaveBeenCalled();
+    const s = t.get();
+    t.set(s.apply(s.tr.insertText("!", 2)));
+    await t.sync.flush();
+    expect(commit.mock.calls[0][1]).toBe("edit text");
+  });
+
+  test("discarding drops what is pending", async () => {
+    commit.mockRejectedValueOnce("disk full");
+    const t = setup(SAMPLE);
+    const s = t.get();
+    t.set(s.apply(s.tr.insertText("!", 2)));
+    expect(await t.sync.flush()).toBe(false);
+    t.sync.discard();
+    expect(t.sync.state.status).toBe("saved");
+    expect(t.sync.committedCells().map((c) => c.id)).toEqual(["P", "H", "C", "Y", "D"]);
   });
 
   test("messages", () => {

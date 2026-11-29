@@ -38,7 +38,7 @@ fn num(v: f64, unit: Option<serde_json::Value>) -> serde_json::Value {
 #[tokio::test]
 async fn hello_scan_and_run() {
     let Some(mut k) = kernel().await else { return };
-    assert_eq!(k.hello().protocol, 1);
+    assert_eq!(k.hello().protocol, 2);
     assert!(k.hello().python.starts_with("3.13"), "{:?}", k.hello());
 
     let s = k
@@ -62,6 +62,7 @@ async fn hello_scan_and_run() {
         cell: "PY".into(),
         source: "import numpy as np\nx = np.linspace(0, L, 5)\nmoment = (w * x * (L - x) / 2).to('kip*ft')\nM_max = moment.max()\nprint('ok')".into(),
         defines: vec!["x".into(), "moment".into(), "M_max".into()],
+        key: "k-py".into(),
         ..Default::default()
     };
     req.inputs.insert("L".into(), num(26.0, Some(ft)));
@@ -85,7 +86,7 @@ async fn hello_scan_and_run() {
                 cell: "P2".into(),
                 source: "half = M_max / 2\nhalf".into(),
                 defines: vec!["half".into()],
-                python_inputs: vec!["M_max".into()],
+                python_inputs: [("M_max".to_string(), "k-py".to_string())].into(),
                 ..Default::default()
             },
             None,
@@ -98,6 +99,25 @@ async fn hello_scan_and_run() {
         "{:?}",
         r.outputs
     );
+
+    // ADR-0032 ENG-1: naming an input with another run's key is refused, not run.
+    let stale = k
+        .run(
+            &RunRequest {
+                cell: "P3".into(),
+                source: "third = M_max / 3".into(),
+                defines: vec!["third".into()],
+                python_inputs: [("M_max".to_string(), "k-other".to_string())].into(),
+                ..Default::default()
+            },
+            None,
+        )
+        .await;
+    assert!(
+        matches!(&stale, Err(cruncha_kernel_py::Error::Worker(e)) if e.contains("another run")),
+        "{stale:?}"
+    );
+    assert!(k.is_alive(), "a refused request leaves the worker running");
     k.shutdown().await;
 }
 

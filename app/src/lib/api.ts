@@ -781,8 +781,10 @@ export const api = {
   clearImageCache: () => call<number>("clear_image_cache"),
   openDocument: (path: string) => call<DocInfo>("open_document", { path }),
   createDocument: (path: string) => call<DocInfo>("create_document", { path }),
-  commit: (changes: Change[], message: string, doc?: string) =>
-    call<CommitView>("commit", { changes, message, ...(doc ? { doc } : {}) }),
+  /** The editor's save: `to` is the document and version the edits were made in (ADR-0032
+   *  UI-1), never the active tab; the backend refuses one its document didn't have. */
+  commit: (changes: Change[], message: string, to: { doc: string; version: number }) =>
+    call<CommitView>("commit", { changes, message, doc: to.doc, base: to.version }),
   results: (at: At) => call<Record<string, CellResult>>("results", { at }),
   previewCalc: (source: string, doc?: string) => call<CellResult>("preview_calc", { source, ...(doc ? { doc } : {}) }),
   /** Name the latest version as a known-good snapshot. */

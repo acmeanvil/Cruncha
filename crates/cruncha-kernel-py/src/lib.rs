@@ -142,14 +142,20 @@ pub struct Scan {
 }
 
 /// Run one cell. Inputs from calc cells are sent as values; inputs defined by other Python
-/// cells are already in the worker and are named in `python_inputs`.
+/// cells are already in the worker and are named in `python_inputs`, each with the `key` of
+/// the run whose value the cell must get. The worker keeps every value it defines with the
+/// request's `key`, and refuses a request (an [`Error::Worker`], never a cell result) whose
+/// Python input it doesn't hold from that run (ADR-0032, ENG-1).
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct RunRequest {
     pub cell: String,
     pub source: String,
     pub defines: Vec<String>,
     pub inputs: BTreeMap<String, Json>,
-    pub python_inputs: Vec<String>,
+    /// Name → the key of the run that must have defined it.
+    pub python_inputs: BTreeMap<String, String>,
+    /// This run's key (the app's input hash): what the values it defines are kept with.
+    pub key: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

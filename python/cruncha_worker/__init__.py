@@ -6,4 +6,4 @@ with length-prefixed frames (``protocol.py``). User code never writes to that ch
 ``sys.stdout`` is captured per cell, and file descriptor 1 is pointed at stderr.
 """
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2

@@ -170,9 +170,27 @@ class Run(unittest.TestCase):
         self.assertEqual(r["defines"][0]["name"], "M")
         self.assertIn("126.75", r["outputs"][0]["text"])
         # A later cell reads M from the worker, not from the app.
-        r2 = main.run({"cell": "B", "source": "M2 = 2 * M", "defines": ["M2"], "python_inputs": ["M"]}, [])
+        r2 = main.run({"cell": "B", "source": "M2 = 2 * M", "defines": ["M2"], "python_inputs": {"M": ""}}, [])
         self.assertEqual(r2["status"], "done", r2["error"])
         self.assertIn("M2", main.STORE)
+
+    def test_a_python_input_must_be_from_the_run_the_document_shows(self):
+        # ADR-0032 ENG-1: A ran with x = 1 (key k1), then with x = 2 (key k2). The document
+        # shows A's stored run for k1 while the worker holds a = 4 from k2: B must not get 4.
+        main.run({"cell": "A", "source": "a = x * 2", "defines": ["a"], "key": "k1", "inputs": {"x": num(1)}}, [])
+        main.run({"cell": "A", "source": "a = x * 2", "defines": ["a"], "key": "k2", "inputs": {"x": num(2)}}, [])
+        self.assertEqual(main.STORE["a"][0], "k2")
+        with self.assertRaises(main.StaleInput):
+            main.run({"cell": "B", "source": "b = a + 10", "defines": ["b"], "key": "kb", "python_inputs": {"a": "k1"}}, [])
+        r = main.run({"cell": "B", "source": "b = a + 10", "defines": ["b"], "key": "kb", "python_inputs": {"a": "k2"}}, [])
+        self.assertEqual((r["status"], r["defines"][0]["summary"]), ("done", "14"), r["error"])
+        self.assertEqual(main.STORE["b"][0], "kb", "kept with the key of the run that made it")
+        # A name the worker never computed is refused the same way, not run as a cell error.
+        with self.assertRaises(main.StaleInput):
+            main.run({"cell": "C", "source": "c = z", "defines": ["c"], "python_inputs": {"z": "kz"}}, [])
+        # The old form (a list of names, no keys) is refused loudly.
+        with self.assertRaises(TypeError):
+            main.run({"cell": "C", "source": "c = a", "defines": ["c"], "python_inputs": ["a"]}, [])
 
     def test_cells_see_only_what_they_read(self):
         main.run({"cell": "A", "source": "secret = 1", "defines": ["secret"]}, [])

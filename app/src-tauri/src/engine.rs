@@ -317,7 +317,8 @@ pub struct StoredFrom {
     /// Cruncha's clock, µs.
     pub at_us: i64,
     pub env: String,
-    /// Computed on another computer: its numbers weren't reproduced here.
+    /// Not run on this computer: this installation didn't store this row (`ran_here`;
+    /// AGENT-3), whatever its `by` says. Its numbers weren't reproduced here.
     pub elsewhere: bool,
     /// Computed with another Python environment (ADR-0019): shown only because the cell
     /// can't run here; it would run again otherwise.
@@ -551,6 +552,18 @@ pub struct Engine {
     /// Stored runs from another Python environment, by cell, keyed by their base hash: shown
     /// when the cell can't run here (ADR-0019).
     foreign: HashMap<String, PyOutcome>,
+    /// The runs whose values the Python worker holds now, by cell id: the key of the last
+    /// run of that cell in this worker that finished (ADR-0032, ENG-1). A cell reading
+    /// another Python cell runs only when the worker holds the run the document shows for it.
+    held: HashMap<String, String>,
+    /// Cells that must run before a stored or memoized outcome is shown again: Run was
+    /// pressed on them (ENG-3), or a cell below needs their values in the worker (ENG-2).
+    must_run: HashSet<String>,
+    /// Which stored results this installation computed (AGENT-3); everything else is "not
+    /// run on this computer".
+    pub here: crate::ran_here::Shared,
+    /// The document's id, for [`Engine::here`].
+    pub doc_id: String,
 }
 
 /// A Python cell's hashes in one evaluation.
@@ -578,6 +591,10 @@ pub struct Run {
     pub missing: Vec<PyKey>,
     /// Every Python cell's input hash, by cell id (whether it had an outcome or not).
     pub keys: HashMap<String, PyKey>,
+    /// Python cells whose values a cell due to run needs in the worker, and the worker
+    /// doesn't hold from the run the document shows: they must run again first
+    /// ([`Engine::evaluate_refilling`]).
+    pub refill: Vec<String>,
 }
 
 impl Engine {
@@ -605,6 +622,10 @@ impl Engine {
             unstored: Vec::new(),
             missed: Vec::new(),
             foreign: HashMap::new(),
+            held: HashMap::new(),
+            must_run: HashSet::new(),
+            here: Default::default(),
+            doc_id: String::new(),
         }
     }
 
@@ -679,17 +700,38 @@ impl Engine {
         }
     }
 
-    /// Run these cells again even if nothing changed (Run on a cell that already ran).
+    /// Run these cells again even if nothing changed (Run on a cell that already ran): until
+    /// they have run, neither their memo nor a stored result stands for them (ENG-3).
     pub fn rerun(&mut self, ids: &[String]) {
         for id in ids {
             self.py_memo.remove(id);
+            self.must_run.insert(id.clone());
         }
     }
 
     /// The worker restarted: every value it held is gone.
     pub fn python_restarted(&mut self) {
         self.py_memo.clear();
+        self.held.clear();
         self.running = None;
+    }
+
+    /// [`Engine::evaluate`], then again while a cell due to run needs an upstream Python
+    /// cell to run first in the worker ([`Run::refill`]): those are marked to run, and come
+    /// back as jobs (ENG-2). The run loop and the last step of the stored-results lookup use
+    /// this; the lookup's rounds use plain `evaluate`, so a downstream cell that is then
+    /// found in the store doesn't make its upstream run.
+    pub fn evaluate_refilling(&mut self, cells: &[Cell]) -> Run {
+        let mut run = self.evaluate(cells);
+        for _ in 0..cells.len() {
+            let new: Vec<String> = run.refill.iter().filter(|id| !self.must_run.contains(*id)).cloned().collect();
+            if new.is_empty() {
+                break;
+            }
+            self.must_run.extend(new);
+            run = self.evaluate(cells);
+        }
+        run
     }
 
     pub fn set_running(&mut self, job: Option<&PyJob>) {
@@ -759,6 +801,17 @@ impl Engine {
             }
             Err(e) => PyView::state(PyState::Error, Some(e)),
         };
+        // The worker keeps what a finished Python run defined, with its key; a run that
+        // didn't finish dropped the cell's old values (worker `run`), and a refused request
+        // (an `Err`) leaves them unknown.
+        if job.kind == CellKind::Python {
+            if view.state == PyState::Done && view.note.is_none() {
+                self.held.insert(job.id.clone(), job.key.clone());
+            } else {
+                self.held.remove(&job.id);
+            }
+        }
+        self.must_run.remove(&job.id);
         // It ran, so this source is approved (it re-runs on its own when its inputs change,
         // also after a worker restart).
         self.approved
@@ -778,6 +831,12 @@ impl Engine {
         }
     }
 
+    /// Queue a run to be stored, as [`Engine::record`] does.
+    #[cfg(test)]
+    pub fn push_unstored_for_tests(&mut self, r: RunRecord) {
+        self.unstored.push(r);
+    }
+
     /// Finished runs to write to the document's stored results (and forget here).
     pub fn take_unstored(&mut self) -> Vec<RunRecord> {
         std::mem::take(&mut self.unstored)
@@ -785,11 +844,12 @@ impl Engine {
 
     /// A stored run as an outcome, keyed by `key`.
     fn outcome_of(&self, source: &str, r: RunRecord, key: String) -> PyOutcome {
-        let host = |by: &str| by.rsplit_once('@').map(|(_, h)| h.to_owned());
+        // Run here only if this installation stored this very row (AGENT-3): the row's own
+        // `computed_by` is whatever its writer put there.
+        let elsewhere = !self.here.lock().unwrap().contains(&self.doc_id, &r);
         let defines: Vec<Defined> = serde_json::from_value(r.values).unwrap_or_default();
         let outputs: Vec<OutputView> = serde_json::from_value(r.outputs).unwrap_or_default();
         let (values, defined) = self.values_of(&defines);
-        let elsewhere = host(&r.computed_by) != host(&self.computed_by);
         let other_env = r.env != self.env;
         let view = PyView {
             state: match r.status {
@@ -846,6 +906,8 @@ impl Engine {
         e.py_names = self.py_names.clone();
         e.env = self.env.clone();
         e.computed_by = self.computed_by.clone();
+        e.here = self.here.clone();
+        e.doc_id = self.doc_id.clone();
         e.python_available = self.python_available;
         e.rust_available = self.rust_available;
         e.rust_env = self.rust_env.clone();
@@ -952,6 +1014,8 @@ impl Engine {
         let mut py_keys: HashMap<String, PyKey> = HashMap::new();
         // Names defined in Python whose values calcs can't use, with what they are.
         let mut opaque: HashMap<String, String> = HashMap::new();
+        // Upstream Python cells the worker must run again first ([`Run::refill`]).
+        let mut refill: Vec<String> = Vec::new();
         let order: Vec<String> = graph.order().map(str::to_owned).collect();
         for id in &order {
             let node = graph
@@ -1006,6 +1070,7 @@ impl Engine {
                         &mut py_pending,
                         &mut py_keys,
                         &mut opaque,
+                        &mut refill,
                     );
                     out.insert(id.clone(), result);
                     continue;
@@ -1074,7 +1139,7 @@ impl Engine {
         self.memo.retain(|id, _| live.contains(id));
         self.py_memo.retain(|id, _| live.contains(id));
         self.vars = vars;
-        Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys }
+        Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys, refill }
     }
 
     /// Why a cell can't use its inputs yet, if it can't.
@@ -1143,6 +1208,7 @@ impl Engine {
         py_pending: &mut HashSet<String>,
         py_keys: &mut HashMap<String, PyKey>,
         opaque: &mut HashMap<String, String>,
+        refill: &mut Vec<String>,
     ) {
         let id = cell.id.as_str();
         let set = |r: &mut CellResult, state, note: Option<String>| {
@@ -1180,13 +1246,17 @@ impl Engine {
         };
         let mut waiting = false;
         let mut blocked: Option<String> = None;
+        // Upstream Python cells whose shown run the worker doesn't hold (ENG-1, ENG-2).
+        let mut not_held: Vec<(String, String)> = Vec::new();
         for name in &result.reads {
             let definer = graph.definer(name);
             let definer_kind = definer.and_then(|d| cell_of.get(d)).map(|c| c.kind);
             match definer_kind {
-                // A Python cell reading another Python cell's value: it's in the worker.
+                // A Python cell reading another Python cell's value: it's in the worker, and
+                // it must be the value of the run the document shows for that cell (its key).
                 Some(CellKind::Python) if cell.kind == CellKind::Python => {
                     let d = definer.unwrap();
+                    let (up, up_base) = py_keys.get(d).map_or(("?", "?"), |k| (k.key.as_str(), k.base.as_str()));
                     if py_pending.contains(d) {
                         waiting = true;
                     } else if self
@@ -1197,11 +1267,12 @@ impl Engine {
                         blocked.get_or_insert(format!(
                             "{name} comes from a Python cell that hasn't run successfully"
                         ));
+                    } else if self.held.get(d).map(String::as_str) != Some(up) {
+                        not_held.push((name.clone(), d.to_owned()));
                     }
-                    let (up, up_base) = py_keys.get(d).map_or(("?", "?"), |k| (k.key.as_str(), k.base.as_str()));
                     parts.push((name.clone(), format!("python:{up}")));
                     base_parts.push((name.clone(), format!("python:{up_base}")));
-                    request.python_inputs.push(name.clone());
+                    request.python_inputs.insert(name.clone(), up.to_owned());
                 }
                 // Values between languages (and from Rust) travel as Plain, like calc values.
                 Some(k @ (CellKind::Python | CellKind::Rust)) => {
@@ -1265,17 +1336,6 @@ impl Engine {
         let k = PyKey { id: id.to_owned(), key: key.clone(), base: base.clone() };
         py_keys.insert(id.to_owned(), k.clone());
 
-        if let Some(o) = self.py_memo.get(id).filter(|o| o.key == key) {
-            return apply_outcome(o, vars, opaque, result);
-        }
-        self.missed.push(k);
-        if self.running.as_ref() == Some(&(id.to_owned(), key.clone())) {
-            py_pending.insert(id.to_owned());
-            return set(result, PyState::Running, None);
-        }
-        // A cell that can't run here shows a run from another environment, if there is one
-        // (ADR-0019); one that can run, runs.
-        let foreign = self.foreign.get(id).filter(|o| o.key == base);
         let cannot = if self.past {
             Some(PyState::Past)
         } else if cell.kind == CellKind::Python && !self.python_available {
@@ -1289,6 +1349,21 @@ impl Engine {
         } else {
             None
         };
+        // Its outcome for these inputs, unless it must run first (Run was pressed, or a cell
+        // below needs its values in the worker) and can.
+        let must = self.must_run.contains(id) && cannot.is_none();
+        match self.py_memo.get(id).filter(|o| o.key == key) {
+            Some(o) if !must => return apply_outcome(o, vars, opaque, result),
+            Some(_) => {}
+            None => self.missed.push(k),
+        }
+        if self.running.as_ref() == Some(&(id.to_owned(), key.clone())) {
+            py_pending.insert(id.to_owned());
+            return set(result, PyState::Running, None);
+        }
+        // A cell that can't run here shows a run from another environment, if there is one
+        // (ADR-0019); one that can run, runs.
+        let foreign = self.foreign.get(id).filter(|o| o.key == base);
         if let Some(state) = cannot {
             return match foreign {
                 Some(o) => apply_outcome(o, vars, opaque, result),
@@ -1298,6 +1373,23 @@ impl Engine {
         if let Some(why) = blocked {
             return set(result, PyState::Blocked, Some(why));
         }
+        // Python inputs the worker holds from another run (or not at all): their cells run
+        // again first, and this one waits for them.
+        for (name, d) in not_held {
+            if self.must_run.contains(&d) {
+                // Marked to run, yet not queued: it can't run now.
+                return set(
+                    result,
+                    PyState::Blocked,
+                    Some(format!("{name} comes from a Python cell that has to run again first, and it can't run now")),
+                );
+            }
+            if !refill.contains(&d) {
+                refill.push(d);
+            }
+            waiting = true;
+        }
+        request.key = key.clone();
         py_pending.insert(id.to_owned());
         if !waiting {
             jobs.push(PyJob {
@@ -1408,7 +1500,9 @@ fn clean_message(m: &str) -> String {
 /// Bump when a change to the engine or the worker would make an old stored result wrong for
 /// the same inputs (how values or outputs are encoded, how inputs are passed): every code
 /// cell's input hash changes, so nothing stored earlier is reused (ADR-0018).
-pub const RESULT_FORMAT: u32 = 1;
+/// 2 (ADR-0032, ENG-1): Python inputs are checked against the run the document shows, so runs
+/// stored under 1 may have been computed from another run's values.
+pub const RESULT_FORMAT: u32 = 2;
 
 /// What a code cell's run depends on, as hex SHA-256 (ADR-0018 §2): stable across Rust
 /// versions, platforms and sessions, so it can key stored results. `inputs` are each name it
@@ -1924,7 +2018,7 @@ mod tests {
     }
 
     /// Also computed independently with Python's hashlib (no environment field).
-    const GOLDEN_BASE_HASH: &str = "4cd0e7b863a1e970b21b0493a84998c095a81c8dede7e62aa9883c8c1eb5f949";
+    const GOLDEN_BASE_HASH: &str = "715f1511b0bde08b1262347c480fb5c34997ce17f04ae0fe6883a6af0397c16c";
 
     #[test]
     fn runs_from_another_environment_show_only_where_the_cell_cant_run() {
@@ -1951,6 +2045,8 @@ mod tests {
             computed_by: "user:me@here".into(),
             doc_version: 1,
         };
+        // Stored by this installation (AGENT-3: the host in `computed_by` alone doesn't say so).
+        e.here.lock().unwrap().add([crate::ran_here::digest(&e.doc_id, &record)]);
         assert_eq!(e.use_foreign(&cells, vec![record]), 1);
         // Untrusted: it can't run, so the old environment's output shows, labelled.
         let r = e.evaluate(&cells);
@@ -1967,7 +2063,7 @@ mod tests {
         assert_eq!(r.jobs[0].base, k.base);
     }
 
-    const GOLDEN_HASH: &str = "02637db6f304c86dcac63b09556214fe48472eb2fcea079155fba0ea8a36a3a6";
+    const GOLDEN_HASH: &str = "a0945f69b484477f8210117d8a16fcaaf47694ca3477bce8caf3a4b86d6d7387";
 
     #[test]
     fn python_keys_follow_calc_values_and_the_environment() {
@@ -2026,5 +2122,118 @@ mod tests {
         assert_eq!(py.outputs, vec![OutputView::Text { text: "hi".into() }]);
         assert!(run.missing.is_empty() && run.jobs.is_empty());
         assert!(run.results["B"].text.ends_with('5'), "{:?}", run.results["B"]);
+    }
+
+    /// A stored run as [`Engine::take_unstored`] gives it, for feeding back as `use_stored`.
+    fn stored_from(e: &mut Engine, job: &PyJob, r: RunResult) -> RunRecord {
+        e.record(job, Ok(r));
+        e.take_unstored().pop().unwrap()
+    }
+
+    fn number(v: f64) -> serde_json::Value {
+        serde_json::json!({"type": "number", "value": {"type": "float", "value": v}, "unit": null})
+    }
+
+    fn defined(name: &str, v: f64) -> RunResult {
+        done(vec![cruncha_kernel_py::Defined { name: name.into(), summary: v.to_string(), plain: number(v) }])
+    }
+
+    /// ENG-3: Run on a cell whose stored result matches its inputs runs it; once it has run,
+    /// its outcome stands again.
+    #[test]
+    fn run_ignores_a_matching_stored_result_until_the_cell_has_run() {
+        let cells = vec![py_cell("R", "a0", "r = 1")];
+        let mut e = Engine::new();
+        e.python_available = true;
+        e.trusted = true;
+        names(&mut e, "r = 1", &["r"], &[]);
+        e.approve(&cells);
+        let job = e.evaluate(&cells).jobs.remove(0);
+        let rec = stored_from(&mut e, &job, defined("r", 1.0));
+        e.rerun(&["R".into()]);
+        // What the stored-results lookup does next: it finds the run and offers it.
+        let run = e.evaluate(&cells);
+        assert_eq!(run.missing.len(), 1);
+        e.use_stored(&cells, vec![rec]);
+        let run = e.evaluate(&cells);
+        assert_eq!(run.results["R"].python.as_ref().unwrap().state, PyState::Queued, "Run runs it");
+        assert_eq!(run.jobs.len(), 1);
+        e.record(&run.jobs[0], Ok(defined("r", 1.0)));
+        let run = e.evaluate(&cells);
+        assert!(run.jobs.is_empty(), "it ran: done");
+        assert!(run.results["R"].python.as_ref().unwrap().stored.is_none());
+        // A cell that can't run (untrusted) still shows its stored result after Run.
+        let mut u = Engine::new();
+        u.python_available = true;
+        names(&mut u, "r = 1", &["r"], &[]);
+        u.rerun(&["R".into()]);
+        let k = u.evaluate(&cells).missing.remove(0);
+        let mut rec = e.take_unstored().pop().unwrap();
+        rec.input_hash = k.key;
+        u.use_stored(&cells, vec![rec]);
+        assert_eq!(u.evaluate(&cells).results["R"].python.as_ref().unwrap().state, PyState::Done);
+    }
+
+    /// ENG-1, ENG-2: a Python cell reading another Python cell is sent the key of the run the
+    /// document shows for it; when the worker doesn't hold that run (its outcome came from
+    /// the stored results, or the worker restarted), that cell runs first.
+    #[test]
+    fn a_python_input_the_worker_does_not_hold_runs_its_cell_first() {
+        let mut cells = vec![calc("X", "a0", "x = 1"), py_cell("A", "a1", "a = x * 2"), py_cell("B", "a2", "b = a + 1")];
+        let mut e = Engine::new();
+        e.python_available = true;
+        e.trusted = true;
+        names(&mut e, "a = x * 2", &["a"], &["x"]);
+        names(&mut e, "b = a + 1", &["b"], &["a"]);
+        names(&mut e, "b = a + 10", &["b"], &["a"]);
+        e.approve(&cells);
+        // x = 1: A, then B, which names A's key.
+        let a1 = e.evaluate_refilling(&cells).jobs.remove(0);
+        assert_eq!(a1.id, "A");
+        assert_eq!(a1.request.key, a1.key, "the worker keeps A's values with its key");
+        let a1_run = stored_from(&mut e, &a1, defined("a", 2.0));
+        let b1 = e.evaluate_refilling(&cells).jobs.remove(0);
+        assert_eq!(b1.request.python_inputs, [("a".to_string(), a1.key.clone())].into());
+        let b1_run = stored_from(&mut e, &b1, defined("b", 3.0));
+        // x = 2: both run again; the worker holds A's x = 2 run.
+        cells[0].source = "x = 2".into();
+        let a2 = e.evaluate_refilling(&cells).jobs.remove(0);
+        assert_ne!(a2.key, a1.key);
+        e.record(&a2, Ok(defined("a", 4.0)));
+        let b2 = e.evaluate_refilling(&cells).jobs.remove(0);
+        e.record(&b2, Ok(defined("b", 5.0)));
+        // Back to x = 1: both from the stored results.
+        cells[0].source = "x = 1".into();
+        e.evaluate(&cells);
+        e.use_stored(&cells, vec![a1_run, b1_run]);
+        let run = e.evaluate_refilling(&cells);
+        assert!(run.jobs.is_empty() && run.refill.is_empty(), "nothing runs");
+        assert_eq!(run.results["A"].values[0].tex, "2");
+        // B is edited and run: A's shown run (x = 1) isn't in the worker, so A runs first.
+        cells[2].source = "b = a + 10".into();
+        e.approve(&cells[2..]);
+        e.rerun(&["B".into()]);
+        let run = e.evaluate(&cells);
+        assert_eq!(run.refill, vec!["A".to_string()]);
+        assert!(run.jobs.is_empty(), "B waits; without refilling nothing is sent");
+        assert_eq!(run.results["B"].python.as_ref().unwrap().state, PyState::Queued);
+        let run = e.evaluate_refilling(&cells);
+        assert_eq!(run.jobs.len(), 1);
+        assert_eq!((run.jobs[0].id.as_str(), run.jobs[0].key.as_str()), ("A", a1.key.as_str()));
+        e.record(&run.jobs[0], Ok(defined("a", 2.0)));
+        let b = e.evaluate_refilling(&cells).jobs.remove(0);
+        assert_eq!(b.id, "B");
+        assert_eq!(b.request.python_inputs["a"], a1.key, "the run the document shows");
+        // After a worker restart nothing is held: B's next run waits for A again.
+        e.record(&b, Ok(defined("b", 12.0)));
+        e.python_restarted();
+        e.rerun(&["B".into()]);
+        let run = e.evaluate_refilling(&cells);
+        assert_eq!(run.jobs[0].id, "A");
+        // A failed run of A leaves nothing held: B is blocked, not sent.
+        e.record(&run.jobs[0], Err("the Python worker stopped".into()));
+        let run = e.evaluate_refilling(&cells);
+        assert!(run.jobs.is_empty());
+        assert_eq!(run.results["B"].python.as_ref().unwrap().state, PyState::Blocked);
     }
 }

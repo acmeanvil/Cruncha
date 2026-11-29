@@ -14,6 +14,9 @@ use cruncha_templates::{CodeOutcome, CodeRunner};
 
 const LOCK: &str = include_str!("../../../../python/requirements.lock");
 
+/// The key every worked-example run is kept with (the worker checks Python inputs by key).
+const TEMPLATE_KEY: &str = "template-example";
+
 pub struct PyRunner {
     // Fields drop in order: the kernel (killing the worker) before the runtime. On Windows the
     // runtime's drop waits for the kernel's pending stderr read, which ends only when the worker does.
@@ -63,7 +66,10 @@ impl CodeRunner for PyRunner {
             source: source.to_owned(),
             defines: defines.to_vec(),
             inputs: inputs.into_iter().map(|(k, v)| (k, serde_json::to_value(v).unwrap_or_default())).collect(),
-            python_inputs: code_inputs,
+            // A worked example runs its cells once, in order, after a reset: the value the worker
+            // holds is always the one the example means, so every run has the same key.
+            python_inputs: code_inputs.into_iter().map(|n| (n, TEMPLATE_KEY.to_owned())).collect(),
+            key: TEMPLATE_KEY.to_owned(),
         };
         let r = self.rt.block_on(self.kernel.run(&req, Some(Duration::from_secs(60)))).map_err(|e| e.to_string())?;
         if r.status != Status::Done {

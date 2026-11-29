@@ -512,6 +512,11 @@ struct OpenDoc {
     edited: bool,
     /// Pruned already this session (at most once per session, ADR-0011).
     pruned: bool,
+    /// The version after the last change to the cells the editor shows (the version at open,
+    /// then each commit, accept or restore that changes them; not a settings-only commit, a
+    /// snapshot or a prune). A page's save must be based on this version or a later one
+    /// (ADR-0032 UI-1: a save is bound to the document and version it was made in).
+    content_version: u64,
 }
 
 pub struct Session {
@@ -546,6 +551,9 @@ pub struct Session {
     pending_images: HashMap<String, PendingImage>,
     /// Where imported images came from (ADR-0031 §8), shared with commands off the lock.
     image_sources: crate::image_sources::Shared,
+    /// The stored results this installation computed (AGENT-3), shared by every document's
+    /// engine.
+    ran_here: crate::ran_here::Shared,
 }
 
 /// Where the template libraries are (Settings).
@@ -567,7 +575,8 @@ impl Session {
             .and_then(|p| fs::read(p).ok())
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
-        let sources_file = prefs_path.as_deref().and_then(Path::parent).map(|d| d.join("image-sources.json"));
+        let prefs_dir = prefs_path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
+        let sources_file = prefs_dir.as_ref().map(|d| d.join("image-sources.json"));
         Session {
             docs: Vec::new(),
             current: None,
@@ -586,6 +595,7 @@ impl Session {
             renditions: Arc::new(crate::images::Renditions::new(std::env::temp_dir().join("cruncha-renditions"), crate::images::ImagePrefs::default().cache_mb)),
             pending_images: HashMap::new(),
             image_sources: Arc::new(std::sync::Mutex::new(crate::image_sources::Sources::load(sources_file))),
+            ran_here: crate::ran_here::for_prefs(prefs_dir.as_deref()),
         }
     }
 
@@ -1060,6 +1070,12 @@ impl Session {
         self.python_base.clone()
     }
 
+    /// The open document's engine, for tests that set it up by hand.
+    #[cfg(test)]
+    pub fn engine_for_tests(&self) -> Arc<Mutex<Engine>> {
+        self.doc().expect("a document is open").engine.clone()
+    }
+
     fn doc(&self) -> Result<&OpenDoc> {
         let id = self.current.as_deref().ok_or("no document is open")?;
         self.docs
@@ -1290,8 +1306,10 @@ impl Session {
         engine.rust_available = rust.is_some();
         engine.rust_env = rust.as_ref().map(|r| r.env_label()).unwrap_or_default();
         python.set_rust(rust);
-        engine.env = crate::python::env_label(&self.python_base);
+        engine.env = crate::python::env_label(&self.python_base, &self.worker_dir);
         engine.computed_by = crate::stored::this_computer(&local_actor());
+        engine.here = self.ran_here.clone();
+        engine.doc_id = id.clone();
         if self.docs.iter().any(|d| d.id == id) {
             return Err(format!(
                 "a document with the same identity is already open ({}); is this a copy of it?",
@@ -1301,8 +1319,9 @@ impl Session {
         self.renditions.set_root(&id, Some(store.root().to_path_buf()));
         self.docs.push(OpenDoc {
             id: id.clone(),
-            store,
             engine: Arc::new(Mutex::new(engine)),
+            content_version: store.version(),
+            store,
             python,
             edited,
             pruned: false,
@@ -1650,6 +1669,27 @@ impl Session {
         }
     }
 
+    /// The page's save (ADR-0032 UI-1): `changes` made in an editor that showed version `base`
+    /// of this document, or that committed it. Refused, with nothing written, unless `base` is
+    /// a version this document has and none of its shown cells changed after it: a save made
+    /// in another document (whose versions differ) or over edits the page didn't load can't
+    /// land here. A settings-only commit, a snapshot or a prune since `base` doesn't count.
+    pub async fn commit_seen(&mut self, changes: Vec<ChangeView>, message: &str, base: u64) -> Result<CommitView> {
+        let doc = self.doc()?;
+        let (head, changed) = (doc.store.version(), doc.content_version);
+        if base > head || base < changed {
+            crate::applog::warn(
+                "store",
+                format!("commit refused: based on version {base}, document {} at {head} (cells changed at {changed})", doc.id),
+            );
+            return Err(format!(
+                "these edits were made in version {base}, but this document is at version {head}{}: they may belong to another document. Nothing was saved",
+                if base > head { "" } else { " and changed since" }
+            ));
+        }
+        self.commit(changes, message).await
+    }
+
     /// Commit the editor's changes as one new version. Returns the new state and its results.
     /// A calc cell's `defines` and `reads` are recomputed from its source, so the stored names
     /// are always the evaluator's.
@@ -1675,6 +1715,10 @@ impl Session {
                 .await
                 .map_err(err)?;
             doc.edited = true;
+            // The editor's cells are all but the meta cell (document settings).
+            if changes.iter().any(|c| !matches!(c, Change::Upsert(cell) if cell.kind == CellKind::Meta)) {
+                doc.content_version = doc.store.version();
+            }
         }
         let results = self.results(&At::default()).await?;
         Ok(CommitView {
@@ -1896,6 +1940,7 @@ impl Session {
         let doc = self.doc_mut()?;
         doc.store.accept(id, &changes, &actor, &message).await.map_err(err)?;
         doc.edited = true;
+        doc.content_version = doc.store.version();
         self.proposals_changed();
         let results = self.results(&At::default()).await?;
         Ok(CommitView { info: self.info().await?, results })
@@ -1965,6 +2010,7 @@ impl Session {
         .map_err(err)?;
         if after != before {
             doc.edited = true;
+            doc.content_version = doc.store.version();
         }
         // Restoring was the user's choice, so the restored Python sources may run.
         let cells = self.cells(None).await?;
@@ -2098,7 +2144,7 @@ impl Session {
         PythonEnv {
             available: interpreter.is_some(),
             interpreter: interpreter.map(|p| p.display().to_string()),
-            label: crate::python::env_label(&self.python_base),
+            label: crate::python::env_label(&self.python_base, &self.worker_dir),
             base: self.python_base.display().to_string(),
         }
     }
@@ -2150,7 +2196,7 @@ impl Session {
         envs.sort();
         envs.dedup();
         let python_env = has_python.then(|| {
-            let here = crate::python::env_label(&self.python_base);
+            let here = crate::python::env_label(&self.python_base, &self.worker_dir);
             let live = version == info.version
                 && results.values().any(|r| r.python.as_ref().is_some_and(|p| p.stored.is_none() && p.ms.is_some()));
             if live && !envs.contains(&here) {
@@ -3748,5 +3794,60 @@ mod tests {
         assert_eq!(log.len(), p.saves);
         assert!(log.iter().any(|s| s.actor == "user:t" && s.cells == ["L"]));
         assert!(!session.archived(Some("L")).await.unwrap().is_empty());
+    }
+
+    /// ADR-0032 UI-1 (the backend half): a save names the version it was made in, and a
+    /// document refuses one whose version it didn't have, or whose cells changed after it.
+    #[tokio::test]
+    async fn a_save_from_another_document_or_an_unseen_version_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Session::new(Some(dir.path().join("prefs.json")));
+        let ia = s.create_sample(&dir.path().join("a.cruncha")).await.unwrap().id;
+        let va = s.on(Some(&ia)).unwrap().info().await.unwrap().version;
+        let a_cell = s.cells(None).await.unwrap().into_iter().find(|c| c.kind == CellKind::Calc).unwrap();
+        let ib = s.create(&dir.path().join("b.cruncha")).await.unwrap().id;
+        let vb = s.on(Some(&ib)).unwrap().info().await.unwrap().version;
+        assert!(va > vb, "the sample has more versions than a new document");
+
+        // A's cell, saved by a page that showed A at `va`, sent to B: refused, B untouched.
+        let before: Vec<String> = s.cells(None).await.unwrap().into_iter().map(|c| c.id).collect();
+        let out = s.commit_seen(vec![ChangeView::Upsert { cell: a_cell.clone() }], "edit calc", va).await;
+        assert!(out.unwrap_err().contains("another document"));
+        let after: Vec<String> = s.cells(None).await.unwrap().into_iter().map(|c| c.id).collect();
+        assert_eq!(after, before);
+        assert_eq!(s.info().await.unwrap().version, vb, "nothing was written");
+
+        // B's own save, based on what B showed, goes in; the next is based on its result.
+        let v1 = s
+            .commit_seen(vec![ChangeView::Upsert { cell: prose("a0", "B's note") }], "add text", vb)
+            .await
+            .unwrap()
+            .info
+            .version;
+        assert!(v1 > vb);
+        // A version before the last change to B's cells is one the page didn't see.
+        assert!(s.commit_seen(vec![ChangeView::Upsert { cell: prose("a1", "late") }], "add text", vb).await.is_err());
+        // A settings-only commit (the meta cell, which the editor doesn't show) doesn't make
+        // the page's version stale; a snapshot doesn't either.
+        let mut settings = s.document_settings().await.unwrap();
+        settings.text_sizes = Some(TextSizes { text: 18.0, ..TextSizes::default() });
+        let v2 = s.set_document_settings(settings).await.unwrap().info.version;
+        assert!(v2 > v1);
+        s.snapshot("Rev A", "").await.unwrap();
+        let v3 = s
+            .commit_seen(vec![ChangeView::Upsert { cell: prose("a1", "after settings") }], "add text", v1)
+            .await
+            .unwrap()
+            .info
+            .version;
+        // A restore changes the cells: a save based on the version before it is refused.
+        let r = s.restore(&At { ref_name: None, version: Some(v1) }).await.unwrap().info.version;
+        assert!(s.commit_seen(vec![ChangeView::Upsert { cell: prose("a2", "x") }], "add text", v3).await.is_err());
+        s.commit_seen(vec![ChangeView::Upsert { cell: prose("a2", "x") }], "add text", r).await.unwrap();
+        // A has its own versions: one it never had is refused there too.
+        s.select(Some(&ia)).unwrap();
+        assert!(s.commit_seen(vec![ChangeView::Delete { id: a_cell.id.clone() }], "delete calc", va + 1).await.is_err());
+        s.commit_seen(vec![ChangeView::Delete { id: a_cell.id.clone() }], "delete calc", va).await.unwrap();
+        s.close_all().await;
     }
 }

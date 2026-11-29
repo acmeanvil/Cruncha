@@ -58,6 +58,14 @@ export function describe(adds: CellContent[], edits: CellContent[], deletes: Cel
   return `${parts.join(", ")} cells`;
 }
 
+/** Where a save goes (ADR-0032 UI-1): the document the editor showed and the version its
+ *  cells are from, fixed when they're loaded, never read from what is on screen when the
+ *  commit is sent. The backend refuses a save based on a version its document didn't have. */
+export interface SaveTarget {
+  doc: string;
+  version: number;
+}
+
 export class DocSync {
   /** Committed cells shown in the editor, by id. */
   private committed = new Map<string, Cell>();
@@ -67,14 +75,15 @@ export class DocSync {
   private dirty = false;
   /** The next commit inserts a template (ADR-0014 §3): its new cells are Imported from it. */
   private importing: { source: string; message: string } | null = null;
+  /** The document and version these edits belong to (`null`: nothing to save into, e.g. a
+   *  past version). Each commit moves it to the version it made. */
+  private target: SaveTarget | null = null;
   state: SaveState = { status: "saved", error: null };
 
   constructor(
     private getDoc: () => Node,
     private onCommitted: (v: CommitView, sources: Map<string, string>) => void,
     private onState: (s: SaveState) => void,
-    /** The document these edits belong to (ADR-0024), so a save never lands in another tab's. */
-    private docId: () => string | null = () => null,
   ) {}
 
   /** The committed source of each cell (results are for these). */
@@ -82,12 +91,35 @@ export class DocSync {
     return new Map([...this.committed.values()].map((c) => [c.id, c.source]));
   }
 
-  /** Start from these committed cells (the editor shows exactly these). */
-  load(cells: Cell[]) {
+  /** Start from these committed cells of `target` (the editor shows exactly these; for a kept
+   *  editor state that may not be so: call [`recheck`] once the editor shows it). */
+  load(cells: Cell[], target: SaveTarget | null) {
     clearTimeout(this.timer);
     this.committed = new Map(cells.filter(isBlock).map((c) => [c.id, c]));
     this.sigs = new Map([...this.committed.values()].map((c) => [c.id, signature(c)]));
+    this.target = target;
     this.dirty = false;
+    this.importing = null;
+    this.set({ status: "saved", error: null });
+  }
+
+  /** The editor shows a kept state (a tab coming back): any edits in it that aren't committed
+   *  are found and saved, never taken as saved (ADR-0032 UI-2). */
+  recheck() {
+    const { adds, edits, deletes } = this.diff();
+    if (adds.length + edits.length + deletes.length) this.changed();
+  }
+
+  /** The committed cells, in document order (what the editor goes back to on a discard). */
+  committedCells(): Cell[] {
+    return [...this.committed.values()].sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : 0));
+  }
+
+  /** Drop the edits not committed yet (the user chose to lose them). */
+  discard() {
+    clearTimeout(this.timer);
+    this.dirty = false;
+    this.importing = null;
     this.set({ status: "saved", error: null });
   }
 
@@ -104,21 +136,26 @@ export class DocSync {
     this.timer = setTimeout(() => void this.flush(), IDLE_MS);
   }
 
-  /** Commit now (a submitted calc, Mod-S, switching versions, closing). */
-  flush(): Promise<void> {
+  /** Commit now (a submitted calc, Mod-S, switching versions, closing). Resolves to whether
+   *  the edits made so far are committed: false when the commit failed (the state says why). */
+  flush(): Promise<boolean> {
     clearTimeout(this.timer);
-    this.chain = this.chain.then(() => this.commitOnce());
-    return this.chain;
+    const run = this.chain.then(() => this.commitOnce());
+    this.chain = run;
+    return run.then(() => this.state.status !== "error");
   }
 
   /** Insert cells from a template as one version of their own: pending edits are committed
-   *  first, then `insert` runs and its new cells commit with `message`, provenance `source`. */
-  async insertAs(source: string, message: string, insert: () => void): Promise<void> {
-    await this.flush();
-    insert();
+   *  first, then `insert` runs and its new cells commit with `message`, provenance `source`.
+   *  If the pending edits can't be committed nothing is inserted (they'd be stamped as the
+   *  template's, ADR-0032 UI-12): this throws. `insert` returns false when it inserted nothing
+   *  (the editor moved on meanwhile). */
+  async insertAs(source: string, message: string, insert: () => boolean): Promise<boolean> {
+    if (!(await this.flush())) throw new Error(`the latest edits aren't saved yet (${this.state.error})`);
+    if (!insert()) return false;
     this.importing = { source, message };
     this.dirty = true;
-    await this.flush();
+    return this.flush();
   }
 
   private diff() {
@@ -178,7 +215,11 @@ export class DocSync {
     ];
     this.set({ status: "saving", error: null });
     try {
-      const v = await api.commit(changes, importing?.message ?? describe(adds, edits, deletes), this.docId() ?? undefined);
+      const target = this.target;
+      if (!target) throw "this view isn't a document's latest version, so edits can't be saved";
+      const v = await api.commit(changes, importing?.message ?? describe(adds, edits, deletes), target);
+      // The next save builds on this one (a commit may add a maintenance version too).
+      if (this.target === target) this.target = { doc: target.doc, version: v.info.version };
       for (const c of cells) {
         this.committed.set(c.id, c);
         this.sigs.set(c.id, signature(c));
