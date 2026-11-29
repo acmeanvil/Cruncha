@@ -13,18 +13,29 @@ async fn new_store(dir: &tempfile::TempDir) -> Store {
         .unwrap()
 }
 
-/// Commit `n` edits: each rewrites cell X and adds a new cell.
-async fn edits(store: &mut Store, n: u64) {
+/// Commit `n` edits: each rewrites cell X and adds a new cell. Returns the versions the
+/// edits were committed as (the saves; squashes in between are maintenance versions).
+async fn edits(store: &mut Store, n: u64) -> Vec<u64> {
+    let mut saves = Vec::new();
     for _ in 0..n {
         let v = store.version() + 1;
         let mut x = Cell::new(CellKind::Calc, "a0", format!("x = {v}"));
         x.id = "X".into();
         let y = Cell::new(CellKind::Calc, format!("b{v:06}"), format!("y{v} = x"));
-        store
-            .commit(&[Change::Upsert(x), Change::Upsert(y)], "user:test", "edit")
-            .await
-            .unwrap();
+        saves.push(
+            store
+                .commit(&[Change::Upsert(x), Change::Upsert(y)], "user:test", "edit")
+                .await
+                .unwrap(),
+        );
     }
+    saves
+}
+
+/// The version of the `n`-th newest of `saves` (oldest first): a limit of `n` saves keeps it
+/// and everything after it (ADR-0032 STORE-7: maintenance versions are not saves).
+fn nth_newest(saves: &[u64], n: usize) -> u64 {
+    saves[saves.len() - n]
 }
 
 fn limits(saves: Option<u64>, size: Option<u64>, days: Option<u32>) -> Retention {
@@ -67,19 +78,21 @@ async fn saves_limit_prunes_keeps_the_rest_identical_and_marks_history() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = new_store(&dir).await;
     store.set_squash_interval(8); // squashes leave removed files for VACUUM to delete
-    edits(&mut store, 40).await;
+    let saves = edits(&mut store, 40).await;
     let before = all_versions(&store).await;
     let size_before = store.history_size_bytes().unwrap();
-    let latest = store.version();
+    // 40 edits with a squash after every 8th: the 15 newest saves span 16 versions or more.
+    let cutoff = nth_newest(&saves, 15);
+    assert!(store.version() + 1 - cutoff > 15, "squashes among the kept saves");
 
     let policy = limits(Some(15), None, None);
     let preview = store.retention_preview(&policy).await.unwrap();
-    assert_eq!(preview.cutoff, Some(latest + 1 - 15));
+    assert_eq!(preview.cutoff, Some(cutoff));
     assert!(!preview.waits_for_edit);
     assert!(preview.bytes_freed > 0);
 
     let r = store.prune(&policy, "system").await.unwrap().unwrap();
-    assert_eq!(r.pruned_before, latest + 1 - 15);
+    assert_eq!(r.pruned_before, cutoff, "prune acts on the cutoff the preview showed");
     assert!(r.data_files_deleted > 0, "{r:?}");
     assert!(r.log_files_deleted > 0, "{r:?}");
     assert_eq!(store.earliest_version(), r.pruned_before);
@@ -152,24 +165,23 @@ async fn activity_window_counts_back_from_the_last_edit() {
 async fn strictest_limit_wins_and_floor_holds() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = new_store(&dir).await;
-    edits(&mut store, 60).await;
-    let latest = store.version();
+    let saves = edits(&mut store, 60).await;
     let p = limits(Some(40), None, Some(3650));
-    assert_eq!(
-        store.retention_preview(&p).await.unwrap().cutoff,
-        Some(latest + 1 - 40)
-    );
+    assert_eq!(store.retention_preview(&p).await.unwrap().cutoff, Some(nth_newest(&saves, 40)));
     let p = Retention {
         saves: Some(1),
         floor: 25,
         ..Retention::keep_everything()
     };
     let r = store.prune(&p, "system").await.unwrap().unwrap();
-    assert_eq!(r.pruned_before, latest + 1 - 25);
-    // The 25 kept, then the maintenance commits of the prune itself (vacuum, marker).
+    assert_eq!(r.pruned_before, nth_newest(&saves, 25), "the floor keeps the 25 newest saves");
+    // The 25 saves kept (and the squash among them), then the prune's own maintenance
+    // commits (vacuum, marker).
     let h = store.history().await.unwrap();
     assert_eq!(h.len() as u64, store.version() - r.pruned_before + 1);
-    assert!(h[..h.len() - 25].iter().all(|v| v.kind == CommitKind::Maintenance));
+    let kept: Vec<u64> = h.iter().filter(|v| v.kind == CommitKind::Edit).map(|v| v.version).collect();
+    assert_eq!(kept.len(), 25);
+    assert!(kept.iter().all(|v| saves.contains(v)));
 }
 
 /// The hard requirement: a finished study opened years later has exactly its history.
