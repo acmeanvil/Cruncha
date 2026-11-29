@@ -1028,7 +1028,15 @@ impl Session {
             && let Some(tc) = cruncha_kernel_rs::env::ready(&self.rust_base)
         {
             match cruncha_kernel_rs::cells::Cells::new(tc, cruncha_kernel_rs::env::work_dir(&self.rust_base)) {
-                Ok(c) => self.rust_cells = Some(Arc::new(c)),
+                // A cell's build runs confined (ADR-0037); on Windows this executable starts it in
+                // its AppContainer (`--build-sandbox`, main.rs), and without that it doesn't build.
+                Ok(c) => {
+                    let launcher = cfg!(windows)
+                        .then(|| std::env::current_exe().ok())
+                        .flatten()
+                        .map(|program| cruncha_kernel_py::sandbox::Launcher { program, args: vec!["--build-sandbox".into()] });
+                    self.rust_cells = Some(Arc::new(c.with_launcher(launcher)))
+                }
                 Err(e) => crate::applog::warn("rust", format!("Rust cells unavailable: {e}")),
             }
         }

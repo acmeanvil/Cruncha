@@ -1919,6 +1919,7 @@ dependencies = [
 name = "cruncha-kernel-rs"
 version = "0.0.1"
 dependencies = [
+ "cruncha-kernel-py",
  "proc-macro2",
  "serde",
  "serde_json",

@@ -101,7 +101,7 @@ fig          # or fig.show(), or cruncha.show(fig, other_fig)
 
 ## Rust
 
-Rust cells (ADR-0006) work like Python cells. They are compiled to WebAssembly and run sandboxed, with no files, network or clock.
+Rust cells (ADR-0006) work like Python cells. They are compiled to WebAssembly and run sandboxed, with no files, network or clock. The compile is sandboxed too (ADR-0037): the compiler sees only the toolchain, the prelude and the cell, with no environment, so a cell can't take anything from the computer it is built on.
 
 ```rust
 // Reads L and w (calc quantities). Defines M and x.
@@ -143,6 +143,12 @@ Any other type is kept by name only: calcs and other cells can't use it.
 - A cell that runs too long can be stopped.
 - Runs are stored with the document like Python's, keyed by the toolchain version.
 - Crates beyond the prelude (`std`, `Quantity`) aren't available yet.
+
+**What a Rust cell can't contain** (refused before it compiles, as a compile error at the line):
+- compile-time reads: `include_str!`, `include_bytes!`, `include!`, `env!`, `option_env!` (or `env` renamed with `as`), `asm!`, `#[path]`;
+- `extern` (blocks or crates), inner attributes (`#![…]`), and attributes other than lint levels, `derive` of the standard traits (`Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Default`), `inline`, `cold`, `must_use`, `track_caller`, `repr`, `non_exhaustive`, `cfg` and doc comments;
+- macros other than the usual ones (`println!`, `print!`, `eprintln!`, `format!`, `write!`, `writeln!`, `vec!`, `assert!` and its kinds, `panic!`, `matches!`, `dbg!`, `todo!`, `unreachable!`, `unimplemented!`, `concat!`, `stringify!`, `json!`, …) and the cell's own `macro_rules!` (which can't call a macro they are given, `$m!`);
+- a `}` that closes the cell's body to add items after it: a cell is one function body.
 
 ## Checklist
 
