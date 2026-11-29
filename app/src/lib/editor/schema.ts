@@ -16,11 +16,17 @@ const readAttrs = (d: HTMLElement) => ({
   from: d.getAttribute("data-cruncha-from"),
 });
 
-/** Attributes every top-level block (cell) carries. */
+/** Attributes every top-level block (cell) carries: its id, its order key and the cell's own
+ *  `attrs` JSON, kept verbatim (a prose cell's too, ADR-0032 UI-8: an agent's description on a
+ *  paragraph isn't wiped by the next save). None of them is part of a prose cell's source. */
 const cellAttrs = {
   id: { default: null as string | null },
   key: { default: null as string | null },
+  cellAttrs: { default: "{}" },
 };
+
+/** The label on a prose block this build can't show exactly (ADR-0032 UI-6). */
+export const NEWER_PROSE = "Made by a newer version of Cruncha: shown as stored, and kept as it is";
 
 const nodes: Record<string, NodeSpec> = {
   doc: { content: "block+" },
@@ -121,7 +127,7 @@ const nodes: Record<string, NodeSpec> = {
     },
     parseDOM: [{ tag: "div.image-block[data-image]", getAttrs: (d) => ({ ...JSON.parse((d as HTMLElement).dataset.image ?? "{}") }) }],
     toDOM: (n) => {
-      const { id: _i, key: _k, ...image } = n.attrs;
+      const { id: _i, key: _k, cellAttrs: _a, ...image } = n.attrs;
       return ["div", { class: "image-block", contenteditable: "false", "data-image": JSON.stringify(image) }, ["span", n.attrs.caption || "Image"]];
     },
   },
@@ -182,7 +188,8 @@ const nodes: Record<string, NodeSpec> = {
     toDOM: (n) => ["pre", { class: "code-cell", "data-lang": n.attrs.lang, ...dataAttrs(n, String(n.attrs.lang)) }, ["code", 0]],
   },
 
-  /** A cell kind the editor can't edit yet (data, plot, drawing, …): kept verbatim. */
+  /** A cell kind the editor can't edit yet (data, plot, drawing, …), or a prose block this
+   *  build can't show exactly (made by a newer Cruncha, ADR-0032 UI-6): kept verbatim. */
   raw: {
     group: "block",
     atom: true,
@@ -202,7 +209,7 @@ const nodes: Record<string, NodeSpec> = {
     toDOM: (n) => [
       "div",
       { class: "raw-cell", ...dataAttrs(n, "raw", { "data-cruncha-raw": n.attrs.kind, "data-cruncha-source": n.attrs.source }) },
-      ["span", { class: "kind" }, n.attrs.kind],
+      ["span", { class: "kind" }, n.attrs.kind === "prose" ? NEWER_PROSE : n.attrs.kind],
       ["pre", n.attrs.source],
     ],
   },

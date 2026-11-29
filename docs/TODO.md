@@ -25,7 +25,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | "Computed on ‹host›" prints the row's own field |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
-| 0032 | Package 15. Editor, medium and low (UI-6, 7, 8, 10, 11, 14; PLAT-3 to 5; PERF-1, 2) | Not started | Also: an image import that finishes while the "unsaved" dialog is open is dropped without a message. A "Run all here" button in the trust banner (AGENT-3). Windows logoff (`WM_QUERYENDSESSION`); ⌘S in an image caption; logout deferred rather than cancelled; a fallback when the page doesn't answer a quit. The Units palette doesn't list the units added by package 4 (nor kpsi, Δ°C, Ω) |
+| 0032 | Package 15 (left over). The owner confirms UI-10 (a template or agent cell changed by hand is saved as `human`), and checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |
 | 0033 | 1–8, 10. Help documentation: `cruncha-help`, the command table and menus, generated references, the Help panel and F1, context menus, the Help menu, the PDF manual, the first pages, the static site | Not started | Accepted 2026-11-28; written after ADR-0032's packages 1 to 7. Item 9 (licence: GPL-3.0-or-later) done |

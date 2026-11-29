@@ -4,7 +4,20 @@
 // §5.3: commit on submit or idle, never per keystroke).
 import type { Node } from "prosemirror-model";
 import { api, type Cell, type CellResult, type Change, type CommitView } from "../api";
-import { isBlock, nodeToContent, signature, type CellContent } from "./cells";
+import { cellToNode, isBlock, nodeToContent, signature, type CellContent } from "./cells";
+
+/** Each block's cell content and signature, by node (ADR-0032 PERF-1). ProseMirror nodes are
+ *  immutable, so a save serialises only the blocks that changed since the last one. */
+const contentOf = new WeakMap<Node, { content: CellContent; sig: string }>();
+function blockContent(node: Node): { content: CellContent; sig: string } {
+  let hit = contentOf.get(node);
+  if (!hit) {
+    const content = nodeToContent(node);
+    hit = { content, sig: signature(content) };
+    contentOf.set(node, hit);
+  }
+  return hit;
+}
 
 export const IDLE_MS = 1500;
 
@@ -96,7 +109,10 @@ export class DocSync {
   load(cells: Cell[], target: SaveTarget | null) {
     clearTimeout(this.timer);
     this.committed = new Map(cells.filter(isBlock).map((c) => [c.id, c]));
-    this.sigs = new Map([...this.committed.values()].map((c) => [c.id, signature(c)]));
+    // Each cell's signature is the block the editor shows for it, not the stored cell: a block
+    // this build shows differently from how it is stored (an older form of the JSON, defaults
+    // added) is saved only when the user changes it (ADR-0032 UI-6).
+    this.sigs = new Map([...this.committed.values()].map((c) => [c.id, signature(nodeToContent(cellToNode(c)))]));
     this.target = target;
     this.dirty = false;
     this.importing = null;
@@ -113,6 +129,11 @@ export class DocSync {
   /** The committed cells, in document order (what the editor goes back to on a discard). */
   committedCells(): Cell[] {
     return [...this.committed.values()].sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : 0));
+  }
+
+  /** The editor has gone: no idle save fires after it (a save already sent finishes). */
+  stop() {
+    clearTimeout(this.timer);
   }
 
   /** Drop the edits not committed yet (the user chose to lose them). */
@@ -165,14 +186,14 @@ export class DocSync {
     const edits: CellContent[] = [];
     const sources = new Map<string, string>();
     doc.forEach((node) => {
-      const c = nodeToContent(node);
+      const { content: c, sig } = blockContent(node);
       if (!c.id || !c.order_key) return; // not yet given an identity
       seen.add(c.id);
       sources.set(c.id, c.source);
       const old = this.sigs.get(c.id);
       if (old === undefined) {
         if (!isEmpty(c)) adds.push(c); // a new, empty block isn't worth a version yet
-      } else if (old !== signature(c)) {
+      } else if (old !== sig) {
         edits.push(c);
       }
     });

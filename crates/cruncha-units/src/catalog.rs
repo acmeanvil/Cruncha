@@ -3,10 +3,11 @@
 //! The units a calc can use, for the app's Units palette: Hurmet's unit table grouped by
 //! quantity (length, force, pressure, …), with each unit's aliases (`ft`, `foot`, `feet`) folded
 //! into one entry and its size in SI. Built from [`crate::table`], so it never disagrees with
-//! what [`crate::unit_from_name`] accepts (tests/catalog.rs checks every name).
+//! what [`crate::unit_from_name`] accepts (tests/catalog.rs checks every name; the test below that
+//! every name it accepts is listed).
 
 use crate::table::UNIT_TABLE;
-use crate::units::SI_PREFIX_LIST;
+use crate::units::{CRUNCHA_UNITS, SI_PREFIX_LIST};
 
 /// One unit and its aliases.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,12 +101,31 @@ fn quantity_of(dims: &[i8; 8]) -> &'static str {
     QUANTITIES.iter().find(|q| &q.dims == dims).map_or(OTHER, |q| q.name)
 }
 
-/// Every unit in the table, aliases folded, ordered by [`QUANTITIES`] then by size.
+/// The rows [`crate::unit_from_name`] reads: Hurmet's table, then the units Cruncha adds
+/// (`kpsi`, `atm`, `Ω`, …; ADR-0025, ADR-0032), a later row replacing an earlier one of the
+/// same name as the lookup does.
+fn rows() -> Vec<crate::table::Row> {
+    let mut at: std::collections::HashMap<&'static str, usize> = std::collections::HashMap::new();
+    let mut out: Vec<crate::table::Row> = Vec::new();
+    for row in UNIT_TABLE.iter().chain(CRUNCHA_UNITS) {
+        match at.get(row.0) {
+            Some(&i) => out[i] = *row,
+            None => {
+                at.insert(row.0, out.len());
+                out.push(*row);
+            }
+        }
+    }
+    out
+}
+
+/// Every unit `unit_from_name` knows, aliases folded, ordered by [`QUANTITIES`] then by size.
 pub fn catalog() -> Vec<CatalogUnit> {
     // Rows that agree on factor, gauge, prefixes and dimensions are one unit under several
     // names. A currency's rows differ (the code row carries the rate), so they group by code.
+    let table = rows();
     let mut groups: Vec<(String, Vec<&'static str>, usize)> = Vec::new();
-    for (i, (name, num, den, gauge, misc, dims)) in UNIT_TABLE.iter().enumerate() {
+    for (i, (name, num, den, gauge, misc, dims)) in table.iter().enumerate() {
         let key = if misc.len() == 3 && misc.chars().all(|c| c.is_ascii_uppercase()) {
             format!("currency {misc}")
         } else {
@@ -119,7 +139,7 @@ pub fn catalog() -> Vec<CatalogUnit> {
     let mut out: Vec<CatalogUnit> = groups
         .into_iter()
         .map(|(_, names, i)| {
-            let (_, num, den, gauge, misc, dims) = UNIT_TABLE[i];
+            let (_, num, den, gauge, misc, dims) = table[i];
             let name = primary(&names, misc);
             let mut aliases: Vec<&'static str> = names.into_iter().filter(|n| *n != name).collect();
             aliases.sort_by_key(|a| (a.chars().count(), *a));
@@ -166,4 +186,25 @@ fn primary(names: &[&'static str], misc: &'static str) -> &'static str {
 
 fn parse(s: &str) -> f64 {
     s.parse().unwrap_or(f64::NAN)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::catalog;
+
+    /// ADR-0032 package 15: the palette lists every unit `unit_from_name` knows, the ones
+    /// Cruncha adds to Hurmet's table included (a new row there that the catalog doesn't read
+    /// fails here).
+    #[test]
+    fn every_unit_the_lookup_knows_is_listed() {
+        let cat = catalog();
+        let listed: std::collections::HashSet<&str> =
+            cat.iter().flat_map(|u| std::iter::once(u.name).chain(u.aliases.iter().copied())).collect();
+        let mut missing: Vec<&str> = crate::units::table_names().filter(|n| !listed.contains(n)).collect();
+        missing.sort_unstable();
+        assert!(missing.is_empty(), "not in the Units palette: {missing:?}");
+        for added in ["atm", "torr", "cP", "St", "cSt", "nmi", "ozf", "kcf", "arcmin", "arcsec", "kpsi", "Δ°C", "Ω"] {
+            assert!(listed.contains(added), "{added}");
+        }
+    }
 }

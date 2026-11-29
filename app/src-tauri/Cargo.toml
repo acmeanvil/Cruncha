@@ -10,7 +10,14 @@ name = "cruncha_app_lib"
 crate-type = ["rlib"]
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+# Win32_UI_Shell, Win32_UI_WindowsAndMessaging, Win32_System_Shutdown: the end-session handler (quit.rs);
+# Win32_Security, Win32_Security_Authorization: the connection file's owner-only DACL (connection.rs).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Shutdown", "Win32_Security", "Win32_Security_Authorization"] }
+
+# The scratch-folder sweep checks whether a process from before its locks still runs
+# (scratch.rs, ADR-0032 PLAT-5). MIT OR Apache-2.0, already in the tree.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 # Quit from the Dock, at logout or by Apple event (ADR-0032 UI-5): `applicationShouldTerminate:`
 # on tao's app delegate, so the page saves first. Already in the tree through tao (MIT).
