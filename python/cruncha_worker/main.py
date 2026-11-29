@@ -183,6 +183,10 @@ def run(req, blobs_out):
         status, error = "interrupted", {"type": "KeyboardInterrupt", "message": "stopped", "line": None, "traceback": ""}
     except BaseException as e:  # SystemExit too: a cell can't end the worker
         status, error = "error", _error(e, cell, source)
+    finally:
+        # A cell may ignore or replace SIGINT for itself (Stop then kills its worker after a
+        # grace period, ADR-0038); the next cell starts interruptible again.
+        _restore_interrupts()
 
     shown = []
     try:
@@ -248,6 +252,16 @@ def handle(req, blobs_in):
 
         return bench.arrow_roundtrip(blobs_in)
     raise ValueError(f"unknown op {op!r}")
+
+
+def _restore_interrupts():
+    """SIGINT raises ``KeyboardInterrupt`` again, whatever the last cell set."""
+    try:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        if hasattr(signal, "pthread_sigmask"):
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})
+    except (OSError, ValueError, KeyboardInterrupt):
+        pass
 
 
 def _interrupt_main():

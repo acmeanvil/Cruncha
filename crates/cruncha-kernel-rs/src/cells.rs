@@ -143,6 +143,9 @@ pub struct Cells {
     work: PathBuf,
     loaded: Mutex<HashMap<String, Component>>,
     building: tokio::sync::Mutex<()>,
+    /// How many times [`Cells::stop`] was called: a run that sees it change while it builds
+    /// doesn't start the cell (the epoch it advanced came before the cell's deadline).
+    stops: std::sync::atomic::AtomicU64,
 }
 
 impl Cells {
@@ -155,6 +158,7 @@ impl Cells {
             work,
             loaded: Mutex::default(),
             building: tokio::sync::Mutex::new(()),
+            stops: Default::default(),
         })
     }
 
@@ -168,6 +172,13 @@ impl Cells {
     /// Stops the running cell (it traps at its next check).
     pub fn interrupter(&self) -> wasmtime::Engine {
         self.runtime.engine.clone()
+    }
+
+    /// ■ Stop (ADR-0038): the running cell traps at its next epoch check, and a cell still
+    /// being built doesn't start when its build ends.
+    pub fn stop(&self) {
+        self.stops.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.runtime.stop();
     }
 
     /// A label for what Rust results depend on: the toolchain and the cell format (part of a
@@ -244,6 +255,7 @@ impl Cells {
             out.error = Some(CellError { kind: "CompileError".into(), message, line, detail: String::new() });
             return out;
         }
+        let stops = self.stops.load(std::sync::atomic::Ordering::SeqCst);
         let (component, compile_ms) = match self.component(&code, start).await {
             Ok(c) => c,
             Err(e) => {
@@ -252,6 +264,11 @@ impl Cells {
             }
         };
         out.compile_ms = compile_ms;
+        if self.stops.load(std::sync::atomic::Ordering::SeqCst) != stops {
+            out.interrupted = true;
+            out.error = Some(CellError { kind: "interrupted".into(), message: "stopped".into(), line: None, detail: String::new() });
+            return out;
+        }
         let inputs = Value::Object(req.inputs.clone()).to_string();
         let runtime = &self.runtime;
         let t = Instant::now();

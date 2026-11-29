@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Rust cells (ADR-0006; spike S5): a cell is a small crate built with Cruncha's own Rust
 //! toolchain for `wasm32-wasip2`, and run as a WebAssembly component in wasmtime with an
-//! empty WASI context: no files, no network, no environment, no clock beyond the defaults.
+//! empty WASI context: no files, no network, no environment, no clock beyond a monotonic one whose sleeps ■ Stop ends (ADR-0038).
 //!
 //! - [`Toolchain`] finds the toolchain (rustup home under the app's data, with the
 //!   `wasm32-wasip2` target); [`build::Builder`] builds the prelude once into a shared target
@@ -173,6 +173,56 @@ pub fn write_cell(dir: &Path, source: &str) -> Result<()> {
 struct State {
     ctx: WasiCtx,
     table: ResourceTable,
+    /// Changes when the runtime is stopped ([`Runtime::stop`]): wakes a sleeping cell.
+    stop: tokio::sync::watch::Receiver<u64>,
+    /// When the cell's monotonic clock reads 0 ([`Mono`]).
+    start: Instant,
+}
+
+/// The cell's monotonic clock: nanoseconds since its instance was made.
+struct Mono(Instant);
+
+impl wasmtime_wasi::HostMonotonicClock for Mono {
+    fn resolution(&self) -> u64 {
+        1
+    }
+    fn now(&self) -> u64 {
+        self.0.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64
+    }
+}
+
+/// A cell's sleep (`wasi:clocks/monotonic-clock` subscriptions), which ■ Stop ends early
+/// (ADR-0038): a host call doesn't reach an epoch check, so WASI's own sleep would hold a
+/// stopped cell until it ran out. Woken, the cell traps at its next check.
+struct Sleep {
+    until: Option<tokio::time::Instant>,
+    stop: tokio::sync::watch::Receiver<u64>,
+}
+
+impl wasmtime_wasi::p2::Pollable for Sleep {
+    fn ready<'a, 'b>(&'a mut self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'b>>
+    where
+        'a: 'b,
+        Self: 'b,
+    {
+        Box::pin(async move {
+            let sleep = async {
+                match self.until {
+                    Some(t) => tokio::time::sleep_until(t).await,
+                    None => std::future::pending().await,
+                }
+            };
+            tokio::select! {
+                _ = sleep => {}
+                _ = self.stop.changed() => {}
+            }
+        })
+    }
+}
+
+fn subscribe_sleep(state: &mut State, until: Option<tokio::time::Instant>) -> Result<wasmtime::component::Resource<wasmtime_wasi::p2::DynPollable>> {
+    let r = state.table.push(Sleep { until, stop: state.stop.clone() })?;
+    wasmtime_wasi::p2::subscribe(&mut state.table, r)
 }
 
 impl WasiView for State {
@@ -181,10 +231,14 @@ impl WasiView for State {
     }
 }
 
+/// The WASI interface whose subscriptions [`Runtime`] replaces (wasmtime-wasi 51's version).
+const MONOTONIC_CLOCK: &str = "wasi:clocks/monotonic-clock@0.2.12";
+
 /// Compiles and instantiates cell components.
 pub struct Runtime {
     pub(crate) engine: Engine,
     linker: Linker<State>,
+    stop: tokio::sync::watch::Sender<u64>,
 }
 
 impl Runtime {
@@ -196,7 +250,27 @@ impl Runtime {
         let engine = Engine::new(&config)?;
         let mut linker = Linker::new(&engine);
         wasmtime_wasi::p2::add_to_linker_sync(&mut linker)?;
-        Ok(Runtime { engine, linker })
+        // A sleep ■ Stop can end (ADR-0038): the clock's subscriptions, replaced.
+        linker.allow_shadowing(true);
+        let mut clock = linker.instance(MONOTONIC_CLOCK)?;
+        clock.func_wrap("subscribe-duration", |mut store: wasmtime::StoreContextMut<'_, State>, (ns,): (u64,)| {
+            let until = tokio::time::Instant::now().checked_add(Duration::from_nanos(ns));
+            Ok((subscribe_sleep(store.data_mut(), until)?,))
+        })?;
+        clock.func_wrap("subscribe-instant", |mut store: wasmtime::StoreContextMut<'_, State>, (when,): (u64,)| {
+            let state = store.data_mut();
+            let at = state.start.checked_add(Duration::from_nanos(when)).map(tokio::time::Instant::from_std);
+            Ok((subscribe_sleep(state, at)?,))
+        })?;
+        linker.allow_shadowing(false);
+        Ok(Runtime { engine, linker, stop: tokio::sync::watch::channel(0).0 })
+    }
+
+    /// ■ Stop (ADR-0038): every running cell traps at its next epoch check, and one asleep
+    /// in a host call wakes first.
+    pub fn stop(&self) {
+        self.stop.send_modify(|n| *n += 1);
+        self.engine.increment_epoch();
     }
 
     /// Compile a component to machine code (Cranelift). Machine code is only ever made here, in
@@ -210,8 +284,9 @@ impl Runtime {
     pub fn instantiate(&self, component: &Component) -> Result<Cell> {
         let stdout = MemoryOutputPipe::new(1 << 20);
         let stderr = MemoryOutputPipe::new(1 << 20);
-        let ctx = WasiCtx::builder().stdout(stdout.clone()).stderr(stderr.clone()).build();
-        let mut store = Store::new(&self.engine, State { ctx, table: ResourceTable::new() });
+        let start = Instant::now();
+        let ctx = WasiCtx::builder().stdout(stdout.clone()).stderr(stderr.clone()).monotonic_clock(Mono(start)).build();
+        let mut store = Store::new(&self.engine, State { ctx, table: ResourceTable::new(), stop: self.stop.subscribe(), start });
         store.set_epoch_deadline(u64::MAX / 2);
         let bindings = CellWorld::instantiate(&mut store, component, &self.linker)?;
         Ok(Cell { store, bindings, engine: self.engine.clone(), stdout, stderr })

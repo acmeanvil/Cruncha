@@ -9,10 +9,13 @@
 //! the caller (`python.rs`) runs them one at a time and [`Engine::record`]s each outcome, then
 //! calls `run` again: calcs downstream pick up the new values, and the next job is due.
 //!
-//! A Python cell runs on its own only when the document is trusted and the cell's source has
-//! been approved: it was there when the document was opened or trusted, the user ran it, or
-//! only its inputs changed since it last ran. An edited cell waits for Run, so half-typed code
-//! never runs. Rust cells take part in the graph but don't run yet.
+//! A code cell runs on its own only when the document is trusted and the cell's source has
+//! been approved ([`Engine::approve`]): its code's hash is one this computer approved for the
+//! document (ADR-0038: trusting it, Run, creating it here; `trusted_code.rs`), or the user ran
+//! it in this session. Approval is of the code, not the cell: a stored result, a cell id or a
+//! document id never stands for it. An edited cell waits for Run, so half-typed code never
+//! runs; a cell whose code this computer hasn't approved (a changed copy, an accepted
+//! proposal, a restore) waits for Run too, and is marked [`Engine::mark_unvetted`].
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
@@ -268,6 +271,9 @@ fn value_views(values: &[(String, Value)]) -> Vec<ValueView> {
         .collect()
 }
 
+/// The note on a code cell whose code this computer hasn't approved for the document.
+pub const UNVETTED_NOTE: &str = "new or changed since this document last ran on this computer: read it, then Run to approve it";
+
 /// Where a Python cell is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -441,7 +447,6 @@ type RunValues = (Vec<(String, Plain)>, Vec<(String, String)>);
 #[derive(Clone)]
 struct PyOutcome {
     key: String,
-    source: String,
     /// Values calcs can use, shown in `shown`'s separators and precision code.
     values: Vec<(String, Value)>,
     /// What `values` are built from: they are rebuilt, never re-formatted from text, when the
@@ -455,8 +460,8 @@ struct PyOutcome {
 }
 
 impl PyOutcome {
-    fn new(key: String, source: String, (plains, defined): RunValues, view: PyView) -> PyOutcome {
-        PyOutcome { key, source, values: Vec::new(), plains, shown: None, defined, view }
+    fn new(key: String, (plains, defined): RunValues, view: PyView) -> PyOutcome {
+        PyOutcome { key, values: Vec::new(), plains, shown: None, defined, view }
     }
 
     /// Build `values` in `opts`' separators and the precision code `spec`, unless they are.
@@ -558,10 +563,14 @@ pub struct Engine {
     vars: Vars,
     /// Statements evaluated by the last [`Engine::run`] (the rest came from the memo).
     pub evaluated: usize,
-    /// Python: the worker's scan of each source, last outcome per cell, approved sources.
+    /// Python: the worker's scan of each source, last outcome per cell, approved code
+    /// ([`crate::trusted_code::code_hash`]s, ADR-0038).
     py_names: HashMap<String, PyNames>,
     py_memo: HashMap<String, PyOutcome>,
-    approved: HashMap<String, String>,
+    approved: HashSet<String>,
+    /// Code cells (by id) whose code this computer hadn't approved when the document was
+    /// opened, restored or took a proposal: listed by the page until they're approved.
+    unvetted: HashSet<String>,
     /// The job running now: cell id and key (a stale job of an edited cell isn't "running").
     running: Option<(String, String)>,
     /// Is there a Python environment? Is the document trusted to run code?
@@ -644,7 +653,8 @@ impl Engine {
             evaluated: 0,
             py_names: HashMap::new(),
             py_memo: HashMap::new(),
-            approved: HashMap::new(),
+            approved: HashSet::new(),
+            unvetted: HashSet::new(),
             running: None,
             python_available: false,
             trusted: false,
@@ -728,13 +738,48 @@ impl Engine {
         v
     }
 
-    /// Allow these cells' current sources to run (Run, opening or trusting the document).
-    pub fn approve<'a>(&mut self, cells: impl IntoIterator<Item = &'a Cell>) {
+    /// Allow these cells' current code to run (Run, creating or trusting the document).
+    /// Returns the code hashes approved, for this computer's list (ADR-0038).
+    pub fn approve<'a>(&mut self, cells: impl IntoIterator<Item = &'a Cell>) -> Vec<String> {
+        let mut out = Vec::new();
         for c in cells {
             if matches!(c.kind, CellKind::Python | CellKind::Rust) {
-                self.approved.insert(c.id.clone(), c.source.clone());
+                let h = crate::trusted_code::code_hash(c.kind, &c.source);
+                self.approved.insert(h.clone());
+                self.unvetted.remove(&c.id);
+                out.push(h);
             }
         }
+        out
+    }
+
+    /// Allow code this computer approved before (its hashes, from `trusted_code.rs`).
+    pub fn approve_codes(&mut self, hashes: impl IntoIterator<Item = String>) {
+        self.approved.extend(hashes);
+    }
+
+    /// Is this code cell's current code approved?
+    pub fn is_approved(&self, c: &Cell) -> bool {
+        self.approved.contains(&crate::trusted_code::code_hash(c.kind, &c.source))
+    }
+
+    /// Mark the code cells among `cells` whose code isn't approved as new or changed since
+    /// this computer last ran the document (they wait for Run, and the page lists them).
+    pub fn mark_unvetted<'a>(&mut self, cells: impl IntoIterator<Item = &'a Cell>) {
+        for c in cells {
+            if matches!(c.kind, CellKind::Python | CellKind::Rust) && !self.is_approved(c) {
+                self.unvetted.insert(c.id.clone());
+            }
+        }
+    }
+
+    /// The cells of `cells` still marked by [`Engine::mark_unvetted`] (not approved since).
+    pub fn unvetted(&self, cells: &[Cell]) -> Vec<String> {
+        cells
+            .iter()
+            .filter(|c| self.unvetted.contains(&c.id) && !self.is_approved(c))
+            .map(|c| c.id.clone())
+            .collect()
     }
 
     /// Run these cells again even if nothing changed (Run on a cell that already ran): until
@@ -746,9 +791,18 @@ impl Engine {
         }
     }
 
-    /// The worker restarted: every value it held is gone.
+    /// The worker restarted (↻ Restart): every Python value is recomputed. A cell the user
+    /// stopped keeps its "stopped" outcome, so a cell that never ends doesn't start again by
+    /// itself; it runs on Run (ADR-0038).
     pub fn python_restarted(&mut self) {
-        self.py_memo.clear();
+        self.py_memo.retain(|_, o| o.view.state == PyState::Interrupted);
+        self.python_lost();
+    }
+
+    /// The worker is gone (killed, crashed): it holds no values, so a cell reading another
+    /// Python cell's value makes that cell run again first ([`Engine::evaluate_refilling`],
+    /// ADR-0032 ENG-2). What the document shows stays.
+    pub fn python_lost(&mut self) {
         self.held.clear();
         self.running = None;
     }
@@ -846,13 +900,13 @@ impl Engine {
             }
         }
         self.must_run.remove(&job.id);
-        // It ran, so this source is approved (it re-runs on its own when its inputs change,
-        // also after a worker restart).
-        self.approved
-            .insert(job.id.clone(), job.request.source.clone());
+        // It ran, so its code is approved (it re-runs on its own when its inputs change,
+        // also after a worker restart). Only approved code is ever a job.
+        self.approved.insert(crate::trusted_code::code_hash(job.kind, &job.request.source));
+        self.unvetted.remove(&job.id);
         self.py_memo.insert(
             job.id.clone(),
-            PyOutcome::new(job.key.clone(), job.request.source.clone(), values, view),
+            PyOutcome::new(job.key.clone(), values, view),
         );
         if self.running.as_ref().is_some_and(|(id, _)| *id == job.id) {
             self.running = None;
@@ -871,7 +925,7 @@ impl Engine {
     }
 
     /// A stored run as an outcome, keyed by `key`.
-    fn outcome_of(&self, source: &str, r: RunRecord, key: String) -> PyOutcome {
+    fn outcome_of(&self, r: RunRecord, key: String) -> PyOutcome {
         // Run here only if this installation stored this very row (AGENT-3): the row's own
         // `computed_by` is whatever its writer put there.
         let elsewhere = !self.here.lock().unwrap().contains(&self.doc_id, &r);
@@ -893,7 +947,7 @@ impl Engine {
             error: r.error.and_then(|e| serde_json::from_str(&e).ok()),
             stored: Some(StoredFrom { by: r.computed_by, at_us: r.computed_at_us, env: r.env, elsewhere, other_env }),
         };
-        PyOutcome::new(key, source.to_owned(), values, view)
+        PyOutcome::new(key, values, view)
     }
 
     /// Use stored runs (ADR-0018) as the outcomes of cells whose input hash they match, as if
@@ -903,9 +957,9 @@ impl Engine {
         let source: HashMap<&str, &str> = cells.iter().map(|c| (c.id.as_str(), c.source.as_str())).collect();
         let mut used = 0;
         for r in runs {
-            let Some(src) = source.get(r.cell_id.as_str()) else { continue };
+            if !source.contains_key(r.cell_id.as_str()) { continue }
             let (id, key) = (r.cell_id.clone(), r.input_hash.clone());
-            let o = self.outcome_of(src, r, key);
+            let o = self.outcome_of(r, key);
             self.py_memo.insert(id, o);
             used += 1;
         }
@@ -918,9 +972,9 @@ impl Engine {
         let source: HashMap<&str, &str> = cells.iter().map(|c| (c.id.as_str(), c.source.as_str())).collect();
         let mut used = 0;
         for r in runs {
-            let (Some(src), Some(base)) = (source.get(r.cell_id.as_str()), r.base_hash.clone()) else { continue };
+            let (true, Some(base)) = (source.contains_key(r.cell_id.as_str()), r.base_hash.clone()) else { continue };
             let id = r.cell_id.clone();
-            let o = self.outcome_of(src, r, base);
+            let o = self.outcome_of(r, base);
             self.foreign.insert(id, o);
             used += 1;
         }
@@ -945,13 +999,10 @@ impl Engine {
         e
     }
 
-    /// Is a Python cell allowed to run on its own?
+    /// Is a code cell allowed to run on its own? Only approved code: a stored result for the
+    /// source (which anyone who had the document could write) isn't an approval (ADR-0038).
     fn may_run(&self, c: &Cell) -> bool {
-        self.approved.get(&c.id) == Some(&c.source)
-            || self
-                .py_memo
-                .get(&c.id)
-                .is_some_and(|o| o.source == c.source)
+        self.is_approved(c)
     }
 
     /// Evaluate every calc cell of `cells` (document order) and return their results by id.
@@ -1439,9 +1490,12 @@ impl Engine {
         // (ADR-0019); one that can run, runs.
         let foreign = self.foreign.get(id).filter(|o| o.key == base);
         if let Some(state) = cannot {
+            // Code this computer hasn't approved for the document says so (ADR-0038).
+            let note = (state == PyState::Edited && self.unvetted.contains(id))
+                .then(|| UNVETTED_NOTE.to_owned());
             return match foreign {
                 Some(o) => apply_outcome(o, vars, opaque, result),
-                None => set(result, state, None),
+                None => set(result, state, note),
             };
         }
         if let Some(why) = blocked {
@@ -2256,6 +2310,67 @@ mod tests {
         let r = e.evaluate(&cells);
         assert_eq!(r.results["PY"].python.as_ref().unwrap().state, PyState::Queued);
         assert_eq!(r.jobs[0].base, k.base);
+    }
+
+    /// ADR-0038 (a sibling of SBX-1): a stored result for a source isn't an approval of it.
+    /// Anyone who had the document could write the row; before, a matching row made the
+    /// cell run by itself as soon as its inputs changed.
+    #[test]
+    fn a_stored_result_does_not_approve_its_code() {
+        let mut cells = vec![calc("A", "a0", "L = 2"), py_cell("PY", "a1", "y = L")];
+        let mut e = Engine::new();
+        e.python_available = true;
+        e.trusted = true;
+        e.env = "env".into();
+        e.set_py_names("y = L", PyNames { defines: vec!["y".into()], reads: vec!["L".into()], ..Default::default() });
+        let k = e.evaluate(&cells).missing[0].clone();
+        let record = RunRecord {
+            cell_id: "PY".into(),
+            input_hash: k.key.clone(),
+            base_hash: Some(k.base.clone()),
+            status: RunStatus::Done,
+            values: serde_json::json!([]),
+            outputs: serde_json::json!([]),
+            stdout: "planted".into(),
+            stderr: String::new(),
+            error: None,
+            duration_ms: 1,
+            env: "env".into(),
+            computed_at_us: 1,
+            computed_by: "user:someone@elsewhere".into(),
+            doc_version: 1,
+        };
+        assert_eq!(e.use_stored(&cells, vec![record]), 1);
+        let r = e.evaluate(&cells);
+        assert_eq!(r.results["PY"].python.as_ref().unwrap().state, PyState::Done, "shown, as data");
+        // Its input changes: unapproved code waits for Run.
+        cells[0] = calc("A", "a0", "L = 3");
+        let r = e.evaluate(&cells);
+        assert!(r.jobs.is_empty(), "the planted row made the code run: {:?}", r.jobs.iter().map(|j| &j.id).collect::<Vec<_>>());
+        assert_eq!(r.results["PY"].python.as_ref().unwrap().state, PyState::Edited);
+        // Approved code (Run, or approved on this computer before) runs.
+        e.approve_codes([crate::trusted_code::code_hash(CellKind::Python, "y = L")]);
+        assert_eq!(e.evaluate(&cells).jobs.len(), 1);
+    }
+
+    /// ADR-0038: code marked as new or changed at open says so, until it's approved.
+    #[test]
+    fn unvetted_code_says_so_until_approved() {
+        let cells = vec![py_cell("OLD", "a0", "a = 1"), py_cell("NEW", "a1", "b = 2")];
+        let mut e = Engine::new();
+        e.python_available = true;
+        e.trusted = true;
+        e.set_py_names("a = 1", PyNames { defines: vec!["a".into()], ..Default::default() });
+        e.set_py_names("b = 2", PyNames { defines: vec!["b".into()], ..Default::default() });
+        e.approve_codes([crate::trusted_code::code_hash(CellKind::Python, "a = 1")]);
+        e.mark_unvetted(&cells);
+        assert_eq!(e.unvetted(&cells), vec!["NEW".to_owned()]);
+        let r = e.evaluate(&cells);
+        assert_eq!(r.jobs.iter().map(|j| j.id.as_str()).collect::<Vec<_>>(), vec!["OLD"]);
+        let new = r.results["NEW"].python.as_ref().unwrap();
+        assert_eq!((new.state, new.note.as_deref()), (PyState::Edited, Some(UNVETTED_NOTE)));
+        e.approve(&cells[1..]);
+        assert!(e.unvetted(&cells).is_empty());
     }
 
     const GOLDEN_HASH: &str = "a0945f69b484477f8210117d8a16fcaaf47694ca3477bce8caf3a4b86d6d7387";

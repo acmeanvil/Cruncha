@@ -146,7 +146,7 @@ async fn a_downstream_python_cell_runs_after_reopening() {
 
     let mut session = Session::new(None).with_python(base, worker());
     session.open(&path).await.unwrap();
-    session.trust_document().await.unwrap();
+    session.trust_document(true).await.unwrap();
     let r = settle(&mut session, &["A", "B"]).await;
     assert!(stored(&r, "A") && stored(&r, "B"), "reopened: both from the stored results, nothing ran");
     session.commit(vec![up(cell(CellKind::Python, "B", "a2", "b = a + 10"))], "edit B").await.unwrap();
