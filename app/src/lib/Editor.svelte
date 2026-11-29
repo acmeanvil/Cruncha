@@ -58,6 +58,7 @@
     onsavestate,
     onoutline,
     onvariables,
+    onnotrunhere,
     onerror,
     onproposal,
     onfunctions,
@@ -78,6 +79,9 @@
     onsavestate: (s: SaveState) => void;
     onoutline?: (items: OutlineItem[]) => void;
     onvariables?: (vars: Variable[]) => void;
+    /** How many code cells show a stored result this installation didn't compute (ADR-0032
+     *  AGENT-3: "not run on this computer"). */
+    onnotrunhere?: (count: number) => void;
     onerror?: (message: string) => void;
     /** A proposal marker was clicked. */
     onproposal?: () => void;
@@ -131,6 +135,7 @@
     reduce: (pos) => void openImageDialog(pos, "reduce"),
     annotate: (pos) => void openImageDialog(pos, "annotate"),
     adjust: (pos) => void openImageDialog(pos, "adjust"),
+    save: () => void flush(),
     bytes,
     copy(a) {
       if (!docId) return;
@@ -223,7 +228,7 @@
     const g = generation;
     try {
       const imgs = await settle(await api.importImageFiles(paths, undefined, docId ?? undefined));
-      if (imgs.length && still(g)) run(insertBlocks(imgs.map(newImage)));
+      if (imgs.length) whenEditable(g, imgs.length > 1 ? "The images" : "The image", () => run(insertBlocks(imgs.map(newImage))));
     } catch (e) {
       onerror?.(`Couldn't insert the image: ${e}`);
     }
@@ -249,7 +254,7 @@
       const outcomes: ImportOutcome[] = [];
       for (const f of files) outcomes.push(...(await api.importImageBytes(new Uint8Array(await f.arrayBuffer()), f.name || "", undefined, doc ?? undefined)));
       const imgs = await settle(outcomes);
-      if (imgs.length && still(g)) run(insertBlocks(imgs.map(newImage)));
+      if (imgs.length) whenEditable(g, imgs.length > 1 ? "The pasted images" : "The pasted image", () => run(insertBlocks(imgs.map(newImage))));
     } catch (e) {
       onerror?.(`Couldn't paste the image: ${e}`);
     }
@@ -548,6 +553,20 @@
   let frozen = false;
   const still = (g: number) => g === generation && !frozen && !!view;
 
+  /** Inserts that finished while the editor was frozen (an image import that ends while the
+   *  "unsaved" dialog is open): made if the user stays ([`thaw`]), reported if the document is
+   *  left ([`load`]). Never dropped without a word. */
+  let deferred: { g: number; what: string; run: () => void }[] = [];
+
+  /** Make the insert `run` (generation `g`, described as `what`) now if the editor still shows
+   *  what it started in and takes edits; after the thaw if it is frozen; otherwise tell the
+   *  user it wasn't made. */
+  function whenEditable(g: number, what: string, run: () => void) {
+    if (still(g)) run();
+    else if (g === generation && frozen && view) deferred.push({ g, what, run });
+    else onerror?.(`${what} wasn't inserted: another document or version was showing by the time it was ready.`);
+  }
+
   /** Take no more edits until the next load (or [`thaw`]). What is typed in an open calc (or
    *  an image's caption) is taken into the document first, so leaving saves it (UI-4). */
   export function freeze() {
@@ -556,11 +575,15 @@
     view?.setProps({ editable: () => false });
   }
 
-  /** Take edits again: leaving was refused or cancelled. */
+  /** Take edits again: leaving was refused or cancelled. Inserts that finished meanwhile are
+   *  made now. */
   export function thaw() {
     if (!frozen) return;
     frozen = false;
     view?.setProps({ editable: () => editable });
+    const waiting = deferred;
+    deferred = [];
+    for (const d of waiting) whenEditable(d.g, d.what, d.run);
   }
 
   /** Lose the edits not committed (the user chose to): the editor goes back to the committed
@@ -629,18 +652,23 @@
         }
       } else return;
       const imgs = await settle(await api.importImageBytes(bytes, name, undefined, doc));
-      if (!still(g) || !view) return;
-      // After the cell (found again: the document may have changed meanwhile).
-      let at: number | null = null;
-      view.state.doc.forEach((n, p) => {
-        if (n.attrs.id === cellId) at = p + n.nodeSize;
+      if (!imgs.length) return;
+      whenEditable(g, "The kept output image", () => {
+        if (!view) return;
+        // After the cell (found again: the document may have changed meanwhile).
+        let at: number | null = null;
+        view.state.doc.forEach((n, p) => {
+          if (n.attrs.id === cellId) at = p + n.nodeSize;
+        });
+        if (at == null) {
+          onerror?.("The kept output image wasn't inserted: its cell is no longer in the document.");
+          return;
+        }
+        const tr = view.state.tr.insert(at, imgs.map(newImage));
+        tr.setSelection(NodeSelection.create(tr.doc, at));
+        view.dispatch(tr.scrollIntoView());
+        view.focus();
       });
-      if (at == null || !imgs.length) return;
-      const nodes = imgs.map(newImage);
-      const tr = view.state.tr.insert(at, nodes);
-      tr.setSelection(NodeSelection.create(tr.doc, at));
-      view.dispatch(tr.scrollIntoView());
-      view.focus();
     } catch (e) {
       onerror?.(`Couldn't keep the output as an image: ${e}`);
     }
@@ -718,6 +746,13 @@
       if (!view) return;
       onoutline?.(outlineOf(view.state.doc, (id) => store.definesOf(id)));
       onvariables?.(variablesOf(view.state.doc, (id) => store.committed(id)));
+      if (onnotrunhere) {
+        let n = 0;
+        view.state.doc.forEach((node) => {
+          if (node.type === schema.nodes.code_block && store.committed(node.attrs.id)?.python?.stored?.elsewhere) n++;
+        });
+        onnotrunhere(n);
+      }
     };
     if (soon) outlineTimer = setTimeout(run, 250);
     else run();
@@ -814,6 +849,11 @@
       });
     // Saves go to the document and version these cells are from, fixed now (ADR-0032 UI-1). A
     // kept state may hold edits that weren't committed: `recheck` below finds them (UI-2).
+    if (deferred.length) {
+      const what = [...new Set(deferred.map((d) => d.what))].join(", ");
+      onerror?.(`${what} wasn't inserted: the document was left before it was ready.`);
+      deferred = [];
+    }
     generation += 1;
     frozen = false;
     clash = null;
@@ -858,26 +898,27 @@
             const at = v.state.selection.getBookmark();
             const g = generation;
             api.pasteClashes(cells, docId ?? undefined).then(
-              (clashes) => {
-                if (!still(g)) return;
-                if (clashes.length === 0) insertPaste(slice, at, g);
-                else clash = { clashes, slice, cells, at, error: null, g };
-              },
-              () => insertPaste(slice, at, g), // can't check (e.g. the backend is busy): paste as is
+              (clashes) =>
+                whenEditable(g, "The pasted cells", () => {
+                  if (clashes.length === 0) insertPaste(slice, at, g);
+                  else clash = { clashes, slice, cells, at, error: null, g };
+                }),
+              // Can't check (e.g. the backend is busy): paste as is.
+              () => whenEditable(g, "The pasted cells", () => insertPaste(slice, at, g)),
             );
             return true;
           }
           const g = generation;
           api.markdownCells(md).then(
-            (pieces) => {
-              if (!still(g)) return;
-              const nodes = pieces.map((p) => cellToNode({ id: null, order_key: null, kind: p.kind, source: p.source, attrs: p.attrs ?? {} } as unknown as Cell));
-              if (nodes.length === 0) return;
-              const inline = nodes.length === 1 && nodes[0].type === schema.nodes.paragraph;
-              const slice = new Slice(Fragment.from(nodes), inline ? 1 : 0, inline ? 1 : 0);
-              v.dispatch(v.state.tr.replaceSelection(slice).scrollIntoView());
-            },
-            () => void (still(g) && v.dispatch(v.state.tr.insertText(md).scrollIntoView())),
+            (pieces) =>
+              whenEditable(g, "The pasted text", () => {
+                const nodes = pieces.map((p) => cellToNode({ id: null, order_key: null, kind: p.kind, source: p.source, attrs: p.attrs ?? {} } as unknown as Cell));
+                if (nodes.length === 0) return;
+                const inline = nodes.length === 1 && nodes[0].type === schema.nodes.paragraph;
+                const slice = new Slice(Fragment.from(nodes), inline ? 1 : 0, inline ? 1 : 0);
+                v.dispatch(v.state.tr.replaceSelection(slice).scrollIntoView());
+              }),
+            () => whenEditable(g, "The pasted text", () => v.dispatch(v.state.tr.insertText(md).scrollIntoView())),
           );
           return true;
         },

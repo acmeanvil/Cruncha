@@ -45,6 +45,7 @@ const host = {
   reduce: vi.fn(),
   annotate: vi.fn(),
   adjust: vi.fn(),
+  save: vi.fn(),
 };
 
 function mount(cells: Cell[], origin = "document:DOC_A@v3") {

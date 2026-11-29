@@ -1869,6 +1869,7 @@ dependencies = [
  "futures",
  "image",
  "keyring",
+ "libc",
  "objc2",
  "resvg",
  "serde",

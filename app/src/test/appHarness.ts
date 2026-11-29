@@ -20,6 +20,8 @@ export const backend = {
   attempts: [] as { doc: string | null; base: number | null; ids: string[] }[],
   /** A hook to delay or fail a command: return a promise to wait on before it runs. */
   gate: null as null | ((cmd: string, args: any) => Promise<void> | void),
+  /** A hook to answer a command differently: a value other than `undefined` is its answer. */
+  answer: null as null | ((cmd: string, args: any) => any),
   calls: [] as string[],
 };
 
@@ -31,6 +33,8 @@ const sorted = (d: FakeDoc) => [...d.cells.values()].sort((a, b) => (a.order_key
 export async function invoke(cmd: string, args: any = {}): Promise<any> {
   backend.calls.push(cmd);
   await backend.gate?.(cmd, args);
+  const answered = backend.answer?.(cmd, args);
+  if (answered !== undefined) return answered;
   const d = backend.docs.get(args?.doc ?? backend.active ?? "");
   switch (cmd) {
     case "get_prefs": return { defaultRetention: { kind: "everything" }, recent: [], openTabs: [], activeTab: null };
@@ -109,7 +113,7 @@ vi.mock("prosemirror-view", async (orig) => {
 
 export const settle = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 export function seed() {
-  backend.docs.clear(); backend.commits.length = 0; backend.attempts.length = 0; backend.gate = null; backend.calls.length = 0; views.length = 0; listeners.clear(); windowClose.destroyed = 0;
+  backend.docs.clear(); backend.commits.length = 0; backend.attempts.length = 0; backend.gate = null; backend.answer = null; backend.calls.length = 0; views.length = 0; listeners.clear(); windowClose.destroyed = 0;
   backend.docs.set("DOCA", { id: "DOCA", name: "a.cruncha", path: "/t/a.cruncha", version: 3, cells: new Map([["A1", cell("A1", "prose", "a0", para("Client A: confidential load case"))], ["A2", cell("A2", "calc", "a1", "M = 5 kN")]]) });
   backend.docs.set("DOCB", { id: "DOCB", name: "b.cruncha", path: "/t/b.cruncha", version: 7, cells: new Map([["B1", cell("B1", "prose", "a0", para("Client B report"))]]) });
   backend.active = "DOCA";

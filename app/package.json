@@ -27,7 +27,6 @@
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "cropperjs": "2.3.1",
-    "fractional-indexing": "^4.0.0",
     "markdown-it": "^15.0.3",
     "plotly.js-dist-min": "4.2.0",
     "prosemirror-commands": "^1.7.2",

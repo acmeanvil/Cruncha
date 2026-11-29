@@ -21,7 +21,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: cruncha-image: http://cruncha-image.localhost; frame-src cruncha-figure: http://cruncha-figure.localhost"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: cruncha-image: http://cruncha-image.localhost; frame-src cruncha-figure: http://cruncha-figure.localhost; base-uri 'none'; form-action 'none'; object-src 'none'"
     }
   },
   "bundle": {
