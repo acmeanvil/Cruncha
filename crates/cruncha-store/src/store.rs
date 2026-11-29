@@ -121,6 +121,10 @@ pub struct Manifest {
     /// The oldest version still available. Versions before it were pruned.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub earliest_version: u64,
+    /// Fields this build doesn't know (written by a later Cruncha at the same format),
+    /// written back as they were (ADR-0032 STORE-5).
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
 }
 
 fn is_zero(v: &u64) -> bool {
@@ -240,10 +244,27 @@ pub struct Store {
     /// Edit commits since the last squash.
     since_squash: u64,
     squash_every: u64,
+    /// Why the last squash after a commit failed, until [`Store::take_maintenance_error`]
+    /// reads it (ADR-0032 STORE-8: the commit itself had succeeded).
+    maintenance_error: Option<String>,
+    /// Tests: make the next squash fail.
+    fail_next_squash: bool,
     /// The file system, with indexed `_delta_log` listings (ADR-0021).
     storage: Arc<LogIndexStore>,
-    /// Held for the life of the store; released on drop.
-    _lock: File,
+    /// Held for the life of the store; unlocked, then closed, on drop.
+    lock: File,
+}
+
+impl Drop for Store {
+    /// Release the single-writer lock before the descriptor closes. A `flock` belongs to the
+    /// open file, which every copy of the descriptor shares: a child process forked by any
+    /// thread (a `Command` that can't use `posix_spawn`, a library that forks) holds a copy
+    /// until it starts its program, and closing only this one would leave the document locked
+    /// for that long. Unlocking releases it whatever copies exist, so a document closed can be
+    /// opened again at once (ADR-0032 package 11).
+    fn drop(&mut self) {
+        let _ = self.lock.unlock();
+    }
 }
 
 fn now_us() -> i64 {
@@ -273,8 +294,36 @@ fn acquire_lock(root: &Path) -> Result<File> {
         .open(root.join(LOCK))?;
     match f.try_lock() {
         Ok(()) => Ok(f),
-        Err(fs::TryLockError::WouldBlock) => Err(Error::Locked(root.to_owned())),
+        Err(fs::TryLockError::WouldBlock) => Err(Error::Locked(root.to_owned(), lock_holders(&root.join(LOCK)))),
         Err(fs::TryLockError::Error(e)) => Err(e.into()),
+    }
+}
+
+/// Who has `lock` open, for the "open for writing" error: on Linux, from `/proc` (the process
+/// ids and names, this one included); elsewhere unknown.
+fn lock_holders(lock: &Path) -> String {
+    #[cfg(target_os = "linux")]
+    {
+        let me = std::process::id().to_string();
+        let mut out = Vec::new();
+        for p in fs::read_dir("/proc").into_iter().flatten().flatten() {
+            let pid = p.file_name().to_string_lossy().into_owned();
+            if !pid.bytes().all(|b| b.is_ascii_digit()) {
+                continue;
+            }
+            let Ok(fds) = fs::read_dir(p.path().join("fd")) else { continue };
+            if fds.flatten().any(|fd| fs::read_link(fd.path()).is_ok_and(|t| t == lock)) {
+                let name = fs::read_to_string(p.path().join("comm")).unwrap_or_default();
+                let this = if pid == me { ", this process" } else { "" };
+                out.push(format!("pid {pid} ({}{this})", name.trim()));
+            }
+        }
+        if out.is_empty() { "holder unknown".into() } else { format!("open in {}", out.join(", ")) }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = lock;
+        "holder unknown".into()
     }
 }
 
@@ -299,7 +348,7 @@ fn commit_props(
 
 /// A container's storage: the local file system with indexed `_delta_log` listings.
 fn new_storage() -> Arc<LogIndexStore> {
-    Arc::new(LogIndexStore::new(Arc::new(deltalake::logstore::object_store::local::LocalFileSystem::new())))
+    Arc::new(LogIndexStore::local(Arc::new(deltalake::logstore::object_store::local::LocalFileSystem::new())))
 }
 
 /// The table at `path`, through `storage`.
@@ -446,6 +495,30 @@ fn referenced_assets(dir: &Path, out: &mut HashSet<String>) -> Result<()> {
     Ok(())
 }
 
+/// The manifest of the container at `root`. One that doesn't parse (left empty by a power cut
+/// before writes were flushed, ADR-0032 STORE-3) is reported as damaged, naming a complete
+/// `cruncha.json.tmp` beside it if there is one: the manifest that was being written.
+fn read_manifest(root: &Path) -> Result<Manifest> {
+    let bytes = fs::read(root.join(MANIFEST))?;
+    match serde_json::from_slice::<Manifest>(&bytes) {
+        Ok(m) => Ok(m),
+        Err(e) => {
+            let tmp = root.join(format!("{MANIFEST}.tmp"));
+            let spare = fs::read(&tmp).ok().and_then(|b| serde_json::from_slice::<Manifest>(&b).ok());
+            Err(Error::Corrupt(match spare {
+                Some(m) => format!(
+                    "the manifest {MANIFEST} is damaged ({e}); {} holds a complete one (container {}, format {}): \
+                     put it in place of {MANIFEST} to open the document",
+                    tmp.display(),
+                    m.id,
+                    m.format_version
+                ),
+                None => format!("the manifest {MANIFEST} is damaged ({e}), and there is no copy of it to recover"),
+            }))
+        }
+    }
+}
+
 impl Store {
     /// Create a new, empty container at `root` (which must not exist) and open it for writing.
     pub async fn create(root: impl AsRef<Path>, actor: &str) -> Result<Store> {
@@ -470,10 +543,9 @@ impl Store {
             created_at_us: now_us(),
             retention: None,
             earliest_version: 0,
+            extra: Default::default(),
         };
-        let tmp = root.join(format!("{MANIFEST}.tmp"));
-        fs::write(&tmp, serde_json::to_vec_pretty(&manifest)?)?;
-        fs::rename(&tmp, root.join(MANIFEST))?;
+        crate::durable::write_atomic_full(&root.join(format!("{MANIFEST}.tmp")), &root.join(MANIFEST), &serde_json::to_vec_pretty(&manifest)?)?;
 
         Ok(Store {
             blobs: Blobs::new(&root),
@@ -492,8 +564,10 @@ impl Store {
             blob_threshold: blobs::DEFAULT_BLOB_THRESHOLD,
             since_squash: 0,
             squash_every: DEFAULT_SQUASH_EVERY,
+            maintenance_error: None,
+            fail_next_squash: false,
             storage,
-            _lock: lock,
+            lock,
         })
     }
 
@@ -505,7 +579,7 @@ impl Store {
         if !manifest_path.is_file() {
             return Err(Error::NotAContainer(root));
         }
-        let manifest: Manifest = serde_json::from_slice(&fs::read(&manifest_path)?)?;
+        let manifest = read_manifest(&root)?;
         if manifest.format != FORMAT {
             return Err(Error::NotAContainer(root));
         }
@@ -560,22 +634,15 @@ impl Store {
             clock_offset_us: 0,
             since_squash,
             squash_every: DEFAULT_SQUASH_EVERY,
+            maintenance_error: None,
+            fail_next_squash: false,
             storage,
-            _lock: lock,
+            lock,
         };
-        if store.manifest.format_version < FORMAT_VERSION {
-            store.migrate().await?;
-        }
+        // An older container is read as it is and upgraded only by the first write
+        // ([`Store::writable`]), so opening one to look at it leaves it readable by the
+        // Cruncha that wrote it (ADR-0032 STORE-6).
         store.recover_accepted().await?;
-        if let Some(t) = store.results.clone() {
-            // `base_hash` (ADR-0019) came after the table; older ones gain it, still format 5.
-            let field = deltalake::arrow::datatypes::Field::new(
-                results::BASE_HASH_COLUMN,
-                deltalake::arrow::datatypes::DataType::Utf8,
-                true,
-            );
-            store.results = Some(store.add_missing_columns(t, vec![field], "add base_hash to results").await?);
-        }
         store.result_blobs = store
             .result_rows()
             .await?
@@ -583,6 +650,32 @@ impl Store {
             .flat_map(|r| r.blobs)
             .collect();
         Ok(store)
+    }
+
+    /// The older format this container is still at (`None`: current). Opening doesn't
+    /// upgrade it; the first write does.
+    pub fn older_format(&self) -> Option<u32> {
+        (self.manifest.format_version < FORMAT_VERSION).then_some(self.manifest.format_version)
+    }
+
+    /// Called before every write: brings an older container up to [`FORMAT_VERSION`]
+    /// ([`Store::migrate`]) and adds columns that came later within a format (`results/`'s
+    /// `base_hash`, ADR-0019). Reads handle the older layouts, so nothing before the first
+    /// write changes the container.
+    async fn writable(&mut self) -> Result<()> {
+        if self.manifest.format_version < FORMAT_VERSION {
+            self.migrate().await?;
+        }
+        if let Some(t) = self.results.clone() {
+            // `base_hash` (ADR-0019) came after the table; older ones gain it, still format 5.
+            let field = deltalake::arrow::datatypes::Field::new(
+                results::BASE_HASH_COLUMN,
+                deltalake::arrow::datatypes::DataType::Utf8,
+                true,
+            );
+            self.results = Some(self.add_missing_columns(t, vec![field], "add base_hash to results").await?);
+        }
+        Ok(())
     }
 
     /// Bring an older container up to [`FORMAT_VERSION`] by adding the nullable columns it
@@ -642,10 +735,10 @@ impl Store {
             .await?)
     }
 
+    /// Write the manifest: flushed before it replaces the old one (ADR-0032 STORE-3).
     fn write_manifest(&self) -> Result<()> {
         let tmp = self.root.join(format!("{MANIFEST}.tmp"));
-        fs::write(&tmp, serde_json::to_vec_pretty(&self.manifest)?)?;
-        fs::rename(&tmp, self.root.join(MANIFEST))?;
+        crate::durable::write_atomic_full(&tmp, &self.root.join(MANIFEST), &serde_json::to_vec_pretty(&self.manifest)?)?;
         Ok(())
     }
 
@@ -755,6 +848,7 @@ impl Store {
         if changes.is_empty() {
             return Ok(self.version());
         }
+        self.writable().await?;
         let mut seen = HashSet::with_capacity(changes.len());
         for c in changes {
             if !seen.insert(c.id()) {
@@ -816,8 +910,25 @@ impl Store {
                 self.version()
             )));
         }
-        self.maintain().await?;
+        // The version is written: a failed squash doesn't make the commit fail (a retry would
+        // write the same cells again as another version). It is tried again on the next
+        // commit, and the reason is kept for the caller (ADR-0032 STORE-8).
+        if let Err(e) = self.maintain().await {
+            self.maintenance_error = Some(format!("squashing the revision log after version {rev} failed: {e}"));
+        }
         Ok(rev)
+    }
+
+    /// Why the squash after a commit last failed, if it did since the last call. The commit
+    /// had succeeded; the squash is tried again on the next commit.
+    pub fn take_maintenance_error(&mut self) -> Option<String> {
+        self.maintenance_error.take()
+    }
+
+    /// Tests: make the next squash fail, as a full disk would.
+    #[doc(hidden)]
+    pub fn fail_next_squash(&mut self) {
+        self.fail_next_squash = true;
     }
 
     /// Per-commit upkeep of the layout: the revision log squashes every `squash_every` edits.
@@ -832,6 +943,9 @@ impl Store {
     /// Overwrite `doc/` with just the current rows (one Delta version, content unchanged).
     /// The replaced files stay on disk, so earlier versions remain readable.
     async fn squash(&mut self, actor: &str, message: &str, extra: &[(&str, Value)]) -> Result<()> {
+        if std::mem::take(&mut self.fail_next_squash) {
+            return Err(Error::Io(std::io::Error::other("squash failed (test)")));
+        }
         let current = schema::reduce_log(&scan(&self.doc).await?)?;
         let table = self
             .doc
@@ -972,6 +1086,7 @@ impl Store {
         if self.refs().await?.iter().any(|r| r.name == name) {
             return Err(Error::RefExists(name.to_owned()));
         }
+        self.writable().await?;
         let r = Ref {
             name: name.to_owned(),
             doc_version: self.version(),
@@ -1209,6 +1324,7 @@ impl Store {
     /// Make every version before `cutoff` unavailable (ADR-0011 §3, ADR-0023). Crash-safe:
     /// a later [`Store::prune`] finishes an interrupted run.
     async fn prune_to(&mut self, cutoff: u64, entries: &[LogEntry], actor: &str, message: &str) -> Result<PruneReport> {
+        self.writable().await?;
         let entries = entries.to_vec();
 
         // 1. Named versions survive: copy any that are about to go into `pins/`.
@@ -1237,16 +1353,22 @@ impl Store {
             self.write_manifest()?;
         }
 
-        // 4. Delete data files that only pruned versions need. A file removed by a commit
-        //    after the cutoff was removed after every version from the cutoff on was written,
-        //    so a threshold at the oldest of those commit times spares it.
+        // 4. Delete data files that only pruned versions need: those removed by a commit before
+        //    the cutoff. A file removed by a commit at or after it is live in a kept version,
+        //    so the threshold is the oldest deletion time among those commits' removes, read
+        //    from the removes themselves (VACUUM deletes only strictly older tombstones). Not a
+        //    commit's own time: after the clock is set back, a kept squash's removes can be
+        //    older than every kept commit (ADR-0032 STORE-9). With no such removes, every
+        //    tombstone belongs to a pruned commit. A tombstone of a pruned commit stamped later
+        //    than the threshold is kept: room, never history, is what that costs.
+        let now_ms = chrono::Utc::now().timestamp_millis();
         let keep_from_ms = entries
             .iter()
             .filter(|e| e.version >= cutoff)
-            .map(|e| e.delta_ts_ms)
+            .filter_map(|e| e.min_deletion_ts_ms)
             .min()
-            .unwrap_or(0);
-        let now_ms = chrono::Utc::now().timestamp_millis();
+            .unwrap_or(now_ms)
+            .min(now_ms);
         let (table, metrics) = self
             .doc
             .clone()
@@ -1472,6 +1594,7 @@ impl Store {
     /// Squash the revision log now and write a checkpoint. Content and history are unchanged
     /// (old files are kept for time travel); reads of the latest version get faster.
     pub async fn compact(&mut self, actor: &str) -> Result<CompactStats> {
+        self.writable().await?;
         let files_before = live_files(&self.doc)?;
         self.squash(actor, "squash", &[]).await?;
         checkpoints::create_checkpoint(&self.doc, None).await?;
@@ -1565,6 +1688,16 @@ impl Store {
         message: &str,
         actor: &str,
     ) -> Result<Proposal> {
+        self.writable().await?;
+        // A proposed cell may only list assets that are stored (as a commit may), and the
+        // list keeps them through prunes until the proposal is decided (ADR-0032 STORE-1).
+        for c in &changes {
+            for a in c.assets() {
+                if !self.assets.exists(a).await? {
+                    return Err(Error::MissingAsset { cell: c.cell_id().to_owned(), asset: a.clone() });
+                }
+            }
+        }
         let id = ulid::Ulid::generate().to_string();
         let row = proposals::Row {
             proposal_id: id.clone(),
@@ -1597,6 +1730,7 @@ impl Store {
             )));
         }
         let p = self.open_proposal(id).await?;
+        self.writable().await?;
         let row = proposals::Row {
             proposal_id: id.to_owned(),
             seq: p.seq + 1,
@@ -1777,9 +1911,17 @@ impl Store {
     }
 
     /// Delete every asset that no data file left in `doc/` or `pins/` lists, except those stored
-    /// since the last commit (an import the editor hasn't committed yet). Returns the number
-    /// deleted.
+    /// since the last commit (an import the editor hasn't committed yet) and those an open
+    /// proposal lists (ADR-0032 STORE-1: it may be accepted in a later session). Returns the
+    /// number deleted.
     async fn gc_assets(&self) -> Result<usize> {
+        let proposed: Vec<String> = self
+            .proposals()
+            .await?
+            .into_iter()
+            .filter(|p| p.status == ProposalStatus::Open)
+            .flat_map(|p| p.changes.into_iter().flat_map(|c| c.assets().to_vec()))
+            .collect();
         let dirs = ["doc", "pins"].map(|d| self.root.join(d));
         let mut keep = tokio::task::spawn_blocking(move || -> Result<HashSet<String>> {
             let mut keep = HashSet::new();
@@ -1791,16 +1933,19 @@ impl Store {
         .await
         .map_err(|e| Error::Corrupt(format!("asset scan: {e}")))??;
         keep.extend(self.fresh_assets.lock().expect("fresh assets").keys().cloned());
+        keep.extend(proposed);
         Ok(self.assets.retain(&keep).await?.0)
     }
 
     /// Store an asset's bytes (ADR-0031) and return its hash. Call before committing a cell
-    /// that lists it. Storing the same bytes again writes nothing.
+    /// that lists it. Storing the same bytes again writes nothing, but still protects them
+    /// from a prune until a commit lists them (ADR-0032 STORE-2: the file may be on disk only
+    /// because an older, prunable version lists it).
     pub async fn put_asset(&self, bytes: &[u8]) -> Result<String> {
         let (h, written) = self.assets.put(bytes).await?;
-        if written > 0 {
-            self.fresh_assets.lock().expect("fresh assets").insert(h.clone(), written);
-        }
+        // Counted once, by the commit that first lists them: a second put of the same bytes
+        // before that commit adds nothing to the count of the first.
+        *self.fresh_assets.lock().expect("fresh assets").entry(h.clone()).or_insert(0) += written;
         Ok(h)
     }
 
@@ -1894,6 +2039,7 @@ impl Store {
         if rows.is_empty() {
             return Ok(report);
         }
+        self.writable().await?;
         let table = match &self.results {
             Some(t) => t.clone(),
             None => {
@@ -2001,9 +2147,11 @@ impl Store {
     /// nothing clears the table. Results are a cache, so their own history isn't kept.
     /// Returns how many runs were dropped. Safe to repeat after a crash.
     pub async fn retain_results(&mut self, keep: impl Fn(&RunEntry) -> bool, actor: &str) -> Result<usize> {
-        let Some(table) = self.results.clone() else {
+        if self.results.is_none() {
             return Ok(0);
-        };
+        }
+        self.writable().await?;
+        let table = self.results.clone().expect("results table");
         let rows = self.result_rows().await?;
         let total = rows.len();
         let kept: Vec<results::Row> = rows

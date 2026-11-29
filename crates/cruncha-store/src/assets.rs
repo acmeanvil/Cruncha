@@ -62,14 +62,18 @@ impl Assets {
     pub async fn put(&self, bytes: &[u8]) -> Result<(String, u64)> {
         let h = hash(bytes);
         let path = self.path(&h).expect("a hash is a valid name");
-        if tokio::fs::try_exists(&path).await? {
-            return Ok((h, 0));
+        // A file of the wrong length (left empty by a power cut before writes were flushed)
+        // is written again; one of the right length was renamed into place after its flush.
+        match tokio::fs::metadata(&path).await {
+            Ok(m) if m.len() == bytes.len() as u64 => return Ok((h, 0)),
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
         }
         let parent = path.parent().expect("asset path has a parent");
         tokio::fs::create_dir_all(parent).await?;
         let tmp = parent.join(format!(".{}.{}.tmp", &h[2..], ulid::Ulid::generate()));
-        tokio::fs::write(&tmp, bytes).await?;
-        tokio::fs::rename(&tmp, &path).await?;
+        crate::durable::write_atomic_async(tmp, path, bytes.to_vec()).await?;
         Ok((h, bytes.len() as u64))
     }
 

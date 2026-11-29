@@ -1790,6 +1790,10 @@ impl Session {
                 .commit(&changes, &local_actor(), message)
                 .await
                 .map_err(err)?;
+            // The save stands; a failed squash after it is tried again on the next one.
+            if let Some(e) = doc.store.take_maintenance_error() {
+                crate::applog::warn("store", e);
+            }
             doc.edited = true;
             // The editor's cells are all but the meta cell (document settings).
             if changes.iter().any(|c| !matches!(c, Change::Upsert(cell) if cell.kind == CellKind::Meta)) {
@@ -1870,6 +1874,31 @@ impl Session {
                 d => d,
             })
             .collect())
+    }
+
+    /// Set each proposed prose source's `assets` from its content, as [`Session::with_assets`]
+    /// does for a commit, so a prune keeps them while the proposal is open (ADR-0032 STORE-1).
+    async fn list_proposed_assets(&self, changes: &mut [cruncha_store::ProposedChange]) -> Result<()> {
+        use cruncha_store::ProposedChange as P;
+        let store = &self.doc()?.store;
+        let kinds: HashMap<String, CellKind> =
+            store.cells().await.map_err(err)?.into_iter().map(|c| (c.id, c.kind)).collect();
+        for c in changes.iter_mut() {
+            let (kind, source, assets) = match c {
+                P::Insert { cell, .. } => (Some(cell.kind), Some(cell.source.as_str()), &mut cell.assets),
+                P::Modify { id, source, assets, .. } => (kinds.get(id.as_str()).copied(), source.as_deref(), assets),
+                P::Delete { .. } => continue,
+            };
+            let (Some(CellKind::Prose), Some(source)) = (kind, source) else { continue };
+            let mut found = Vec::new();
+            for a in cruncha_prose::assets(&cruncha_prose::parse_json(source)) {
+                if cruncha_store::valid_asset_hash(&a) && store.asset_path(&a).await.map_err(err)?.is_some() {
+                    found.push(a);
+                }
+            }
+            *assets = found;
+        }
+        Ok(())
     }
 
     /// Set each cell's `assets` (ADR-0031) from its content: a prose cell's images, by hash.
@@ -1966,7 +1995,8 @@ impl Session {
         }
         let cells = self.cells(None).await?;
         let revs = self.doc()?.store.cell_revs().await.map_err(err)?;
-        let changes = proposals::to_changes(edits, &cells, &revs, base_version)?;
+        let mut changes = proposals::to_changes(edits, &cells, &revs, base_version)?;
+        self.list_proposed_assets(&mut changes).await?;
         // Names and cycles are checked on the combined document.
         let draft = cruncha_store::Proposal {
             id: String::new(),
