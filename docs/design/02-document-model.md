@@ -233,7 +233,7 @@ sections = pl.read_parquet("aisc_w_shapes.parquet").filter(pl.col("Zx") > Z_req)
 
 **Retention:** `VACUUM` deletes Parquet files older than the retention window, and that breaks time travel to versions older than it. Policy (details in ADR-0011, implemented in `Store::prune`):
 - **Retain all history by default.** Document tables are tiny, so this is cheap.
-- A document may opt into limits on saves, size, or days of *activity* (counted back from the last edit). Pruning runs only after new edits, keeps the newest 100 versions, and first copies older refs into `pins/`.
+- A document may opt into limits on saves, size, or days of *activity* (counted back from the last edit). Pruning runs only after new edits, keeps the newest 100 saves (edits, restores and accepted proposals; the maintenance versions between them are not counted, ADR-0032 STORE-7), and first copies older refs into `pins/`.
 - For large `data/*` tables, offer "compact history". Before vacuuming, it **materializes every pinned `refs` version** as a copy.
 - Large raw imports are content-addressed and never vacuumed while any ref uses them.
 

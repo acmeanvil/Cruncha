@@ -184,7 +184,7 @@ async fn persists_across_reopen_and_lock_is_exclusive() {
             .commit(&[Change::Upsert(a.clone())], "user:test", "add")
             .await
             .unwrap();
-        assert!(matches!(Store::open(&path).await, Err(Error::Locked(_))));
+        assert!(matches!(Store::open(&path).await, Err(Error::Locked(..))));
     }
     let store = Store::open(&path).await.unwrap();
     assert_eq!(store.version(), 1);
@@ -492,8 +492,9 @@ async fn format_1_container_migrates_with_history() {
     make_v1_container(&path, &[vec![a.clone()], vec![a2.clone(), b.clone()]]).await;
 
     let mut store = Store::open(&path).await.unwrap();
-    assert_eq!(store.manifest().format_version, cruncha_store::FORMAT_VERSION);
-    // v1 history is still readable: v1 = [a], v2 = [a2, b]; v3 = the migration.
+    // Opening reads the old layout as it is (ADR-0032 STORE-6); the first write migrates.
+    assert_eq!(store.older_format(), Some(1));
+    // v1 history is still readable: v1 = [a], v2 = [a2, b]; v3 will be the migration.
     assert_eq!(sources(&store.cells_at(1).await.unwrap()), vec!["x = 1"]);
     assert_eq!(
         sources(&store.cells_at(2).await.unwrap()),
@@ -515,6 +516,8 @@ async fn format_1_container_migrates_with_history() {
         )
         .await
         .unwrap();
+    assert_eq!(store.manifest().format_version, cruncha_store::FORMAT_VERSION);
+    assert_eq!(store.version(), 4, "v3 migrated, v4 is the edit");
     assert_eq!(sources(&store.cells().await.unwrap()), vec!["x = 100"]);
     store.compact("system").await.unwrap();
     assert_eq!(sources(&store.cells().await.unwrap()), vec!["x = 100"]);

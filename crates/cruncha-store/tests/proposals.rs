@@ -35,10 +35,10 @@ async fn seeded(dir: &tempfile::TempDir) -> Store {
 
 fn modify_b(rev: u64) -> Vec<ProposedChange> {
     vec![
-        ProposedChange::Modify { id: "B".into(), base_rev: rev, source: Some("M = 2 L".into()), attrs: None },
+        ProposedChange::Modify { id: "B".into(), base_rev: rev, source: Some("M = 2 L".into()), attrs: None, assets: vec![] },
         ProposedChange::Insert {
             after: Some("B".into()),
-            cell: ProposedCell { id: "C".into(), kind: CellKind::Calc, source: "N = M".into(), attrs: json!({}) },
+            cell: ProposedCell { id: "C".into(), kind: CellKind::Calc, source: "N = M".into(), attrs: json!({}), assets: vec![] },
         },
     ]
 }
