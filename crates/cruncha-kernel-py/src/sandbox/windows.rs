@@ -301,13 +301,16 @@ pub fn launch_build(args: Vec<OsString>) -> i32 {
     }
 }
 
-/// The variables a cell's build gets (ADR-0037): the system's own location, which Windows
-/// libraries need, and what the app set for the build (its temporary folder; `PATH` to the
-/// system folder). Everything else of the launcher's stays with the launcher: it needs its
-/// profile variables (`USERPROFILE`, `LOCALAPPDATA`) to start a process in an AppContainer,
-/// whose profile lives there; without them `CreateProcessW` fails with error 203
-/// (`ERROR_ENVVAR_NOT_FOUND`).
-pub const BUILD_ENVIRONMENT: &[&str] = &["SystemRoot", "windir", "SystemDrive", "PATH", "TEMP", "TMP", "TMPDIR"];
+/// The variables a cell's build gets (ADR-0037), and nothing else of the launcher's:
+/// - the system's own location (`SystemRoot`, `windir`, `SystemDrive`), which Windows
+///   libraries need;
+/// - what the app set for the build: `PATH` (the system folder) and its temporary folder;
+/// - the profile variables (`USERPROFILE`, `LOCALAPPDATA`, `APPDATA`): `CreateProcessW`
+///   reads them from the new process's block to place an AppContainer's own folders
+///   (`…\Packages\<container>\AC`), and fails with error 203 (`ERROR_ENVVAR_NOT_FOUND`)
+///   without them. They name the user's profile folder, not anything in it.
+pub const BUILD_ENVIRONMENT: &[&str] =
+    &["SystemRoot", "windir", "SystemDrive", "PATH", "TEMP", "TMP", "TMPDIR", "USERPROFILE", "LOCALAPPDATA", "APPDATA"];
 
 /// The build's variables out of `vars` (names compared as Windows does, ignoring case).
 pub fn build_environment(vars: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
@@ -492,7 +495,7 @@ mod tests {
             ("Path", "C:\\Windows\\System32"),
             ("ANTHROPIC_API_KEY", "sk-x"),
             ("SystemRoot", "C:\\Windows"),
-            ("USERPROFILE", "C:\\Users\\me"),
+            ("HOMEPATH", "\\Users\\me"),
             ("TEMP", "C:\\t"),
         ]
         .map(|(k, v)| (OsString::from(k), OsString::from(v)));
