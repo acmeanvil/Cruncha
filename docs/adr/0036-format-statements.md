@@ -1,6 +1,6 @@
 # ADR-0036: A `format = "…"` calc applies from where it stands to the next one
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-29, by the owner: the design review's proposed solution, accepted with ADR-0032's work list)
 **Date:** 2026-11-29
 **Deciders:** acmeanvil
 
