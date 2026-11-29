@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A Rust cell's build is confined (ADR-0037; ADR-0032 SBX-3, SBX-9). The review's probe
 //! (`docs/adr/0032/repro/b/probes/rustcell`) through `Cells::run`, the app's path; then the build
-//! sandbox itself, past the lexical check, through `Builder::compile`; then the cache. Needs
-//! Cruncha's Rust toolchain (or `CRUNCHA_TEST_RUST_BASE`); without it the tests say so and pass.
+//! sandbox itself, past the lexical check, through `Builder::compile`; then the cache, damaged
+//! and shared. Needs Cruncha's Rust toolchain (or `CRUNCHA_TEST_RUST_BASE`); without it the tests
+//! say so and pass. Every test has a fresh cell cache; the prelude's build is shared.
 
 mod support;
 
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use cruncha_kernel_rs::build::{Builder, Failure};
-use cruncha_kernel_rs::cells::{Cells, Request};
+use cruncha_kernel_rs::cells::{Outcome, Request};
 use cruncha_kernel_rs::{Runtime, write_cell};
 
 const KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY----- cruncha-test-not-a-real-key";
@@ -17,7 +19,7 @@ const API_KEY: &str = "sk-cruncha-test-not-a-real-key";
 
 /// A file of the user's, nowhere near the cell's work folder, and a variable in the app's
 /// environment.
-fn secrets() -> (tempfile::TempDir, std::path::PathBuf) {
+fn secrets() -> (tempfile::TempDir, PathBuf) {
     let home = tempfile::tempdir().unwrap();
     let secret = home.path().join("id_ed25519");
     std::fs::write(&secret, KEY).unwrap();
@@ -26,17 +28,13 @@ fn secrets() -> (tempfile::TempDir, std::path::PathBuf) {
     (home, secret)
 }
 
-fn work(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("cruncha-rust-build-sandbox-{name}"))
-}
-
 /// The review's probe, as it was run against 828c1cc: the cell's value held the file and the
 /// variable. Now the cell is refused at its line and no value comes back.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_reviews_probe_gets_no_host_file_or_environment() {
     let Some(tc) = support::toolchain() else { return };
     let (_home, secret) = secrets();
-    let cells = Cells::new(tc, work("probe")).unwrap().with_launcher(support::launcher());
+    let (_cache, cells) = support::cells(&tc).await;
     let source = format!(
         "let leaked_file = include_str!({:?}).to_string();\nlet leaked_env = option_env!(\"CRUNCHA_TEST_FAKE_API_KEY\").unwrap_or(\"not visible\").to_string();\nlet leaked_home = option_env!(\"HOME\").unwrap_or(\"not visible\").to_string();",
         secret.display().to_string()
@@ -62,7 +60,7 @@ async fn the_reviews_probe_gets_no_host_file_or_environment() {
 async fn the_build_sandbox_holds_without_the_lexical_check() {
     let Some(tc) = support::toolchain() else { return };
     let (home, secret) = secrets();
-    let builder = Builder::new(tc, work("raw")).with_launcher(support::launcher());
+    let builder = Builder::new(tc, support::prelude_root()).with_launcher(support::launcher());
     let dir = tempfile::tempdir().unwrap();
 
     // A file outside the toolchain, the prelude and the cell's folder: rustc can't read it.
@@ -102,44 +100,104 @@ async fn the_build_sandbox_holds_without_the_lexical_check() {
     assert_eq!(c.run("").unwrap(), Ok("None None None".into()));
 }
 
+fn req() -> Request {
+    Request { cell: "R".into(), source: "let y = 6.0 * 7.0;".into(), defines: vec!["y".into()], ..Default::default() }
+}
+
+fn value(o: &Outcome) -> Option<serde_json::Value> {
+    o.defines.first().map(|d| d.2["value"]["value"].clone())
+}
+
+fn files(d: &Path, out: &mut Vec<PathBuf>) {
+    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+        if e.path().is_dir() { files(&e.path(), out) } else { out.push(e.path()) }
+    }
+}
+
+/// A valid module: wasmtime compiles it.
+fn valid(module: &Path) -> bool {
+    Runtime::new().unwrap().compile(module).is_ok()
+}
+
+/// The cell's folder in a cache that holds only it.
+fn only_cell(work: &Path) -> PathBuf {
+    let dirs: Vec<PathBuf> = std::fs::read_dir(work.join("cells")).unwrap().flatten().map(|e| e.path()).collect();
+    assert_eq!(dirs.len(), 1, "{dirs:?}");
+    dirs[0].clone()
+}
+
 /// The cache holds modules, never machine code: an unchanged cell in a new session is compiled
-/// again from its `.wasm` (SBX-9), and a damaged module is rebuilt, not loaded.
+/// again from its `.wasm` (SBX-9), and a damaged module is rebuilt and replaced, not loaded.
+/// Each damaged state is set up in a fresh cache before its first session.
 #[tokio::test(flavor = "multi_thread")]
 async fn cached_cells_are_wasm_rebuilt_when_damaged() {
     let Some(tc) = support::toolchain() else { return };
-    let work = work("cache");
-    // The work folder outlives a test run (the prelude's build is kept), and a changed prelude
-    // gives the same cell a new folder: start with no cached cells, so the one found is this run's.
-    let _ = std::fs::remove_dir_all(work.join("cells"));
-    let req = Request { cell: "R".into(), source: "let y = 6.0 * 7.0;".into(), defines: vec!["y".into()], ..Default::default() };
-    let value = |o: &cruncha_kernel_rs::cells::Outcome| o.defines.first().map(|d| d.2["value"]["value"].clone());
-    let first = Cells::new(tc.clone(), work.clone()).unwrap().with_launcher(support::launcher());
-    let r = first.run(&req, None).await;
+    let (cache, first) = support::cells(&tc).await;
+    let r = first.run(&req(), None).await;
     assert!(r.ok, "{:?}", r.error);
     assert_eq!(value(&r), Some(serde_json::json!(42.0)));
-
-    let mut files = Vec::new();
-    fn walk(d: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-        for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
-            if e.path().is_dir() { walk(&e.path(), out) } else { out.push(e.path()) }
-        }
-    }
-    walk(&work.join("cells"), &mut files);
-    assert!(!files.iter().any(|f| f.extension().is_some_and(|x| x == "cwasm")), "no machine code on disk: {files:?}");
-    let module = files.iter().find(|f| f.file_name().is_some_and(|n| n == "cell.wasm")).expect("the module is cached").clone();
+    let dir = only_cell(cache.path());
+    let mut all = Vec::new();
+    files(&cache.path().join("cells"), &mut all);
+    assert!(!all.iter().any(|f| f.extension().is_some_and(|x| x == "cwasm")), "no machine code on disk: {all:?}");
+    assert_eq!(all, [dir.join("cell.wasm")], "only the module is kept: {all:?}");
+    let good = std::fs::read(dir.join("cell.wasm")).unwrap();
 
     // A new session: compiled from the module, no build.
-    let second = Cells::new(tc.clone(), work.clone()).unwrap().with_launcher(support::launcher());
-    let r = second.run(&req, None).await;
+    let r = support::fresh(&tc, cache.path()).run(&req(), None).await;
     assert!(r.ok && r.compile_ms < 2000.0, "{} {:?}", r.compile_ms, r.error);
 
-    // Damaged on disk: rebuilt, and the right answer again.
-    std::fs::write(&module, b"\0asm garbage").unwrap();
-    let third = Cells::new(tc, work).unwrap().with_launcher(support::launcher());
-    let r = third.run(&req, None).await;
-    assert!(r.ok, "{:?}", r.error);
-    assert_eq!(value(&r), Some(serde_json::json!(42.0)));
-    assert!(std::fs::read(&module).unwrap().len() > 1000, "rebuilt in place");
+    let name = dir.file_name().unwrap().to_owned();
+    type Damage<'a> = Box<dyn Fn(&Path) + 'a>;
+    let damaged: [(&str, Damage); 3] = [
+        ("garbage", Box::new(|d: &Path| std::fs::write(d.join("cell.wasm"), b"\0asm garbage").unwrap())),
+        ("truncated", Box::new(|d: &Path| std::fs::write(d.join("cell.wasm"), &good[..good.len() / 2]).unwrap())),
+        (
+            "missing, other files left",
+            Box::new(|d: &Path| {
+                for sub in ["src", "out", "tmp", ".build-1-2-3/src", ".build-1-2-3/out"] {
+                    std::fs::create_dir_all(d.join(sub)).unwrap();
+                }
+                std::fs::write(d.join("src/lib.rs"), "not the cell").unwrap();
+                std::fs::write(d.join("out/cell_x.wasm"), b"stale").unwrap();
+                std::fs::write(d.join(".build-1-2-3/src/lib.rs"), "fn broken(").unwrap();
+            }),
+        ),
+    ];
+    for (what, damage) in damaged {
+        let cache = tempfile::tempdir().unwrap();
+        let d = cache.path().join("cells").join(&name);
+        std::fs::create_dir_all(&d).unwrap();
+        damage(&d);
+        let r = support::fresh(&tc, cache.path()).run(&req(), None).await;
+        assert!(r.ok, "{what}: {:?}", r.error);
+        assert_eq!(value(&r), Some(serde_json::json!(42.0)), "{what}");
+        assert!(valid(&d.join("cell.wasm")), "{what}: the module on disk is rebuilt and valid");
+        // A later session loads it.
+        let again = support::fresh(&tc, cache.path()).run(&req(), None).await;
+        assert!(again.ok && value(&again) == Some(serde_json::json!(42.0)), "{what}: {:?}", again.error);
+    }
+}
+
+/// Sessions sharing a cache build the same cell at once (as the app's sessions and the app's
+/// tests do): every run succeeds, and the cache ends with one valid module and no build folder.
+#[tokio::test(flavor = "multi_thread")]
+async fn sessions_build_the_same_cell_at_once() {
+    let Some(tc) = support::toolchain() else { return };
+    let (cache, a) = support::cells(&tc).await;
+    let b = support::fresh(&tc, cache.path());
+    let c = support::fresh(&tc, cache.path());
+    let req = Request { source: "let y = 6.0 * 7.0 + 0.0;".into(), ..req() };
+    let (ra, rb, rc) = tokio::join!(a.run(&req, None), b.run(&req, None), c.run(&req, None));
+    for r in [&ra, &rb, &rc] {
+        assert!(r.ok, "{:?}", r.error);
+        assert_eq!(value(r), Some(serde_json::json!(42.0)));
+    }
+    let dir = only_cell(cache.path());
+    let mut all = Vec::new();
+    files(&dir, &mut all);
+    assert_eq!(all, [dir.join("cell.wasm")], "no build folder is left: {all:?}");
+    assert!(valid(&dir.join("cell.wasm")));
 }
 
 const EXPORT: &str = r#"

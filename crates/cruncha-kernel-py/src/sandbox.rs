@@ -181,8 +181,9 @@ impl Rules {
         )
     }
 
-    /// `program` confined to these rules, with an empty environment except `env` (and, on
-    /// Windows, `SystemRoot`). The writable directories are created first. `launcher` starts
+    /// `program` confined to these rules, with an empty environment except `env` (on macOS
+    /// also `PATH`; on Windows only `windows::BUILD_ENVIRONMENT`'s names: `SystemRoot`,
+    /// `windir`, `SystemDrive`, `PATH` and the temporary folder). The writable directories are created first. `launcher` starts
     /// it on Windows (`cruncha-app --build-sandbox`, or a test's `cruncha-build-sandbox`); unused
     /// elsewhere. A sandbox that can't be set up is an error, never an unconfined start.
     pub fn command(&self, program: &Path, launcher: Option<&Launcher>, env: &[(&str, &std::ffi::OsStr)]) -> Result<Command, String> {
@@ -208,9 +209,11 @@ impl Rules {
             windows::prepare_build(self)?;
             let mut c = Command::new(&l.program);
             c.args(&l.args).arg(program);
-            c.env_clear();
+            // The launcher keeps this process's environment (it needs the profile variables to
+            // start an AppContainer process) and gives the program only
+            // `windows::BUILD_ENVIRONMENT`, with the values set here.
             if let Some(root) = std::env::var_os("SystemRoot") {
-                c.env("PATH", Path::new(&root).join("System32")).env("SystemRoot", root);
+                c.env("PATH", Path::new(&root).join("System32"));
             }
             for (k, v) in env {
                 c.env(k, v);
