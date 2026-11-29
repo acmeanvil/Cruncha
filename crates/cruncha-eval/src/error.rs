@@ -128,6 +128,17 @@ fn message(code: &str) -> Option<&'static str> {
         "ROUND_SIG" => "Error. The number of significant digits must be a whole number from 1 to 21.",
         "STAT_N" => "Error. @ needs at least two values.",
         "NOT_SUPPORTED" => "Error. Cruncha does not support “@” yet.",
+        // ADR-0032 pattern 2: built-ins and operators that depend on the unit.
+        "ROUND_UNIT" => "Error. @ rounds in the unit its argument is in, and this one has no single unit (a product of quantities). Divide by the unit first: round(x / 1 'in') × 1 'in'.",
+        "OFFSET_ADD" => "Error. Two values on a scale with an offset (°C, °F, psig, barg) can't be added: the offset would count twice. Write one as a difference (Δ°C, Δ°F, psi) or both in an absolute unit (K, psia); for an average, use mean(T_1, T_2).",
+        "OFFSET_SCALE" => "Error. A value on a scale with an offset (°C, °F, psig, barg) can't be scaled by a number: the offset would be scaled too. Write it in an absolute unit (K, °R, psia) or as a difference (Δ°C).",
+        "OFFSET_FUNC" => "Error. @ of values on a scale with an offset (°C, °F, psig, barg) would count the offset more than once. Write them in an absolute unit (K, psia) or as differences (Δ°C).",
+        "OFFSET_DIFF" => "Error. This is a difference of two temperatures (or gauge pressures): show it in @, not on the scale with the offset.",
+        "RATE_KIND" => "Error. @ is an angular rate and Hz counts cycles, so converting one into the other would be off by 2π. Write f = n / 1 'rev' for cycles from an angular rate, and n = f × 1 'rev' for the reverse.",
+        "VEC_SHAPES" => "Error. The vectors or matrices given to @ must have the same shape.",
+        "LERP_UNIT" => "Error. lerp: x must have the unit of the table's x values.",
+        "LERP_ORDER" => "Error. lerp: the table's x values must increase.",
+        "LERP_OUT" => "Error. lerp: x is outside the table.",
         _ => return None,
     })
 }

@@ -6,7 +6,7 @@
 use crate::complex::{self, Exponent, Z};
 use crate::error::{err, err0};
 use crate::matrix;
-use crate::value::{Operand, V, cpx, dt, is_matrix, is_vector};
+use crate::value::{Operand, Stated, V, cpx, dt, is_matrix, is_vector};
 use cruncha_units::rational::lanczos;
 use cruncha_units::{ALL_ZEROS, Dims, Rational, jsmath, units_are_compatible};
 
@@ -37,7 +37,9 @@ pub(crate) fn function_expos(name: &str, args: &[&Operand]) -> Result<Option<Dim
             let n = args[0].value.arr().len() as f64;
             Ok(expos.map(|e| e.map(|x| x * n)))
         }
-        "abs" | "round" | "roundn" | "sign" | "trace" | "fetch" => Ok(expos),
+        "abs" | "round" | "roundn" | "trace" | "fetch" => Ok(expos),
+        // −1, 0 or 1, a plain number (ADR-0032 pattern 2; Hurmet kept the unit: −1 m).
+        "sign" => Ok(Some(ALL_ZEROS)),
         "cos" | "sin" | "tan" | "sec" | "csc" | "cot" | "acos" | "arccos" | "asin" | "arcsin"
         | "atan" | "arctan" | "asec" | "arcsec" | "acsc" | "arccsc" | "acot" | "arccot"
         | "cosd" | "sind" | "tand" | "secd" | "cscd" | "cotd" | "acosd" | "asind" | "atand"
@@ -87,6 +89,29 @@ pub(crate) fn function_expos(name: &str, args: &[&Operand]) -> Result<Option<Dim
         }
         _ => Err(err("F_NAME", name)),
     }
+}
+
+/// The stated unit of a function of several quantities that share a unit (ADR-0032 pattern
+/// 2), and the check for values on a scale with an offset (°C, °F, psig). Functions that only
+/// compare or average them (`min`, `max`, `mean`, `median`) take them as they are; those of
+/// differences (`range`, `stddev`, `variance`) give a difference; those that add them refuse.
+pub(crate) fn stated_of_many(name: &str, args: &[&Operand]) -> Result<Option<Box<Stated>>, Operand> {
+    let offset = args.iter().any(|a| a.is_offset());
+    let common = || -> Option<Box<Stated>> {
+        let mut first = args.first()?.stated.clone()?;
+        let same = args.iter().all(|a| a.stated.as_deref().is_some_and(|s| s.name == first.name));
+        first.scaled = args.iter().any(|a| a.stated.as_deref().is_some_and(|s| s.scaled));
+        same.then_some(first)
+    };
+    Ok(match name {
+        "min" | "max" | "mean" | "median" => common(),
+        "range" | "stddev" => common().map(|s| Box::new(s.difference())),
+        "variance" | "atan2" | "gcd" | "binomial" | "logn" | "ones" | "zeros" | "product" if !offset => None,
+        "sum" | "accumulate" | "hypot" | "rms" | "mod" | "rem" if !offset => common(),
+        "variance" => None,
+        _ if offset => return Err(err("OFFSET_FUNC", name)),
+        _ => None,
+    })
 }
 
 pub(crate) fn gamma(x: &Rational) -> Result<Rational, Operand> {
@@ -546,17 +571,36 @@ fn reduce_fn(name: &str, list: &[V]) -> Result<V, Operand> {
     }))
 }
 
-/// `Functions.lerp`: linear interpolation in a table.
+/// `Functions.lerp`: linear interpolation in a table. Unit-aware, x must have the dimensions
+/// of xs and the result has those of ys (ADR-0032, EVAL-6: Hurmet's check compared fields
+/// operands don't have, so units were ignored and the result was a bare SI number). xs must
+/// increase (EVAL-11), and an x outside the table says so.
 pub(crate) fn lerp(args: &[Operand; 3], unit_aware: bool) -> Operand {
     for a in args {
         if a.dtype & dt::RATIONAL == 0 {
             return err0("");
         }
     }
-    let _ = unit_aware; // Hurmet compares `args[i].expos`, which operands do not have.
+    if !is_vector(args[0].dtype) || !is_vector(args[1].dtype) || args[0].value.len() != args[1].value.len() {
+        return err("VEC_SHAPES", "lerp");
+    }
+    if unit_aware {
+        let (xs, x) = (args[0].unit.get_expos(), args[2].unit.get_expos());
+        let zero = |d: Option<&Dims>| d.is_none_or(|d| d.iter().all(|e| *e == 0.0));
+        let same = match (xs, x) {
+            (Some(a), Some(b)) => a == b,
+            _ => zero(xs) && zero(x),
+        };
+        if !same {
+            return err0("LERP_UNIT");
+        }
+    }
     let v0 = args[0].value.arr();
     let v1 = args[1].value.arr();
     let x = args[2].value.r();
+    if v0.windows(2).any(|w| !w[0].r().less_than(&w[1].r())) {
+        return err0("LERP_ORDER");
+    }
     for i in 0..v0.len().saturating_sub(1) {
         if v0[i].r().less_than_or_equal(&x) && x.less_than_or_equal(&v0[i + 1].r()) {
             let slope = v1
@@ -565,11 +609,15 @@ pub(crate) fn lerp(args: &[Operand; 3], unit_aware: bool) -> Operand {
                 .subtract(&v1[i].r())
                 .divide(&v0[i + 1].r().subtract(&v0[i].r()));
             let value = v1[i].r().add(&slope.multiply(&x.subtract(&v0[i].r())));
-            return Operand::rational(value);
+            let mut o = Operand::rational(value);
+            if unit_aware {
+                o.unit = crate::value::OUnit::expos(args[1].unit.get_expos().copied().unwrap_or(ALL_ZEROS));
+                o.stated = args[1].stated.clone();
+            }
+            return o;
         }
     }
-    // Hurmet returns undefined when x is outside the table.
-    err0("ERROR")
+    err0("LERP_OUT")
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -650,6 +698,42 @@ pub(crate) fn multivar_function(
         } else {
             return Err(err0("BAD_SUM"));
         }
+    }
+    // Two or more vectors or matrices: element by element, as with a vector and a number
+    // (ADR-0032, EVAL-1; Hurmet mapped over the first one and read the others as numbers, so
+    // max([1; 2; 3], [4; 0; 6]) was [1; 2; 3]).
+    let arrays: Vec<usize> = (0..args.len()).filter(|&i| is_matrix(args[i].dtype)).collect();
+    if arrays.len() > 1 {
+        let first = &args[arrays[0]];
+        let shape = |o: &Operand| -> (i64, usize, usize) {
+            let kind = o.dtype & (dt::ROWVECTOR | dt::COLUMNVECTOR | dt::MATRIX);
+            let rows = o.value.len();
+            let cols = if o.dtype & dt::MATRIX != 0 { o.value.get(0).len() } else { 0 };
+            (kind, rows, cols)
+        };
+        if arrays.iter().any(|&i| shape(&args[i]) != shape(first)) {
+            return Err(err("VEC_SHAPES", name));
+        }
+        let list: Vec<V> = args.iter().map(|a| a.value.clone()).collect();
+        let at = |l: &[V], pick: &dyn Fn(&V) -> V| -> Vec<V> {
+            l.iter().enumerate().map(|(k, v)| if arrays.contains(&k) { pick(v) } else { v.clone() }).collect()
+        };
+        let dtype = first.dtype;
+        let mut result = Vec::new();
+        if first.dtype & dt::MATRIX != 0 {
+            for r in 0..first.value.len() {
+                let mut row = Vec::new();
+                for c in 0..first.value.get(0).len() {
+                    row.push(call(arity, name, &at(&list, &|v| v.get(r).get(c)))?);
+                }
+                result.push(V::A(row));
+            }
+        } else {
+            for k in 0..first.value.len() {
+                result.push(call(arity, name, &at(&list, &|v| v.get(k)))?);
+            }
+        }
+        return Ok((V::A(result), dtype));
     }
     let mut dtype = args[0].dtype;
     let mut found: Option<(usize, bool)> = None;

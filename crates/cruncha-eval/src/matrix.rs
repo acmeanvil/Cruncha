@@ -22,6 +22,7 @@ pub(crate) fn transpose(o: &Operand) -> Operand {
             unit: o.unit.clone(),
             dtype: o.dtype + delta,
             name: None,
+            stated: o.stated.clone(),
         }
     } else if o.dtype & dt::MATRIX != 0 {
         let rows = o.value.arr();
@@ -34,6 +35,7 @@ pub(crate) fn transpose(o: &Operand) -> Operand {
             unit: o.unit.clone(),
             dtype: o.dtype,
             name: None,
+            stated: o.stated.clone(),
         }
     } else {
         err0("BAD_TRANS")
@@ -393,6 +395,7 @@ pub(crate) fn submatrix(o: &Operand, index: &Operand, col_index: Option<&Operand
             unit: o.unit.clone(),
             dtype,
             name: None,
+            stated: o.stated.clone(),
         };
     }
 
@@ -475,6 +478,7 @@ pub(crate) fn submatrix(o: &Operand, index: &Operand, col_index: Option<&Operand
         unit: o.unit.clone(),
         dtype,
         name: None,
+        stated: o.stated.clone(),
     }
 }
 
@@ -529,9 +533,12 @@ pub(crate) fn operand_from_range(range: &V) -> Operand {
 
 /// Build a vector or matrix from the top of the stack (`matrix numRows numCols`).
 /// An element that carries a unit, which a matrix literal refuses. A quantity whose units
-/// cancel (`t / r` in mm/mm) is a plain number, already in SI (ADR-0025 row 6).
-fn has_unit(token: &Operand) -> bool {
-    token.unit.obj().is_some_and(|u| u.is_converted)
+/// cancel (`t / r` in mm/mm) is a plain number, already in SI (ADR-0025 row 6). Unit-aware,
+/// any element with dimensions counts: a quoted unit (`[1 'm'; 2 'ft']`) or a product of
+/// variables too, not only a variable (ADR-0032, EVAL-7: those were dropped silently, leaving
+/// SI numbers the user didn't write).
+fn has_unit(token: &Operand, unit_aware: bool) -> bool {
+    (unit_aware || token.unit.obj().is_some_and(|u| u.is_converted))
         && token.unit.get_expos().is_some_and(|d| d.iter().any(|e| *e != 0.0))
 }
 
@@ -539,6 +546,7 @@ pub(crate) fn operand_from_token_stack(
     stack: &mut Vec<Operand>,
     num_rows: usize,
     num_cols: usize,
+    unit_aware: bool,
 ) -> Operand {
     let unit_for = |dtype: i64| {
         if dtype & dt::RATIONAL != 0 {
@@ -555,7 +563,7 @@ pub(crate) fn operand_from_token_stack(
         // (ADR-0025 row 5; Hurmet returned the bare number). `[v]` of a vector or matrix is
         // that value, as before.
         let Some(x) = stack.pop() else { return err0("ERROR") };
-        if has_unit(&x) {
+        if has_unit(&x, unit_aware) {
             return err0("UNIT_IN_MAT");
         }
         let scalar = x.dtype & (dt::RATIONAL | dt::COMPLEX | dt::STRING | dt::BOOLEAN) != 0
@@ -582,6 +590,9 @@ pub(crate) fn operand_from_token_stack(
             if cols.iter().any(|c| c.dtype & dt::COLUMNVECTOR == 0 || c.value.len() != n) {
                 return err0("MIS_ELNUM");
             }
+            if cols.iter().any(|c| has_unit(c, unit_aware)) {
+                return err0("UNIT_IN_MAT");
+            }
             let array = (0..n)
                 .map(|i| V::A(cols.iter().map(|c| c.value.get(i)).collect()))
                 .collect();
@@ -597,7 +608,7 @@ pub(crate) fn operand_from_token_stack(
             let Some(token) = stack.pop() else {
                 return err0("ERROR");
             };
-            if has_unit(&token) {
+            if has_unit(&token, unit_aware) {
                 return err0("UNIT_IN_MAT");
             }
             array[j] = token.value;
@@ -611,7 +622,7 @@ pub(crate) fn operand_from_token_stack(
             let Some(token) = stack.pop() else {
                 return err0("ERROR");
             };
-            if has_unit(&token) {
+            if has_unit(&token, unit_aware) {
                 return err0("UNIT_IN_MAT");
             }
             array[k][j] = token.value;

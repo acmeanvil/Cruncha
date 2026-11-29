@@ -58,4 +58,7 @@ pub(crate) struct Attrs {
     pub is_static: bool,
     /// For `@test` statements: whether the comparison held (Cruncha addition).
     pub check: Option<bool>,
+    /// A display unit after the selector that doesn't parse: the error to show (ADR-0032,
+    /// EVAL-8; Hurmet kept the name as a label after the SI value).
+    pub unit_error: Option<String>,
 }

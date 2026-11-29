@@ -433,19 +433,45 @@ pub struct PyJob {
     pub request: RunRequest,
 }
 
-/// What a run defined: values calcs can use, and every name with its summary.
-type RunValues = (Vec<(String, Value)>, Vec<(String, String)>);
+/// What a run defined: the plain forms of the values calcs can use, and every name with its
+/// summary.
+type RunValues = (Vec<(String, Plain)>, Vec<(String, String)>);
 
 /// The outcome of a Python cell's last run.
 #[derive(Clone)]
 struct PyOutcome {
     key: String,
     source: String,
-    /// Values calcs can use.
+    /// Values calcs can use, shown in `shown`'s separators and precision code.
     values: Vec<(String, Value)>,
+    /// What `values` are built from: they are rebuilt, never re-formatted from text, when the
+    /// number display where the cell stands changes (ADR-0034, ADR-0032 ENG-5).
+    plains: Vec<(String, Plain)>,
+    /// The separator style and precision code `values` are shown in (`None`: not built yet).
+    shown: Option<(String, String)>,
     /// Everything it defined, with a summary (including values calcs can't use).
     defined: Vec<(String, String)>,
     view: PyView,
+}
+
+impl PyOutcome {
+    fn new(key: String, source: String, (plains, defined): RunValues, view: PyView) -> PyOutcome {
+        PyOutcome { key, source, values: Vec::new(), plains, shown: None, defined, view }
+    }
+
+    /// Build `values` in `opts`' separators and the precision code `spec`, unless they are.
+    fn show_in(&mut self, opts: &Options, spec: &str) {
+        let want = (opts.formats.decimal_format.clone(), spec.to_owned());
+        if self.shown.as_ref() == Some(&want) {
+            return;
+        }
+        self.values = self
+            .plains
+            .iter()
+            .filter_map(|(n, p)| Value::from_plain_shown(p, opts, spec).ok().map(|v| (n.clone(), v)))
+            .collect();
+        self.shown = Some(want);
+    }
 }
 
 /// What the worker's dependency scan said about a Python source.
@@ -457,8 +483,19 @@ pub struct PyNames {
     pub syntax_error: Option<PyError>,
 }
 
-/// The name Hurmet's `format = "…"` statement assigns; every calc reads it implicitly.
+/// The name Hurmet's `format = "…"` statement assigns. It isn't a graph name: the one in
+/// force where a cell stands applies to it (ADR-0036).
 const FORMAT_VAR: &str = "format";
+
+/// Where each `format = "…"` calc applies ([`Engine::formats_in_force`]).
+struct Formats {
+    /// The precision code in force at each cell, by id.
+    at: HashMap<String, String>,
+    /// The code in force after the last cell (live previews use it).
+    end: String,
+    /// The calcs that assign `format`.
+    cells: HashSet<String>,
+}
 
 /// The separator styles results can use (ADR-0034), as Hurmet names them.
 pub const SEPARATORS: [&str; 6] = ["1,000,000.", "1.000.000,", "1 000 000,", "1 000 000.", "1’000’000.", "1,00,000."];
@@ -738,29 +775,26 @@ impl Engine {
         self.running = job.map(|j| (j.id.clone(), j.key.clone()));
     }
 
-    /// Calc values and summaries from what a run defined.
-    fn values_of(&self, defines: &[Defined]) -> RunValues {
-        let mut values = Vec::new();
+    /// The plain values and summaries of what a run defined. The calc values are built from
+    /// them where the cell stands ([`PyOutcome::show_in`]).
+    fn values_of(defines: &[Defined]) -> RunValues {
+        let mut plains = Vec::new();
         let mut defined = Vec::new();
         for d in defines {
             defined.push((d.name.clone(), d.summary.clone()));
-            let plain: Option<Plain> = serde_json::from_value(d.plain.clone()).ok();
-            if let Some(v) = plain
-                .as_ref()
-                .and_then(|p| Value::from_plain_with(p, &self.opts).ok())
-            {
-                values.push((d.name.clone(), v));
+            if let Ok(p) = serde_json::from_value::<Plain>(d.plain.clone()) {
+                plains.push((d.name.clone(), p));
             }
         }
-        (values, defined)
+        (plains, defined)
     }
 
     /// Store the outcome of a job.
     pub fn record(&mut self, job: &PyJob, result: Result<RunResult, String>) {
-        let (mut values, mut defined) = (Vec::new(), Vec::new());
+        let mut values = (Vec::new(), Vec::new());
         let view = match result {
             Ok(r) => {
-                (values, defined) = self.values_of(&r.defines);
+                values = Self::values_of(&r.defines);
                 let view = PyView {
                     state: match r.status {
                         Status::Done => PyState::Done,
@@ -818,13 +852,7 @@ impl Engine {
             .insert(job.id.clone(), job.request.source.clone());
         self.py_memo.insert(
             job.id.clone(),
-            PyOutcome {
-                key: job.key.clone(),
-                source: job.request.source.clone(),
-                values,
-                defined,
-                view,
-            },
+            PyOutcome::new(job.key.clone(), job.request.source.clone(), values, view),
         );
         if self.running.as_ref().is_some_and(|(id, _)| *id == job.id) {
             self.running = None;
@@ -849,7 +877,7 @@ impl Engine {
         let elsewhere = !self.here.lock().unwrap().contains(&self.doc_id, &r);
         let defines: Vec<Defined> = serde_json::from_value(r.values).unwrap_or_default();
         let outputs: Vec<OutputView> = serde_json::from_value(r.outputs).unwrap_or_default();
-        let (values, defined) = self.values_of(&defines);
+        let values = Self::values_of(&defines);
         let other_env = r.env != self.env;
         let view = PyView {
             state: match r.status {
@@ -865,7 +893,7 @@ impl Engine {
             error: r.error.and_then(|e| serde_json::from_str(&e).ok()),
             stored: Some(StoredFrom { by: r.computed_by, at_us: r.computed_at_us, env: r.env, elsewhere, other_env }),
         };
-        PyOutcome { key, source: source.to_owned(), values, defined, view }
+        PyOutcome::new(key, source.to_owned(), values, view)
     }
 
     /// Use stored runs (ADR-0018) as the outcomes of cells whose input hash they match, as if
@@ -958,17 +986,47 @@ impl Engine {
                 reads,
             });
         }
-        if nodes
-            .iter()
-            .any(|n| n.defines.iter().any(|d| d == FORMAT_VAR))
-        {
-            for (n, c) in nodes.iter_mut().zip(cells) {
-                if c.kind == CellKind::Calc && !n.defines.iter().any(|d| d == FORMAT_VAR) {
-                    n.reads.push(FORMAT_VAR.into());
-                }
+        // A calc's `format = "…"` applies from where it stands to the next one (ADR-0036): it
+        // isn't a name of the graph, so several are not duplicates, and the format in force
+        // reaches each cell by position ([`Engine::formats_in_force`]), not by an edge.
+        for (n, c) in nodes.iter_mut().zip(cells) {
+            if c.kind == CellKind::Calc {
+                n.defines.retain(|d| d != FORMAT_VAR);
             }
         }
         Graph::new(nodes)
+    }
+
+    /// The precision code in force at each cell of `cells` (document order), and at the end
+    /// (ADR-0036): `start` (the document's setting, else the app's) until the first
+    /// `format = "…"` calc, then each one's code until the next. A format calc itself is shown
+    /// under the code before it. One whose code isn't valid shows its error and changes nothing.
+    fn formats_in_force(&mut self, cells: &[Cell], start: &str) -> Formats {
+        let mut at = HashMap::with_capacity(cells.len());
+        let mut format_cells = HashSet::new();
+        let mut now = start.to_owned();
+        for c in cells {
+            at.insert(c.id.clone(), now.clone());
+            if c.kind != CellKind::Calc {
+                continue;
+            }
+            let stmt = match self.prepare(c.source.trim()) {
+                Ok(s) if s.defines.iter().any(|d| d == FORMAT_VAR) => s.clone(),
+                _ => continue,
+            };
+            format_cells.insert(c.id.clone());
+            if stmt.defines.len() != 1 {
+                continue;
+            }
+            let o = cruncha_eval::evaluate(&stmt, &Vars::new(), &self.opts);
+            if o.error.is_some() {
+                continue;
+            }
+            if let Some(spec) = o.values.iter().find(|(n, _)| n == FORMAT_VAR).and_then(|(_, v)| v.as_str()) {
+                now = spec.to_owned();
+            }
+        }
+        Formats { at, end: now, cells: format_cells }
     }
 
     /// Evaluate `cells` as if they were the document (a proposal applied), without touching
@@ -1004,8 +1062,9 @@ impl Engine {
             self.prepared.clear();
             self.memo.clear();
         }
+        let Formats { at: format_at, end: format_at_end, cells: format_cells } =
+            self.formats_in_force(cells, &numbers.format);
         let mut vars = Vars::new();
-        vars.set_format(&numbers.format);
         let mut out = HashMap::new();
         let mut jobs = Vec::new();
         let mut live: HashSet<String> = HashSet::new();
@@ -1024,6 +1083,9 @@ impl Engine {
                 .find(|n| &n.id == id)
                 .expect("graph node for every cell");
             let cell = cell_of[id.as_str()];
+            // The `format` in force where this cell stands (ADR-0036): its results, and the
+            // values it defines, are shown in it; every calc's memo key includes it.
+            vars.set_format(&format_at[id.as_str()]);
             let issues = graph.issues(id);
             let mut warnings: Vec<String> = issues
                 .iter()
@@ -1041,8 +1103,12 @@ impl Engine {
             {
                 warnings.push(w);
             }
+            let mut defines = node.defines.clone();
+            if format_cells.contains(id) {
+                defines.insert(0, FORMAT_VAR.to_string());
+            }
             let mut result = CellResult {
-                defines: node.defines.clone(),
+                defines,
                 reads: node
                     .reads
                     .iter()
@@ -1138,6 +1204,8 @@ impl Engine {
         }
         self.memo.retain(|id, _| live.contains(id));
         self.py_memo.retain(|id, _| live.contains(id));
+        // A preview doesn't know where its calc stands; it gets the format at the end.
+        vars.set_format(&format_at_end);
         self.vars = vars;
         Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys, refill }
     }
@@ -1216,6 +1284,12 @@ impl Engine {
         };
         if cell.source.trim().is_empty() {
             return;
+        }
+        // Its values are shown as a calc's would be here: the document's separators and the
+        // `format` in force where the cell stands (ADR-0034, ADR-0036; ENG-5).
+        let spec = vars.get(FORMAT_VAR).and_then(Value::as_str).unwrap_or("h15").to_owned();
+        for o in [self.py_memo.get_mut(id), self.foreign.get_mut(id)].into_iter().flatten() {
+            o.show_in(&self.opts, &spec);
         }
         let names = if cell.kind == CellKind::Rust { self.rust_names.get(&cell.source) } else { self.py_names.get(&cell.source) };
         if let Some(e) = names.and_then(|n| n.syntax_error.clone()) {
@@ -1820,13 +1894,94 @@ mod tests {
     }
 
     #[test]
-    fn format_statements_apply_everywhere() {
+    fn a_format_statement_applies_to_the_calcs_after_it() {
         let mut e = Engine::new();
         let r = e.run(&[
             calc("F", "a", "format = \"f2\""),
             calc("X", "b", "x = 1/3 = ?"),
         ]);
         assert!(r["X"].text.ends_with("0.33"), "{}", r["X"].text);
+        assert_eq!(r["F"].defines, vec!["format".to_string()]);
+    }
+
+    // ADR-0036 (ADR-0032 ENG-4): from where it stands, as ADR-0034 §2 and Hurmet have it.
+    // 1/3 under the default `h15` is 0.333333333333333 (15 significant digits); under `f2`
+    // it is 0.33.
+    #[test]
+    fn a_format_statement_applies_from_where_it_stands() {
+        let mut e = Engine::new();
+        let r = e.run(&[
+            calc("A", "a0", "a = 1/3 = ?"),
+            calc("F", "a1", "format = \"f2\""),
+            calc("B", "a2", "b = 1/3 = ?"),
+        ]);
+        assert!(r["B"].text.ends_with("0.33"), "{}", r["B"].text);
+        assert!(r["A"].text.ends_with("0.333333333333333"), "the calc above the format statement shows {}", r["A"].text);
+        // Moving the format calc below both puts both back on the starting format.
+        let r = e.run(&[
+            calc("A", "a0", "a = 1/3 = ?"),
+            calc("B", "a2", "b = 1/3 = ?"),
+            calc("F", "a3", "format = \"f2\""),
+        ]);
+        assert!(r["B"].text.ends_with("0.333333333333333"), "{}", r["B"].text);
+    }
+
+    // The skill suggests one for a section that needs other precision: a second section has a
+    // second one. Each applies until the next; neither is a duplicate definition.
+    #[test]
+    fn two_format_statements_do_not_break_the_document() {
+        let mut e = Engine::new();
+        let r = e.run(&[
+            calc("F1", "a0", "format = \"f2\""),
+            calc("A", "a1", "a = 1/3 = ?"),
+            calc("F2", "a2", "format = \"f4\""),
+            calc("B", "a3", "b = 1/3 = ?"),
+            calc("C", "a4", "c = a + b = ?"),
+        ]);
+        for id in ["F1", "A", "F2", "B", "C"] {
+            assert!(r[id].error.is_none(), "{id}: {:?}", r[id].error);
+        }
+        assert!(r["A"].text.ends_with("0.33") && r["B"].text.ends_with("0.3333"), "A {} B {}", r["A"].text, r["B"].text);
+        // 1/3 + 1/3 = 2/3 = 0.6667 to four places; the echo shows a as it was defined (0.33,
+        // Hurmet's rule) and b to four places.
+        assert!(r["C"].text.ends_with("0.6667"), "{}", r["C"].text);
+        assert!(r["C"].tex.contains("0.33") && r["C"].tex.contains("0.3333"), "{}", r["C"].tex);
+    }
+
+    // The document's setting is the format before any statement, and the format in force
+    // after the last one is what a live preview uses.
+    #[test]
+    fn format_statements_start_from_the_document_setting() {
+        let mut e = Engine::new();
+        e.numbers = NumberFormat { separators: SEPARATORS[0].into(), format: "f3".into() };
+        let cells = [
+            calc("A", "a0", "a = 1/3 = ?"),
+            calc("F", "a1", "format = \"f1\""),
+            calc("B", "a2", "b = 2/3 = ?"),
+        ];
+        let r = e.run(&cells);
+        assert!(r["A"].text.ends_with("0.333"), "{}", r["A"].text);
+        assert!(r["B"].text.ends_with("0.7"), "{}", r["B"].text);
+        assert!(e.preview("p = 1/4 = ?").text.ends_with("0.3"), "{}", e.preview("p = 1/4 = ?").text);
+        // An invalid code is the format calc's own error, and changes nothing below it.
+        let r = e.run(&[cells[0].clone(), calc("F", "a1", "format = \"zz\""), cells[2].clone()]);
+        assert!(r["B"].text.ends_with("0.667"), "{}", r["B"].text);
+    }
+
+    // ADR-0032 ENG-6: names unpacked from one value are shown in the format in force, as one
+    // assigned name is: 1/3 and 2/3 to two places.
+    #[test]
+    fn names_unpacked_from_one_calc_follow_the_format() {
+        let mut e = Engine::new();
+        let r = e.run(&[
+            calc("F", "a0", "format = \"f2\""),
+            calc("V", "a1", "p, q = [1/3, 2/3] = !"),
+            calc("S", "a2", "s = p + q = ?"),
+        ]);
+        assert!(r["V"].error.is_none(), "{:?}", r["V"].error);
+        let tex = |n: &str| r["V"].values.iter().find(|v| v.name == n).map(|v| v.tex.clone()).unwrap();
+        assert_eq!((tex("p").as_str(), tex("q").as_str()), ("0.33", "0.67"));
+        assert!(r["S"].tex.contains("0.33") && r["S"].tex.contains("0.67") && !r["S"].tex.contains("0.333"), "{}", r["S"].tex);
     }
 
     fn py_cell(id: &str, key: &str, src: &str) -> Cell {
@@ -1857,6 +2012,46 @@ mod tests {
             error: None,
             ms: 1.0,
         }
+    }
+
+    // ADR-0032 ENG-5: a Python value is shown as a calc's would be where its cell stands, and
+    // follows a change of separators or places without running again. 1234.5 is `1,234.5`
+    // in the default style and `1.234,5` in `1.000.000,`; 1/3 is 0.33 under `f2`.
+    #[test]
+    fn python_values_follow_the_number_display() {
+        let mut e = Engine::new();
+        e.python_available = true;
+        e.trusted = true;
+        names(&mut e, "y = 1234.5", &["y"], &[]);
+        names(&mut e, "t = 1/3", &["t"], &[]);
+        let cells = vec![
+            py_cell("PY", "a0", "y = 1234.5"),
+            calc("Z", "a1", "z = y + 0 = ?"),
+            calc("F", "a2", "format = \"f2\""),
+            py_cell("PT", "a3", "t = 1/3"),
+        ];
+        e.approve(&cells);
+        let r = e.evaluate(&cells);
+        assert_eq!(r.jobs.len(), 2);
+        let num = |x: f64| serde_json::json!({"type": "number", "value": {"type": "float", "value": x}});
+        for (id, name, x) in [("PY", "y", 1234.5), ("PT", "t", 1.0 / 3.0)] {
+            let job = r.jobs.iter().find(|j| j.id == id).unwrap();
+            e.record(job, Ok(done(vec![cruncha_kernel_py::Defined { name: name.into(), summary: String::new(), plain: num(x) }])));
+        }
+        // TeX writes separators as `{,}` and `{.}`.
+        let plain = |s: &str| s.replace(['{', '}'], "");
+        let r = e.evaluate(&cells).results;
+        assert_eq!(plain(&r["PY"].values[0].tex), "1,234.5");
+        assert_eq!(r["PT"].values[0].tex, "0.33");
+        assert!(plain(&r["Z"].tex).contains("1,234.5"), "{}", r["Z"].tex);
+
+        e.numbers = NumberFormat { separators: "1.000.000,".into(), format: "h15".into() };
+        let run = e.evaluate(&cells);
+        assert!(run.jobs.is_empty(), "nothing runs again");
+        let r = run.results;
+        assert_eq!(plain(&r["PY"].values[0].tex), "1.234,5");
+        assert!(plain(&r["Z"].tex).contains("1.234,5") && !plain(&r["Z"].tex).contains("1,234.5"), "{}", r["Z"].tex);
+        assert_eq!(plain(&r["PT"].values[0].tex), "0,33");
     }
 
     #[test]

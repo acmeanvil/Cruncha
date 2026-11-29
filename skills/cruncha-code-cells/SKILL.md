@@ -54,7 +54,8 @@ plt.plot(x.magnitude, moment.magnitude)
 
 **Rules**
 - Assign results to top-level names. Those are what other cells can read.
-- Don't mutate a value that came from another cell (for example, `shapes` in place). Values are shared by reference, so a mutation would change it for its other readers. Make a new name instead.
+- A value that came from another cell is this cell's own copy: mutating it (`shapes` in place, `a *= 2`) changes nothing for the cell that defined it or its other readers. A value that can't be copied (a generator, an open file) can't be read from another cell: the reading cell fails and says so. Copying costs a few milliseconds per million array elements, once when the value is defined and once for each cell that reads it (a list of a million small lists takes seconds); keep large intermediate values in one cell rather than passing them through many.
+- Values passed to calcs are shown in the document's number display (separators, places, and the `format` in force where the cell stands), like any calc value; the cell's own printed output keeps Python's formatting.
 - Don't do network or file I/O, except through a `data` cell, which records the source and its version. On macOS the worker is sandboxed, so this is enforced: opening the user's files, sockets or subprocesses fails (typically with `PermissionError`). Python's temp files (`tempfile`) work; they go to the worker's scratch directory.
 - `import` only what the environment has: NumPy, SciPy, Polars, PyArrow, pandas, pint, SymPy, matplotlib, Plotly (pinned in `python/requirements.lock`). Propose adding a package rather than installing it ad hoc.
 
