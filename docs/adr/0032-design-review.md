@@ -285,6 +285,10 @@ Not packaged: PLAT-1 (Linux sandbox: its own ADR if Linux is to ship), ENG-8, EN
 
 *(Each package's result is added here as it lands.)*
 
+| # | Landed | Result |
+| --- | --- | --- |
+| 1 | 2026-11-29, `0cdfb6b` | Done. A save carries the document and version its edits were made in (`DocSync.load(cells, {doc, version})`); the `commit` command requires both and `Session::commit_seen` refuses a version the document never had or one older than its last change to shown cells (a window, not the report's strict equality: settings commits, snapshots and prunes don't make the page stale). `flush()` says whether it saved; every way out of the editor goes through `leaveEditor` (freeze, flush, ask on failure). Async inserts check the editor's load generation (UI-9, and three siblings). Tests: `App.saving.test.ts` (7, each failing on the old code), two in `editor.test.ts` for UI-12, one in `session.rs`. Lead re-ran: 131 page tests, 97 backend tests. Not checked in the running app. Left: an image import that finishes while the "unsaved" dialog is open is dropped without a message (to package 15) |
+
 ## Options Considered
 
 ### Option A: One lead and two reviewers, by concern (chosen)
