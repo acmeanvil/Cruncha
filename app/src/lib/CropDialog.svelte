@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import Modal from "./Modal.svelte";
+  import { keys } from "./keys";
   import { imageUrl } from "./api";
   import { defineCropper, type SelectionElement } from "./editor/cropper";
   import {
@@ -194,7 +195,7 @@
   <p class="small muted">
     {size[0]} × {size[1]} px{crop ? ` of ${turned[0]} × ${turned[1]}` : " (all of it)"}. Drag the edges or corners;
     drag outside the box to draw a new one; arrow keys move it. The original stays as it is: cropping and turning are
-    edits, undone with ⌘Z or Reset.
+    edits, undone with {keys("⌘Z")} or Reset.
   </p>
   {#snippet footer()}
     <button onclick={reset} title="Back to the image as stored, uncropped">Reset</button>

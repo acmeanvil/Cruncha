@@ -192,6 +192,46 @@ class Run(unittest.TestCase):
         with self.assertRaises(TypeError):
             main.run({"cell": "C", "source": "c = a", "defines": ["c"], "python_inputs": ["a"]}, [])
 
+    def _mutated_by_a_reader(self, define, mutate, read):
+        """A defines ``v``; B reads it and mutates it; C reads ``v`` and returns ``read(v)``."""
+        r = main.run({"cell": "A", "source": define, "defines": ["v"], "key": "ka"}, [])
+        self.assertEqual(r["status"], "done", r["error"])
+        r = main.run({"cell": "B", "source": mutate, "defines": ["out"], "key": "kb", "python_inputs": {"v": "ka"}}, [])
+        self.assertEqual(r["status"], "done", r["error"])
+        r = main.run({"cell": "C", "source": f"seen = {read}", "defines": ["seen"], "key": "kc", "python_inputs": {"v": "ka"}}, [])
+        self.assertEqual(r["status"], "done", r["error"])
+        return main.STORE["seen"][1]
+
+    def test_a_cell_cannot_change_a_value_another_cell_defined(self):
+        # ADR-0032 package 7: values are copies, so C sees what A defined, whatever B did.
+        self.assertEqual(self._mutated_by_a_reader("v = [1, 2, 3]", "v.append(4)\nv[0] = 9\nout = len(v)", "list(v)"), [1, 2, 3])
+        self.assertEqual(self._mutated_by_a_reader("v = [[1], [2]]", "v[0].append(5)\nout = 1", "v[0]"), [1])
+        self.assertEqual(self._mutated_by_a_reader("v = {'a': 1}", "v['a'] = 2\nv['b'] = 3\nout = 1", "dict(v)"), {"a": 1})
+        self.assertEqual(self._mutated_by_a_reader("v = {'a': [1]}", "v['a'].append(2)\nout = 1", "v['a']"), [1])
+        self.assertEqual(self._mutated_by_a_reader("import numpy as np\nv = np.arange(4.0)", "v *= 10\nv[0] = -1\nout = 1", "v.tolist()"), [0.0, 1.0, 2.0, 3.0])
+        self.assertEqual(
+            self._mutated_by_a_reader("from cruncha import Q_\nimport numpy as np\nv = Q_(np.arange(3.0), 'm')", "from cruncha import Q_\nv *= 2\nv[0] = Q_(7, 'm')\nout = 1", "(v.magnitude.tolist(), str(v.units))"),
+            ([0.0, 1.0, 2.0], "meter"),
+        )
+        self.assertEqual(
+            self._mutated_by_a_reader("import polars as pl\nv = pl.DataFrame({'a': [1, 2]})", "import polars as pl\nv[0, 'a'] = 99\nv.insert_column(1, pl.Series('b', [3, 4]))\nout = 1", "(v.columns, v['a'].to_list())"),
+            (["a"], [1, 2]),
+        )
+
+    def test_a_function_a_cell_defined_cannot_change_its_value_for_others(self):
+        # The function's globals are A's namespace; what other cells read is a copy kept apart.
+        main.run({"cell": "A", "source": "v = [1]\ndef grow():\n    v.append(2)", "defines": ["v", "grow"], "key": "ka"}, [])
+        r = main.run({"cell": "B", "source": "grow()\nout = 1", "defines": ["out"], "key": "kb", "python_inputs": {"grow": "ka"}}, [])
+        self.assertEqual(r["status"], "done", r["error"])
+        r = main.run({"cell": "C", "source": "seen = list(v)", "defines": ["seen"], "key": "kc", "python_inputs": {"v": "ka"}}, [])
+        self.assertEqual(main.STORE["seen"][1], [1])
+
+    def test_a_value_that_cannot_be_copied_fails_its_reader_loudly(self):
+        main.run({"cell": "A", "source": "v = (i for i in range(3))", "defines": ["v"], "key": "ka"}, [])
+        r = main.run({"cell": "B", "source": "out = next(v)", "defines": ["out"], "key": "kb", "python_inputs": {"v": "ka"}}, [])
+        self.assertEqual(r["status"], "error")
+        self.assertIn("v (generator) can't be copied", r["error"]["message"])
+
     def test_cells_see_only_what_they_read(self):
         main.run({"cell": "A", "source": "secret = 1", "defines": ["secret"]}, [])
         r = main.run({"cell": "B", "source": "y = secret", "defines": ["y"]}, [])

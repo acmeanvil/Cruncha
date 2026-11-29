@@ -13,11 +13,12 @@ const MODS: [string, string][] = [
 ];
 const KEYS: Record<string, string> = { "↵": "Enter", "⌫": "Backspace", "⎋": "Esc" };
 
-/** `s` with every Mac shortcut (⌘⇧F, ⌥↑, ⇧↵) written for this platform (`mac`: as is). */
+/** `s` with every Mac shortcut (⌘⇧F, ⌥↑, ⇧↵, or a modifier alone: "⌥ to drag") written for
+ *  this platform (`mac`: as is). */
 export function keys(s: string, mac: boolean = isMac): string {
   if (mac) return s;
-  return s.replace(/([⌃⌘⌥⇧]+)(\S)/g, (_, mods: string, key: string) => {
+  return s.replace(/([⌃⌘⌥⇧]+)(\S?)/g, (_, mods: string, key: string) => {
     const names = [...new Set(MODS.filter(([m]) => mods.includes(m)).map(([, n]) => n))];
-    return [...names, KEYS[key] ?? key.toUpperCase()].join("+");
+    return [...names, ...(key ? [KEYS[key] ?? key.toUpperCase()] : [])].join("+");
   });
 }

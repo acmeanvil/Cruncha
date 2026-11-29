@@ -439,7 +439,13 @@ impl Value {
     /// [`Value::from_plain`] with explicit options: the decimal format of the echo TeX, and
     /// the currency rates that monetary unit names need.
     pub fn from_plain_with(p: &Plain, opts: &Options) -> Result<Value, String> {
-        let ctx = ctx_for(opts, "h15");
+        Value::from_plain_shown(p, opts, "h15")
+    }
+
+    /// [`Value::from_plain_with`] with its echo TeX in the precision code `spec` (`"f2"`,
+    /// `"h15"`, …): the `format` in force where the value is defined, as for an assigned value.
+    pub fn from_plain_shown(p: &Plain, opts: &Options, spec: &str) -> Result<Value, String> {
+        let ctx = ctx_for(opts, spec);
         from_plain_ctx(p, &ctx)
     }
 }
@@ -578,7 +584,7 @@ fn rational_of(n: &Num) -> Result<Rational, String> {
 
 fn simple(value: V, unit: OUnit, dtype: i64, ctx: &Ctx) -> Value {
     let o = Operand::new(value, unit, dtype);
-    let resultdisplay = result::operand_tex(&o, "h15", ctx);
+    let resultdisplay = result::operand_tex(&o, &ctx.format_spec, ctx);
     Value {
         name: None,
         value: o.value,
@@ -609,7 +615,7 @@ fn from_plain_ctx(p: &Plain, ctx: &Ctx) -> Result<Value, String> {
             let res = resolve(unit.as_ref(), ctx)?;
             let (written, base) = res.convert(&x);
             let shown = Operand::rational(written.clone());
-            let rd = result::operand_tex(&shown, "h15", ctx);
+            let rd = result::operand_tex(&shown, &ctx.format_spec, ctx);
             if res.obj.is_none() {
                 return Ok(Value {
                     value: V::R(written),
@@ -673,7 +679,7 @@ fn from_plain_ctx(p: &Plain, ctx: &Ctx) -> Result<Value, String> {
             };
             let written = nest(written);
             let dtype = dt::RATIONAL + shape_flag;
-            let rd = crate::matrix::display(&written, dtype, "h15", ctx.decimal_format);
+            let rd = crate::matrix::display(&written, dtype, &ctx.format_spec, ctx.decimal_format);
             if res.obj.is_none() {
                 return Ok(Value {
                     value: written,

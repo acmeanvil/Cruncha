@@ -4,7 +4,8 @@ Cruncha's calc engine (`crates/cruncha-lang`, `crates/cruncha-units`, `crates/cr
 
 ## Document model
 
-- **One definition per name** (ADR-0004). Hurmet lets a later cell redefine a name; Cruncha reports a duplicate.
+- **One definition per name** (ADR-0004). Hurmet lets a later cell redefine a name; Cruncha reports a duplicate. The exception is `format` (ADR-0036): as in Hurmet, each `format = "…"` calc applies from where it stands to the next one, and a document may have several. Before the first, the document's number setting applies, else the app's (ADR-0034).
+- **Names unpacked from one value** (`a, b = [1/3, 2/3]`, `A, I_x = beam["A", "Ix"]`) are shown in the `format` in force (ADR-0036). Hurmet shows them with `h15` whatever the format.
 - **Always unit-aware** (ADR-0007). Hurmet's unit-aware mode is a per-document switch; Cruncha has no switch.
 
 ## Built-in functions (ADR-0022)

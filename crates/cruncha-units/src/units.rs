@@ -90,7 +90,7 @@ struct Row {
 /// `kpsi` and `Mpsi`, and temperature differences (no offset, unlike °C and °F). ADR-0032
 /// (UNIT-4) adds the abbreviations engineers write, with values from NIST SP 811 (2008),
 /// Appendix B.8 and B.9. `dB` is not one: a decibel is a logarithmic ratio, not a factor.
-static CRUNCHA_UNITS: &[crate::table::Row] = &[
+pub(crate) static CRUNCHA_UNITS: &[crate::table::Row] = &[
     ("kpsi", "6894757.29316836", "1", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
     ("Mpsi", "6894757293.16836", "1", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
     ("Δ°C", "1", "1", "0", "0", [0, 0, 0, 0, 1, 0, 0, 0]),
@@ -116,6 +116,13 @@ static CRUNCHA_UNITS: &[crate::table::Row] = &[
     ("arcmin", "3.1415926535897932384626433832795028841971693993751", "10800", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),
     ("arcsec", "3.1415926535897932384626433832795028841971693993751", "648000", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),
 ];
+
+/// Every name [`unit_from_name`] looks up (before prefixes and plurals): the Units palette lists
+/// them all (catalog.rs checks).
+#[cfg(test)]
+pub(crate) fn table_names() -> impl Iterator<Item = &'static str> {
+    TABLE.keys().copied()
+}
 
 static TABLE: LazyLock<HashMap<&'static str, Row>> = LazyLock::new(|| {
     let mut map = HashMap::with_capacity(UNIT_TABLE.len() + CRUNCHA_UNITS.len());

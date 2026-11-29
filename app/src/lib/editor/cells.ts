@@ -13,24 +13,48 @@ function textParagraph(text: string) {
   return { type: "paragraph", content: text ? [{ type: "text", text }] : [] };
 }
 
-/** The editor block for a cell. Never throws: unreadable prose becomes plain text. */
+/** Does `shown` hold everything `stored` says? Objects may gain keys (an attribute this build
+ *  adds with its default), and a missing value is the same as null or an empty list; nothing
+ *  stored may be dropped or changed. */
+function keeps(stored: unknown, shown: unknown): boolean {
+  if (stored === null || stored === undefined) return true;
+  if (Array.isArray(stored)) {
+    if (shown === undefined && stored.length === 0) return true;
+    return Array.isArray(shown) && shown.length === stored.length && stored.every((s, i) => keeps(s, shown[i]));
+  }
+  if (typeof stored === "object") {
+    if (typeof shown !== "object" || shown === null || Array.isArray(shown)) return false;
+    const o = shown as Record<string, unknown>;
+    return Object.entries(stored as Record<string, unknown>).every(([k, v]) => keeps(v, o[k]));
+  }
+  return stored === shown;
+}
+
+/** The editor block for a cell. Never throws, and never shows a prose cell as anything it
+ *  isn't: one this build can't show exactly (a node type, mark or attribute it doesn't know,
+ *  ADR-0032 UI-6) is a read-only `raw` block that keeps its source as it is. */
 export function cellToNode(c: Cell): Node {
-  const cell = { id: c.id, key: c.order_key };
   const attrsJson = JSON.stringify(c.attrs ?? {});
+  const cell = { id: c.id, key: c.order_key, cellAttrs: attrsJson };
   switch (c.kind) {
     case "prose": {
-      let json: { type?: string; attrs?: Record<string, unknown> };
+      let json: PMJson;
       try {
         json = JSON.parse(c.source);
       } catch {
-        json = textParagraph(c.source);
-      }
-      if (!PROSE_TYPES.has(json?.type ?? "")) json = textParagraph(c.source);
-      try {
-        return Node.fromJSON(schema, { ...json, attrs: { ...(json.attrs ?? {}), ...cell } });
-      } catch {
+        // Text that isn't JSON is a plain paragraph (as cruncha_prose::parse_json reads it).
         return Node.fromJSON(schema, { ...textParagraph(c.source), attrs: cell });
       }
+      try {
+        if (json && typeof json === "object" && PROSE_TYPES.has(json.type)) {
+          const node = Node.fromJSON(schema, { ...json, attrs: { ...(json.attrs ?? {}), ...cell } });
+          node.check();
+          if (keeps(withoutCellAttrs(structuredClone(json)), withoutCellAttrs(node.toJSON()))) return node;
+        }
+      } catch {
+        // shown as stored, below
+      }
+      return schema.nodes.raw.create({ ...cell, kind: "prose", source: c.source });
     }
     case "calc":
       return schema.nodes.calc.create({ ...cell, source: c.source, cellAttrs: attrsJson });
@@ -78,7 +102,7 @@ export function nodeToContent(n: Node): CellContent {
     case "page_break":
     case "image":
     case "image_row":
-      return { ...base, kind: "prose", source: JSON.stringify(withoutCellAttrs(n.toJSON())), attrs: {} };
+      return { ...base, kind: "prose", source: JSON.stringify(withoutCellAttrs(n.toJSON())), attrs: parseAttrs(n.attrs.cellAttrs) };
     case "calc":
       return { ...base, kind: "calc", source: n.attrs.source, attrs: parseAttrs(n.attrs.cellAttrs), ...from };
     case "code_block":
@@ -95,11 +119,11 @@ interface PMJson {
   [k: string]: unknown;
 }
 
-/** ProseMirror JSON without the cell attributes (`id`, `key`), at every depth: a paragraph
- *  inside a list carries them too, as nulls. */
+/** ProseMirror JSON without the cell attributes (`id`, `key`, `cellAttrs`), at every depth: a
+ *  paragraph inside a list carries them too, as defaults. */
 function withoutCellAttrs(json: PMJson): PMJson {
   if (json.attrs) {
-    const { id: _i, key: _k, ...rest } = json.attrs;
+    const { id: _i, key: _k, cellAttrs: _a, ...rest } = json.attrs;
     if (Object.keys(rest).length) json.attrs = rest;
     else delete json.attrs;
   }

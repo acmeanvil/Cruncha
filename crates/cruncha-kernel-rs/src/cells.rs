@@ -7,12 +7,16 @@
 //!   the code is compiled per source *and* input types.
 //! - Each name the cell defines goes back as `Plain` JSON with a summary; values with no
 //!   `ToPlain` go back as opaque (calcs are told what they are).
-//! - Builds are cached: a crate per (source, input types), named by its hash, and its compiled
-//!   machine code next to it, so a cell that didn't change loads in under a millisecond.
+//! - Builds are confined (ADR-0037): a cell is first checked lexically ([`crate::scan::refused`]),
+//!   then compiled by one sandboxed `rustc` ([`crate::build`]) that can read only the toolchain,
+//!   the prelude and the cell's own folder, with no environment or network.
+//! - Builds are cached: a folder per (prelude, source, input types), named by its hash, holding
+//!   the `.wasm`. Machine code is compiled from it in memory once per session (about 50 ms) and
+//!   never loaded from disk; an unchanged cell then loads in under a millisecond.
 //! - Compile errors and panics are reported at the cell's own line numbers.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -20,10 +24,12 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use wasmtime::component::Component;
 
-use crate::{Runtime, Toolchain, prelude_dir};
+use crate::build::{Builder, Failure};
+use crate::{Runtime, Toolchain, prelude_id};
 
-/// Bump when the generated code or the prelude changes, so cached builds aren't reused.
-pub const CELL_FORMAT: &str = "rust-cell/2";
+/// Bump when the generated code, the prelude or the build invocation changes, so cached builds
+/// aren't reused. 3: one confined `rustc` per cell, the prelude built on its own (ADR-0037).
+pub const CELL_FORMAT: &str = "rust-cell/3";
 
 /// A cell to run.
 #[derive(Debug, Clone, Default)]
@@ -79,8 +85,18 @@ pub fn rust_type(plain: &Value) -> Option<&'static str> {
     }
 }
 
+/// Whether `name` can be pasted into generated code as a plain identifier.
+fn is_ident(name: &str) -> bool {
+    syn::parse_str::<syn::Ident>(name).is_ok() && !name.starts_with("r#")
+}
+
 /// The crate's `lib.rs` for a cell, and the line where the cell's own source starts.
 pub fn generate(req: &Request) -> Result<(String, usize), String> {
+    // Names go into the code as they are: anything but an identifier is refused, so a name
+    // can't carry code past the cell's checks.
+    if let Some(bad) = req.inputs.keys().chain(&req.defines).find(|n| !is_ident(n)) {
+        return Err(format!("{bad:?} isn't a Rust name"));
+    }
     let mut head = String::from(
         "#![allow(non_snake_case, unused_imports, unused_mut, unused_variables, dead_code, unused_parens, clippy::all)]\n\
          use cruncha_prelude::*;\n\
@@ -120,8 +136,10 @@ fn hex(b: &[u8]) -> String {
 /// Builds, caches and runs cells. One build at a time; runs are independent.
 pub struct Cells {
     toolchain: Toolchain,
+    builder: Builder,
     runtime: Runtime,
-    /// `<base>/cells/<hash>/` per build, `<base>/target` shared.
+    /// `<base>/cells/<hash>/` per build, `<base>/target` shared (the prelude's, written only
+    /// by its own build).
     work: PathBuf,
     loaded: Mutex<HashMap<String, Component>>,
     building: tokio::sync::Mutex<()>,
@@ -130,7 +148,21 @@ pub struct Cells {
 impl Cells {
     /// Cells built with `toolchain`, kept under `work`.
     pub fn new(toolchain: Toolchain, work: PathBuf) -> wasmtime::Result<Cells> {
-        Ok(Cells { toolchain, runtime: Runtime::new()?, work, loaded: Mutex::default(), building: tokio::sync::Mutex::new(()) })
+        Ok(Cells {
+            builder: Builder::new(toolchain.clone(), work.clone()),
+            toolchain,
+            runtime: Runtime::new()?,
+            work,
+            loaded: Mutex::default(),
+            building: tokio::sync::Mutex::new(()),
+        })
+    }
+
+    /// What starts a confined build on Windows (the app's `--build-sandbox`); without one a
+    /// Windows build fails (ADR-0037). Unused elsewhere.
+    pub fn with_launcher(mut self, launcher: Option<cruncha_kernel_py::sandbox::Launcher>) -> Cells {
+        self.builder = self.builder.with_launcher(launcher);
+        self
     }
 
     /// Stops the running cell (it traps at its next check).
@@ -141,40 +173,50 @@ impl Cells {
     /// A label for what Rust results depend on: the toolchain and the cell format (part of a
     /// stored result's input hash).
     pub fn env_label(&self) -> String {
-        let rustc = std::fs::read_dir(self.toolchain.rustup_home.join("toolchains"))
+        let rustc = self
+            .toolchain
+            .toolchain_dir()
             .ok()
-            .and_then(|mut d| d.next())
-            .and_then(|e| e.ok())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()))
             .unwrap_or_default();
         format!("{rustc}+{CELL_FORMAT}")
     }
 
     /// Compile (or load) a cell's code. `Err` is a compile error at the cell's lines.
     async fn component(&self, code: &str, start: usize) -> Result<(Component, f64), CellError> {
-        let hash = hex(&Sha256::new().chain_update(CELL_FORMAT).chain_update(code).finalize())[..16].to_owned();
+        let hash = build_key(code);
         if let Some(c) = self.loaded.lock().unwrap().get(&hash) {
             return Ok((c.clone(), 0.0));
         }
         let _guard = self.building.lock().await;
         let dir = self.work.join("cells").join(&hash);
-        let cached = dir.join("cell.cwasm");
+        let cached = dir.join("cell.wasm");
         let t = Instant::now();
-        let component = if cached.is_file() {
-            let bytes = std::fs::read(&cached).map_err(|e| internal(e.to_string()))?;
-            // Safety: written by `precompile` of this same wasmtime build (checked by wasmtime).
-            unsafe { self.runtime.load_precompiled(&bytes) }.map_err(|e| internal(e.to_string()))?
-        } else {
-            let name = format!("cell_{hash}");
-            let prelude = prelude_dir(&self.work).map_err(|e| internal(format!("the Rust prelude: {e}")))?;
-            write_crate(&dir, &name, code, &prelude).map_err(|e| internal(e.to_string()))?;
-            let wasm = build(&self.toolchain, &dir, &self.work.join("target"), &name, start).await?;
-            let bytes = self.runtime.precompile(&wasm).map_err(|e| internal(e.to_string()))?;
-            let _ = std::fs::write(&cached, &bytes);
-            unsafe { self.runtime.load_precompiled(&bytes) }.map_err(|e| internal(e.to_string()))?
+        // A module built before (this session or another) is compiled again here: wasmtime
+        // validates it and runs it sandboxed whatever its bytes, so only machine code made in
+        // this process is ever run (ADR-0037 §5).
+        let from_cache = if cached.is_file() { tokio::task::block_in_place(|| self.runtime.compile(&cached)).ok() } else { None };
+        let component = match from_cache {
+            Some(c) => c,
+            None => {
+                let _ = std::fs::remove_file(&cached);
+                std::fs::create_dir_all(dir.join("src")).map_err(|e| internal(e.to_string()))?;
+                std::fs::write(dir.join("src/lib.rs"), code).map_err(|e| internal(e.to_string()))?;
+                let wasm = match self.builder.compile(&dir, &format!("cell_{hash}")).await {
+                    Ok(w) => w,
+                    Err(Failure::Diagnostics(d)) => return Err(compile_error(&d, start)),
+                    Err(Failure::Other(m)) => return Err(internal(m)),
+                };
+                tokio::task::block_in_place(|| self.runtime.compile(&wasm)).map_err(|e| internal(e.to_string()))?
+            }
         };
         self.loaded.lock().unwrap().insert(hash, component.clone());
         Ok((component, t.elapsed().as_secs_f64() * 1e3))
+    }
+
+    /// Build the prelude now if it isn't (setup's warm step, ADR-0037).
+    pub async fn prelude(&self) -> Result<(), String> {
+        self.builder.prelude().await.map(|_| ())
     }
 
     /// Compile and run a cell, stopping it after `timeout`.
@@ -196,6 +238,12 @@ impl Cells {
                 return out;
             }
         };
+        // The lexical line before the sandbox (ADR-0037 §6): compile-time I/O, closing the
+        // function early, `extern`, attributes and macros outside the allowlists.
+        if let Some((message, line)) = crate::scan::refused(&req.source) {
+            out.error = Some(CellError { kind: "CompileError".into(), message, line, detail: String::new() });
+            return out;
+        }
         let (component, compile_ms) = match self.component(&code, start).await {
             Ok(c) => c,
             Err(e) => {
@@ -259,44 +307,23 @@ fn internal(message: String) -> CellError {
     CellError { kind: "internal".into(), message, line: None, detail: String::new() }
 }
 
-fn write_crate(dir: &Path, name: &str, code: &str, prelude: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir.join("src"))?;
-    std::fs::write(
-        dir.join("Cargo.toml"),
-        format!(
-            "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n\
-             [dependencies]\ncruncha-prelude = {{ path = {:?} }}\n\n[profile.release]\nopt-level = 2\ndebug = false\n\n[workspace]\n",
-            prelude.display().to_string()
-        ),
-    )?;
-    std::fs::write(dir.join("src/lib.rs"), code)
+/// A cell's build folder name: SHA-256 over the cell format, the prelude and the generated code,
+/// 128 bits of it, so one cell can't take the name of another's build (ADR-0037 §4).
+fn build_key(code: &str) -> String {
+    let h = Sha256::new()
+        .chain_update(CELL_FORMAT)
+        .chain_update([0])
+        .chain_update(prelude_id())
+        .chain_update([0])
+        .chain_update(code)
+        .finalize();
+    hex(&h)[..32].to_owned()
 }
 
-/// `cargo build` with JSON diagnostics; errors mapped to the cell's lines.
-async fn build(tc: &Toolchain, dir: &Path, target: &Path, name: &str, start: usize) -> Result<PathBuf, CellError> {
-    let out = crate::no_window(&mut tokio::process::Command::new(tc.cargo()))
-        .args(["build", "--release", "--quiet", "--message-format=json", "--target", "wasm32-wasip2", "--manifest-path"])
-        .arg(dir.join("Cargo.toml"))
-        .env("RUSTUP_HOME", &tc.rustup_home)
-        .env("CARGO_HOME", &tc.cargo_home)
-        .env("CARGO_TARGET_DIR", target)
-        .env_remove("RUSTC")
-        .env_remove("RUSTFLAGS")
-        .env_remove("CARGO_BUILD_TARGET")
-        .output()
-        .await
-        .map_err(|e| internal(format!("couldn't start cargo: {e}")))?;
-    if out.status.success() {
-        return Ok(target.join("wasm32-wasip2/release").join(format!("{name}.wasm")));
-    }
-    let stdout = String::from_utf8_lossy(&out.stdout);
+/// rustc's error diagnostics as a cell error at the cell's lines.
+fn compile_error(diagnostics: &[Value], start: usize) -> CellError {
     let mut errors = Vec::new();
-    for line in stdout.lines() {
-        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
-        if v["reason"] != "compiler-message" || v["message"]["level"] != "error" {
-            continue;
-        }
-        let m = &v["message"];
+    for m in diagnostics {
         let span = m["spans"].as_array().and_then(|s| s.iter().find(|s| s["is_primary"] == true));
         let line = span
             .filter(|s| s["file_name"].as_str().is_some_and(|f| f.ends_with("src/lib.rs")))
@@ -312,8 +339,7 @@ async fn build(tc: &Toolchain, dir: &Path, target: &Path, name: &str, start: usi
         errors.push((text, line));
     }
     let Some((first, line)) = errors.first().cloned() else {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        return Err(internal(format!("the build failed: {}", stderr.lines().last().unwrap_or_default())));
+        return internal("the build failed with no message".into());
     };
     let detail = errors
         .iter()
@@ -323,7 +349,7 @@ async fn build(tc: &Toolchain, dir: &Path, target: &Path, name: &str, start: usi
         })
         .collect::<Vec<_>>()
         .join("\n");
-    Err(CellError { kind: "CompileError".into(), message: first, line, detail })
+    CellError { kind: "CompileError".into(), message: first, line, detail }
 }
 
 /// A panic's message and cell line, from what the cell wrote to stderr.

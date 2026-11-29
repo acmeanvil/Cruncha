@@ -3,7 +3,7 @@
 // The Python cell's view: state, Run/Stop, and output built from structured data only.
 import { expect, test, vi } from "vitest";
 import { EditorState } from "prosemirror-state";
-import { EditorView } from "prosemirror-view";
+import { editorView } from "../../test/views";
 import type { Cell, CellResult } from "../api";
 
 vi.mock("../api", () => ({ api: { previewCalc: async () => ({ tex: "", error: null }) } }));
@@ -23,7 +23,7 @@ function mount(result: CellResult, onRun = vi.fn(), onRunKey = vi.fn(), keepImag
   document.body.replaceChildren(host);
   const results = new Results();
   const stop = vi.fn();
-  const view = new EditorView(host, {
+  const view = editorView(host, {
     state: EditorState.create({ doc: docFromCells([cell]), plugins: editorPlugins(() => {}, onRunKey) }),
     nodeViews: { code_block: (n, v) => new CodeView(n, v, results, { run: onRun, stop, keepImage }) },
   });

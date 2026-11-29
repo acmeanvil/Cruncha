@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use cruncha_store::{
-    ArchivePreview, ArchivedSave, Cell, CellKind, Change, CommitKind, Error, PruneReport, Ref, Retention,
+    ArchivePreview, ArchivedSave, Cell, CellKind, Change, CommitKind, Error, Provenance, PruneReport, Ref, Retention,
     RetentionPreview, Store, VersionInfo,
 };
 use serde::{Deserialize, Serialize};
@@ -42,6 +42,36 @@ pub enum ChangeView {
 pub struct CommitView {
     pub info: DocInfo,
     pub results: HashMap<String, CellResult>,
+    /// Things the user should know about what was saved (a pasted image whose file this
+    /// document doesn't have, ADR-0032 UI-11).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
+}
+
+/// A note for each saved prose cell that shows an image this document has no file for (with
+/// [`Session::with_assets`], a hash it doesn't hold and no open document had): the block shows
+/// a missing image, and the user is told why (ADR-0032 UI-11).
+fn missing_images(changes: &[Change]) -> Vec<String> {
+    let mut missing = 0;
+    for c in changes {
+        if let Change::Upsert(cell) = c
+            && cell.kind == CellKind::Prose
+        {
+            missing += cruncha_prose::assets(&cruncha_prose::parse_json(&cell.source))
+                .iter()
+                .filter(|a| cruncha_store::valid_asset_hash(a) && !cell.assets.contains(a))
+                .count();
+        }
+    }
+    match missing {
+        0 => Vec::new(),
+        n => vec![format!(
+            "{} saved without {} file: {} copied from a document that isn't open any more (or from another Cruncha). Open the document it came from and paste again.",
+            if n == 1 { "An image was" } else { "Images were" },
+            if n == 1 { "its" } else { "their" },
+            if n == 1 { "it was" } else { "they were" },
+        )],
+    }
 }
 
 /// Which state of the document: the latest, a version, or a named version.
@@ -1038,7 +1068,15 @@ impl Session {
             && let Some(tc) = cruncha_kernel_rs::env::ready(&self.rust_base)
         {
             match cruncha_kernel_rs::cells::Cells::new(tc, cruncha_kernel_rs::env::work_dir(&self.rust_base)) {
-                Ok(c) => self.rust_cells = Some(Arc::new(c)),
+                // A cell's build runs confined (ADR-0037); on Windows this executable starts it in
+                // its AppContainer (`--build-sandbox`, main.rs), and without that it doesn't build.
+                Ok(c) => {
+                    let launcher = cfg!(windows)
+                        .then(|| std::env::current_exe().ok())
+                        .flatten()
+                        .map(|program| cruncha_kernel_py::sandbox::Launcher { program, args: vec!["--build-sandbox".into()] });
+                    self.rust_cells = Some(Arc::new(c.with_launcher(launcher)))
+                }
                 Err(e) => crate::applog::warn("rust", format!("Rust cells unavailable: {e}")),
             }
         }
@@ -1702,7 +1740,9 @@ impl Session {
                 ChangeView::Delete { id } => Change::Delete(id),
             })
             .collect();
+        let changes = self.edited_by_hand(changes).await?;
         let changes = self.with_names(changes).await?;
+        let notes = missing_images(&changes);
         let doc = self.doc_mut()?;
         if !changes.is_empty() {
             let message = if message.trim().is_empty() {
@@ -1724,7 +1764,39 @@ impl Session {
         Ok(CommitView {
             info: self.info().await?,
             results,
+            notes,
         })
+    }
+
+    /// A cell from a template, a pasted document or an accepted proposal whose content the user
+    /// then changed is the user's (ADR-0032 UI-10): provenance says who produced or last
+    /// approved a cell's content (`cruncha_store::Provenance`), so an edit of its source makes
+    /// it `Human`. Where it came from stays in the history. Moving it, or changing only its
+    /// attributes (a description), keeps its provenance.
+    async fn edited_by_hand(&mut self, changes: Vec<Change>) -> Result<Vec<Change>> {
+        let inherited = |c: &Change| {
+            matches!(c, Change::Upsert(cell) if matches!(cell.provenance, Provenance::Imported { .. } | Provenance::AiAccepted { .. }))
+        };
+        if !changes.iter().any(inherited) {
+            return Ok(changes);
+        }
+        let stored: HashMap<String, Cell> = self.cells(None).await?.into_iter().map(|c| (c.id.clone(), c)).collect();
+        Ok(changes
+            .into_iter()
+            .map(|c| match c {
+                Change::Upsert(mut cell) => {
+                    if let Some(before) = stored.get(&cell.id)
+                        && before.source != cell.source
+                        && before.provenance == cell.provenance
+                        && matches!(cell.provenance, Provenance::Imported { .. } | Provenance::AiAccepted { .. })
+                    {
+                        cell.provenance = Provenance::Human;
+                    }
+                    Change::Upsert(cell)
+                }
+                d => d,
+            })
+            .collect())
     }
 
     /// Set the stored names of the cells in `changes`: a calc's from its prepared statement,
@@ -1943,7 +2015,7 @@ impl Session {
         doc.content_version = doc.store.version();
         self.proposals_changed();
         let results = self.results(&At::default()).await?;
-        Ok(CommitView { info: self.info().await?, results })
+        Ok(CommitView { info: self.info().await?, results, notes: Vec::new() })
     }
 
     /// Reject an open proposal, with an optional note the agent can read.
@@ -2019,6 +2091,7 @@ impl Session {
         Ok(CommitView {
             info: self.info().await?,
             results,
+            notes: Vec::new(),
         })
     }
 
@@ -2105,7 +2178,7 @@ impl Session {
     pub async fn set_document_settings(&mut self, settings: DocumentSettings) -> Result<CommitView> {
         if settings == self.document_settings().await? {
             let results = self.results(&At::default()).await?;
-            return Ok(CommitView { info: self.info().await?, results });
+            return Ok(CommitView { info: self.info().await?, results, notes: Vec::new() });
         }
         let cells = self.cells(None).await?;
         let mut cell = match cells.into_iter().find(|c| c.kind == CellKind::Meta) {
@@ -3383,6 +3456,78 @@ mod tests {
         assert!(stored.iter().find(|c| c.order_key == "a2").unwrap().assets.is_empty());
     }
 
+    #[tokio::test]
+    async fn a_pasted_image_whose_file_no_open_document_has_says_so() {
+        // ADR-0032 UI-11: the block shows a missing image; the save tells the user why.
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("img.cruncha")).await.unwrap();
+        let here = session.doc().unwrap().store.put_asset(b"\x89PNG here").await.unwrap();
+        let image = |key: &str, asset: &str| {
+            let mut c = prose(key, "");
+            c.source = cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(cruncha_prose::Image { asset: asset.into(), ..Default::default() })));
+            c
+        };
+        let ok = session.commit(vec![ChangeView::Upsert { cell: image("a0", &here) }, ChangeView::Upsert { cell: prose("a1", "text") }], "fine").await.unwrap();
+        assert!(ok.notes.is_empty(), "{:?}", ok.notes);
+        let gone = cruncha_store::asset_hash(b"in a document closed since the copy");
+        let v = session.commit(vec![ChangeView::Upsert { cell: image("a2", &gone) }], "paste").await.unwrap();
+        assert_eq!(v.notes.len(), 1, "{:?}", v.notes);
+        assert!(v.notes[0].contains("Open the document it came from"), "{}", v.notes[0]);
+        session.close_all().await;
+    }
+
+    #[tokio::test]
+    async fn a_template_or_accepted_cell_changed_by_hand_is_the_users() {
+        // ADR-0032 UI-10: provenance is who produced or last approved the content.
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("prov.cruncha")).await.unwrap();
+        let mut t = calc("T", "a0", "d = 20 mm", &[], &[]);
+        t.provenance = Provenance::Imported { source: "template:structural.bolts@1.2".into() };
+        let mut a = calc("A", "a1", "n = 4", &[], &[]);
+        a.provenance = Provenance::AiAccepted { session: "claude".into(), by: "user:x".into() };
+        let mut m = calc("M", "a2", "k = 1", &[], &[]);
+        m.provenance = Provenance::Imported { source: "document:X@v3".into() };
+        session
+            .commit(vec![ChangeView::Upsert { cell: t.clone() }, ChangeView::Upsert { cell: a.clone() }, ChangeView::Upsert { cell: m.clone() }], "insert")
+            .await
+            .unwrap();
+        let stored = session.cells(None).await.unwrap();
+        let prov = |cells: &[Cell], id: &str| cells.iter().find(|c| c.id == id).unwrap().provenance.clone();
+        assert_eq!(prov(&stored, "T"), t.provenance, "a new cell keeps where it came from");
+        // The editor sends the cells back with the provenance they had: T and A with new
+        // sources, M only moved and described.
+        t.source = "d = 24 mm".into();
+        a.source = "n = 6".into();
+        m.order_key = "a05".into();
+        m.attrs = serde_json::json!({ "description": "the factor" });
+        session
+            .commit(vec![ChangeView::Upsert { cell: t.clone() }, ChangeView::Upsert { cell: a.clone() }, ChangeView::Upsert { cell: m.clone() }], "edit 3 cells")
+            .await
+            .unwrap();
+        let stored = session.cells(None).await.unwrap();
+        assert_eq!(prov(&stored, "T"), Provenance::Human);
+        assert_eq!(prov(&stored, "A"), Provenance::Human);
+        assert_eq!(prov(&stored, "M"), m.provenance, "a move or a description isn't new content");
+        session.close_all().await;
+    }
+
+    #[tokio::test]
+    async fn a_closed_documents_scratch_folder_is_removed() {
+        // ADR-0032 PLAT-5: one folder per document, gone when it closes.
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("a.cruncha")).await.unwrap();
+        let scratch = session.doc().unwrap().python.scratch_dir();
+        std::fs::create_dir_all(scratch.join("matplotlib")).unwrap(); // what the worker's start does
+        session.create(&dir.path().join("b.cruncha")).await.unwrap();
+        let other = session.doc().unwrap().python.scratch_dir();
+        assert_ne!(scratch, other, "two documents share a scratch folder");
+        session.close_all().await;
+        assert!(!scratch.exists(), "{} is still there", scratch.display());
+    }
+
     fn png(w: u32, h: u32) -> Vec<u8> {
         let img = image::RgbImage::from_fn(w, h, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 90]));
         let mut out = Vec::new();
@@ -3458,7 +3603,10 @@ mod tests {
         let kept = std::fs::read_to_string(dir.path().join("config/image-sources.json")).unwrap();
         assert!(kept.contains(&first.asset) && kept.contains("stress.png"));
         let doc_files: Vec<_> = walk(&dir.path().join("a.cruncha"));
-        assert!(doc_files.iter().all(|f| !std::fs::read(f).unwrap().windows(4).any(|w| w == b"FEA/")), "no path in the document");
+        // (Not the `.lock` file: the open document holds it, and Windows refuses to read it.)
+        let readable = doc_files.iter().filter(|f| f.file_name().is_none_or(|n| n != ".lock"));
+        assert!(readable.clone().count() > 0);
+        assert!(readable.clone().all(|f| !std::fs::read(f).unwrap().windows(4).any(|w| w == b"FEA/")), "no path in the document");
 
         // An unchanged file is a no-op.
         assert!(read_reload(&source, &prefs).unwrap().is_none());

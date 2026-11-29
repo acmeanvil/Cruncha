@@ -38,7 +38,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
   - `-2^2` is −4 (the minus applies after the power, as in `-a^2`); `10^-2^2` is 10⁻⁴; write `(-2)^2` for 4.
   - Two numbers separated by a space are an error, never a product: `12 500`, `3 000`, `1 234.5` and `1’234` (a number copied from a result with separators) say to write `12500` or `12 × 500`. A mixed fraction `3 1/2` is one number only when proper and short (`5 15/16`); `12 500/2` is an error.
   - A comma between digits outside brackets (`1,5`, `1.234,5`) is an error: write `1.5`. A list with a comma and a space (`a, b = 1, 2 = ?`) and commas inside brackets (`[1, 5]`, `max(1, 5)`) are unchanged; there a comma always separates, so `max(1,5)` is 5, never 1.5.
-- A `format = "f3"` calc changes the places for the calcs after it (Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
+- A `format = "f3"` calc changes the places for the cells after it, down to the next `format` calc (ADR-0036; Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Calcs above it keep the document's setting. A document may have several; `format` is the one name that can be assigned more than once. Values from Python and Rust cells, and names unpacked from one value (`a, b = v`), are shown in the format in force where they are defined, and an echo shows a value as it was defined. Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
 
 ## Units
 

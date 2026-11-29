@@ -119,6 +119,12 @@ jobs:
           echo "CRUNCHA_TEST_PYTHON=$GITHUB_WORKSPACE\.venv\Scripts\python.exe" >> "$GITHUB_ENV"
       - name: Worker unit tests
         run: .venv\Scripts\python.exe python\tests\test_worker.py
+      # ADR-0037: Rust cells' tests build in the AppContainer build sandbox, with a real toolchain.
+      - name: Cruncha's Rust toolchain for cells
+        shell: bash
+        run: |
+          cargo run -p cruncha-kernel-rs --example setup_rust -- "$RUNNER_TEMP/cruncha-rust"
+          echo "CRUNCHA_TEST_RUST_BASE=$RUNNER_TEMP\cruncha-rust" >> "$GITHUB_ENV"
       - run: cargo test --workspace --no-fail-fast
       - run: cargo clippy --workspace --all-targets -- -D warnings
         if: always()

@@ -12,40 +12,75 @@ import type { Mark, MarkType, Node } from "prosemirror-model";
 import { keyBetween, ulid } from "./ids";
 import { safeHref, schema } from "./schema";
 
+/** The indices of a longest strictly increasing run (not necessarily adjacent) of `keys`,
+ *  skipping nulls: the blocks whose keys can stay. O(n log n). */
+export function keptKeys(keys: (string | null)[]): Set<number> {
+  const tails: number[] = []; // tails[l]: index ending the best run of length l + 1
+  const before = new Array<number>(keys.length).fill(-1);
+  keys.forEach((k, i) => {
+    if (k == null) return;
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (keys[tails[mid]]! < k) lo = mid + 1;
+      else hi = mid;
+    }
+    // An equal key (a copy) doesn't displace the earlier block: the original keeps its key.
+    if (lo < tails.length && keys[tails[lo]] === k) return;
+    before[i] = lo > 0 ? tails[lo - 1] : -1;
+    tails[lo] = i;
+  });
+  const kept = new Set<number>();
+  for (let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = before[i]) kept.add(i);
+  return kept;
+}
+
 /**
  * Keeps every top-level block a distinct cell: a fresh id for new blocks and for copies made
- * by splitting or pasting, and order keys that increase down the document (a moved block gets
- * a key between its new neighbours). Runs after every transaction, so other code can create
- * blocks without ids.
+ * by splitting or pasting, and order keys that increase down the document. As few blocks as
+ * possible are re-keyed (ADR-0032 UI-7): the longest increasing run of keys stays, and only
+ * the others (a moved or dropped block, a new one) get keys between their neighbours. Runs
+ * after every transaction that changes the document, so other code can create blocks without
+ * ids.
  */
 export const cellIdentity = new Plugin({
-  appendTransaction(_trs, _old, state) {
-    const blocks: { node: Node; pos: number }[] = [];
-    state.doc.forEach((node, pos) => blocks.push({ node, pos }));
+  appendTransaction(trs, _old, state) {
+    if (!trs.some((tr) => tr.docChanged)) return null; // ADR-0032 PERF-1
+    const doc = state.doc;
+    const n = doc.childCount;
+    const keys: (string | null)[] = new Array(n);
+    let ordered = true;
+    for (let i = 0; i < n; i++) {
+      keys[i] = doc.child(i).attrs.key as string | null;
+      if (keys[i] == null || (i > 0 && keys[i - 1] != null && keys[i]! <= keys[i - 1]!)) ordered = false;
+    }
+    const kept = ordered ? null : keptKeys(keys);
+    // The next kept key after each block bounds a new one.
+    const nextKept: (string | null)[] = new Array(n);
+    if (kept) {
+      let next: string | null = null;
+      for (let i = n - 1; i >= 0; i--) {
+        nextKept[i] = next;
+        if (kept.has(i)) next = keys[i];
+      }
+    }
     const seen = new Set<string>();
     const fix = new Map<number, { id: string; key: string }>();
     let prev: string | null = null;
-    blocks.forEach(({ node, pos }, i) => {
+    let pos = 0;
+    for (let i = 0; i < n; i++) {
+      const node = doc.child(i);
       let id = node.attrs.id as string | null;
-      let key = node.attrs.key as string | null;
+      let key = keys[i];
       const dupe = id == null || seen.has(id);
       if (dupe) id = ulid();
       seen.add(id!);
-      if (key == null || (prev !== null && key <= prev)) {
-        // The next key that is still in order bounds the new one.
-        let next: string | null = null;
-        for (let j = i + 1; j < blocks.length; j++) {
-          const k = blocks[j].node.attrs.key as string | null;
-          if (k != null && (prev === null || k > prev)) {
-            next = k;
-            break;
-          }
-        }
-        key = keyBetween(prev, next);
-      }
-      if (dupe || key !== node.attrs.key) fix.set(pos, { id: id!, key });
+      if (kept && !kept.has(i)) key = keyBetween(prev, nextKept[i]);
+      if (dupe || key !== node.attrs.key) fix.set(pos, { id: id!, key: key! });
       prev = key;
-    });
+      pos += node.nodeSize;
+    }
     if (fix.size === 0) return null;
     const tr = state.tr;
     for (const [pos, attrs] of fix) {

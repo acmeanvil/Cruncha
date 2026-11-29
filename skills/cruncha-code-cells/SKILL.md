@@ -54,7 +54,8 @@ plt.plot(x.magnitude, moment.magnitude)
 
 **Rules**
 - Assign results to top-level names. Those are what other cells can read.
-- Don't mutate a value that came from another cell (for example, `shapes` in place). Values are shared by reference, so a mutation would change it for its other readers. Make a new name instead.
+- A value that came from another cell is this cell's own copy: mutating it (`shapes` in place, `a *= 2`) changes nothing for the cell that defined it or its other readers. A value that can't be copied (a generator, an open file) can't be read from another cell: the reading cell fails and says so. Copying costs a few milliseconds per million array elements, once when the value is defined and once for each cell that reads it (a list of a million small lists takes seconds); keep large intermediate values in one cell rather than passing them through many.
+- Values passed to calcs are shown in the document's number display (separators, places, and the `format` in force where the cell stands), like any calc value; the cell's own printed output keeps Python's formatting.
 - Don't do network or file I/O, except through a `data` cell, which records the source and its version. On macOS the worker is sandboxed, so this is enforced: opening the user's files, sockets or subprocesses fails (typically with `PermissionError`). Python's temp files (`tempfile`) work; they go to the worker's scratch directory.
 - `import` only what the environment has: NumPy, SciPy, Polars, PyArrow, pandas, pint, SymPy, matplotlib, Plotly (pinned in `python/requirements.lock`). Propose adding a package rather than installing it ad hoc.
 
@@ -103,7 +104,7 @@ fig          # or fig.show(), or cruncha.show(fig, other_fig)
 
 ## Rust
 
-Rust cells (ADR-0006) work like Python cells. They are compiled to WebAssembly and run sandboxed, with no files, network or clock.
+Rust cells (ADR-0006) work like Python cells. They are compiled to WebAssembly and run sandboxed, with no files, network or clock. The compile is sandboxed too (ADR-0037): the compiler sees only the toolchain, the prelude and the cell, with no environment, so a cell can't take anything from the computer it is built on.
 
 ```rust
 // Reads L and w (calc quantities). Defines M and x.
@@ -145,6 +146,12 @@ Any other type is kept by name only: calcs and other cells can't use it.
 - A cell that runs too long can be stopped.
 - Runs are stored with the document like Python's, keyed by the toolchain version.
 - Crates beyond the prelude (`std`, `Quantity`) aren't available yet.
+
+**What a Rust cell can't contain** (refused before it compiles, as a compile error at the line):
+- compile-time reads: `include_str!`, `include_bytes!`, `include!`, `env!`, `option_env!` (or `env` renamed with `as`), `asm!`, `#[path]`;
+- `extern` (blocks or crates), inner attributes (`#![…]`), and attributes other than lint levels, `derive` of the standard traits (`Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Default`), `inline`, `cold`, `must_use`, `track_caller`, `repr`, `non_exhaustive`, `cfg` and doc comments;
+- macros other than the usual ones (`println!`, `print!`, `eprintln!`, `format!`, `write!`, `writeln!`, `vec!`, `assert!` and its kinds, `panic!`, `matches!`, `dbg!`, `todo!`, `unreachable!`, `unimplemented!`, `concat!`, `stringify!`, `json!`, …) and the cell's own `macro_rules!` (which can't call a macro they are given, `$m!`);
+- a `}` that closes the cell's body to add items after it: a cell is one function body.
 
 ## Checklist
 

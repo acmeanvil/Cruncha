@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { expect, test, vi } from "vitest";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import { editorView } from "../../test/views";
 import type { Cell } from "../api";
 
 vi.mock("../api", () => ({ api: { commit: vi.fn(), previewCalc: async (s: string) => ({ tex: s, error: null }) } }));
@@ -29,7 +30,7 @@ test("prose cells round-trip exactly as cruncha-prose writes them", () => {
 
 function editor() {
   const state = EditorState.create({ doc: docFromCells([prose("P", '{"type":"paragraph"}')]), plugins: editorPlugins(() => {}) });
-  const view = new EditorView(document.createElement("div"), { state });
+  const view = editorView(document.createElement("div"), { state });
   return view;
 }
 
