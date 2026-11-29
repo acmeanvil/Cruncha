@@ -38,10 +38,16 @@ use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
 };
 use windows_sys::Win32::Security::{
-    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, EqualSid, FreeSid, GetAce, PSECURITY_DESCRIPTOR,
-    PSID, SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, EqualSid, FreeSid, GetAce,
+    InitializeSecurityDescriptor, NO_INHERITANCE, PSECURITY_DESCRIPTOR, PSID, SECURITY_CAPABILITIES, SECURITY_DESCRIPTOR,
+    SUB_CONTAINERS_AND_OBJECTS_INHERIT, SetFileSecurityW, SetSecurityDescriptorDacl,
 };
-use windows_sys::Win32::Storage::FileSystem::{FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_TRAVERSE,
+    SYNCHRONIZE,
+};
+/// `SECURITY_DESCRIPTOR_REVISION` (in `Win32_System_SystemServices`, not otherwise needed).
+const SECURITY_DESCRIPTOR_REVISION: u32 = 1;
 use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_ACTIVE_PROCESS,
@@ -130,11 +136,12 @@ fn well_known(s: &str) -> Result<Sid, String> {
     Ok(Sid { ptr: sid, local: true })
 }
 
-/// Whether `dacl` already gives one of `sids` `mask`, inherited by everything below.
+/// Whether `dacl` already gives one of `sids` `mask` (`inherited`: by an entry everything
+/// below inherits too).
 ///
 /// # Safety
 /// `dacl` is null or a valid ACL.
-unsafe fn allows(dacl: *const ACL, sids: &[&Sid], mask: u32) -> bool {
+unsafe fn allows(dacl: *const ACL, sids: &[&Sid], mask: u32, inherited: bool) -> bool {
     if dacl.is_null() {
         return true; // no DACL: everyone has access
     }
@@ -147,7 +154,7 @@ unsafe fn allows(dacl: *const ACL, sids: &[&Sid], mask: u32) -> bool {
                 continue;
             }
             let header = &*(ace as *const ACE_HEADER);
-            if header.AceType != 0 || u32::from(header.AceFlags) & 3 != 3 {
+            if header.AceType != 0 || (inherited && u32::from(header.AceFlags) & 3 != 3) {
                 continue; // not ACCESS_ALLOWED, or not inherited by files and folders
             }
             let allowed = &*(ace as *const ACCESS_ALLOWED_ACE);
@@ -183,7 +190,7 @@ fn grant(path: &Path, sid: &Sid, already: &[&Sid], mask: u32) -> Result<(), Stri
         if e != 0 {
             return Err(why("reading permissions", e));
         }
-        if allows(dacl, already, mask) {
+        if allows(dacl, already, mask, true) {
             LocalFree(sd as HLOCAL);
             return Ok(());
         }
@@ -209,6 +216,72 @@ fn grant(path: &Path, sid: &Sid, already: &[&Sid], mask: u32) -> Result<(), Stri
         LocalFree(new as HLOCAL);
         if e != 0 {
             return Err(why("granting the worker access", e));
+        }
+    }
+    Ok(())
+}
+
+/// What looking a path up needs of each directory above it: listing it (Windows' long-name
+/// lookup, `GetLongPathNameW`, reads each component from its parent's listing; LLVM's tools,
+/// rust-lld among them, do that to their own path at start and fail with "permission denied"
+/// without it), its attributes, and passing through.
+const LOOKUP: u32 = FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | FILE_TRAVERSE | SYNCHRONIZE;
+
+/// Give `sid` [`LOOKUP`] on the directory `path` itself (inherited by nothing), unless it or
+/// one of `already` has it. Written with `SetFileSecurityW`, which, unlike
+/// `SetNamedSecurityInfoW`, doesn't walk the tree below re-applying inheritance: these are the
+/// user's profile folders.
+fn grant_lookup(path: &Path, sid: &Sid, already: &[&Sid]) -> Result<(), String> {
+    let w = wide(path.as_os_str());
+    let mut dacl: *mut ACL = null_mut();
+    let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+    let why = |what: &str, e: u32| format!("{what} on {}: error {e}", path.display());
+    // SAFETY: as in `grant`; the new descriptor lives on the stack for the call.
+    unsafe {
+        let e = GetNamedSecurityInfoW(
+            w.as_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            null_mut(),
+            null_mut(),
+            &mut dacl,
+            null_mut(),
+            &mut sd,
+        );
+        if e != 0 {
+            return Err(why("reading permissions", e));
+        }
+        if allows(dacl, already, LOOKUP, false) {
+            LocalFree(sd as HLOCAL);
+            return Ok(());
+        }
+        let entry = EXPLICIT_ACCESS_W {
+            grfAccessPermissions: LOOKUP,
+            grfAccessMode: GRANT_ACCESS,
+            grfInheritance: NO_INHERITANCE,
+            Trustee: TRUSTEE_W {
+                pMultipleTrustee: null_mut(),
+                MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
+                TrusteeForm: TRUSTEE_IS_SID,
+                TrusteeType: TRUSTEE_IS_WELL_KNOWN_GROUP,
+                ptstrName: sid.ptr as *mut u16,
+            },
+        };
+        let mut new: *mut ACL = null_mut();
+        let e = SetEntriesInAclW(1, &entry, dacl, &mut new);
+        LocalFree(sd as HLOCAL);
+        if e != 0 {
+            return Err(why("building permissions", e));
+        }
+        let mut desc: SECURITY_DESCRIPTOR = std::mem::zeroed();
+        let pdesc = &mut desc as *mut SECURITY_DESCRIPTOR as PSECURITY_DESCRIPTOR;
+        let ok = InitializeSecurityDescriptor(pdesc, SECURITY_DESCRIPTOR_REVISION) != 0
+            && SetSecurityDescriptorDacl(pdesc, 1, new, 0) != 0
+            && SetFileSecurityW(w.as_ptr(), DACL_SECURITY_INFORMATION, pdesc) != 0;
+        let e = GetLastError();
+        LocalFree(new as HLOCAL);
+        if !ok {
+            return Err(why("letting the build look its folders up", e));
         }
     }
     Ok(())
@@ -278,6 +351,18 @@ pub fn prepare_build(rules: &super::Rules) -> Result<(), String> {
     for p in &rules.write {
         std::fs::create_dir_all(p).map_err(|e| format!("{}: {e}", p.display()))?;
         grant(p, &sid, &[&sid], FILE_ALL_ACCESS)?;
+    }
+    // Every directory above the trees, so their paths can be looked up (names only: nothing
+    // in them is readable).
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for p in rules.read.iter().chain(&rules.exec).chain(&rules.write) {
+        for a in p.ancestors().skip(1) {
+            if a.as_os_str().is_empty() || seen.iter().any(|s| s == a) {
+                continue;
+            }
+            seen.push(a.to_path_buf());
+            grant_lookup(a, &sid, &[&sid, &everyone_app])?;
+        }
     }
     Ok(())
 }
