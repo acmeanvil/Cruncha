@@ -47,7 +47,7 @@ function mount(cells: Cell[]) {
       if (tr.docChanged) sync.changed();
     },
   });
-  sync.load(cells);
+  sync.load(cells, { doc: "D", version: 1 });
   results.set({ C: { tex: "x = 1", error: null } }, new Map([["C", "x = 1"]]));
   return { view, host, sync };
 }

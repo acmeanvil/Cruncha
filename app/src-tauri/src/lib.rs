@@ -604,9 +604,12 @@ fn image_response(renditions: &images::Renditions, uri: &tauri::http::Uri) -> ta
 async fn commit(
     changes: Vec<ChangeView>,
     message: String,
+    base: u64,
     doc: Option<String>, s: State<'_, Shared>,
 ) -> Result<CommitView> {
-    s.lock("commit").await.on(doc.as_deref())?.commit(changes, &message).await
+    // The page's saves name their document and the version they were made in (ADR-0032 UI-1).
+    let doc = doc.ok_or_else(|| "a save must name its document".to_string())?;
+    s.lock("commit").await.on(Some(&doc))?.commit_seen(changes, &message, base).await
 }
 
 #[tauri::command]
