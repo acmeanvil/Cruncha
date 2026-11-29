@@ -119,7 +119,8 @@ const TABLE: &[Row] = &[
     ]),
     // Trigonometry: plain numbers, or angles in an angle unit.
     ("sin", None, &[("sin(30 '°') = ?", "0.5"), ("sin(1 'ft') = ?", UNIT_IN)]),
-    ("cos", None, &[("cos(60 '°') = ?", "0.5"), ("cos(1 'in') = ?", UNIT_IN)]),
+    // 60 deg is π/3 with the table's 50-digit π (UNIT-5: 15 digits gave 0.500000000000001).
+    ("cos", None, &[("cos(60 '°') = ?", "0.5"), ("cos(60 'deg') = ?", "0.5"), ("cos(1 'in') = ?", UNIT_IN)]),
     ("tan", None, &[("tan(45 '°') = ?", "1"), ("tan(1 'cm') = ?", UNIT_IN)]),
     ("sec", None, &[("sec(60 '°') = ?", "2"), ("sec(1 'in') = ?", UNIT_IN)]),
     ("csc", None, &[("csc(30 '°') = ?", "2"), ("csc(1 'in') = ?", UNIT_IN)]),
@@ -404,7 +405,9 @@ fn operators_and_display_units_respect_units() {
         // A ratio whose units cancel is a plain number (ADR-0025).
         ("t = 3 'mm'\nr = 6 'mm'\nq = [t / r; 1] = ?", "[0.5; 1]"),
         // EVAL-8: an unknown display unit is an error, as on a quoted literal.
-        ("1 'mm²/s' = ?? cSt", "Error. Unrecognized unit name: cSt"),
+        ("5 'm' = ?? foo", "Error. Unrecognized unit name: foo"),
+        // UNIT-4 made cSt a unit name.
+        ("1 'mm²/s' = ?? cSt", "1 cSt"),
         ("2 'MPa' = ?? kNm", "Error. Unrecognized unit name: kNm"),
         ("1 'mm²/s' = ?? centistoke", "1 centistoke"),
         // EVAL-10: temperatures on a scale with an offset.

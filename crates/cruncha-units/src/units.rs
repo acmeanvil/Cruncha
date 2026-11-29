@@ -87,7 +87,9 @@ struct Row {
 }
 
 /// Units Cruncha adds to Hurmet's table (ADR-0025 rows 13 and 14), in the same form: Shigley's
-/// `kpsi` and `Mpsi`, and temperature differences (no offset, unlike °C and °F).
+/// `kpsi` and `Mpsi`, and temperature differences (no offset, unlike °C and °F). ADR-0032
+/// (UNIT-4) adds the abbreviations engineers write, with values from NIST SP 811 (2008),
+/// Appendix B.8 and B.9. `dB` is not one: a decibel is a logarithmic ratio, not a factor.
 static CRUNCHA_UNITS: &[crate::table::Row] = &[
     ("kpsi", "6894757.29316836", "1", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
     ("Mpsi", "6894757293.16836", "1", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
@@ -97,6 +99,22 @@ static CRUNCHA_UNITS: &[crate::table::Row] = &[
     // The ohm by its symbol (Greek capital omega, and the ohm sign), with SI prefixes: `kΩ`.
     ("Ω", "1", "1", "0", "siSymbol", [2, 1, -3, -2, 0, 0, 0, 0]),
     ("\u{2126}", "1", "1", "0", "siSymbol", [2, 1, -3, -2, 0, 0, 0, 0]),
+    // The standard atmosphere, 101 325 Pa (exact), and the torr, 1/760 of it.
+    ("atm", "101325", "1", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
+    ("torr", "101325", "760", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
+    ("Torr", "101325", "760", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),
+    // Viscosity: the poise is 0.1 Pa·s and the stokes 10⁻⁴ m²/s (exact).
+    ("cP", "0.001", "1", "0", "0", [-1, 1, -1, 0, 0, 0, 0, 0]),
+    ("St", "0.0001", "1", "0", "0", [2, 0, -1, 0, 0, 0, 0, 0]),
+    ("cSt", "0.000001", "1", "0", "0", [2, 0, -1, 0, 0, 0, 0, 0]),
+    // The nautical mile, 1852 m (exact).
+    ("nmi", "1852", "1", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
+    // Ounce-force (lbf/16) and kip per cubic foot.
+    ("ozf", "4.4482216152605", "16", "0", "0", [1, 1, -2, 0, 0, 0, 0, 0]),
+    ("kcf", "4448.2216152605", "0.028316846592", "0", "0", [-2, 1, -2, 0, 0, 0, 0, 0]),
+    // Arcminute and arcsecond, π/10800 and π/648000 rad, with π as the table gives it.
+    ("arcmin", "3.1415926535897932384626433832795028841971693993751", "10800", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),
+    ("arcsec", "3.1415926535897932384626433832795028841971693993751", "648000", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),
 ];
 
 static TABLE: LazyLock<HashMap<&'static str, Row>> = LazyLock::new(|| {
@@ -434,7 +452,9 @@ pub fn unit_from_name(input: &str, currencies: &Currencies) -> Result<Unit, Unit
         return Ok(u);
     }
     if s == "°" || s == "°ʹ" || s == "degMinSec" {
-        u.factor = Rational::from_str_or_zero("0.0174532925199433");
+        // π/180 with the table's π (ADR-0032, UNIT-5: 0.0174532925199433 made 1 gon
+        // 0.899999999999999°).
+        u.factor = Rational::pi().divide(&Rational::int(180));
         return Ok(u);
     }
     if s == "feetInch" {
@@ -730,7 +750,7 @@ mod tests {
         assert_eq!(f.gauge.to_f64(), 459.67);
         let k = Rational::int(32).add(&f.gauge).multiply(&f.factor);
         assert_eq!(k.to_f64(), 273.15);
-        assert_eq!(unit("°").factor.to_f64(), 0.0174532925199433);
+        assert_eq!(unit("°").factor.to_f64(), std::f64::consts::PI / 180.0);
         assert_eq!(unit("\\⦂").factor.to_f64(), 0.01); // the percent placeholder
     }
 
