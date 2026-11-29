@@ -37,6 +37,25 @@ Cruncha's calc engine (`crates/cruncha-lang`, `crates/cruncha-units`, `crates/cr
 | Data frames | A column name first in `df[…, …]` spanned the number of columns as rows; a column range looked up `columnMap[NaN]`; columns by a row of names were undefined; a selection's columns were keyed by the source's first headings; a frame without units printed a row of "undefined". | Each selects what it says; a missing column on a frame without row names says "no column named". |
 | `e` | Not a constant ("Variable e not found"). | Euler's number unless the document defines `e`; a definition wins and gets a warning (as for `j`). |
 
+## Built-ins and units (ADR-0032, pattern 2)
+
+Hurmet keeps a quantity as its SI value and its dimensions, and several built-ins worked on that number and forgot the unit. In Cruncha every built-in states what it does with units (keeps, requires equal, requires none, converts), and `crates/cruncha-eval/tests/units_of_builtins.rs` checks each one against quantities in cm, in, ft, °C or kip. A quantity also remembers the unit it was written or shown in (a quoted unit, or a variable's unit), through negation, a plain factor and sums in that unit; functions that depend on the unit use it.
+
+| Case | Hurmet | Cruncha |
+| --- | --- | --- |
+| `min`, `max`, `sum`, `mean`, … of two or more vectors (EVAL-1) | Mapped over the first and read the others as numbers: `max([1; 2; 3], [4; 0; 6])` = [1; 2; 3], `min(…)` = [0; 0; 0], `hypot([3; 6], [4; 8])` = [4; 8]. | Element by element, as with a vector and a number: [4; 2; 6], [1; 0; 3], [5; 10]. Different shapes are an error. |
+| `round`, `ceil`, `floor`, `roundn`, `roundSig`, `⌈x⌉`, `⌊x⌋` of a quantity (EVAL-2) | Rounded the SI value: `round(5.3 'in')` = 0 in, `ceil(2.1 'ft')` = 3.28 ft, `round(250 'cm')` = 300 cm. | Round in the unit the value is stated in: 5 in, 3 ft, 250 cm; `roundn(2.54 'cm', "f0")` = 3 cm whatever the display unit. A quantity without one (a product of variables) is an error that says how to write it: `round(x / 1 'in') × 1 'in'`; to significant digits (`roundSig`, `roundn(x, "r3")`), which is the same relative precision in any unit, it is rounded in SI. A plain number is unchanged. |
+| `string(x, "f1")` of a quantity | The SI value: `string(2.54 'cm', "f1")` = "0.0". | The value in its stated unit, with the unit: "2.5 cm". |
+| `lerp(xs, ys, x)` (EVAL-6, EVAL-11) | Units ignored: the result was a bare SI number (250,000 for 250 kN), and x in any unit (or none) was accepted. Unordered xs used the first bracket that held x. | x must have the dimensions of xs; the result has ys's unit. xs must increase; an x outside the table says so. |
+| `cosd(x)`, `sind(x)`, … of an angle in a unit | `cosd(0.5 'rev')` read the SI value (π) as degrees. | An angle in a unit is that angle (cosd(0.5 'rev') = −1); a plain number is still degrees. |
+| `findmax(v)` of a quantity vector | The largest element as a plain SI number. | In the vector's unit. |
+| `sign(x)` of a quantity | −1, 0 or 1 in the argument's unit: `sign(-3 'in')` = −1 m. | A plain number. |
+| A quoted unit, or a quantity, inside a matrix literal (EVAL-7) | Dropped without a word: `[1 'm'; 2 'ft']` = [1; 0.6096], plain. Only a variable was refused. | Refused, as for a variable: "Matrix elements cannot contain a unit. Write the unit outside the matrix." A ratio whose units cancel is still a plain number (ADR-0025). |
+| An unknown display unit, `= ?? cSt` (EVAL-8) | Printed as a label after the SI value: `1 'mm²/s' = ?? cSt` showed 0.000001 cSt m²·s⁻¹. | "Unrecognized unit name: cSt", as for a quoted unit. |
+| Temperatures (and gauge pressures) on a scale with an offset (EVAL-10) | Added and scaled as absolute values: `20 '°C' + 30 '°C'` = 323.15 °C, `2 × 20 '°C'` = 313.15 °C, `30 '°C' − 10 '°C' = ?? °C` = −253.15 °C. | Adding two, or scaling one by a plain number, is an error; their difference is a difference (`= ?? Δ°C` shows 20 Δ°C), and showing it in °C is an error. A difference added to a temperature is a temperature. `−T`, `abs`, `sign`, `round` of a temperature work on its own scale (−(20 °C) = −20 °C, \|−10 °C\| = 10 °C). Functions that average or compare (`mean`, `min`, `max`, `median`) take temperatures; `range` and `stddev` give a difference; `sum`, `rms`, `hypot`, `mod`, `product` refuse them. With a dimensioned factor a temperature is absolute, as physics wants (`ρ R T`). |
+| Hz and rpm (UNIT-3) | Converted into each other off by 2π, since the radian is dimensionless: 300 rpm = 31.4 Hz. | An error when a value given in an angular rate (rpm, rev/s, rad/s) is shown as it is in Hz, or the reverse, saying to divide or multiply by 1 'rev' (`n / 1 'rev' = ?? Hz` is 5 Hz). A value already divided by a number (`ω / (2π) = ?? Hz`) isn't checked. |
+| `1/°C`, `1/°F` (UNIT-1) | Not a unit (ADR-0025 added the reciprocal form). | Per degree, with no offset, as in every compound unit (`W/(m·°C)`, `°F/h`): 12e-6 1/°C is 12e-6 1/K. Only a bare °C or °F (or a gauge unit) has an offset. |
+
 ## Statements
 
 | Statement | Hurmet | Cruncha |

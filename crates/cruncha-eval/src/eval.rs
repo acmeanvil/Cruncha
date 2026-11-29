@@ -12,7 +12,8 @@ use crate::functions::{self, Arity, multivar_function};
 use crate::matrix;
 use crate::operations::{self as ops, Shape, binary_shapes, shape_of};
 use crate::value::{
-    FnStatement, OUnit, Operand, Parameter, Udf, UnitObj, V, Value, cpx, dt, is_matrix, is_vector,
+    FnStatement, OUnit, Operand, Parameter, Stated, Udf, UnitObj, V, Value, cpx, dt, is_matrix,
+    is_vector,
 };
 use cruncha_units::{ALL_ZEROS, Currencies, Dims, Rational, Unit, units_are_compatible};
 use num_bigint::BigInt;
@@ -83,6 +84,7 @@ pub(crate) fn from_assignment(cell: &Value, unit_aware: bool) -> Operand {
         unit: OUnit::Null,
         dtype: cell.dtype,
         name: cell.name.clone(),
+        stated: None,
     };
     let d = cell.dtype;
     o.unit = if d == dt::STRING
@@ -125,6 +127,10 @@ pub(crate) fn from_assignment(cell: &Value, unit_aware: bool) -> Operand {
         }
         o.dtype = d - dt::QUANTITY;
         if unit_aware {
+            // The unit the variable was given or shown in (ADR-0032 pattern 2).
+            if d & dt::MAP == 0 {
+                o.stated = o.unit.obj().and_then(Stated::from_obj).map(Box::new);
+            }
             o.unit = OUnit::Obj(Box::new(UnitObj {
                 expos: o.unit.get_expos().copied(),
                 is_converted: true,
@@ -187,6 +193,119 @@ fn add_expos(a: Option<&Dims>, b: Option<&Dims>, sign: f64) -> Option<Dims> {
 
 fn scale_expos(a: Option<&Dims>, f: f64) -> Option<Dims> {
     a.map(|a| a.map(|x| x * f))
+}
+
+fn is_dimensionless(o: &Operand) -> bool {
+    o.unit.get_expos().is_none_or(|d| d.iter().all(|x| *x == 0.0))
+}
+
+/// Whether an operand is a plain number: no dimensions and no stated unit with a factor (so
+/// `2` and `t / r`, but not `50 '%'` or `30 '°'`).
+fn is_plain_number(o: &Operand) -> bool {
+    is_dimensionless(o)
+        && o.stated.as_ref().is_none_or(|s| s.factor.are_equal(&Rational::one()) && !s.is_offset())
+}
+
+/// The stated unit of `a + b` or `a − b` (ADR-0032 pattern 2). Two values on an offset scale
+/// (°C, °F, psig) can't be added: the offset would count twice. Their difference is a
+/// difference (`Δ°C`); a value on the scale plus or minus a difference stays on it.
+fn stated_of_sum(a: &Operand, b: &Operand, add: bool) -> Result<Option<Box<Stated>>, Operand> {
+    let (sa, sb) = (a.stated.as_deref(), b.stated.as_deref());
+    Ok(match (sa, sb) {
+        (Some(x), Some(y)) if x.is_offset() && y.is_offset() => {
+            if add {
+                return Err(err0("OFFSET_ADD"));
+            }
+            Some(Box::new(x.difference()))
+        }
+        (Some(x), _) if x.is_offset() => Some(Box::new(x.clone())),
+        (_, Some(y)) if y.is_offset() => {
+            if add {
+                Some(Box::new(y.clone()))
+            } else {
+                // A difference minus a temperature: not a temperature on any scale.
+                return Err(err0("OFFSET_SCALE"));
+            }
+        }
+        (Some(x), Some(y)) if x.name == y.name => Some(Box::new(x.clone())),
+        _ => None,
+    })
+}
+
+/// The stated unit of `a × b` or `a / b`: kept when the other factor is a plain number. A
+/// value on an offset scale times or over a plain number is refused (2 × 20 °C would be
+/// 313.15 °C); with a dimensioned factor it is the absolute temperature, as physics wants
+/// (`ρ R T`).
+fn stated_of_product(a: &Operand, b: &Operand, divide: bool) -> Result<Option<Box<Stated>>, Operand> {
+    let offset_by_number = (a.is_offset() && is_plain_number(b)) || (!divide && b.is_offset() && is_plain_number(a));
+    if offset_by_number {
+        return Err(err0("OFFSET_SCALE"));
+    }
+    let scaled = |s: &Option<Box<Stated>>| {
+        s.clone().map(|mut s| {
+            s.scaled = true;
+            s
+        })
+    };
+    if is_plain_number(b) && b.stated.is_none() {
+        Ok(scaled(&a.stated))
+    } else if !divide && is_plain_number(a) && a.stated.is_none() {
+        Ok(scaled(&b.stated))
+    } else {
+        Ok(None)
+    }
+}
+
+/// The unit a rounding function rounds in: the stated one; none for a plain number; an
+/// error for a quantity without one (a product of variables), whose SI value is all there is.
+/// Rounding to significant digits (`significant`) is the same relative precision in any unit,
+/// so there a quantity without a stated unit is rounded in SI (`roundSig(…, 15)` inside a
+/// function is a guard against long fractions, not a display).
+pub(crate) fn rounding_unit(name: &str, o: &Operand, significant: bool) -> Result<Option<Stated>, Operand> {
+    match o.stated.as_deref() {
+        Some(s) => Ok(Some(s.clone())),
+        None if is_plain_number(o) || significant => Ok(None),
+        None => Err(err("ROUND_UNIT", name)),
+    }
+}
+
+/// `round`, `ceil`, `floor`, `abs` and `sign` of a real quantity, in its stated unit
+/// (ADR-0032 pattern 2). `None`: the function doesn't depend on the unit here, so the usual
+/// path (on the SI value) is right.
+fn unary_in_unit(name: &str, arg: &Operand) -> Result<Option<Operand>, Operand> {
+    let elementwise = |st: &Stated, f: &dyn Fn(&Rational) -> Rational| st.map(&arg.value, f);
+    let apply = |x: &Rational| -> Rational {
+        functions::unary_elem(name, false, &V::R(x.clone())).map_or_else(|_| x.clone(), |v| v.r())
+    };
+    match name {
+        "round" | "ceil" | "floor" => {
+            let Some(st) = rounding_unit(name, arg, false)? else { return Ok(None) };
+            let value = elementwise(&st, &apply);
+            Ok(Some(Operand::new(value, arg.unit.clone(), arg.dtype).with_stated(Some(Box::new(st)))))
+        }
+        // Not shift-free: on an offset scale, |−10 °C| is 10 °C (the SI value, 263.15 K, is
+        // already positive). Elsewhere the SI value has the same sign and size ratio.
+        "abs" | "sign" if arg.is_offset() && arg.dtype & dt::MATRIX == 0 => {
+            let st = arg.stated.as_deref().expect("offset");
+            if name == "abs" {
+                let value = elementwise(st, &|x| x.abs());
+                Ok(Some(Operand::new(value, arg.unit.clone(), arg.dtype).with_stated(arg.stated.clone())))
+            } else {
+                let f = |e: &V| -> V {
+                    fn go(v: &V, st: &Stated) -> V {
+                        match v {
+                            V::A(a) => V::A(a.iter().map(|e| go(e, st)).collect()),
+                            V::R(r) => V::R(st.in_unit(r).sign()),
+                            o => o.clone(),
+                        }
+                    }
+                    go(e, st)
+                };
+                Ok(Some(Operand::new(f(&arg.value), OUnit::zeros(), arg.dtype)))
+            }
+        }
+        _ => Ok(None),
+    }
 }
 
 fn expos_unit(e: Option<Dims>) -> OUnit {
@@ -500,20 +619,28 @@ pub(crate) fn eval_rpn(
                     {
                         return err0("UNIT_ADD");
                     }
+                    let stated = if unit_aware { tryv!(stated_of_sum(&o1, &o2, op == "add")) } else { None };
                     let (s1, s2, _) = binary_shapes(&o1, &o2);
                     let value = tryv!(ops::binary(s1, s2, op, &o1.value, &o2.value));
                     let Some(dtype) = ops::op_dtype(s1, s2, o1.dtype, o2.dtype, tkn) else {
                         return err0("ERROR");
                     };
-                    stack.push(Operand::new(value, o1.unit, dtype));
+                    stack.push(Operand::new(value, o1.unit, dtype).with_stated(stated));
                 }
                 "~" => {
                     let o1 = pop!();
                     if !(o1.dtype & dt::RATIONAL != 0 || o1.dtype == dt::COMPLEX) {
                         return err0("NAN_OP");
                     }
-                    let value = tryv!(ops::unary(shape_of(&o1), "negate", &o1.value));
-                    stack.push(Operand::new(value, o1.unit, o1.dtype));
+                    // −(20 °C) is −20 °C, not −293.15 K: negated on its own scale (ADR-0032
+                    // pattern 2).
+                    let value = match o1.stated.as_deref() {
+                        Some(st) if unit_aware && st.is_offset() && o1.dtype & dt::RATIONAL != 0 => {
+                            st.map(&o1.value, &|x| x.negate())
+                        }
+                        _ => tryv!(ops::unary(shape_of(&o1), "negate", &o1.value)),
+                    };
+                    stack.push(Operand::new(value, o1.unit, o1.dtype).with_stated(o1.stated));
                 }
                 "×" | "·" | "*" | "∗" | "∘" | "⌧" => {
                     let o2 = pop!();
@@ -580,8 +707,9 @@ pub(crate) fn eval_rpn(
                     } else {
                         matrix::mult_result_type(o1.dtype, o2.dtype)
                     };
+                    let stated = if unit_aware { tryv!(stated_of_product(&o1, &o2, false)) } else { None };
                     let value = tryv!(ops::binary(s1, s2, op, &o1.value, &o2.value));
-                    stack.push(Operand::new(value, unit, dtype));
+                    stack.push(Operand::new(value, unit, dtype).with_stated(stated));
                 }
                 "/" | "./" | "//" | "///" | "\u{2215}" => {
                     let o2 = pop!();
@@ -595,12 +723,13 @@ pub(crate) fn eval_rpn(
                     } else {
                         OUnit::zeros()
                     };
+                    let stated = if unit_aware { tryv!(stated_of_product(&o1, &o2, true)) } else { None };
                     let (s1, s2, _) = binary_shapes(&o1, &o2);
                     let value = tryv!(ops::binary(s1, s2, "divide", &o1.value, &o2.value));
                     let Some(dtype) = ops::op_dtype(s1, s2, o1.dtype, o2.dtype, "divide") else {
                         return err0("ERROR");
                     };
-                    let q = Operand::new(value, unit, dtype);
+                    let q = Operand::new(value, unit, dtype).with_stated(stated);
                     if ops::is_div_by_zero(&q.value, shape_of(&q)) {
                         return err0("DIV");
                     }
@@ -660,8 +789,9 @@ pub(crate) fn eval_rpn(
                     let Some(dtype) = ops::op_dtype(s1, s2, o1.dtype, o2.dtype, "modulo") else {
                         return err0("ERROR");
                     };
+                    let stated = if unit_aware { tryv!(functions::stated_of_many("mod", &[&o1, &o2])) } else { None };
                     let value = tryv!(ops::binary(s1, s2, "modulo", &o1.value, &o2.value));
-                    stack.push(Operand::new(value, unit, dtype));
+                    stack.push(Operand::new(value, unit, dtype).with_stated(stated));
                 }
                 "&" | "hcat" | "vcat" => {
                     let o2 = pop!();
@@ -983,6 +1113,16 @@ pub(crate) fn eval_rpn(
                         return err0("NAN_OP");
                     }
                     let op = if tkn == "|" { "abs" } else { "norm" };
+                    if op == "abs" && unit_aware && !is_matrix(o1.dtype) && let Some(o) = tryv!(unary_in_unit("abs", &o1)) {
+                        stack.push(o);
+                        i += 1;
+                        continue;
+                    }
+                    if unit_aware && o1.is_offset() {
+                        // ‖v‖ of temperatures on a scale with an offset adds them.
+                        return err("OFFSET_FUNC", op);
+                    }
+                    let stated = if o1.dtype & dt::MATRIX == 0 { o1.stated.clone() } else { None };
                     let value = tryv!(ops::unary(shape_of(&o1), op, &o1.value));
                     // |A| of an n × n matrix is its determinant: the unit to the nth power.
                     let unit = if op == "abs" && unit_aware && o1.dtype & dt::MATRIX != 0 {
@@ -990,7 +1130,7 @@ pub(crate) fn eval_rpn(
                     } else {
                         o1.unit
                     };
-                    stack.push(Operand::new(value, unit, dt::RATIONAL));
+                    stack.push(Operand::new(value, unit, dt::RATIONAL).with_stated(stated));
                 }
                 "matrix" => {
                     let num_rows = next_num(i);
@@ -1006,7 +1146,7 @@ pub(crate) fn eval_rpn(
                         let r = pop!();
                         matrix::operand_from_range(&r.value)
                     } else {
-                        matrix::operand_from_token_stack(&mut stack, num_rows, num_cols)
+                        matrix::operand_from_token_stack(&mut stack, num_rows, num_cols, unit_aware)
                     };
                     if result.is_error() {
                         return result;
@@ -1032,6 +1172,36 @@ pub(crate) fn eval_rpn(
                     let arg = pop!();
                     if arg.dtype & (dt::RATIONAL | dt::COMPLEX) == 0 {
                         return err("UNREAL", tkn);
+                    }
+                    // cosd(90 '°') is cos 90°: an angle in a unit is read as that angle, not as
+                    // its value in radians taken for degrees (ADR-0032 pattern 2). A plain
+                    // number is still degrees.
+                    let mut arg = arg;
+                    if unit_aware
+                        && matches!(tkn, "cosd" | "sind" | "tand" | "secd" | "cscd" | "cotd")
+                        && arg.dtype & dt::RATIONAL != 0
+                        && arg.stated.is_some()
+                        && is_dimensionless(&arg)
+                    {
+                        let per_degree = Rational::pi().divide(&Rational::int(180));
+                        fn to_degrees(v: &V, k: &Rational) -> V {
+                            match v {
+                                V::A(a) => V::A(a.iter().map(|e| to_degrees(e, k)).collect()),
+                                V::R(r) => V::R(r.divide(k)),
+                                o => o.clone(),
+                            }
+                        }
+                        arg.value = to_degrees(&arg.value, &per_degree);
+                        arg.stated = None;
+                    }
+                    if unit_aware && arg.dtype & dt::RATIONAL != 0 && arg.dtype & dt::MAP == 0 {
+                        // Functions that depend on the unit work in the stated one (ADR-0032
+                        // pattern 2): round(250 'cm') is 250 cm, abs(-10 '°C') is 10 °C.
+                        if let Some(o) = tryv!(unary_in_unit(tkn, &arg)) {
+                            stack.push(o);
+                            i += 1;
+                            continue;
+                        }
                     }
                     let expos = if unit_aware {
                         tryv!(functions::function_expos(tkn, &[&arg]))
@@ -1090,7 +1260,8 @@ pub(crate) fn eval_rpn(
                     } else if dtype == dt::COMPLEX && matches!(value, V::R(_)) {
                         dtype = dt::RATIONAL;
                     }
-                    stack.push(Operand::new(value, unit, dtype));
+                    let stated = if tkn == "abs" { arg.stated.clone() } else { None };
+                    stack.push(Operand::new(value, unit, dtype).with_stated(stated));
                 }
                 "logn" | "atan2" | "gcd" | "binomial" | "ones" | "zeros" | "mod"
                 | "rem" => {
@@ -1107,8 +1278,9 @@ pub(crate) fn eval_rpn(
                     } else {
                         Some(ALL_ZEROS)
                     };
+                    let stated = if unit_aware { tryv!(functions::stated_of_many(tkn, &[&args[0], &args[1]])) } else { None };
                     let (value, dtype) = tryv!(multivar_function(Arity::Binary, tkn, &args));
-                    stack.push(Operand::new(value, expos_unit(expos), dtype));
+                    stack.push(Operand::new(value, expos_unit(expos), dtype).with_stated(stated));
                 }
                 "hypot" => {
                     let num_args = next_num(i);
@@ -1127,10 +1299,11 @@ pub(crate) fn eval_rpn(
                         } else {
                             Some(ALL_ZEROS)
                         };
+                        let stated = if unit_aware { tryv!(functions::stated_of_many("hypot", &[&acc, &next])) } else { None };
                         let pair = [acc, next];
                         let (value, dtype) =
                             tryv!(multivar_function(Arity::Binary, "hypot", &pair));
-                        acc = Operand::new(value, expos_unit(expos), dtype);
+                        acc = Operand::new(value, expos_unit(expos), dtype).with_stated(stated);
                     }
                     stack.push(acc);
                 }
@@ -1219,7 +1392,14 @@ pub(crate) fn eval_rpn(
                     let t = vec![
                         (
                             "max".to_string(),
-                            Operand::new(V::R(max), OUnit::Bare, dt::RATIONAL),
+                            // The largest element keeps the vector's unit (ADR-0032 pattern 2;
+                            // Hurmet returned its SI value as a plain number).
+                            if unit_aware {
+                                Operand::new(V::R(max), expos_unit(arg.unit.get_expos().copied()), dt::RATIONAL)
+                                    .with_stated(arg.stated.clone())
+                            } else {
+                                Operand::new(V::R(max), OUnit::Bare, dt::RATIONAL)
+                            },
                         ),
                         (
                             "index".to_string(),
@@ -1303,7 +1483,13 @@ pub(crate) fn eval_rpn(
                             other => V::R(Rational::from_str_or_zero(&other.r().to_string_significant(n))),
                         }
                     }
-                    stack.push(Operand::new(round(&num.value, n), num.unit.clone(), num.dtype));
+                    // Significant digits of the value in its stated unit (ADR-0032 pattern 2).
+                    let st = if unit_aware { tryv!(rounding_unit(tkn, &num, true)) } else { None };
+                    let value = match &st {
+                        Some(st) => st.map(&num.value, &|x| Rational::from_str_or_zero(&x.to_string_significant(n))),
+                        None => round(&num.value, n),
+                    };
+                    stack.push(Operand::new(value, num.unit.clone(), num.dtype).with_stated(st.map(Box::new)));
                 }
                 "roundn" | "string" => {
                     let spec = pop!();
@@ -1321,17 +1507,35 @@ pub(crate) fn eval_rpn(
                     }
                     let fixed = s.starts_with('f');
                     let n: i64 = s.get(1..).and_then(|x| x.parse().ok()).unwrap_or(0);
+                    // In the stated unit (ADR-0032 pattern 2): roundn(2.54 'cm', "f0") is 3 cm,
+                    // and string(2.54 'cm', "f1") is "2.5 cm".
+                    let stated = if unit_aware && num.dtype & dt::MAP == 0 {
+                        tryv!(rounding_unit(tkn, &num, !fixed))
+                    } else {
+                        None
+                    };
+                    let unit_suffix = match &stated {
+                        Some(u) if tkn == "string" && !u.name.is_empty() => format!(" {}", u.name),
+                        _ => String::new(),
+                    };
                     let f = |e: &V| -> V {
-                        let r = e.r();
+                        let r = match &stated {
+                            Some(u) => u.in_unit(&e.r()),
+                            None => e.r(),
+                        };
                         let st = if fixed {
                             r.to_fixed(n)
                         } else {
                             r.to_string_significant(n)
                         };
                         if tkn == "string" {
-                            V::S(st)
+                            V::S(st + &unit_suffix)
                         } else {
-                            V::R(Rational::from_str_or_zero(&st))
+                            let x = Rational::from_str_or_zero(&st);
+                            V::R(match &stated {
+                                Some(u) => u.to_si(&x),
+                                None => x,
+                            })
                         }
                     };
                     if num.dtype & dt::MAP != 0 {
@@ -1358,6 +1562,9 @@ pub(crate) fn eval_rpn(
                     };
                     let mut o = Operand::new(value, unit, dtype);
                     o.name = num.name.clone();
+                    if tkn != "string" {
+                        o.stated = stated.map(Box::new);
+                    }
                     stack.push(o);
                 }
                 "dataframe" | "max" | "min" | "sum" | "product" | "range" | "mean" | "median"
@@ -1390,8 +1597,14 @@ pub(crate) fn eval_rpn(
                     } else {
                         Some(ALL_ZEROS)
                     };
+                    let stated = if unit_aware {
+                        let refs: Vec<&Operand> = args.iter().collect();
+                        tryv!(functions::stated_of_many(tkn, &refs))
+                    } else {
+                        None
+                    };
                     let (value, dtype) = tryv!(multivar_function(Arity::Reduce, tkn, &args));
-                    stack.push(Operand::new(value, expos_unit(expos), dtype));
+                    stack.push(Operand::new(value, expos_unit(expos), dtype).with_stated(stated));
                 }
                 "spreadsheetSum" => return err("NOT_SUPPORTED", "spreadsheet"),
                 "rand" => {
@@ -1700,12 +1913,14 @@ pub(crate) fn eval_rpn(
                     }
                     i += 1;
                     let u = tryv!(ctx.unit(unit_name));
+                    let stated = Some(Box::new(Stated::from_unit(&u)));
                     let o = if is_matrix(o1.dtype) {
                         Operand::new(
                             matrix::convert_to_base_units(&o1.value, o1.dtype, &u.gauge, &u.factor),
                             expos_unit(add_expos(o1.unit.get_expos(), Some(&u.expos), 1.0)),
                             o1.dtype,
                         )
+                        .with_stated(stated)
                     } else if o1.dtype & dt::MAP != 0 {
                         let value = match &o1.value {
                             V::Df(f) => {
@@ -1723,6 +1938,7 @@ pub(crate) fn eval_rpn(
                             expos_unit(add_expos(o1.unit.get_expos(), Some(&u.expos), 1.0)),
                             o1.dtype,
                         )
+                        .with_stated(stated)
                     };
                     stack.push(o);
                 }
@@ -1744,10 +1960,12 @@ pub(crate) fn eval_rpn(
                     if o1.dtype & dt::RATIONAL == 0 {
                         return err0("NAN_OP");
                     }
-                    if unit_aware && !units_are_compatible(o1.unit.get_expos(), Some(&ALL_ZEROS)) {
-                        return err0("");
-                    }
                     let op = if tkn == "⎾⏋" { "ceil" } else { "floor" };
+                    if unit_aware && o1.dtype & dt::MAP == 0 && let Some(o) = tryv!(unary_in_unit(op, &o1)) {
+                        stack.push(o);
+                        i += 1;
+                        continue;
+                    }
                     let value = tryv!(ops::unary(shape_of(&o1), op, &o1.value));
                     stack.push(Operand::new(value, o1.unit, o1.dtype));
                 }

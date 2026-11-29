@@ -8,7 +8,7 @@
 use crate::attrs::{Attrs, Names};
 use crate::complex;
 use crate::dataframe;
-use crate::error::err0;
+use crate::error::{err, err0};
 use crate::eval::Ctx;
 use crate::eval::normalize_value;
 use crate::format::{Mode, fmt, format};
@@ -16,7 +16,7 @@ use crate::literal::tex;
 use crate::matrix;
 use crate::value::{OUnit, Operand, UnitObj, V, dt, is_matrix, is_vector};
 use cruncha_lang::hurmet::{add_text_escapes, unit_tex_from_string};
-use cruncha_units::{ALL_ZEROS, Rational, units_are_compatible};
+use cruncha_units::{ALL_ZEROS, RateKind, Rational, rate_kind, units_are_compatible};
 use std::sync::Arc;
 
 /// JavaScript `String.prototype.replace(pattern, replacement)` for one match at
@@ -331,6 +331,32 @@ fn unit_obj(u: &OUnit) -> Option<&UnitObj> {
     u.obj()
 }
 
+/// A display unit that the dimensions allow but the quantity doesn't (ADR-0032 pattern 2): a
+/// temperature difference shown on a scale with an offset (EVAL-10: 30 °C − 10 °C shown in
+/// °C was −253.15 °C), or an angular rate shown in Hz or the reverse (UNIT-3: 300 rpm was
+/// 31.4 Hz). Known only when the quantity's unit is ([`crate::value::Stated`]).
+fn display_unit_error(stmt: &Attrs, result: &Operand) -> Option<Operand> {
+    let stated = result.stated.as_deref()?;
+    let shown = stmt.unit.obj()?;
+    let shown_name = shown.name.as_deref().unwrap_or("");
+    if shown.gauge.as_ref().is_some_and(|g| !g.is_zero()) && stated.name.starts_with('Δ') {
+        let instead = match stated.name.as_str() {
+            "Δ°C" => "Δ°C or K".to_string(),
+            "Δ°F" => "Δ°F or °R".to_string(),
+            _ => "an absolute unit".to_string(),
+        };
+        return Some(err("OFFSET_DIFF", &instead));
+    }
+    // Only the stated quantity itself: `ω / (2π) = ?? Hz` is the conversion done right.
+    match (rate_kind(&stated.name), rate_kind(shown_name)) {
+        (Some(a), Some(b)) if a != b && !stated.scaled => {
+            let angular = if a == RateKind::Angular { &stated.name } else { shown_name };
+            Some(err("RATE_KIND", angular))
+        }
+        _ => None,
+    }
+}
+
 /// `conditionResult(stmt, oprnd, unitAware)`: check the result's unit against the requested
 /// display unit and convert. Returns `None` after reporting an error into `stmt`.
 pub(crate) fn condition_result(
@@ -367,6 +393,8 @@ pub(crate) fn condition_result(
                 "UNIT_MISS"
             };
             result = err0(code);
+        } else if let Some(e) = display_unit_error(stmt, &result) {
+            result = e;
         }
     }
     if result.dtype == dt::ERROR {

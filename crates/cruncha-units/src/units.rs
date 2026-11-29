@@ -412,6 +412,10 @@ pub fn unit_from_name(input: &str, currencies: &Currencies) -> Result<Unit, Unit
         u.name = input.trim().to_string();
         u.factor = u.factor.reciprocal();
         u.expos = u.expos.map(|x| -x);
+        // An offset belongs to a bare temperature or gauge unit only: per degree Celsius is
+        // per kelvin (ADR-0032, UNIT-1; `1/°C` kept the 273.15 and was 273.150012 1/K for
+        // 12e-6 1/°C), as in every other compound unit.
+        u.gauge = Rational::zero();
         return Ok(u);
     }
     let s = normalize_dots(input.trim());
@@ -641,6 +645,39 @@ pub fn units_are_compatible(a: Option<&Dims>, b: Option<&Dims>) -> bool {
     }
 }
 
+/// What a rate unit counts (ADR-0032, UNIT-3). Hurmet's (and SI's) radian is dimensionless,
+/// so rpm (2π/60 s⁻¹) and Hz (1 s⁻¹) have the same dimensions and convert into each other off
+/// by 2π: 300 rpm would show as 31.4 Hz. The engine refuses that conversion instead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RateKind {
+    /// An angle per time: rpm, rps, rev/s, rad/s, °/s.
+    Angular,
+    /// Cycles per time: Hz and its prefixes, hertz, cps.
+    Cycles,
+}
+
+/// The kind of a unit of one over time, from the words in its name; `None` when it is
+/// neither (s⁻¹, 1/min) or not a rate.
+pub fn rate_kind(name: &str) -> Option<RateKind> {
+    let words = name.split(|c: char| matches!(c, '·' | '/' | '^' | '(' | ')' | '*' | '-' | ' ' | '.' | '•' | '×') || c.is_ascii_digit() || is_exponent_char(c));
+    let mut kind = None;
+    for w in words.filter(|w| !w.is_empty()) {
+        let w = w.strip_suffix('s').filter(|_| w.len() > 3 && w != "rps").unwrap_or(w);
+        let k = match w {
+            "rpm" | "rps" | "rev" | "revolution" | "turn" | "rad" | "radian" | "°" | "deg" | "degree" | "mrad" => {
+                Some(RateKind::Angular)
+            }
+            "Hz" | "hertz" | "cps" => Some(RateKind::Cycles),
+            w if w.len() > 2 && w.ends_with("Hz") => Some(RateKind::Cycles),
+            _ => None,
+        };
+        if k.is_some() {
+            kind = k;
+        }
+    }
+    kind
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -695,6 +732,34 @@ mod tests {
         assert_eq!(k.to_f64(), 273.15);
         assert_eq!(unit("°").factor.to_f64(), 0.0174532925199433);
         assert_eq!(unit("\\⦂").factor.to_f64(), 0.01); // the percent placeholder
+    }
+
+    /// ADR-0032, UNIT-1: an offset belongs to a bare temperature or gauge unit; inside a
+    /// compound or reciprocal unit °C and °F are per degree (a difference).
+    #[test]
+    fn temperature_in_a_compound_unit_has_no_offset() {
+        for name in ["1/°C", "1/°F", "1/(°C)", "°C^-1", "W/(m·°C)", "°F/h", "Btu/(lb·°F)", "µm/(m·°C)", "1/psig"] {
+            assert!(unit(name).gauge.is_zero(), "{name} has an offset");
+        }
+        assert!(unit("1/°C").factor.are_equal(&Rational::one()));
+        // 1/°F is 9/5 per kelvin.
+        assert!(unit("1/°F").factor.are_equal(&Rational::new(9.into(), 5.into())));
+        assert!(!unit("°C").gauge.is_zero());
+        assert!(!unit("psig").gauge.is_zero());
+    }
+
+    /// ADR-0032, UNIT-3: angular rates and cycle rates are told apart by name.
+    #[test]
+    fn rate_kinds() {
+        for n in ["rpm", "rev/s", "rad/s", "radians/s", "°/s", "rev/min", "turn/s"] {
+            assert_eq!(rate_kind(n), Some(RateKind::Angular), "{n}");
+        }
+        for n in ["Hz", "kHz", "MHz", "hertz", "cps"] {
+            assert_eq!(rate_kind(n), Some(RateKind::Cycles), "{n}");
+        }
+        for n in ["1/s", "s^-1", "1/min", "m/s", "kips"] {
+            assert_eq!(rate_kind(n), None, "{n}");
+        }
     }
 
     #[test]

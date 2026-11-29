@@ -453,8 +453,12 @@ pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
         {
             attrs.unit = match ctx.unit(u) {
                 Ok(unit) => OUnit::from_unit(&unit),
-                // Hurmet stores the error object, which has none of a unit's fields.
-                Err(_) => OUnit::Obj(Box::default()),
+                // Hurmet stores the error object, which has none of a unit's fields, and shows
+                // the name as a label after the SI value. Cruncha reports it (EVAL-8).
+                Err(e) => {
+                    attrs.unit_error = Some(e.error_message().to_string());
+                    OUnit::Obj(Box::default())
+                }
             };
         }
     } else if literal_unit.truthy() {

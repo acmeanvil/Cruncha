@@ -222,3 +222,20 @@ fn a_subscript_with_a_comma_is_one_name_in_a_calculation() {
     // A multiple assignment still unpacks.
     assert_eq!(calc(&["a, b = (1, 2) = ?", "c = a + b = ?"]), "3");
 }
+
+/// ADR-0032, EVAL-1: with two vectors the reducers work element by element (Hurmet mapped over
+/// the first and read the second as a number: max(v, w) was v, min(v, w) all zeros).
+#[test]
+fn reducers_of_two_vectors_are_element_wise() {
+    check(&[
+        ("max([1; 2; 3], [4; 0; 6])", "[4; 2; 6]"),
+        ("min([1; 2; 3], [4; 0; 6])", "[1; 0; 3]"),
+        ("sum([1; 2; 3], [4; 5; 6])", "[5; 7; 9]"),
+        ("mean([1; 2; 3], [4; 5; 6])", "[2.5; 3.5; 4.5]"),
+        ("hypot([3; 6], [4; 8])", "[5; 10]"),
+        ("max([1, 5; 3, 2], [4, 0; 1, 6])", "(4, 5; 3, 6)"),
+        ("min([1; 2; 3], 2)", "[1; 2; 2]"),
+        ("max([1; 2; 3], [4; 0])", "Error. The vectors or matrices given to max must have the same shape."),
+        ("max([1; 2; 3], [4, 0, 6])", "Error. The vectors or matrices given to max must have the same shape."),
+    ]);
+}

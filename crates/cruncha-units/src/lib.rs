@@ -28,6 +28,6 @@ mod units;
 
 pub use rational::{NUMBER_PATTERN, Rational};
 pub use units::{
-    ALL_ZEROS, Currencies, DIM_NAMES, Dims, Unit, UnitError, is_known_unit, unit_from_name,
-    units_are_compatible,
+    ALL_ZEROS, Currencies, DIM_NAMES, Dims, RateKind, Unit, UnitError, is_known_unit, rate_kind,
+    unit_from_name, units_are_compatible,
 };

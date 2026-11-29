@@ -506,6 +506,10 @@ fn run(stmt: &Statement, vars: &Vars, opts: &Options) -> Attrs {
         }
     }
     let Some(rpn) = a.rpn.clone() else { return a };
+    if let Some(msg) = a.unit_error.clone() {
+        result::error_result(&mut a, &error::err_msg(msg));
+        return a;
+    }
     let oprnd = eval_rpn(&rpn, &mut scope, &ctx, unit_aware, None);
     if oprnd.is_error() {
         result::error_result(&mut a, &oprnd);
