@@ -37,7 +37,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0031](0031-image-blocks.md) | Image blocks: originals stored once in `assets/` (format 7), edited by attributes (crop, rotation, width, dpi), previewed and printed from cached renditions; crop dialog on Cropper.js; agents view them | Accepted (done 2026-11-28) |
 | [0032](0032-design-review.md) | A design review of Cruncha to date (after Puzzle's ADR-0090): one lead agent and two reviewers, findings with reproductions and tests, fixes as work packages | Accepted (runs after the major design work, before ADR-0033's help) |
 | [0033](0033-help-documentation.md) | Full help documentation: one Markdown source, a searchable tagged PDF manual in the Help menu, contextual help from the standard OS keys (F1, ⌃⌘?, Shift+F1) and native right-click menus ending in "Help on …"; one command table (supersedes 0026) | Proposed |
-| [0034](0034-number-display.md) | How results show numbers: decimal places (Automatic or a fixed 0–8) and separators (1,234.56, 1.234,56, …), app-wide and per document (the document wins); always typed with a dot | Proposed |
+| [0034](0034-number-display.md) | How results show numbers: decimal places (Automatic or a fixed 0–8) and separators (1,234.56, 1.234,56, …), app-wide and per document (the document wins); always typed with a dot | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

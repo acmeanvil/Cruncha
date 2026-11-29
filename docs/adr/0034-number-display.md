@@ -1,6 +1,6 @@
 # ADR-0034: How results show numbers: decimal places and separators, set for the app and per document
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-28, by the owner)
 **Date:** 2026-11-28
 **Deciders:** acmeanvil
 
