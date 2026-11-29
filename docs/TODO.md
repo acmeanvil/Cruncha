@@ -16,9 +16,11 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0032 | Package 2. An open calc and a quit don't lose work (UI-4, 5) | **Partial** | Built and tested (84a993f); the owner's checks in the running app are listed in the ADR's Progress |
 | 0032 | Package 5. How numbers are read (EVAL-3, 4, 5, 9, 12, 14): ADR-0035 | Not started | Also: the stated unit isn't carried into user-function parameters (rounding a dimensioned argument inside a function is an error) |
 | 0036 | (left over) A live preview is shown in the format at the end of the document, not at the calc being typed | Not started | The page would send the cell's id with the preview |
-| 0032 | Package 8. A Rust cell's build is confined (SBX-3, 9): ADR-0037 | Not started | |
+| 0037 | 5. The Windows build sandbox run on CI's `windows` job | Not started | Written, never run |
+| 0037 | 6. The Linux build sandbox (with ADR-0032 package 17) | Not started | |
+| 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
 | 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
-| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling) |
+| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). The prelude's rebuild after an app update (77 to 140 s) shown as setup, not counted as a slow or timed-out cell |
 | 0032 | Package 11. Store hardening (STORE-1 to 9) | Not started | Also: opening a document straight after `close_all` failed once in eight runs of `code_cell_tests` (the lock or a background task still holding the store?) |
 | 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | "Computed on ‹host›" prints the row's own field |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
