@@ -14,6 +14,8 @@ serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 tokio = { version = "1", features = ["process", "sync", "rt-multi-thread", "macros"] }
+# The sandbox a cell's build runs in (ADR-0037), shared with the Python worker's.
+cruncha-kernel-py = { path = "../cruncha-kernel-py" }
 
 [dev-dependencies]
 tempfile = "3"

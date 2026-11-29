@@ -1,27 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Spike S5: how long a Rust cell takes to compile, load and call.
+//! Spike S5, with the confined build (ADR-0037): how long a Rust cell takes to compile, load
+//! and call.
 //!
 //!     cargo run -p cruncha-kernel-rs --release --example rs_bench -- <work dir>
 //!
-//! Uses Cruncha's toolchain (`Toolchain::default_base()`). Steps:
-//! 1. cold build: an empty target directory (the prelude, wit-bindgen and serde_json compile);
-//! 2. warm builds after editing the cell, release and debug profiles;
-//! 3. compiling the component to machine code, caching it, loading it back, instantiating;
+//! Uses Cruncha's toolchain (`CRUNCHA_RUST_BASE`, or `Toolchain::default_base()`). `<work dir>`
+//! is emptied first. Steps:
+//! 1. the prelude (stage 1): cold (empty target directory: the prelude, wit-bindgen and
+//!    serde_json compile), then fresh (a new session's no-op check);
+//! 2. a cell (stage 2, one sandboxed `rustc`): the first build, then warm builds after edits;
+//! 3. an unchanged cell in a new session (Cranelift from the cached `.wasm`), and in the same one;
 //! 4. calls: no data, a 100k-element array, the JSON `run` with two inputs.
 
 use std::time::Instant;
 
-use cruncha_kernel_rs::{Runtime, Toolchain, write_cell};
+use cruncha_kernel_rs::Runtime;
+use cruncha_kernel_rs::Toolchain;
+use cruncha_kernel_rs::build::Builder;
+use cruncha_kernel_rs::cells::{Cells, Request};
+use serde_json::json;
 
-const CELL: &str = r#"
+const EXPORTS: &str = r#"
 struct C;
 
 impl Guest for C {
     fn run(inputs: String) -> Result<String, String> {
         let v: Value = serde_json::from_str(&inputs).map_err(|e| e.to_string())?;
-        let w = number(&v, "w")?;
-        let l = number(&v, "L")?;
-        Ok(json!({ "M": float(w * l * l / 8.0 * SCALE) }).to_string())
+        let w = v["w"].as_f64().ok_or("w")?;
+        let l = v["L"].as_f64().ok_or("L")?;
+        Ok(json!({ "M": w * l * l / 8.0 * SCALE }).to_string())
     }
     fn scalar(x: f64) -> f64 {
         x * 2.0 + SCALE
@@ -40,54 +47,60 @@ fn ms(d: std::time::Duration) -> f64 {
     d.as_secs_f64() * 1e3
 }
 
-fn main() -> wasmtime::Result<()> {
+fn cell(source: &str) -> Request {
+    Request { cell: "bench".into(), source: source.into(), defines: vec!["M".into()], ..Default::default() }
+}
+
+#[tokio::main(flavor = "multi_thread")]
+async fn main() -> wasmtime::Result<()> {
     let work = std::path::PathBuf::from(std::env::args().nth(1).expect("usage: rs_bench <work dir>"));
-    let tc = Toolchain::at(&Toolchain::default_base().unwrap()).expect("Cruncha's Rust toolchain isn't set up");
-    let cell = work.join("cell_bench");
-    let target = work.join("target");
-    write_cell(&cell, "cell_bench", CELL)?;
+    let _ = std::fs::remove_dir_all(&work);
+    let base = std::env::var_os("CRUNCHA_RUST_BASE").map(Into::into).or_else(Toolchain::default_base).unwrap();
+    let tc = Toolchain::at(&base).expect("Cruncha's Rust toolchain isn't set up");
+    let launcher = cfg!(windows).then(|| cruncha_kernel_py::sandbox::Launcher {
+        // `target/<profile>/examples/rs_bench.exe` → `target/<profile>/cruncha-build-sandbox.exe`.
+        program: std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("cruncha-build-sandbox.exe"),
+        args: vec![],
+    });
 
-    // A first build fetches the crates from the registry (not timed as compile).
-    let (_, fetch) = tc.build(&cell, &target, true)?;
-    println!("first build (incl. registry download): {:.1} s", fetch.as_secs_f64());
-    let _ = std::fs::remove_dir_all(&target);
-    let (wasm, cold) = tc.build(&cell, &target, true)?;
-    println!("cold build, release (deps compile):    {:.1} s", cold.as_secs_f64());
-    let (_, cold_dbg) = tc.build(&cell, &target, false)?;
-    println!("cold build, debug:                     {:.1} s", cold_dbg.as_secs_f64());
+    let t = Instant::now();
+    let cells = Cells::new(tc.clone(), work.clone())?.with_launcher(launcher.clone());
+    cells.prelude().await.map_err(wasmtime::Error::msg)?;
+    println!("prelude, cold (deps compile):          {:.1} s", t.elapsed().as_secs_f64());
+    let t = Instant::now();
+    Cells::new(tc.clone(), work.clone())?.prelude().await.map_err(wasmtime::Error::msg)?;
+    println!("prelude, fresh (a new session):        {:.0} ms", ms(t.elapsed()));
 
-    for (i, release) in [(1, true), (2, true), (3, false), (4, false)] {
-        write_cell(&cell, "cell_bench", &CELL.replace("SCALE: f64 = 1.0", &format!("SCALE: f64 = 1.{i}")))?;
-        let (_, warm) = tc.build(&cell, &target, release)?;
-        println!("warm build after an edit, {}:   {:.0} ms", if release { "release" } else { "debug  " }, ms(warm));
+    let src = |i: u32| format!("let M = 1.5 * 20.0 * 20.0 / 8.0 * 1.{i};");
+    let r = cells.run(&cell(&src(0)), None).await;
+    assert!(r.ok, "{:?}", r.error);
+    println!("first cell build, sandboxed:           {:.0} ms", r.compile_ms);
+    for i in 1..=4 {
+        let r = cells.run(&cell(&src(i)), None).await;
+        assert!(r.ok, "{:?}", r.error);
+        println!("warm build after an edit, sandboxed:   {:.0} ms (run {:.2} ms)", r.compile_ms, r.run_ms);
     }
-    write_cell(&cell, "cell_bench", CELL)?;
-    let (wasm2, _) = tc.build(&cell, &target, true)?;
-    assert_eq!(wasm, wasm2);
-    let size = std::fs::metadata(&wasm)?.len();
-    println!("component size (release):              {:.0} KB", size as f64 / 1024.0);
+    let next = Cells::new(tc.clone(), work.clone())?.with_launcher(launcher.clone());
+    let r = next.run(&cell(&src(2)), None).await;
+    println!("unchanged cell, new session (Cranelift from .wasm): {:.0} ms", r.compile_ms);
+    let r = next.run(&cell(&src(2)), None).await;
+    println!("unchanged cell, same session:          {:.3} ms", r.compile_ms);
 
+    // Calls, on a hand-written cell crate built the same way.
+    let dir = work.join("bench_exports");
+    cruncha_kernel_rs::write_cell(&dir, EXPORTS)?;
+    let builder = Builder::new(tc, work.clone()).with_launcher(launcher);
+    let t = Instant::now();
+    let wasm = builder.compile(&dir, "bench_exports").await.map_err(|e| wasmtime::Error::msg(format!("{e:?}")))?;
+    println!("hand-written crate, sandboxed build:   {:.0} ms", ms(t.elapsed()));
+    println!("component size (release):              {:.0} KB", std::fs::metadata(&wasm)?.len() as f64 / 1024.0);
     let rt = Runtime::new()?;
     let t = Instant::now();
     let component = rt.compile(&wasm)?;
     println!("Cranelift compile of the component:    {:.0} ms", ms(t.elapsed()));
     let t = Instant::now();
-    let bytes = rt.precompile(&wasm)?;
-    println!("precompile (to cache):                 {:.0} ms, {:.0} KB", ms(t.elapsed()), bytes.len() as f64 / 1024.0);
-    let t = Instant::now();
-    let cached = unsafe { rt.load_precompiled(&bytes)? };
-    println!("load precompiled:                      {:.2} ms", ms(t.elapsed()));
-    drop(component);
-    let t = Instant::now();
-    let mut c = rt.instantiate(&cached)?;
+    let mut c = rt.instantiate(&component)?;
     println!("instantiate:                           {:.2} ms", ms(t.elapsed()));
-    let t = Instant::now();
-    let n = 20;
-    for _ in 0..n {
-        rt.instantiate(&cached)?;
-    }
-    println!("instantiate (avg of {n}):               {:.3} ms", ms(t.elapsed()) / n as f64);
-
     assert_eq!(c.scalar(3.0)?, 7.0);
     let n = 100_000;
     let t = Instant::now();
@@ -103,13 +116,12 @@ fn main() -> wasmtime::Result<()> {
         assert_eq!(c.sum(&xs)?, 4_999_950_000.0);
     }
     println!("call with 100k f64 (avg of {n}):        {:.3} ms", ms(t.elapsed()) / n as f64);
-    let inputs = r#"{"w":{"type":"number","value":{"type":"float","value":1.5},"unit":null},
-                     "L":{"type":"number","value":{"type":"exact","num":"20","den":"1"},"unit":null}}"#;
-    assert_eq!(c.run(inputs)?, Ok(r#"{"M":{"type":"number","unit":null,"value":{"type":"float","value":75.0}}}"#.into()));
+    let inputs = json!({"w": 1.5, "L": 20.0}).to_string();
+    assert_eq!(c.run(&inputs)?, Ok(r#"{"M":75.0}"#.into()));
     let n = 20_000;
     let t = Instant::now();
     for _ in 0..n {
-        c.run(inputs)?.unwrap();
+        c.run(&inputs)?.unwrap();
     }
     println!("run, JSON with two inputs (avg {n}):   {:.2} µs", ms(t.elapsed()) * 1e3 / n as f64);
     Ok(())

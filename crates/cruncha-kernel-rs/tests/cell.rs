@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A Rust cell end to end (ADR-0006): built with Cruncha's toolchain, run sandboxed. Needs the
-//! toolchain (`~/Library/Application Support/io.github.acmeanvil.cruncha/rust`); without it
-//! the test says so and passes.
+//! A Rust cell end to end (ADR-0006): built with Cruncha's toolchain in the build sandbox
+//! (ADR-0037), run sandboxed. Needs the toolchain (`~/Library/Application Support/io.github.acmeanvil.cruncha/rust`,
+//! or `CRUNCHA_TEST_RUST_BASE`); without it the test says so and passes.
+
+mod support;
 
 use std::time::{Duration, Instant};
 
-use cruncha_kernel_rs::{Runtime, Toolchain, write_cell};
+use cruncha_kernel_rs::build::Builder;
+use cruncha_kernel_rs::{Runtime, write_cell};
 
 const PROBE: &str = r#"
 struct C;
@@ -27,16 +30,14 @@ impl Guest for C {
 cruncha_prelude::bindings::export_cell!(C with_types_in cruncha_prelude::bindings);
 "#;
 
-#[test]
-fn a_cell_has_no_files_environment_or_network_and_can_be_stopped() {
-    let Some(tc) = Toolchain::default_base().and_then(|b| Toolchain::at(&b)) else {
-        eprintln!("no Rust toolchain for cells; skipping");
-        return;
-    };
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cell_has_no_files_environment_or_network_and_can_be_stopped() {
+    let Some(tc) = support::toolchain() else { return };
     let dir = tempfile::tempdir().unwrap();
-    let target = std::env::temp_dir().join("cruncha-rust-cells-test-target");
-    write_cell(&dir.path().join("probe"), "probe", PROBE).unwrap();
-    let (wasm, _) = tc.build(&dir.path().join("probe"), &target, true).unwrap();
+    let work = std::env::temp_dir().join("cruncha-rust-cells-test-work");
+    let builder = Builder::new(tc, work).with_launcher(support::launcher());
+    write_cell(&dir.path().join("probe"), PROBE).unwrap();
+    let wasm = builder.compile(&dir.path().join("probe"), "probe").await.unwrap();
     let rt = Runtime::new().unwrap();
     let component = rt.compile(&wasm).unwrap();
     let mut c = rt.instantiate(&component).unwrap();

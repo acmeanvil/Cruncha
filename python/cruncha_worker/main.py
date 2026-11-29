@@ -7,7 +7,13 @@ tests and benchmarks), ``shutdown``. Every response carries the request's ``id``
 A cell runs in a **fresh namespace** holding only what it reads: values from calcs (sent with
 the request) and values defined by other Python cells (kept here, in ``STORE``). What it
 defines goes back into ``STORE``. So a cell can't depend on anything the graph doesn't know.
-Values are shared by reference: a cell that mutates an array it read changes it for others.
+
+Values are not shared between cells (ADR-0032, package 7): ``STORE`` keeps a copy of what a
+cell defined, taken when its run ends, and a cell that reads it gets a copy of its own
+(``private_copy``). A cell that mutates an array, a quantity, a list or a frame it read changes
+only its copy, and a function a cell defines, which still sees that cell's namespace, can't
+reach the value ``STORE`` holds. A value that can't be copied (a generator, an open file) is
+kept, but a cell that reads it fails with a message saying why.
 
 Each value in ``STORE`` is kept with the ``key`` of the run that made it (the app's input hash
 of that run, ADR-0018). A request names each Python input with the key the document shows for
@@ -24,6 +30,7 @@ import _thread
 import ast
 import builtins
 import contextlib
+import copy
 import io
 import os
 import queue
@@ -104,14 +111,54 @@ def python_inputs(req):
     return found
 
 
+class Uncopyable(Exception):
+    """A value another cell defined can't be copied, so no cell can read it."""
+
+
+# Immutable values a shallow copy of a list, tuple or dict may share.
+_ATOMS = frozenset((int, float, complex, bool, str, bytes, type(None)))
+
+
+def private_copy(name, value):
+    """A copy of ``value`` that nothing else holds: what a cell does to it stays in that cell.
+
+    NumPy arrays and pint quantities are copied (a 1e6-element float array takes a few
+    milliseconds, about as long as one element-wise operation on it),
+    Polars frames and series are cloned (their buffers are immutable and shared), and a list,
+    tuple or dict of plain numbers and strings is copied shallowly, which is enough. Anything
+    else goes through ``copy.deepcopy``.
+    """
+    t = type(value)
+    if t in _ATOMS:
+        return value
+    if t in (list, tuple) and _ATOMS.issuperset(map(type, value)):
+        return list(value) if t is list else value
+    if t is dict and _ATOMS.issuperset(map(type, value.values())):
+        return dict(value)
+    try:
+        return copy.deepcopy(value)
+    except Exception as e:
+        raise Uncopyable(
+            f"{name} ({t.__name__}) can't be copied for this cell ({e}); a value one cell defines "
+            "is read by others as a copy, so it has to be one that can be copied"
+        ) from None
+
+
 def run(req, blobs_out):
     cell, source = req["cell"], req["source"]
     defines = req.get("defines", [])
     key = req.get("key", "")
     ns = {"__name__": "__cruncha__", "__builtins__": builtins}
     started = time.perf_counter()
-    ns.update(python_inputs(req))
+    held = python_inputs(req)
     figures.begin(cell)
+    try:
+        for name, value in held.items():
+            ns[name] = private_copy(name, value)
+    except KeyboardInterrupt:
+        return {"status": "interrupted", "error": {"type": "KeyboardInterrupt", "message": "stopped", "line": None, "traceback": ""}}
+    except Exception as e:
+        return {"status": "error", "error": {"type": type(e).__name__, "message": str(e), "line": None, "traceback": ""}}
     try:
         for name, plain in req.get("inputs", {}).items():
             ns[name] = values.from_plain(plain)
@@ -150,7 +197,14 @@ def run(req, blobs_out):
     for name in defines:
         if status == "done" and name in ns:
             v = ns[name]
-            STORE[name] = (key, v)
+            # A copy, so a function this cell defined (its globals are this namespace) can't
+            # change what other cells read. One that can't be copied is kept as it is; a cell
+            # that reads it fails, saying why (``private_copy``).
+            try:
+                kept = private_copy(name, v)
+            except Uncopyable:
+                kept = v
+            STORE[name] = (key, kept)
             try:
                 plain = values.to_plain(v)
             except Exception as e:

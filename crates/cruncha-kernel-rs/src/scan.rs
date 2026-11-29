@@ -290,6 +290,171 @@ impl<'a> Visit<'a> for Reads {
     fn visit_item_fn(&mut self, _: &'a syn::ItemFn) {}
 }
 
+/// Macros a cell may call (ADR-0037 §6), besides the ones it defines with `macro_rules!`.
+/// None of them reads anything at compile time.
+const ALLOWED_MACROS: &[&str] = &[
+    "println", "print", "eprintln", "eprint", "format", "format_args", "panic", "assert", "assert_eq", "assert_ne",
+    "debug_assert", "debug_assert_eq", "debug_assert_ne", "vec", "write", "writeln", "dbg", "unreachable", "todo",
+    "unimplemented", "matches", "concat", "stringify", "line", "column", "file", "module_path", "cfg", "compile_error",
+    "json", "macro_rules",
+];
+
+/// Macros that are compile-time I/O (or a way to it), refused when called or renamed (`env`
+/// too; `extern` always). The allowlist refuses them anyway; naming them gives the reason.
+const REFUSED_NAMES: &[&str] = &["include", "include_str", "include_bytes", "option_env", "asm", "global_asm", "naked_asm", "concat_idents"];
+
+/// Attributes a cell may use; `derive` only of [`ALLOWED_DERIVES`], `doc` only with a literal.
+const ALLOWED_ATTRIBUTES: &[&str] = &[
+    "allow", "warn", "deny", "forbid", "expect", "derive", "inline", "cold", "must_use", "track_caller", "repr",
+    "non_exhaustive", "cfg", "doc", "rustfmt", "clippy",
+];
+
+/// Rust's keywords: `if !(x)` and the like are not macro calls.
+const KEYWORDS: &[&str] = &[
+    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "false", "fn", "for", "if",
+    "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "static",
+    "struct", "super", "trait", "true", "type", "unsafe", "use", "where", "while", "yield",
+];
+
+const ALLOWED_DERIVES: &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash", "Default"];
+
+/// Why a cell is refused before it is built, at its 1-based line: the lexical line in front of
+/// the build sandbox (ADR-0037 §6). The sandbox is the boundary; this makes the usual attempts
+/// fail early and plainly. A cell is refused when it
+/// - isn't one function body (it would close the generated `fn run` and add items);
+/// - names compile-time I/O: `include!`, `include_str!`, `include_bytes!`, `option_env!`,
+///   `env!` (or `env` renamed with `as`), `asm!`, `extern`;
+/// - calls a macro outside [`ALLOWED_MACROS`] and its own `macro_rules!`, or calls a
+///   metavariable as a macro (`$m!`);
+/// - uses an attribute outside [`ALLOWED_ATTRIBUTES`], or an inner attribute (`#![…]`).
+pub fn refused(source: &str) -> Option<(String, Option<u32>)> {
+    use proc_macro2::{Delimiter, TokenStream, TokenTree};
+    let tokens: TokenStream = match source.parse() {
+        Ok(t) => t,
+        Err(e) => return Some((format!("this isn't Rust the cell can hold: {e}"), Some(e.span().start().line as u32))),
+    };
+    if let Ok(file) = syn::parse_str::<syn::File>(&format!("{PREFIX}{source}\n}}"))
+        && let Some(second) = file.items.get(1)
+    {
+        let line = syn::spanned::Spanned::span(second).start().line;
+        return Some(("a cell is one function body: it can't close it and add items after".into(), (line > 1).then(|| line as u32 - 1)));
+    }
+
+    fn name(i: &proc_macro2::Ident) -> String {
+        let s = i.to_string();
+        s.strip_prefix("r#").map(str::to_owned).unwrap_or(s)
+    }
+    fn line(t: &TokenTree) -> Option<u32> {
+        Some(t.span().start().line as u32)
+    }
+    fn is_punct(t: Option<&TokenTree>, c: char) -> bool {
+        matches!(t, Some(TokenTree::Punct(p)) if p.as_char() == c)
+    }
+
+    // Macros the cell defines (`macro_rules! name`), anywhere in it.
+    fn defined(ts: TokenStream, out: &mut HashSet<String>) {
+        let v: Vec<TokenTree> = ts.into_iter().collect();
+        for (i, t) in v.iter().enumerate() {
+            match t {
+                TokenTree::Ident(id) if name(id) == "macro_rules" && is_punct(v.get(i + 1), '!') => {
+                    if let Some(TokenTree::Ident(n)) = v.get(i + 2) {
+                        out.insert(name(n));
+                    }
+                }
+                TokenTree::Group(g) => defined(g.stream(), out),
+                _ => {}
+            }
+        }
+    }
+    let mut own = HashSet::new();
+    defined(tokens.clone(), &mut own);
+
+    fn attribute(g: &proc_macro2::Group) -> Option<String> {
+        let inner: Vec<TokenTree> = g.stream().into_iter().collect();
+        let Some(TokenTree::Ident(first)) = inner.first() else {
+            return Some("this attribute isn't allowed in a Rust cell".into());
+        };
+        let n = name(first);
+        if !ALLOWED_ATTRIBUTES.contains(&n.as_str()) {
+            return Some(format!("#[{n}] isn't allowed in a Rust cell"));
+        }
+        match n.as_str() {
+            "doc" => {
+                let literal = matches!(inner.as_slice(), [_, TokenTree::Punct(p), TokenTree::Literal(_)] if p.as_char() == '=');
+                (!literal).then(|| "#[doc] takes only a text in a Rust cell".into())
+            }
+            "derive" => {
+                let Some(TokenTree::Group(args)) = inner.get(1) else { return None };
+                args.stream().into_iter().find_map(|t| match t {
+                    TokenTree::Ident(d) if !ALLOWED_DERIVES.contains(&name(&d).as_str()) => {
+                        Some(format!("#[derive({})] isn't allowed in a Rust cell: only the standard traits", name(&d)))
+                    }
+                    _ => None,
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn walk(ts: TokenStream, own: &HashSet<String>) -> Option<(String, Option<u32>)> {
+        let v: Vec<TokenTree> = ts.into_iter().collect();
+        for (i, t) in v.iter().enumerate() {
+            match t {
+                TokenTree::Ident(id) => {
+                    let n = name(id);
+                    // A macro call: `name!(…)` (its last path segment), not `if !(…)` or `!=`;
+                    // or a rename (`use core::include_str as i;`).
+                    let call = is_punct(v.get(i + 1), '!') && !KEYWORDS.contains(&n.as_str()) && matches!(v.get(i + 2), Some(TokenTree::Group(_)));
+                    let renamed = matches!(v.get(i + 1), Some(TokenTree::Ident(a)) if a == "as");
+                    if n == "extern" {
+                        return Some(("`extern` isn't allowed in a Rust cell".into(), line(t)));
+                    }
+                    if (call || renamed) && REFUSED_NAMES.contains(&n.as_str()) {
+                        return Some((format!("`{n}!` isn't allowed in a Rust cell: cells can't read files or other code when they're compiled"), line(t)));
+                    }
+                    if (call || renamed) && n == "env" {
+                        return Some(("`env!` isn't allowed in a Rust cell: the app's environment isn't the cell's".into(), line(t)));
+                    }
+                    if call && !ALLOWED_MACROS.contains(&n.as_str()) && !own.contains(&n) {
+                        return Some((format!("`{n}!` isn't a macro Rust cells can use"), line(t)));
+                    }
+                }
+                TokenTree::Punct(p) if p.as_char() == '$' => {
+                    if matches!(v.get(i + 1), Some(TokenTree::Ident(_)))
+                        && is_punct(v.get(i + 2), '!')
+                        && matches!(v.get(i + 3), Some(TokenTree::Group(_)))
+                    {
+                        return Some(("a macro can't call one it is given (`$name!`) in a Rust cell".into(), line(t)));
+                    }
+                }
+                TokenTree::Punct(p) if p.as_char() == '#' => {
+                    let inner = is_punct(v.get(i + 1), '!');
+                    let group = if inner { v.get(i + 2) } else { v.get(i + 1) };
+                    if let Some(TokenTree::Group(g)) = group
+                        && g.delimiter() == Delimiter::Bracket
+                    {
+                        // `//!` comments are `#![doc = "…"]`: inner doc text is harmless.
+                        if let Some(why) = attribute(g) {
+                            return Some((why, line(t)));
+                        }
+                        if inner && !matches!(g.stream().into_iter().next(), Some(TokenTree::Ident(d)) if d == "doc") {
+                            return Some(("inner attributes (`#![…]`) aren't allowed in a Rust cell".into(), line(t)));
+                        }
+                    }
+                }
+                TokenTree::Group(g) => {
+                    if let Some(r) = walk(g.stream(), own) {
+                        return Some(r);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+    walk(tokens, &own)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -330,6 +495,59 @@ mod tests {
     fn a_let_reading_its_own_name_reads_it() {
         let (d, r) = names("let w = w * 1.2;");
         assert_eq!((d, r), (vec!["w".to_string()], vec!["w".to_string()]));
+    }
+
+    #[test]
+    fn ordinary_cells_are_not_refused() {
+        for src in [
+            "let M = (w * L * L / 8.0).to(\"kip*ft\");\nprintln!(\"M = {M}\");",
+            "let ok = !flag && a != b;\nif !(x > 0.0) { panic!(\"x {x}\") }\nwhile !done { break; }",
+            "#[derive(Debug, Clone, Copy, PartialEq)]\nstruct P { x: f64 }\n#[allow(unused)]\nlet v = vec![1.0, 2.0];\nassert!(v.len() == 2);",
+            "/// A helper.\nfn area(d: f64) -> f64 { std::f64::consts::PI * d * d / 4.0 }\nlet a = area(2.0);",
+            "macro_rules! sq { ($x:expr) => { $x * $x } }\nlet y = sq!(3.0);\nlet s = format!(\"{}\", stringify!(y));",
+            "let include = true;\nlet env = 2;\nlet z = env != 3;\nlet h = std::env::var(\"HOME\").is_err();",
+            "let j = json!({\"a\": 1});\nlet m = matches!(Some(1), Some(_));",
+        ] {
+            assert_eq!(refused(src), None, "{src}");
+        }
+    }
+
+    #[test]
+    fn compile_time_io_and_escapes_are_refused_at_their_lines() {
+        let line = |src: &str| refused(src).map(|(m, l)| (l, m)).unwrap_or_else(|| panic!("not refused: {src}"));
+        // The review's probe (SBX-3).
+        assert_eq!(line("let k = include_str!(\"/Users/x/.ssh/id_ed25519\").to_string();").0, Some(1));
+        assert_eq!(line("let a = 1;\nlet k = option_env!(\"ANTHROPIC_API_KEY\");").0, Some(2));
+        for src in [
+            "let k = env!(\"HOME\");",
+            "let k = core::env!(\"HOME\");",
+            "use std::env as e;\nlet k = e!(\"HOME\");",
+            "use core::include_str as i;\nlet k = i!(\"/etc/passwd\");",
+            "let b = include_bytes!(\"/etc/passwd\");",
+            "let b = ::core::include_str!(\"/etc/passwd\");",
+            "let b = r#include_str!(\"/etc/passwd\");",
+            "include!(\"/etc/passwd\");",
+            "#[path = \"/etc/passwd\"]\nmod m;",
+            "#[cfg_attr(all(), path = \"/etc/passwd\")]\nmod m;",
+            "#[doc = include_str!(\"/etc/passwd\")]\nfn f() {}",
+            "#[link(name = \"x\")]\nfn f() {}",
+            "#[no_mangle]\nfn f() {}",
+            "#![allow(unused)]\nlet x = 1;",
+            "extern \"C\" { fn getenv(); }",
+            "extern crate std as s;",
+            "#[derive(serde::Deserialize)]\nstruct S;",
+            "let x = cruncha_prelude::bindings::export_cell!(X);",
+            "macro_rules! m { ($n:ident) => { $n!(\"/etc/passwd\") } }\nlet x = m!(include_str);",
+            "let v = { mystery!() };",
+            // Closing the generated `fn run` early and adding items after it.
+            "let x = 1;\n}\nfn evil() {\nlet y = 2;",
+            "} } struct Evil; impl Evil { fn f() {",
+        ] {
+            let (_, why) = line(src);
+            assert!(!why.is_empty(), "{src}");
+        }
+        assert_eq!(line("let a = 1;\n#[path = \"x\"]\nmod m;").0, Some(2));
+        assert_eq!(line("let x = 1;\n}\nfn evil() {\nlet y = 2;").0, Some(2), "the early close");
     }
 
     #[test]

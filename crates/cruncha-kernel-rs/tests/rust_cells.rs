@@ -3,10 +3,11 @@
 //! opaque values, and compile errors and panics at the cell's own lines. Needs Cruncha's Rust
 //! toolchain; without it the test says so and passes.
 
+mod support;
+
 use std::time::Duration;
 
 use cruncha_kernel_rs::cells::{Cells, Request};
-use cruncha_kernel_rs::Toolchain;
 use serde_json::{Value, json};
 
 fn qty(v: f64, name: &str, factor: f64, dims: [f64; 8]) -> Value {
@@ -28,12 +29,9 @@ fn request(source: &str, defines: &[&str]) -> Request {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn rust_cells_compute_with_units() {
-    let Some(tc) = Toolchain::default_base().and_then(|b| Toolchain::at(&b)) else {
-        eprintln!("no Rust toolchain for cells; skipping");
-        return;
-    };
+    let Some(tc) = support::toolchain() else { return };
     let work = std::env::temp_dir().join("cruncha-rust-cells-e2e");
-    let cells = Cells::new(tc, work).unwrap();
+    let cells = Cells::new(tc, work).unwrap().with_launcher(support::launcher());
 
     let r = cells
         .run(

@@ -15,15 +15,17 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0025 | Engine issues found by the Structural templates, each worked around: `max`/`min` of a plain number and a quantity (`max(0, D)`) is a unit mismatch, and an accumulator starting at `0` can't add a quantity (templates write `0 D`); `max` of a vector with units fails; a vector of quantities built inside a function fails ("Matrix elements cannot contain a unit"); `end` can't be a name and the error doesn't say it's reserved; a combining macron in a subscript (`I_z̄`) isn't part of the name; `κ = 1 ksi = ?? ksi` gives "Variable ksi not found"; no `∞` literal | Not started | |
 | 0032 | Package 2. An open calc and a quit don't lose work (UI-4, 5) | **Partial** | Built and tested (84a993f); the owner's checks in the running app are listed in the ADR's Progress |
 | 0032 | Package 5. How numbers are read (EVAL-3, 4, 5, 9, 12, 14): ADR-0035 | Not started | Also: the stated unit isn't carried into user-function parameters (rounding a dimensioned argument inside a function is an error) |
-| 0032 | Package 7. `format` and the number display (ENG-4, 5, 6): ADR-0036 | Not started | Also: a cell that mutates an array it read changes the worker's held value under the same key |
-| 0032 | Package 8. A Rust cell's build is confined (SBX-3, 9): ADR-0037 | Not started | |
+| 0036 | (left over) A live preview is shown in the format at the end of the document, not at the calc being typed | Not started | The page would send the cell's id with the preview |
+| 0037 | 5. The Windows build sandbox run on CI's `windows` job | Not started | Written, never run |
+| 0037 | 6. The Linux build sandbox (with ADR-0032 package 17) | Not started | |
+| 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
 | 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
-| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling) |
+| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). The prelude's rebuild after an app update (77 to 140 s) shown as setup, not counted as a slow or timed-out cell |
 | 0032 | Package 11. Store hardening (STORE-1 to 9) | Not started | Also: opening a document straight after `close_all` failed once in eight runs of `code_cell_tests` (the lock or a background task still holding the store?) |
-| 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | "Computed on ‹host›" prints the row's own field |
+| 0032 | Package 12 (left over). REP-11, REP-12, REP-14, REP-15; the page shows the export's `mathAsText` and `warnings`; SVG image text with report fonts; a test of the real figure-to-report path | Not started | With ADR-0041 (report fonts) |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
-| 0032 | Package 15. Editor, medium and low (UI-6, 7, 8, 10, 11, 14; PLAT-3 to 5; PERF-1, 2) | Not started | Also: an image import that finishes while the "unsaved" dialog is open is dropped without a message. A "Run all here" button in the trust banner (AGENT-3). Windows logoff (`WM_QUERYENDSESSION`); ⌘S in an image caption; logout deferred rather than cancelled; a fallback when the page doesn't answer a quit. The Units palette doesn't list the units added by package 4 (nor kpsi, Δ°C, Ω) |
+| 0032 | Package 15 (left over). The owner checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |
 | 0033 | 1–8, 10. Help documentation: `cruncha-help`, the command table and menus, generated references, the Help panel and F1, context menus, the Help menu, the PDF manual, the first pages, the static site | Not started | Accepted 2026-11-28; written after ADR-0032's packages 1 to 7. Item 9 (licence: GPL-3.0-or-later) done |

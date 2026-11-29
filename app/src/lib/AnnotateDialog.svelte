@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import Modal from "./Modal.svelte";
+  import { keys } from "./keys";
   import { imageUrl } from "./api";
   import { shownSize, type ImageAttrs } from "./editor/imageEdit";
   import { COLORS, SIZES, WIDTHS, normalize, overlaySvg, shapesOf, type Shape, type ShapeType } from "./editor/overlay";
@@ -281,7 +282,7 @@
     {/if}
     <span class="small muted grow">
       {shapes.length} annotation{shapes.length === 1 ? "" : "s"}. Drag to draw; click a shape to select it, drag it or its ends to move;
-      Delete removes it; ⌘Z undoes. They stay with the picture when it's cropped or turned, and print over it.
+      Delete removes it; {keys("⌘Z")} undoes. They stay with the picture when it's cropped or turned, and print over it.
     </span>
   </div>
   {#snippet footer()}

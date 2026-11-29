@@ -15,6 +15,10 @@
 //! [`launch`] is the launcher's `main`: it runs `<python> <args…>` that way with its own
 //! stdin, stdout and stderr (and nothing else) inherited, waits, and exits with its code.
 //! Killing the launcher closes the job, which kills the worker.
+//!
+//! A Rust cell's build (ADR-0037) runs the same way in its own AppContainer,
+//! [`BUILD_CONTAINER`], with the grants [`prepare_build`] gives from a [`super::Rules`] and
+//! [`launch_build`] as the launcher's `main` (at most [`BUILD_PROCESSES`] processes).
 
 use std::ffi::{OsStr, OsString};
 use std::os::windows::ffi::OsStrExt;
@@ -96,8 +100,13 @@ impl Drop for Sid {
 
 /// The worker's AppContainer SID, creating its profile the first time.
 fn container_sid() -> Result<Sid, String> {
-    let name = wide(OsStr::new(CONTAINER));
-    let display = wide(OsStr::new("Cruncha Python worker"));
+    container_sid_of(CONTAINER, "Cruncha Python worker")
+}
+
+/// An AppContainer's SID by name, creating its profile (no capabilities) the first time.
+fn container_sid_of(container: &str, display: &str) -> Result<Sid, String> {
+    let name = wide(OsStr::new(container));
+    let display = wide(OsStr::new(display));
     let mut sid: PSID = null_mut();
     // SAFETY: valid NUL-terminated strings; no capabilities; the SID is returned in `sid`.
     let mut hr = unsafe { CreateAppContainerProfile(name.as_ptr(), display.as_ptr(), display.as_ptr(), null(), 0, &mut sid) };
@@ -106,7 +115,7 @@ fn container_sid() -> Result<Sid, String> {
         hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
     }
     if hr < 0 || sid.is_null() {
-        return Err(format!("couldn't create the worker's AppContainer (HRESULT {hr:#010x})"));
+        return Err(format!("couldn't create the AppContainer {container} (HRESULT {hr:#010x})"));
     }
     Ok(Sid { ptr: sid, local: false })
 }
@@ -240,13 +249,68 @@ fn run(args: &[OsString]) -> Result<u32, String> {
     let sid = container_sid()?;
     // A venv's python.exe is a redirector with the real interpreter as its one child.
     let processes = if venv_home(&python).is_some() { 2 } else { 1 };
+    run_in(&sid, processes, args)
+}
 
+/// The build sandbox's AppContainer (ADR-0037): a Rust cell's compiler, apart from the worker's
+/// container so neither gains the other's grants.
+pub const BUILD_CONTAINER: &str = "io.github.acmeanvil.cruncha.build";
+
+/// The most processes a cell's build has at once: rustc, the component linker and lld, with room.
+pub const BUILD_PROCESSES: u32 = 8;
+
+fn build_sid() -> Result<Sid, String> {
+    container_sid_of(BUILD_CONTAINER, "Cruncha Rust cell build")
+}
+
+/// Before a confined build: grant the build's AppContainer read and execute on the readable
+/// and runnable trees (inheritable, once per tree) and full access to the writable ones (each
+/// created first). Grants on directories deleted after the build go with them.
+pub fn prepare_build(rules: &super::Rules) -> Result<(), String> {
+    let sid = build_sid()?;
+    let everyone_app = well_known(ALL_APP_PACKAGES)?;
+    for p in rules.read.iter().chain(&rules.exec) {
+        if !p.exists() {
+            return Err(format!("{} doesn't exist", p.display()));
+        }
+        grant(p, &sid, &[&sid, &everyone_app], FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
+    }
+    for p in &rules.write {
+        std::fs::create_dir_all(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        grant(p, &sid, &[&sid], FILE_ALL_ACCESS)?;
+    }
+    Ok(())
+}
+
+/// The build launcher's `main` (`cruncha-app --build-sandbox`, `cruncha-build-sandbox`): `args`
+/// are the program and its arguments, run in the build's AppContainer and Job Object. Returns
+/// the program's exit code, or 125 when the sandbox couldn't be set up (the reason on stderr).
+pub fn launch_build(args: Vec<OsString>) -> i32 {
+    let r = build_sid().and_then(|sid| {
+        if args.is_empty() {
+            return Err("no program given".to_owned());
+        }
+        run_in(&sid, BUILD_PROCESSES, &args)
+    });
+    match r {
+        Ok(code) => code as i32,
+        Err(e) => {
+            eprintln!("cruncha: the build sandbox: {e}");
+            125
+        }
+    }
+}
+
+/// Run `args` (program first) in the AppContainer `sid`, inside a Job Object of at most
+/// `processes` active processes, with this process's standard handles; wait for its exit code.
+fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
+    let program = PathBuf::from(args.first().ok_or("no program given")?);
     let mut line = Vec::new();
     for a in args {
         push_arg(&mut line, &a.encode_wide().collect::<Vec<_>>());
     }
     line.push(0);
-    let program = wide(python.as_os_str());
+    let program = wide(program.as_os_str());
 
     // SAFETY: every pointer passed below is valid for the call; handles are closed and the
     // attribute list deleted before returning (the job's handle closes when this process
@@ -268,7 +332,7 @@ fn run(args: &[OsString]) -> Result<u32, String> {
             size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
         ) == 0
         {
-            return Err(last_error("limiting the worker's job"));
+            return Err(last_error("limiting the sandbox's job"));
         }
         let ui = JOBOBJECT_BASIC_UI_RESTRICTIONS {
             UIRestrictionsClass: JOB_OBJECT_UILIMIT_HANDLES
@@ -287,7 +351,7 @@ fn run(args: &[OsString]) -> Result<u32, String> {
             size_of::<JOBOBJECT_BASIC_UI_RESTRICTIONS>() as u32,
         ) == 0
         {
-            return Err(last_error("restricting the worker's job"));
+            return Err(last_error("restricting the sandbox's job"));
         }
 
         // The worker inherits this process's standard handles and nothing else.
@@ -359,14 +423,14 @@ fn run(args: &[OsString]) -> Result<u32, String> {
             &si.StartupInfo,
             &mut pi,
         ) != 0;
-        let e = last_error("starting the worker");
+        let e = last_error("starting the sandboxed program");
         DeleteProcThreadAttributeList(list);
         if !created {
             return Err(e);
         }
         // In the job before its first instruction runs.
         if AssignProcessToJobObject(job, pi.hProcess) == 0 {
-            let e = last_error("putting the worker in its job");
+            let e = last_error("putting the sandboxed program in its job");
             TerminateProcess(pi.hProcess, 1);
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);

@@ -34,7 +34,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 
 - **Decimal places and separators are settings**, not part of a calc: Settings → New documents → Numbers for the app, and Document settings → Numbers for one document (the document's wins). Places are Automatic (up to 15 significant digits) or a fixed 0–8 (always shown: 2.50). Separators can be `1,234.56`, `1.234,56`, `1 234,56`, `1 234.56`, `1’234.56` or `12,34,567.89`.
 - **Always write numbers in a source with a dot and no thousands separators** (`F = 1234.56 kN`), whatever the document shows. A result such as `1.234,56 kN` in `read_doc` (its header says when) is one thousand two hundred thirty-four.
-- A `format = "f3"` calc changes the places for the calcs after it (Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
+- A `format = "f3"` calc changes the places for the cells after it, down to the next `format` calc (ADR-0036; Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Calcs above it keep the document's setting. A document may have several; `format` is the one name that can be assigned more than once. Values from Python and Rust cells, and names unpacked from one value (`a, b = v`), are shown in the format in force where they are defined, and an echo shows a value as it was defined. Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
 
 ## Units
 
@@ -90,7 +90,7 @@ end
 - Element-wise products of two vectors use `∘` (`s ∘ t`); juxtaposition is a matrix product and refuses mismatched lengths.
 - `[403]` is a one-entry vector; `vcat([1; 2], 3)` stacks numbers and columns.
 - A piecewise may end without `otherwise` (`{1 if k == 1; 2 if k == 2}`); if no condition holds, it's an error. Comparisons in conditions use `==`, not `=`.
-- Assertions: `@test ϕM_n ≥ M_u`, or a range `@test 0.1 ≤ t/r ≤ 40` (or `and`/`or`); chains work in piecewise conditions too. Every pass/fail criterion of a check should be an `@test`, so CI can catch regressions. The report's cover lists every `@test` with OK or NOT OK and the sheet it is on. A test that couldn't be evaluated (an error, or an input from Python that hasn't run) is listed as ERROR or NOT CALCULATED, never as OK.
+- Assertions: `@test ϕM_n ≥ M_u`, or a range `@test 0.1 ≤ t/r ≤ 40` (or `and`/`or`); chains work in piecewise conditions too. Every pass/fail criterion of a check should be an `@test`, so CI can catch regressions. The report's cover lists every `@test` with OK or NOT OK and the sheet it is on. A test that couldn't be evaluated (an error, or an input from a Python or Rust cell that hasn't run) is listed as ERROR or NOT CALCULATED, never as OK. A test must be a comparison: `@test 5` or `@test "text"` is an error ("a test needs a comparison…"). A calc that asks for two results (`b = a + 1 = ?, c = a + 2 = ?`) or assigns an expression without a selector (`d = a / 4`) calculates nothing; the report prints it as NOT CALCULATED with the reason.
 - Units in a test's comparison value are quoted: `@test V_u < 25 'kips'`.
 
 ## Built-in functions

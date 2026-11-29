@@ -7,6 +7,7 @@ import type { Node } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import type { EditorView, NodeView } from "prosemirror-view";
 import { imageUrl, type ImageFacts } from "../api";
+import { keys } from "../keys";
 import { DPI_CHOICES, describe, flip, hasEdits, resetEdits, rotate, shownSize, snapWidth, type ImageAttrs } from "./imageEdit";
 import { overlaySvg, shapesOf, unknownShapes, withOverlay } from "./overlay";
 import { canJoinNext, joinNext, leaveRow, placeOf } from "./imageRow";
@@ -36,6 +37,8 @@ export interface ImageHost {
   annotate(pos: number): void;
   /** Open brightness and contrast for the image at `pos` (ADR-0031 item 12). */
   adjust(pos: number): void;
+  /** Save now (⌘S in the caption or alt text: the editor's keymap never sees keys there). */
+  save(): void;
 }
 
 const attrsOf = (n: Node) => n.attrs as unknown as ImageAttrs;
@@ -104,7 +107,7 @@ export class ImageView implements NodeView {
     this.missing.textContent = "Image not in this document";
     this.handle = document.createElement("div");
     this.handle.className = "image-resize";
-    this.handle.title = "Drag to set the printed width (⌥ to drag freely)";
+    this.handle.title = keys("Drag to set the printed width (⌥ to drag freely)");
     this.handle.addEventListener("pointerdown", (e) => this.startResize(e));
     this.overlay = document.createElement("div");
     this.overlay.className = "image-overlay";
@@ -157,12 +160,14 @@ export class ImageView implements NodeView {
     this.alt.className = "image-alt";
     this.alt.placeholder = "Alt text (what the image shows, for screen readers)";
     this.alt.addEventListener("change", () => this.setAttr("alt", this.alt.value));
+    this.alt.addEventListener("keydown", (e) => this.saveKey(e));
 
     this.caption = document.createElement("input");
     this.caption.className = "image-caption";
     this.caption.placeholder = "Caption";
     this.caption.addEventListener("change", () => this.setAttr("caption", this.caption.value));
     this.caption.addEventListener("keydown", (e) => {
+      if (this.saveKey(e)) return;
       if (e.key === "Enter" || e.key === "Escape") {
         e.preventDefault();
         if (e.key === "Escape") this.caption.value = attrsOf(this.node).caption;
@@ -295,6 +300,15 @@ export class ImageView implements NodeView {
     for (const [el, name] of [[this.caption, "caption"], [this.alt, "alt"]] as const) {
       if (document.activeElement === el && !el.readOnly) this.setAttr(name, el.value);
     }
+  }
+
+  /** ⌘S (Ctrl+S) in the caption or alt text saves what is typed; the field stays open, as in
+   *  a calc's editor. */
+  private saveKey(e: KeyboardEvent): boolean {
+    if (e.key.toLowerCase() !== "s" || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return false;
+    e.preventDefault();
+    this.host.save();
+    return true;
   }
 
   private setAttr(name: "caption" | "alt", value: string) {
