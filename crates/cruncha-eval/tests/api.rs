@@ -73,9 +73,10 @@ fn single_selector_is_unit_aware_under_always() {
     let (vars, outs) = run(&["L = 3 ft", "A = L^2 = @"], &always);
     assert_eq!(outs[1].result, "0.83612736 m²");
     assert_eq!(vars.get("A").unwrap().unit_name(), Some("m²"));
-    // Dimensionless results are unchanged.
-    let (_, outs) = run(&["L = 3 ft", "r = L / (1ft) = ?"], &always);
-    assert_eq!(outs[1].result, "r = L / (1ft) = 3");
+    // Dimensionless results are unchanged. (A unit in an expression is quoted: `1ft` would be
+    // 1 × ft, ADR-0035 §2.)
+    let (_, outs) = run(&["L = 3 ft", "r = L / (1 'ft') = ?"], &always);
+    assert_eq!(outs[1].result, "r = L / (1 'ft') = 3");
     // Incompatible display units are still an error.
     let (_, outs) = run(&["L = 3 ft", "2 L = ? kg"], &always);
     assert!(outs[1].error.is_some());

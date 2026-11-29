@@ -56,6 +56,22 @@ Hurmet keeps a quantity as its SI value and its dimensions, and several built-in
 | Hz and rpm (UNIT-3) | Converted into each other off by 2π, since the radian is dimensionless: 300 rpm = 31.4 Hz. | An error when a value given in an angular rate (rpm, rev/s, rad/s) is shown as it is in Hz, or the reverse, saying to divide or multiply by 1 'rev' (`n / 1 'rev' = ?? Hz` is 5 Hz). A value already divided by a number (`ω / (2π) = ?? Hz`) isn't checked. |
 | `1/°C`, `1/°F` (UNIT-1) | Not a unit (ADR-0025 added the reciprocal form). | Per degree, with no offset, as in every compound unit (`W/(m·°C)`, `°F/h`): 12e-6 1/°C is 12e-6 1/K. Only a bare °C or °F (or a gauge unit) has an offset. |
 
+## How numbers are read (ADR-0035, ADR-0032 pattern 1)
+
+Hurmet's lexer decided a sign, a unit or a second number next to a number literal before the document's names or the usual precedence had a say. Cruncha reads them as an engineer writes them. "In an expression" is a calc with a display selector, a function body or an `@test`; a literal assignment (`L = 3 m`, no selector) keeps Hurmet's reading of a number and its unit.
+
+| Case | Hurmet | Cruncha |
+| --- | --- | --- |
+| A minus before a number with a power (EVAL-3): `-2^2`, `2 × -3^2`, `10^-2^2`, `-2²` | The sign was part of the number: 4, 18, 10,000, 4 (while `-a^2` was −4). `2^-a` was "does not understand". | The unary minus, below the power, as for a name: −4, −18, 0.0001, −4; `2^-a` is 1/4. `-2 + 3`, `10^-2`, `x = -5 m` are unchanged. |
+| Letters against a number in an expression (EVAL-4): `2h`, `3d`, `2m`, `2ft` | A unit, even when the document defines the name: with `h = 3 m`, `2h` was 7,200 s, `2h/3d` 0.0278. `2π` and `2sin(1)` were errors. | The number times the name, exactly as with a space (`2h` = `2 h` = 6 m; `2h/3d` = 2·(h/3)·d). A name that isn't defined is "Variable h not found", and when it is a unit name the message says to quote it (`2 'h'`). `2in`, `2to` (a keyword) are an error that says to quote the unit. Symbols that can't be names stay units (`30°`, `5″`, `Δ°C`, `Å`, the ohm sign U+2126). Hurmet's goldens `2ft + 3inch`, `1micron`, `12weeks`, `1USD`, `2CAD`, `3ft·in` and the TeX of `f_c′=4500psi` are corrections in `crates/cruncha-lang/tests/golden.rs`; their evaluated forms are known differences in `crates/cruncha-eval/tests/golden.rs` (each now an error naming the quoted unit). |
+| Two numbers separated by a space (EVAL-5): `12 500 × 2`, `3 000`, `1 234.5` | Multiplied: 12,000, 0, 234.5. A literal said "Unrecognized unit name: 500 N". | An error: "Two numbers in a row (12 500): write 12500, without thousands separators, or 12 × 500." Also for `1’234` (ADR-0034's Swiss style) and in literals. ADR-0034's displayed numbers pasted back are the same number or this error. |
+| A mixed fraction that isn't one: `12 500/2`, `3 000/7`, `1 3/2` | 12 + 500/2 = 262; 3; 2.5. | An error saying to write `12500/2` or `(12 + 500/2)`. A proper fraction whose numerator has one or two digits and no leading zero is still one number (`3 1/2`, `5 15/16`). |
+| A power after a quoted unit (EVAL-9): `3 'm'^2`, `3 'm'²` | The whole quantity: 9 m², typeset `3 m^2` (reads as 3 m²). | An error: write `(3 'm')^2` or `3 'm^2'`. |
+| A comma between digits outside brackets (EVAL-14): `1,5`, `1.234,5` | A one-row table. A literal `z = 1,5` silently had no value. | An error: write the decimal point as a dot, and put a list in brackets. `a, b = 1, 2 = ?` (a comma and a space), `[1, 5]` and `max(1,5)` are unchanged. |
+| A user function's parameter or local, rounded (ADR-0035 §7) | (Hurmet rounded the SI value; see EVAL-2 above.) | Keeps the unit it was stated in: `r(5.3 'in')` with `r(x) = round(x)` is 5 in. |
+
+`atan2(x, y)` keeps Hurmet's order, x first (as Excel's `ATAN2`, unlike C, Python and MATLAB); the reference says so and its example is asymmetric (EVAL-12).
+
 ## Statements
 
 | Statement | Hurmet | Cruncha |

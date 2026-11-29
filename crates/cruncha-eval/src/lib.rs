@@ -553,6 +553,7 @@ fn value_of(a: &Attrs, name: &str) -> Value {
         resultdisplay: a.resultdisplay.clone(),
         expos: a.expos,
         error: a.error,
+        stated: None,
     }
 }
 
@@ -619,6 +620,7 @@ fn assigned_values(a: &Attrs, opts: &Options) -> Vec<(String, Value)> {
                             resultdisplay: rd,
                             expos: a.expos,
                             error: false,
+                            stated: None,
                         },
                     ));
                 }

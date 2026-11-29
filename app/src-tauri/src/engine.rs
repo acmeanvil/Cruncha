@@ -1868,7 +1868,7 @@ mod tests {
         let mut cells = vec![
             calc("X", "a", "x = 3 m"),
             py_cell("PY", "b", "y = 2 * x"),
-            calc("Z", "c", "z = y + 1m = ?? m"),
+            calc("Z", "c", "z = y + 1 'm' = ?? m"),
         ];
 
         // Not approved yet (typed here, never run): it waits for Run.

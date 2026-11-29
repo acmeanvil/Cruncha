@@ -14,12 +14,28 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[(
 
 /// Goldens that encode a Hurmet bug Cruncha corrects on purpose: (suite, input, Cruncha's
 /// output, reason). The differences list (`docs/design/03-hurmet-differences.md`) has each.
-const CORRECTIONS: &[(&str, &str, &str, &str)] = &[(
-    "rpn",
-    "e^z1",
-    "¿e\u{a0}¿z1\u{a0}^",
-    "ADR-0025: `e` before `^` stays a variable, so a document's own e (an eccentricity) is used; the evaluator gives Euler's number when e isn't defined",
-)];
+const CORRECTIONS: &[(&str, &str, &str, &str)] = &[
+    (
+        "rpn",
+        "e^z1",
+        "¿e\u{a0}¿z1\u{a0}^",
+        "ADR-0025: `e` before `^` stays a variable, so a document's own e (an eccentricity) is used; the evaluator gives Euler's number when e isn't defined",
+    ),
+    // ADR-0035 §2: letters written against a number are a name the number multiplies, as with
+    // a space (`2h` is 2·h, never two hours); a unit in an expression is quoted (`2 'ft'`).
+    // Hurmet read them as a unit (`applyUnit`).
+    ("tex", "f_c′=4500psi", "f_\\text{c}' = 4,500 \\, \\,\\mathrm{psi}", R35),
+    ("rpn", "2 × 3ft·in", "®2/1\u{a0}®3/1\u{a0}×\u{a0}¿ft\u{a0}⌧\u{a0}\u{a0}·\u{a0}\u{a0}in", R35),
+    ("rpn", "2 × 3ft·in/ft", "®2/1\u{a0}®3/1\u{a0}×\u{a0}¿ft\u{a0}⌧\u{a0}\u{a0}·\u{a0}\u{a0}¿ft\u{a0}/\u{a0}in", R35),
+    ("rpn", "1micron", "®1/1\u{a0}¿micron\u{a0}⌧", R35),
+    ("rpn", "2ft + 3inch", "®2/1\u{a0}¿ft\u{a0}⌧\u{a0}®3/1\u{a0}¿inch\u{a0}⌧\u{a0}+", R35),
+    ("rpn", "'2025-01-20' + 12weeks", "⌾1737331200\u{a0}®12/1\u{a0}¿weeks\u{a0}⌧\u{a0}+", R35),
+    ("rpn", "aDate + 12weeks", "¿aDate\u{a0}®12/1\u{a0}¿weeks\u{a0}⌧\u{a0}+", R35),
+    ("rpn", "1USD", "®1/1\u{a0}¿USD\u{a0}⌧", R35),
+    ("rpn", "2CAD", "®2/1\u{a0}¿CAD\u{a0}⌧", R35),
+];
+
+const R35: &str = "ADR-0035 §2: a number written against letters multiplies the name they spell (an error when it isn't defined, saying to quote the unit); Hurmet read the letters as a unit";
 
 fn load(name: &str) -> Vec<Vec<String>> {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));

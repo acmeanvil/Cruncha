@@ -405,6 +405,10 @@ pub struct Value {
     pub(crate) resultdisplay: String,
     pub(crate) expos: Option<Dims>,
     pub(crate) error: bool,
+    /// Inside a user function, the unit a parameter or local was stated in (its operand's
+    /// [`Operand::stated`]), so rounding there works in that unit as at the top level
+    /// (ADR-0035 §7). A document's variables keep theirs in `unit` instead.
+    pub(crate) stated: Option<Box<Stated>>,
 }
 
 /// The kind of a [`Value`], for callers that do not need Hurmet's flags.
@@ -433,6 +437,7 @@ impl Value {
             value: o.value.clone(),
             unit: o.unit.clone(),
             dtype: o.dtype,
+            stated: o.stated.clone(),
             ..Default::default()
         }
     }

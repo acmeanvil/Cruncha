@@ -47,7 +47,7 @@
     { "name": "asin", "category": "Trigonometry (radians)", "signature": "asin(x)", "summary": "Inverse sine, in radians.", "example": ["asin(1) = ?"], "result": "1.5707963267949" },
     { "name": "acos", "category": "Trigonometry (radians)", "signature": "acos(x)", "summary": "Inverse cosine, in radians.", "example": ["acos(0) = ?"], "result": "1.5707963267949" },
     { "name": "atan", "category": "Trigonometry (radians)", "signature": "atan(x)", "summary": "Inverse tangent, in radians.", "example": ["atan(1) = ?"], "result": "0.785398163397448" },
-    { "name": "atan2", "category": "Trigonometry (radians)", "signature": "atan2(x, y)", "summary": "The angle of the point (x, y), in radians, in the right quadrant. The arguments share a unit.", "example": ["atan2(1 'm', 1 'm') = ?"], "result": "0.785398163397448" },
+    { "name": "atan2", "category": "Trigonometry (radians)", "signature": "atan2(x, y)", "summary": "The angle of the point (x, y), in radians, in the right quadrant: x first, as in Excel, unlike C, Python and MATLAB (atan2(y, x)). The arguments share a unit.", "example": ["atan2(1, 0) = ?"], "result": "0" },
     { "name": "asec", "category": "Trigonometry (radians)", "signature": "asec(x)", "summary": "Inverse secant, acos(1/x), for |x| ≥ 1.", "example": ["asec(2) = ?"], "result": "1.0471975511966" },
     { "name": "acsc", "category": "Trigonometry (radians)", "signature": "acsc(x)", "summary": "Inverse cosecant, asin(1/x), for |x| ≥ 1.", "example": ["acsc(2) = ?"], "result": "0.523598775598299" },
     { "name": "acot", "category": "Trigonometry (radians)", "signature": "acot(x)", "summary": "Inverse cotangent, atan(1/x); acot(0) is π/2.", "example": ["acot(2) = ?"], "result": "0.463647609000806" },

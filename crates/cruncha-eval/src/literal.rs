@@ -114,6 +114,41 @@ fn literal_with_unit(o: Operand, tex: String, unit_str: &str, ctx: &Ctx) -> Lite
     }
 }
 
+/// A literal number written in a way that would give a different number from the one meant
+/// (ADR-0035 §3, §5), as the parser refuses it in an expression: `12 500 N`, `1’234`, `1,5`,
+/// `12 500/2`. `rest` is what follows the number. A reciprocal unit (`12e-6 1/°C`) is fine.
+fn number_spelling(num: &str, rest: &str) -> Option<String> {
+    use cruncha_lang::hurmet::{
+        comma_between_digits_message, mixed_fraction_message, two_numbers_message,
+    };
+    if let Some(m) = mixed_fraction_message(num) {
+        return Some(m);
+    }
+    let digits = |s: &str| -> String {
+        s.chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect()
+    };
+    let after = rest.trim_start_matches(' ');
+    if after.len() < rest.len()
+        && after.starts_with(|c: char| c.is_ascii_digit())
+        && !(after.starts_with("1/") && !after[2..].starts_with(|c: char| c.is_ascii_digit()))
+    {
+        return Some(two_numbers_message(num, " ", &digits(after)));
+    }
+    if let Some(r) = rest.strip_prefix('’')
+        && r.starts_with(|c: char| c.is_ascii_digit())
+    {
+        return Some(two_numbers_message(num, "’", &digits(r)));
+    }
+    if let Some(r) = rest.strip_prefix(',')
+        && r.starts_with(|c: char| c.is_ascii_digit())
+    {
+        return Some(comma_between_digits_message(num, &digits(r)));
+    }
+    None
+}
+
 /// Hurmet's `valueFromLiteral(str, name, formats)`.
 pub(crate) fn value_from_literal(s: &str, name: &str, ctx: &Ctx) -> Literal {
     if DISTRIBUTION_RE.is_match(s) {
@@ -248,7 +283,11 @@ pub(crate) fn value_from_literal(s: &str, name: &str, ctx: &Ctx) -> Literal {
     }
     if let Some(caps) = cruncha_units::rational::number_regex_captures(s) {
         let num_str = caps[0].clone().unwrap_or_default();
-        let unit_str = s[num_str.len()..].trim();
+        let rest = &s[num_str.len()..];
+        if let Some(m) = number_spelling(&num_str, rest) {
+            return error(format!("Error. {m}"));
+        }
+        let unit_str = rest.trim();
         if !unit_str.is_empty() && !UNIT_RE.is_match(unit_str) {
             return error("");
         }

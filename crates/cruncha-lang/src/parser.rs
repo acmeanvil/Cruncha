@@ -8,7 +8,7 @@
 //! quirks. Positions in the TeX and RPN strings are byte offsets; wherever Hurmet steps by
 //! UTF-16 code units, the port steps by chars.
 
-use crate::lexer::{Token, Tt, lex, lex_unit_name, unit_start};
+use crate::lexer::{Token, Tt, lex, lex_unit_name, name_start, unit_start};
 use crate::number::rational_rpn;
 use crate::utils::{
     add_text_escapes, check_for_numeric_subscript, drop_last_char, first_char, is_js_space,
@@ -321,6 +321,12 @@ fn factors_after_space(c: char) -> bool {
         || matches!(c, 'ı' | 'ȷ' | '\u{0391}'..='\u{03C9}' | '\u{03D5}' | '\u{210B}' | '\u{210F}' | '\u{2110}' | '\u{2112}' | '\u{2113}' | '\u{211B}' | '\u{212C}' | '\u{2130}' | '\u{2131}' | '\u{2133}' | '\u{1D400}'..='\u{1D7FF}')
 }
 
+/// `st` starts with the word `w`, not followed by more of a name.
+fn starts_with_word(st: &str, w: &str) -> bool {
+    st.strip_prefix(w)
+        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_'))
+}
+
 /// `/^(?:(?:if|and|atop|or|else|elseif|modulo|otherwise|not|for|in|while|end)\b|mod )/`
 fn starts_with_word_op(st: &str) -> bool {
     const WORDS: [&str; 13] = [
@@ -539,6 +545,8 @@ struct Parser<'a> {
     expr_stack: Vec<String>,
     num_free_commas: usize,
     pos_arrow: usize,
+    /// The number a quoted unit was applied to (`3` in `3 'm'`), for ADR-0035 §4's message.
+    unit_number: String,
 }
 
 fn err(what: &str) -> Error {
@@ -775,6 +783,48 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// ADR-0035: what may follow a number literal in a calculation. `self.s` is the text after
+    /// it, before any space is skipped.
+    fn check_number_neighbours(&self, against_name: bool) -> Result<(), Error> {
+        let num = self.token.input.as_str();
+        if let Some(m) = crate::number::mixed_fraction_message(num) {
+            return Err(Error::Syntax(m));
+        }
+        if against_name && (starts_with_word_op(self.s) || starts_with_word(self.s, "to")) {
+            let word: String = self.s.chars().take_while(|c| c.is_alphanumeric()).collect();
+            return Err(Error::Syntax(format!(
+                "A number against a word ({num}{word}): for a quantity in a unit, quote the unit ({num} '{word}'); otherwise put a space before {word}."
+            )));
+        }
+        if let Some(rest) = self.s.strip_prefix('’')
+            && let Some(m) = crate::number::NUMBER_RE.find(rest)
+            && rest.starts_with(|c: char| c.is_ascii_digit())
+        {
+            return Err(Error::Syntax(crate::number::two_numbers_message(
+                num,
+                "’",
+                m.as_str(),
+            )));
+        }
+        if self.delims.len() == 1
+            && let Some(rest) = self.s.strip_prefix(',')
+            && rest.starts_with(|c: char| c.is_ascii_digit())
+            && num.ends_with(|c: char| c.is_ascii_digit())
+        {
+            let next = crate::number::NUMBER_RE.find(rest).map_or("", |m| m.as_str());
+            return Err(Error::Syntax(crate::number::comma_between_digits_message(
+                num, next,
+            )));
+        }
+        Ok(())
+    }
+
+    /// The previous token is the upper bound of a `∑_(…)^n`.
+    fn after_sum_bound(&self) -> bool {
+        let n = self.rpn_stack.len();
+        n > 1 && self.rpn_stack[n - 1].symbol == "^" && self.rpn_stack[n - 2].symbol == "∑"
+    }
+
     fn test_for_implicit_mult(&self) -> bool {
         if let Some(top) = self.tex_stack.last()
             && matches!(top.ttype, Tt::Unary | Tt::Binary)
@@ -928,6 +978,24 @@ impl<'a> Parser<'a> {
                 self.rpn_stack.pop();
             }
 
+            if is_implicit_mult
+                && self.is_calc
+                && self.prev_token.ttype == Tt::Num
+                && self.s.starts_with(|c: char| c.is_ascii_digit())
+                && !self.after_sum_bound()
+            {
+                // `12 500` is not 12 × 500 (ADR-0035 §3). (`∑_(i=0)^5 3 i`: the space after
+                // a sum's upper bound is not a product of two numbers.)
+                let next = crate::number::NUMBER_RE
+                    .find(self.s)
+                    .map_or("", |m| m.as_str());
+                return Err(Error::Syntax(crate::number::two_numbers_message(
+                    &self.prev_token.input,
+                    " ",
+                    next,
+                )));
+            }
+
             if is_implicit_mult {
                 let out = if matches!(self.prev_token.ttype, Tt::LongVar | Tt::Num | Tt::Unit) {
                     "\\,"
@@ -950,7 +1018,14 @@ impl<'a> Parser<'a> {
                     lex(self.s, self.formats, &self.prev_token, self.in_real_time)
                 };
                 self.s = skip_utf16(self.s, utf16_len(&self.token.input));
-                self.is_followed_by_space = self.s.starts_with(is_leading_space)
+                // A name written against a number multiplies it, as with a space: `2h` is
+                // 2·h, never two hours (ADR-0035 §2).
+                let against_name = self.token.ttype == Tt::Num && name_start(self.s);
+                if self.is_calc && self.token.ttype == Tt::Num {
+                    self.check_number_neighbours(against_name)?;
+                }
+                self.is_followed_by_space = against_name
+                    || self.s.starts_with(is_leading_space)
                     || self.s.starts_with('˽')
                     || self.s.starts_with("\\quad")
                     || self.s.starts_with("\\qquad");
@@ -982,6 +1057,18 @@ impl<'a> Parser<'a> {
             Tt::Space | Tt::Bin | Tt::Add | Tt::Mult | Tt::Rel | Tt::BigOperator => {
                 if !self.token.output.is_empty() && "- +".contains(self.token.output.as_str()) {
                     self.token = check_for_unary_minus(self.token.clone(), &self.prev_token);
+                }
+                if self.token.ttype == Tt::UnaryMinus && self.prev_token.ttype == Tt::Sup {
+                    // A sign at the start of an exponent, `10^-2^2` = 10^(−(2²)) (ADR-0035 §1):
+                    // a prefix operator pops nothing, and the exponent goes on after it. (Hurmet
+                    // popped the `^` and failed; it read `10^-2` with -2 as one number.)
+                    if is_calc {
+                        self.push_rpn(rpn_prec(Tt::UnaryMinus), self.token.input.clone());
+                    }
+                    self.tex.push_str(&self.token.output);
+                    self.tex.push(' ');
+                    self.ok_to_append = false;
+                    return Ok(());
                 }
                 if is_calc && self.token.output == "→" {
                     // The arrow of an anonymous function, e.g., x → cos x.
@@ -1234,6 +1321,11 @@ impl<'a> Parser<'a> {
             }
 
             Tt::Unit => {
+                self.unit_number = if self.prev_token.ttype == Tt::Num {
+                    self.prev_token.input.clone()
+                } else {
+                    "x".into()
+                };
                 if self.delims.len() > 1 && self.top_delim()?.delim_type == DelimType::Matrix {
                     self.token.output = "\\text{Error. Write a unit name outside a matrix, not inside. Apply one unit to the entire matrix.}".into();
                 }
@@ -1400,6 +1492,14 @@ impl<'a> Parser<'a> {
 
             Tt::Sup | Tt::SupChar => {
                 let is_char = self.token.ttype == Tt::SupChar;
+                if is_calc && self.prev_token.ttype == Tt::Unit {
+                    // `3 'm'^2` raises the whole quantity (9 m²) but reads as 3 m² (ADR-0035 §4).
+                    let unit = self.prev_token.input.trim_matches('\'');
+                    let n = &self.unit_number;
+                    return Err(Error::Syntax(format!(
+                        "A power after a unit raises the whole quantity: write ({n} '{unit}')^2 to raise the quantity, or {n} '{unit}^2' for a quantity in {unit}²."
+                    )));
+                }
                 if is_calc {
                     // Hurmet replaced `e` before `^` with Euler's number here, so `e^2` was e²
                     // even where the document defines e (an eccentricity, a coefficient of
@@ -2406,6 +2506,7 @@ fn parse_at_depth(
         token_sep: NBSP,
         expr_stack: Vec::new(),
         num_free_commas: 0,
+        unit_number: String::new(),
         pos_arrow: 0,
     };
     p.run()?;

@@ -184,6 +184,48 @@ pub(crate) fn rational_rpn(num_str: &str) -> String {
     format!("®{numer}/{denom}")
 }
 
+// ADR-0035 §3, §5: the messages for spellings of numbers Cruncha refuses, shared by the parser
+// and the evaluator's literal assignments so both say the same.
+
+/// A number literal written after another with only a space (or a thousands separator such as
+/// `’`) between them: `12 500` is not 12 × 500.
+pub fn two_numbers_message(a: &str, sep: &str, b: &str) -> String {
+    format!(
+        "Two numbers in a row ({a}{sep}{b}): write {a}{b}, without thousands separators, or {a} × {b}."
+    )
+}
+
+/// A comma directly between two digits outside brackets: `1,5` is not a decimal.
+pub fn comma_between_digits_message(a: &str, b: &str) -> String {
+    format!(
+        "A comma between digits ({a},{b}): write numbers with a dot for the decimal point and no thousands separators (1.5, 1234.5). To list values, put them in brackets: [{a}, {b}]."
+    )
+}
+
+/// A mixed fraction `a b/c` that isn't one, so that `12 500/2` can't be 12 + 500/2: the
+/// numerator must be below the denominator, without a leading zero and under three digits (a
+/// three-digit group reads as thousands). `None` when `input` is not such a number.
+pub fn mixed_fraction_message(input: &str) -> Option<String> {
+    let caps = NUMBER_RE.captures(input)?;
+    let (whole, num, den) = (group(&caps, 3), group(&caps, 4), group(&caps, 5));
+    if den.is_empty() {
+        return None;
+    }
+    let digits = |s: &str| -> String {
+        let t = s.trim_start_matches('0');
+        if t.is_empty() { "0".into() } else { t.into() }
+    };
+    let (n, d) = (digits(num), digits(den));
+    let below = n.len() < d.len() || (n.len() == d.len() && n < d);
+    if below && !num.starts_with('0') && num.len() < 3 {
+        return None;
+    }
+    let sign = group(&caps, 1);
+    Some(format!(
+        "{sign}{whole} {num}/{den} is not a mixed fraction: write {sign}{whole}{num}/{den}, without thousands separators, or {sign}({whole} + {num}/{den})."
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

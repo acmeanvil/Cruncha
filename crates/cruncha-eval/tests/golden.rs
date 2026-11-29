@@ -15,10 +15,22 @@ const RPN_CORRECTIONS: &[(&str, &str)] = &[(
     "ADR-0025: `e` before `^` stays a variable (Euler's number when the document doesn't define e)",
 )];
 
-const KNOWN_GAPS: &[(&str, &str)] = &[(
-    "|matrix| = @",
-    "ADR-0022 item 11: |A| is the determinant, 184.05; Hurmet gave its reciprocal, 0.0054333",
-)];
+const KNOWN_GAPS: &[(&str, &str)] = &[
+    (
+        "|matrix| = @",
+        "ADR-0022 item 11: |A| is the determinant, 184.05; Hurmet gave its reciprocal, 0.0054333",
+    ),
+    ("2 × 3ft·in = @@ in²", R35),
+    ("2 × 3ft·in/ft = @@ in", R35),
+    ("1micron = @@ m", R35),
+    ("2ft + 3inch = @@ inch", R35),
+    ("'2025-01-20' + 12weeks = @@", R35),
+    ("aDate + 12weeks = @@", R35),
+    ("1USD = @@ USD", R35),
+    ("2CAD = C$@@", R35),
+];
+
+const R35: &str = "ADR-0035 §2: letters against a number are a name the number multiplies (`2ft` is 2 × ft); a unit in an expression is quoted (`2 'ft'`). Without a variable of that name it is an error that says so";
 
 fn load(name: &str) -> serde_json::Value {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));

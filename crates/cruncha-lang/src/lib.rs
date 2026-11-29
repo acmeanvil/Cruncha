@@ -34,7 +34,10 @@ pub mod hurmet {
     pub use crate::dataframe::quick_display;
     pub use crate::date::seconds_from_iso_string;
     pub use crate::lexer::{IDENTIFIER_BODY, IDENTIFIER_START};
-    pub use crate::number::{formatted_decimal, formatted_integer};
+    pub use crate::number::{
+        comma_between_digits_message, formatted_decimal, formatted_integer, mixed_fraction_message,
+        two_numbers_message,
+    };
     pub use crate::parser::{BUILT_IN_FUNCTIONS, BUILT_IN_REDUCER_FUNCTIONS};
     pub use crate::utils::{
         add_text_escapes, check_for_numeric_subscript, is_js_space, js_trim,
@@ -88,12 +91,16 @@ pub enum Error {
     /// The input is malformed in a way that makes Hurmet's parser throw (for example an
     /// unmatched closing bracket).
     Malformed(String),
+    /// A spelling Cruncha refuses on purpose because it would otherwise give a number the
+    /// author didn't mean (ADR-0035): the message says what to write, and is shown as it is.
+    Syntax(String),
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::Malformed(m) => write!(f, "malformed calculation: {m}"),
+            Error::Syntax(m) => write!(f, "Error. {m}"),
         }
     }
 }
