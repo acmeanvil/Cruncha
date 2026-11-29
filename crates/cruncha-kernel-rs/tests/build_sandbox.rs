@@ -108,6 +108,9 @@ async fn the_build_sandbox_holds_without_the_lexical_check() {
 async fn cached_cells_are_wasm_rebuilt_when_damaged() {
     let Some(tc) = support::toolchain() else { return };
     let work = work("cache");
+    // The work folder outlives a test run (the prelude's build is kept), and a changed prelude
+    // gives the same cell a new folder: start with no cached cells, so the one found is this run's.
+    let _ = std::fs::remove_dir_all(work.join("cells"));
     let req = Request { cell: "R".into(), source: "let y = 6.0 * 7.0;".into(), defines: vec!["y".into()], ..Default::default() };
     let value = |o: &cruncha_kernel_rs::cells::Outcome| o.defines.first().map(|d| d.2["value"]["value"].clone());
     let first = Cells::new(tc.clone(), work.clone()).unwrap().with_launcher(support::launcher());
