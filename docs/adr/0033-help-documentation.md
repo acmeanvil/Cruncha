@@ -1,6 +1,6 @@
 # ADR-0033: Full help documentation: one Markdown source, a searchable PDF manual in the Help menu, and contextual help from the standard keys and right-click menus (supersedes 0026)
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-28, by the owner, as proposed; written after the ADR-0032 design review)
 **Date:** 2026-11-28
 **Deciders:** acmeanvil
 **Supersedes:** ADR-0026 (Proposed, never built)
