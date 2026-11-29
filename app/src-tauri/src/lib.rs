@@ -27,11 +27,14 @@ mod overlay;
 mod login_path;
 mod proposals;
 mod python;
+mod ran_here;
 mod rename;
 mod report;
 mod secrets;
 mod session;
 mod stored;
+#[cfg(test)]
+mod code_cell_tests;
 
 use std::path::PathBuf;
 
