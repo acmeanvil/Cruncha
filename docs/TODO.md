@@ -20,7 +20,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
 | 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
 | 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). `login_path`'s test waits 4 s for the login shell and fails under load (reported by five agents): make it not depend on the machine's speed |
-| 0032 | Package 11. Store hardening (STORE-1 to 9) | Not started | Also: opening a document straight after `close_all` failed once in eight runs of `code_cell_tests` (the lock or a background task still holding the store?) |
+| 0032 | Package 11 (left over). Confirm the reopen-after-close fix on Linux CI; the 1,000-step store model run (`CRUNCHA_STORE_MODEL_STEPS=250`); flush the checkpoint a prune writes | **Partial** | Built and tested (d07b1ed) |
 | 0032 | Package 12 (left over). REP-11, REP-12, REP-14, REP-15; the page shows the export's `mathAsText` and `warnings`; SVG image text with report fonts; a test of the real figure-to-report path | Not started | With ADR-0041 (report fonts) |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |

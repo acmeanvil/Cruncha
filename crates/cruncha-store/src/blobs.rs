@@ -86,18 +86,24 @@ impl Blobs {
             return Ok((h, 0));
         }
         let path = self.path(&h);
-        if tokio::fs::try_exists(&path).await? {
-            self.remember(&h, source.into());
-            return Ok((h, 0));
+        // An empty file (left by a power cut before writes were flushed) is written again.
+        match tokio::fs::metadata(&path).await {
+            Ok(m) if m.len() > 0 => {
+                self.remember(&h, source.into());
+                return Ok((h, 0));
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
         }
         let compressed = zstd::bulk::compress(source.as_bytes(), ZSTD_LEVEL)?;
         let parent = path.parent().expect("blob path has a parent");
         tokio::fs::create_dir_all(parent).await?;
         let tmp = parent.join(format!(".{}.{}.tmp", &h[2..], ulid::Ulid::generate()));
-        tokio::fs::write(&tmp, &compressed).await?;
-        tokio::fs::rename(&tmp, &path).await?;
+        let n = compressed.len() as u64;
+        crate::durable::write_atomic_async(tmp, path, compressed).await?;
         self.remember(&h, source.into());
-        Ok((h, compressed.len() as u64))
+        Ok((h, n))
     }
 
     /// Store each of `sources` (see [`Blobs::put`]), several at a time. Returns one result

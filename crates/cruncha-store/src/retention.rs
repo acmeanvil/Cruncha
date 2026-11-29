@@ -29,7 +29,8 @@ fn default_floor() -> u64 {
 /// When several limits are set, the strictest wins.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Retention {
-    /// Keep at most the last N versions.
+    /// Keep at most the last N saves (edits, restores, accepted proposals; the maintenance
+    /// versions between them don't count).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saves: Option<u64>,
     /// Keep history within this many bytes (`doc/` data and log; pins excluded).
@@ -38,7 +39,7 @@ pub struct Retention {
     /// Keep versions made within this many days *before the latest edit* (not before today).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub activity_days: Option<u32>,
-    /// The newest `floor` versions are always kept (clamped to at least [`MIN_FLOOR`]).
+    /// The newest `floor` saves are always kept (clamped to at least [`MIN_FLOOR`]).
     #[serde(default = "default_floor")]
     pub floor: u64,
 }
@@ -92,8 +93,6 @@ impl std::fmt::Display for Retention {
 #[derive(Debug, Clone)]
 pub(crate) struct LogEntry {
     pub version: u64,
-    /// Delta's `commitInfo.timestamp` (the real clock at commit time).
-    pub delta_ts_ms: i64,
     /// Cruncha's commit time (`cruncha.at`), falling back to Delta's.
     pub at_ms: i64,
     pub kind: CommitKind,
@@ -105,6 +104,9 @@ pub(crate) struct LogEntry {
     pub added_bytes: u64,
     /// Bytes of data files the commit removed (when the log records their size).
     pub removed_bytes: u64,
+    /// The oldest `deletionTimestamp` of the commit's removes (0 for one without), if it has
+    /// any: what VACUUM compares (ADR-0032 STORE-9).
+    pub min_deletion_ts_ms: Option<i64>,
 }
 
 impl LogEntry {
@@ -120,6 +122,7 @@ impl LogEntry {
 fn parse_entry(version: u64, bytes: &[u8]) -> Result<LogEntry> {
     let mut info = Map::new();
     let (mut added, mut removed) = (0u64, 0u64);
+    let mut min_deletion_ts_ms: Option<i64> = None;
     for line in bytes.split(|b| *b == b'\n').filter(|l| !l.is_empty()) {
         let action: Value = serde_json::from_slice(line)?;
         if let Some(ci) = action.get("commitInfo").and_then(Value::as_object) {
@@ -128,6 +131,9 @@ fn parse_entry(version: u64, bytes: &[u8]) -> Result<LogEntry> {
             added += add.get("size").and_then(Value::as_u64).unwrap_or(0);
         } else if let Some(rm) = action.get("remove") {
             removed += rm.get("size").and_then(Value::as_u64).unwrap_or(0);
+            // delta-rs reads a missing time as 0, and so does this.
+            let ts = rm.get("deletionTimestamp").and_then(Value::as_i64).unwrap_or(0);
+            min_deletion_ts_ms = Some(min_deletion_ts_ms.map_or(ts, |m| m.min(ts)));
         }
     }
     added += info.get(META_BLOB_BYTES).and_then(Value::as_u64).unwrap_or(0);
@@ -145,13 +151,13 @@ fn parse_entry(version: u64, bytes: &[u8]) -> Result<LogEntry> {
         });
     Ok(LogEntry {
         version,
-        delta_ts_ms,
         at_ms,
         kind,
         info,
         log_bytes: bytes.len() as u64,
         added_bytes: added,
         removed_bytes: removed,
+        min_deletion_ts_ms,
     })
 }
 
@@ -177,8 +183,20 @@ pub(crate) fn cutoff(policy: &Retention, entries: &[LogEntry]) -> Option<u64> {
     let (earliest, latest) = (first.version, last.version);
     let mut limits: Vec<u64> = Vec::new();
 
+    // Saves are what the user made (edits, restores, accepted proposals, and the creation);
+    // the maintenance versions between them (squashes, prunes, migrations) don't count
+    // toward "the last N saves" or the floor (ADR-0032 STORE-7). The version of the n-th
+    // newest save: it and everything after it are kept (the earliest, if there are fewer).
+    let nth_save = |n: u64| {
+        entries
+            .iter()
+            .rev()
+            .filter(|e| e.is_edit() || e.kind == CommitKind::Create)
+            .nth(n.saturating_sub(1) as usize)
+            .map_or(earliest, |e| e.version)
+    };
     if let Some(n) = policy.saves {
-        limits.push((latest + 1).saturating_sub(n.max(1)));
+        limits.push(nth_save(n.max(1)));
     }
     if let Some(budget) = policy.size_bytes {
         // Newest first: keep versions while the total still fits; the latest is always kept.
@@ -209,7 +227,7 @@ pub(crate) fn cutoff(policy: &Retention, entries: &[LogEntry]) -> Option<u64> {
     }
 
     let strictest = limits.into_iter().max()?;
-    let floor_cap = (latest + 1).saturating_sub(policy.floor());
+    let floor_cap = nth_save(policy.floor());
     let c = strictest.min(floor_cap);
     (c > earliest).then_some(c)
 }
@@ -221,13 +239,13 @@ mod tests {
     fn entry(version: u64, at_ms: i64, kind: CommitKind, bytes: u64) -> LogEntry {
         LogEntry {
             version,
-            delta_ts_ms: at_ms,
             at_ms,
             kind,
             info: Map::new(),
             log_bytes: bytes,
             added_bytes: 0,
             removed_bytes: 0,
+            min_deletion_ts_ms: None,
         }
     }
 
@@ -312,6 +330,33 @@ mod tests {
             ..policy()
         };
         assert_eq!(cutoff(&p, &hourly(200)), Some(190)); // floor never below 10
+    }
+
+    /// Squashes and prune markers among the saves don't count as saves, for the limit or
+    /// the floor (ADR-0032 STORE-7).
+    #[test]
+    fn maintenance_versions_are_not_saves() {
+        // v0 create; then every 5th version is a squash: v5, v10, …, v195.
+        let e: Vec<LogEntry> = (0..200)
+            .map(|v| {
+                let kind = match v {
+                    0 => CommitKind::Create,
+                    v if v % 5 == 0 => CommitKind::Maintenance,
+                    _ => CommitKind::Edit,
+                };
+                entry(v, v as i64 * 3_600_000, kind, 1024)
+            })
+            .collect();
+        // The last 8 saves: 199, 198, 197, 196, 194, 193, 192, 191 (195 is a squash).
+        let p = Retention { saves: Some(8), floor: 0, ..policy() };
+        // …but the floor (at least 10 saves) wins: 199..=196, 194..=191, 189, 188.
+        assert_eq!(cutoff(&p, &e), Some(188));
+        let p = Retention { saves: Some(12), floor: 10, ..policy() };
+        // 12 saves back from 199, skipping 195 and 190: 199-196, 194-191, 189-186.
+        assert_eq!(cutoff(&p, &e), Some(186));
+        // Fewer saves than asked for: nothing to prune.
+        let p = Retention { saves: Some(500), ..policy() };
+        assert_eq!(cutoff(&p, &e), None);
     }
 
     #[test]

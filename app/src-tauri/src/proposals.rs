@@ -148,7 +148,7 @@ pub fn to_changes(
                     attrs["description"] = json!(d.trim());
                 }
                 let source = if kind == CellKind::Prose { prose_source(&source)? } else { source };
-                ProposedChange::Insert { after, cell: ProposedCell { id, kind, source, attrs } }
+                ProposedChange::Insert { after, cell: ProposedCell { id, kind, source, attrs, assets: Vec::new() } }
             }
             Edit::Modify { id, source, description } => {
                 let base_rev = check_existing(&id)?;
@@ -164,7 +164,7 @@ pub fn to_changes(
                     s => s,
                 };
                 let attrs = description.map(|d| json!({"description": d.trim()}));
-                ProposedChange::Modify { id, base_rev, source, attrs }
+                ProposedChange::Modify { id, base_rev, source, attrs, assets: Vec::new() }
             }
             Edit::Delete { id } => {
                 let base_rev = check_existing(&id)?;
@@ -218,7 +218,7 @@ pub fn to_changes(
                         cruncha_prose::to_json(&cruncha_prose::Block::ImageRow(row))
                     }
                 };
-                ProposedChange::Modify { id, base_rev, source: Some(source), attrs: None }
+                ProposedChange::Modify { id, base_rev, source: Some(source), attrs: None, assets: Vec::new() }
             }
         });
     }
