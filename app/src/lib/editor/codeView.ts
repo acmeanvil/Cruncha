@@ -8,7 +8,7 @@ import type { Node } from "prosemirror-model";
 import type { EditorView, NodeView, ViewMutationRecord } from "prosemirror-view";
 import type { CellResult, OutputView, PyState, StoredFrom } from "../api";
 import type { Results } from "./results";
-import { FigureFrame, figureElement } from "./figures";
+import { FigureFrame, canDraw, figureElement } from "./figures";
 
 const STATE_LABEL: Record<PyState, string> = {
   no_python: "Python isn't set up",
@@ -27,6 +27,8 @@ const STATE_LABEL: Record<PyState, string> = {
 export interface CodeActions {
   run(id: string): void;
   stop(): void;
+  /** Keep a figure output as an image block after the cell (ADR-0031 item 13). */
+  keepImage?(id: string, output: OutputView): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -188,7 +190,7 @@ export class CodeView implements NodeView {
     const outputs = py?.outputs ?? [];
     if (!sameOutputs(outputs, this.lastOutputs)) {
       destroyFigures(this.shown);
-      this.shown.replaceChildren(...outputs.map(renderOutput));
+      this.shown.replaceChildren(...outputs.map((o) => this.withKeep(o, renderOutput(o))));
       this.lastOutputs = outputs;
     }
     const parts: HTMLElement[] = [];
@@ -216,6 +218,26 @@ export class CodeView implements NodeView {
     this.rest.replaceChildren(...parts);
     this.dom.classList.toggle("has-output", parts.length > 0 || outputs.length > 0 || !!py?.note);
     this.dom.classList.toggle("stale", py?.state === "edited");
+  }
+
+  /** A picture output (a matplotlib image, or a figure the app can draw) gets "Keep as image":
+   *  a copy as an image block, which can be cropped, annotated and captioned like any other. */
+  private withKeep(o: OutputView, shown: HTMLElement): HTMLElement {
+    const keep = this.actions.keepImage;
+    const picture = o.kind === "image" || (o.kind === "figure" && (!!o.staticSrc || canDraw(o.mime)));
+    if (!keep || !picture) return shown;
+    const wrap = el("div", "code-keep");
+    const b = el("button", "code-keep-button", "Keep as image");
+    b.type = "button";
+    b.title = "Insert this output as an image after the cell: it stays as it is now, and can be cropped, annotated and captioned";
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", (e) => {
+      e.preventDefault();
+      const id = this.node.attrs.id as string | null;
+      if (id) keep(id, o);
+    });
+    wrap.append(shown, b);
+    return wrap;
   }
 
   update(node: Node) {

@@ -132,6 +132,7 @@ f = brentq(lambda x: …, 1e-4, 1.0)
 - **Optional:** `summary`, `category` (a path), `tags`, `from` (where it was converted from, e.g. `lacewing:structural.bolts`), and `license`.
 - **For templates:** `inputs`, `outputs`, `[[references]]` and `[[tests]]`.
 - **For table templates:** a `[table]` with `unit`, `row_label`, `part`, `source`, `notes`, `rows`, `[[table.columns]]` and `[table.row_notes]` (see Table templates above). It has no `inputs` or `[[tests]]`; validation checks every row instead. The built-in ones are generated (`scripts/gen-table-templates.py`), so don't edit them by hand.
+- **Images** (ADR-0031): an image in the prose is `![caption](cruncha-asset:<sha256>){…}`, and its bytes are in the file, last in the front matter, as `[[asset]]` tables with `sha256`, `mime` and base64 `data` (at most 10 MB in all). Validation checks every image has one, intact, and none is unused. The app writes these when a snippet is saved from cells with images; inserting the template puts the images in the document. An agent can't insert a template with images (`propose_template` refuses it): ask the engineer to insert it from the Templates tab.
 - **Unknown keys are errors.**
 - Write a manifest name as a calc reads it: `λ_1` is `λ₁`. Quote keys that aren't plain ASCII: `"ϕR_nv" = "…"`.
 

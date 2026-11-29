@@ -21,6 +21,11 @@ cruncha-eval = { path = "../../crates/cruncha-eval" }
 cruncha-lang = { path = "../../crates/cruncha-lang" }
 cruncha-units = { path = "../../crates/cruncha-units" }
 cruncha-prose = { path = "../../crates/cruncha-prose" }
+# Images (ADR-0031): import checks, conversion, reduction and renditions. Already built for
+# Typst; bmp and tiff are for FEA and scanner exports (converted to PNG on import).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
+# Copy Image (ADR-0031 §7): the edited image onto the system clipboard. What Tauri's clipboard plugin uses.
+arboard = { version = "3", default-features = false, features = ["image-data"] }
 cruncha-templates = { path = "../../crates/cruncha-templates" }
 cruncha-graph = { path = "../../crates/cruncha-graph" }
 cruncha-kernel-py = { path = "../../crates/cruncha-kernel-py" }
@@ -33,6 +38,8 @@ cruncha-acp = { path = "../../crates/cruncha-acp" }
 cruncha-agent = { path = "../../crates/cruncha-agent" }
 futures = "0.3"
 sha2 = "0.10"
+# Image annotations (ADR-0031 §11) onto pictures, and SVG images rasterized (item 13); the version Typst already uses (Apache-2.0 OR MIT).
+resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
 base64 = "0.22"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"

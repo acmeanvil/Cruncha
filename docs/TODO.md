@@ -13,6 +13,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0014 | 7. Convert Lacewing Lab section by section; the gap templates (uncertainty, atmosphere and moist air, chemistry) | Started | Mechanical engineering done (100 of 101: the size tables are table templates, ADR-0027; the GD&T symbol page stays out); Structural engineering done (30 of 30; its four shape databases are table templates). Next: the other sections. Research 02 §5 tracks it |
 | 0025 | Engine issues found by the Mechanical templates, each worked around: exact fractions grow without reduction, so loops in functions slow down and turn NaN after ~35 steps (templates round with `roundSig`); exponent notation (`8e4`) and unit-carrying variables aren't accepted in matrix literals; a complex result with zero imaginary part becomes real, so `real`/`imag` refuse it; worked examples can't compare vector, complex or string outputs; `root` can't be a variable name; `∞` can't be part of a name; no `cP`, `cSt`, `reyn`, `μin` units | Not started | Needs a decision on the fraction growth (ADR) |
 | 0025 | Engine issues found by the Structural templates, each worked around: `max`/`min` of a plain number and a quantity (`max(0, D)`) is a unit mismatch, and an accumulator starting at `0` can't add a quantity (templates write `0 D`); `max` of a vector with units fails; a vector of quantities built inside a function fails ("Matrix elements cannot contain a unit"); `end` can't be a name and the error doesn't say it's reserved; a combining macron in a subscript (`I_z̄`) isn't part of the name; `κ = 1 ksi = ?? ksi` gives "Variable ksi not found"; no `∞` literal | Not started | |
+| 0032 | 1–6. The design review: one lead agent, two reviewers, findings with reproductions, work packages | Not started | Accepted 2026-11-28; runs once the major design work is done and before ADR-0033's help is written. ADR-0031 is complete (2026-11-28); the revision to review is named when it starts |
 | 0021 | 5. Recent-version time travel: tombstone expiry (needs its own ADR) against checkpointing more often, on a quiet machine | Not started | |
 
 ## Later
@@ -23,7 +24,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0001 | 4. Verify the licence wording of Maxima, Giac, Octave and libqalculate before bundling any | Not started | Only if one is bundled |
 | 0002 | 2. Port the unit table (defects fixed) and merge it with Numbat's units | **Partial** | Ported and corrected; the Numbat merge is not done |
 | 0002 | 3. Hurmet `.md` importer | Not started | ADR-0007's import rule depends on it |
-| 0003 | 3. `results/`, `data/<name>` tables; `assets/` | **Partial** | `results/` done (ADR-0018); `data/<name>` and `assets/` not |
+| 0003 | 3. `results/`, `data/<name>` tables; `assets/` | **Partial** | `results/` done (ADR-0018), `assets/` done (ADR-0031); `data/<name>` not |
 | 0003 | 4. Text-mirror export/import; `.crunchaz` zip | **Partial** | The mirror exists for agents; file export, import and the zip don't |
 | 0004 | 1. Spike S2: graph over calc and Python cells, rename invalidation, cancellation | **Partial** | Built in the engine; no write-up and no rename-invalidation test |
 | 0004 | 2. Section scopes, after user testing | Not started | |

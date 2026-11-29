@@ -91,6 +91,52 @@ const nodes: Record<string, NodeSpec> = {
     toDOM: () => ["div", { class: "page-break", contenteditable: "false" }, ["span", "Page break"]],
   },
 
+  /** An image (ADR-0031): the pixels are an asset (`asset`, SHA-256) in the container; every
+   *  edit is an attribute, so editing never copies the image. The attributes are in the order
+   *  cruncha-prose writes them (its canonical fixture checks both), and include those later
+   *  features use (`angle`, `overlay`, `adjust`; ADR-0031 §11) so no build drops them. The
+   *  `image` group lets a future image row hold images too. */
+  image: {
+    group: "block image",
+    atom: true,
+    selectable: true,
+    draggable: true,
+    attrs: {
+      ...cellAttrs,
+      asset: { default: "" },
+      mime: { default: "" },
+      px: { default: [0, 0] },
+      orient: { default: 0 },
+      flip: { default: false },
+      angle: { default: 0 },
+      crop: { default: null },
+      width: { default: 1 },
+      dpi: { default: null },
+      caption: { default: "" },
+      alt: { default: "" },
+      origin: { default: "" },
+      reduced: { default: null },
+      overlay: { default: [] },
+      adjust: { default: null },
+    },
+    parseDOM: [{ tag: "div.image-block[data-image]", getAttrs: (d) => ({ ...JSON.parse((d as HTMLElement).dataset.image ?? "{}") }) }],
+    toDOM: (n) => {
+      const { id: _i, key: _k, ...image } = n.attrs;
+      return ["div", { class: "image-block", contenteditable: "false", "data-image": JSON.stringify(image) }, ["span", n.attrs.caption || "Image"]];
+    },
+  },
+
+  /** Two or three images side by side (ADR-0031 item 11): one cell. Each image's `width` is its
+   *  share of the row; the images inside carry no cell identity of their own. */
+  image_row: {
+    group: "block",
+    content: "image{2,3}",
+    isolating: true,
+    attrs: { ...cellAttrs },
+    parseDOM: [{ tag: "div.image-row" }],
+    toDOM: () => ["div", { class: "image-row" }, 0],
+  },
+
   /** A calc statement, edited as text and shown typeset (calcView.ts). */
   calc: {
     group: "block",
@@ -204,8 +250,8 @@ export const schema = new Schema({ nodes, marks });
 
 /** Node types that are a cell's whole content (one top-level block each). */
 export const CELL_TYPES = new Set([
-  "paragraph", "heading", "bullet_list", "ordered_list", "blockquote", "horizontal_rule", "page_break", "calc", "code_block", "raw",
+  "paragraph", "heading", "bullet_list", "ordered_list", "blockquote", "horizontal_rule", "page_break", "image", "calc", "code_block", "raw",
 ]);
 
 /** Node types stored as prose cells. */
-export const PROSE_TYPES = new Set(["paragraph", "heading", "bullet_list", "ordered_list", "blockquote", "horizontal_rule", "page_break"]);
+export const PROSE_TYPES = new Set(["paragraph", "heading", "bullet_list", "ordered_list", "blockquote", "horizontal_rule", "page_break", "image", "image_row"]);

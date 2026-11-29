@@ -14,11 +14,16 @@
 
 mod agent_panel;
 mod agents;
+#[cfg(test)]
+mod bench;
 mod applog;
 mod connection;
 mod engine;
 mod figures;
+mod image_sources;
+mod images;
 mod library;
+mod overlay;
 mod login_path;
 mod proposals;
 mod python;
@@ -344,6 +349,255 @@ async fn activate_document(doc: String, s: State<'_, Shared>) -> Result<DocInfo>
 #[tauri::command]
 async fn create_document(path: PathBuf, s: State<'_, Shared>) -> Result<DocInfo> {
     s.lock("create_document").await.create(&path).await
+}
+
+// ---- Images (ADR-0031) ----
+
+/// Import image files chosen in the file dialog or dropped on the editor. The files are read
+/// and decoded off the session lock; only storing them takes it.
+#[tauri::command]
+async fn import_image_files(
+    paths: Vec<String>,
+    decision: Option<bool>,
+    doc: Option<String>,
+    s: State<'_, Shared>,
+) -> Result<Vec<session::ImportOutcome>> {
+    let prefs = s.lock("import_image_files").await.on(doc.as_deref())?.image_prefs();
+    let planned = tokio::task::spawn_blocking(move || session::read_image_files(paths, &prefs, decision))
+        .await
+        .map_err(|e| e.to_string())?;
+    s.lock("import_image_files").await.on(doc.as_deref())?.store_planned(planned).await
+}
+
+/// Import a pasted image: its bytes are the request body (not base64); the document, the file
+/// name (URI-encoded) and the answer to "reduce?" (`reduce` or `keep`) come as headers.
+#[tauri::command]
+async fn import_image_bytes(request: tauri::ipc::Request<'_>, s: State<'_, Shared>) -> Result<Vec<session::ImportOutcome>> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the image's bytes".into());
+    };
+    let header = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).map(str::to_owned);
+    let doc = header("x-cruncha-doc");
+    let name = header("x-cruncha-name").map(|n| percent_decode(&n)).unwrap_or_default();
+    let decision = match header("x-cruncha-decision").as_deref() {
+        Some("reduce") => Some(true),
+        Some("keep") => Some(false),
+        _ => None,
+    };
+    let bytes = bytes.clone();
+    let prefs = s.lock("import_image_bytes").await.on(doc.as_deref())?.image_prefs();
+    let planned = tokio::task::spawn_blocking(move || {
+        let plan = images::plan(&bytes, &prefs, decision);
+        vec![session::ImportFile { name, size: bytes.len(), plan, from: None }]
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    s.lock("import_image_bytes").await.on(doc.as_deref())?.store_planned(planned).await
+}
+
+/// `%XX` escapes decoded (a pasted file's name, sent with `encodeURIComponent`).
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && i + 2 < b.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Answer "reduce?" for imports that asked (their tokens).
+#[tauri::command]
+async fn decide_images(tokens: Vec<String>, reduce: bool, s: State<'_, Shared>) -> Result<Vec<session::ImportOutcome>> {
+    s.lock("decide_images").await.decide_images(tokens, reduce).await
+}
+
+/// Reload from file (ADR-0031 §8): re-import the file the image came from. The file is read
+/// and decoded off the session lock.
+#[tauri::command]
+async fn reload_image(asset: String, doc: Option<String>, s: State<'_, Shared>) -> Result<session::ReloadOutcome> {
+    let (source, prefs) = {
+        let s = s.lock("reload_image").await;
+        let source = s.image_source(&asset).ok_or("this computer doesn't know the file this image came from (it was pasted, or imported elsewhere)")?;
+        (source, s.image_prefs())
+    };
+    let file = tokio::task::spawn_blocking(move || session::read_reload(&source, &prefs)).await.map_err(|e| e.to_string())??;
+    match file {
+        None => Ok(session::ReloadOutcome::Unchanged),
+        Some(f) => s.lock("reload_image").await.on(doc.as_deref())?.store_reload(&asset, f).await,
+    }
+}
+
+/// What the info strip and Reset edits need about a stored image.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImageFacts {
+    /// Bytes stored.
+    bytes: u64,
+    /// The image's own orientation (its EXIF tag), what Reset edits returns to.
+    orient: u8,
+    flip: bool,
+    /// The file it was imported from, when this computer knows it (Reload from file).
+    source: Option<String>,
+}
+
+/// An image's stored size and own orientation, read off the session lock (header only).
+#[tauri::command]
+async fn image_info(
+    asset: String,
+    doc: String,
+    r: State<'_, std::sync::Arc<images::Renditions>>,
+    sources: State<'_, image_sources::Shared>,
+) -> Result<ImageFacts> {
+    let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    let source = sources.lock().ok().and_then(|m| m.get(&asset).map(|s| s.path.clone()));
+    tokio::task::spawn_blocking(move || -> Result<ImageFacts> {
+        let bytes = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
+        let (orient, flip) = images::natural_file(&file)?;
+        Ok(ImageFacts { bytes, orient, flip, source })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// What "Reduce stored size…" would store, or (with `apply`) stores: the image as shown,
+/// smaller. Without `apply` only the size comes back (the dialog's "15.2 MB → 0.9 MB").
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn reduce_image(
+    asset: String,
+    orient: u8,
+    flip: bool,
+    crop: Option<[u32; 4]>,
+    angle: Option<f64>,
+    adjust: Option<[f64; 2]>,
+    max_edge: u32,
+    format: images::ReduceFormat,
+    quality: u8,
+    apply: bool,
+    doc: String,
+    s: State<'_, Shared>,
+    r: State<'_, std::sync::Arc<images::Renditions>>,
+) -> Result<session::ImageView> {
+    let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    let view = images::View {
+        orient: orient % 4,
+        flip,
+        crop,
+        width: 0,
+        print: false,
+        angle: images::angle_of(angle.unwrap_or(0.0)),
+        adjust: adjust.and_then(|[b, c]| images::adjust_of(b, c)),
+    };
+    let p = tokio::task::spawn_blocking(move || -> Result<images::Prepared> {
+        let src = std::fs::read(&file).map_err(|e| e.to_string())?;
+        images::reduce(&src, &view, max_edge, format, quality)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    if !apply {
+        return Ok(session::ImageView::unstored(&p));
+    }
+    s.lock("reduce_image").await.on(Some(&doc))?.store_reduced(p, &asset).await
+}
+
+/// Copy Image: the image as shown (turned, mirrored, cropped; at most `width` pixels wide) onto
+/// the system clipboard, for email, other reports and other tools.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn copy_image(
+    asset: String,
+    orient: u8,
+    flip: bool,
+    crop: Option<[u32; 4]>,
+    width: u32,
+    overlay: Option<String>,
+    angle: Option<f64>,
+    adjust: Option<[f64; 2]>,
+    doc: String,
+    r: State<'_, std::sync::Arc<images::Renditions>>,
+) -> Result<()> {
+    let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
+    let view = images::View {
+        orient: orient % 4,
+        flip,
+        crop,
+        width,
+        print: false,
+        angle: images::angle_of(angle.unwrap_or(0.0)),
+        adjust: adjust.and_then(|[b, c]| images::adjust_of(b, c)),
+    };
+    tokio::task::spawn_blocking(move || -> Result<()> {
+        let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
+        let (img, _) = images::shown(&bytes, &view)?;
+        // As shown: with its annotations (ADR-0031 §11).
+        let rgba = match overlay::draw(&img, overlay.as_deref().unwrap_or("[]"))? {
+            Some(drawn) => drawn,
+            None => img.to_rgba8(),
+        };
+        let (w, h) = (rgba.width() as usize, rgba.height() as usize);
+        let mut clip = arboard::Clipboard::new().map_err(|e| format!("can't reach the clipboard: {e}"))?;
+        clip.set_image(arboard::ImageData { width: w, height: h, bytes: std::borrow::Cow::Owned(rgba.into_raw()) })
+            .map_err(|e| format!("can't copy the image: {e}"))?;
+        applog::info("image", format!("copied {} to the clipboard ({w}×{h})", &asset[..12]));
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Bytes of image renditions in the cache (Settings → Images).
+#[tauri::command]
+async fn image_cache_bytes(s: State<'_, Shared>) -> Result<u64> {
+    Ok(s.lock("image_cache_bytes").await.image_cache_bytes())
+}
+
+#[tauri::command]
+async fn clear_image_cache(s: State<'_, Shared>) -> Result<u64> {
+    Ok(s.lock("clear_image_cache").await.clear_image_cache())
+}
+
+/// A `cruncha-image://localhost/<doc>/<asset>?o=…&f=…&c=…&w=…` request: the asset's rendition,
+/// found and made without the session lock (ADR-0031 §4).
+fn image_response(renditions: &images::Renditions, uri: &tauri::http::Uri) -> tauri::http::Response<Vec<u8>> {
+    let fail = |status: u16, why: &str| {
+        tauri::http::Response::builder()
+            .status(status)
+            .header("Content-Type", "text/plain")
+            .body(why.as_bytes().to_vec())
+            .unwrap()
+    };
+    let mut parts = uri.path().trim_start_matches('/').split('/');
+    let (Some(doc), Some(asset), None) = (parts.next(), parts.next(), parts.next()) else {
+        return fail(400, "bad image address");
+    };
+    let Some(file) = renditions.asset_file(doc, asset) else {
+        return fail(404, "no such image in an open document");
+    };
+    let view = images::View::from_query(uri.query().unwrap_or_default());
+    match renditions.get(asset, &file, &view) {
+        Ok((bytes, mime)) => tauri::http::Response::builder()
+            .status(200)
+            .header("Content-Type", mime)
+            // The address names everything that made the rendition, and assets never change.
+            .header("Cache-Control", "max-age=31536000, immutable")
+            .header("X-Content-Type-Options", "nosniff")
+            .body(bytes)
+            .unwrap(),
+        Err(e) => {
+            applog::warn("image", format!("rendition of {} failed: {e}", &asset[..12]));
+            fail(500, &e)
+        }
+    }
 }
 
 #[tauri::command]
@@ -805,6 +1059,8 @@ struct ExportView {
     timed_out: bool,
     /// Figures printed as FIGURE NOT RENDERED (the app hadn't drawn them; ADR-0017 §4).
     figures_missing: usize,
+    /// Image blocks printed as IMAGE MISSING (ADR-0031 §6).
+    images_missing: usize,
 }
 
 /// Typeset a version to a PDF at `path`: the latest (`at` absent), a past version or a
@@ -850,6 +1106,15 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         })
         .filter(|o| matches!(o, cruncha_report::Output::Figure { path: None, .. }))
         .count();
+    let images_missing = report
+        .blocks
+        .iter()
+        .flat_map(|b| match b {
+            cruncha_report::Block::ImageRow { images, .. } => images.iter().collect::<Vec<_>>(),
+            b => vec![b],
+        })
+        .filter(|b| matches!(b, cruncha_report::Block::Image { path: None, .. }))
+        .count();
     let rendered = tokio::task::spawn_blocking(move || cruncha_report::render(&report, files))
         .await
         .map_err(|e| e.to_string())?
@@ -863,6 +1128,7 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         problems,
         timed_out,
         figures_missing,
+        images_missing,
     })
 }
 
@@ -1067,14 +1333,24 @@ fn log_save(path: PathBuf, text: String) -> Result<()> {
 
 /// Save cells from the editor as a new snippet; returns its key.
 #[tauri::command]
-async fn template_save(details: library::Details, cells: Vec<library::CellView>, s: State<'_, Shared>) -> Result<String> {
-    s.lock("template_save").await.library().save_snippet(&details, &cells)
+async fn template_save(details: library::Details, cells: Vec<library::CellView>, doc: Option<String>, s: State<'_, Shared>) -> Result<String> {
+    let mut s = s.lock("template_save").await;
+    let assets = if s.is_open() { s.on(doc.as_deref())?.snippet_assets(&cells).await? } else { vec![] };
+    s.library().save_snippet(&details, &cells, assets)
 }
 
 /// Replace a snippet's cells with the editor's selection.
 #[tauri::command]
-async fn template_update_cells(key: String, cells: Vec<library::CellView>, s: State<'_, Shared>) -> Result<String> {
-    s.lock("template_update_cells").await.library().update_cells(&key, &cells)
+async fn template_update_cells(key: String, cells: Vec<library::CellView>, doc: Option<String>, s: State<'_, Shared>) -> Result<String> {
+    let mut s = s.lock("template_update_cells").await;
+    let assets = if s.is_open() { s.on(doc.as_deref())?.snippet_assets(&cells).await? } else { vec![] };
+    s.library().update_cells(&key, &cells, assets)
+}
+
+/// Store a template's images (ADR-0031 item 13) in the document before inserting its cells.
+#[tauri::command]
+async fn template_store_assets(key: String, doc: Option<String>, s: State<'_, Shared>) -> Result<usize> {
+    s.lock("template_store_assets").await.on(doc.as_deref())?.store_template_assets(&key).await
 }
 
 /// Change a snippet's title, summary, category and tags; returns its (new) key.
@@ -1179,6 +1455,7 @@ pub fn run() {
                 .with_python(python, worker_dir(app))
                 .with_rust(app.path().app_data_dir()?.join("rust"))
                 .with_figure_cache(app.path().app_cache_dir()?.join("figures"))
+                .with_image_cache(app.path().app_cache_dir()?.join("images"))
                 .with_library(templates_dir(app.handle()), app.path().app_data_dir()?.join("library"));
             let handle = app.handle().clone();
             session.on_results(move |ev| {
@@ -1208,6 +1485,8 @@ pub fn run() {
             {
                 applog::warn("app", format!("couldn't open {}: {e}", PathBuf::from(&path).display()));
             }
+            app.manage(session.renditions());
+            app.manage(session.image_sources());
             let shared: Shared = std::sync::Arc::new(applog::SessionLock::new(session));
             shared.watch();
             // Background tabs' Python stops after 10 idle minutes (ADR-0024), checked each minute
@@ -1243,6 +1522,18 @@ pub fn run() {
             app.manage::<PanelState>(Default::default());
             Ok(())
         })
+        // Images' renditions (ADR-0031 §4), made on a blocking thread, never under the session lock.
+        .register_asynchronous_uri_scheme_protocol("cruncha-image", |ctx, req, responder| {
+            let renditions = ctx.app_handle().try_state::<std::sync::Arc<images::Renditions>>().map(|r| r.inner().clone());
+            let uri = req.uri().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let resp = match renditions {
+                    Some(r) => image_response(&r, &uri),
+                    None => tauri::http::Response::builder().status(503).body(Vec::new()).unwrap(),
+                };
+                responder.respond(resp);
+            });
+        })
         // Figure frames (ADR-0020): their own origin and CSP, sandboxed by the page.
         .register_uri_scheme_protocol("cruncha-figure", |_ctx, req| {
             let (status, mime, body) = figures::frame_file(req.uri().path());
@@ -1255,6 +1546,15 @@ pub fn run() {
                 .unwrap()
         })
         .invoke_handler(tauri::generate_handler![
+            import_image_files,
+            image_info,
+            reduce_image,
+            copy_image,
+            import_image_bytes,
+            decide_images,
+            reload_image,
+            image_cache_bytes,
+            clear_image_cache,
             open_document,
             open_documents,
             paste_clashes,
@@ -1323,6 +1623,7 @@ pub fn run() {
             log_save,
             template_save,
             template_update_cells,
+            template_store_assets,
             template_update_details,
             template_duplicate,
             template_delete,

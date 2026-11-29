@@ -30,6 +30,12 @@ The display unit after the selector (`kip·ft`) must be dimensionally compatible
 
 Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware** (ADR-0007), so `?` and `??` behave the same.
 
+### How numbers show (ADR-0034)
+
+- **Decimal places and separators are settings**, not part of a calc: Settings → New documents → Numbers for the app, and Document settings → Numbers for one document (the document's wins). Places are Automatic (up to 15 significant digits) or a fixed 0–8 (always shown: 2.50). Separators can be `1,234.56`, `1.234,56`, `1 234,56`, `1 234.56`, `1’234.56` or `12,34,567.89`.
+- **Always write numbers in a source with a dot and no thousands separators** (`F = 1234.56 kN`), whatever the document shows. A result such as `1.234,56 kN` in `read_doc` (its header says when) is one thousand two hundred thirty-four.
+- A `format = "f3"` calc changes the places for the calcs after it (Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
+
 ## Units
 
 - Write units after the number: `100 lbf/ft`, `25 MPa`, `3 ft 6 in`. Use `·` or a space for products, and `/` and `^` (or superscripts) in compound units.

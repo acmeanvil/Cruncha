@@ -1,0 +1,79 @@
+{
+  "width": 1600,
+  "height": 900,
+  "shapes": [
+    {
+      "id": "a",
+      "type": "arrow",
+      "x1": 0.1,
+      "y1": 0.1,
+      "x2": 0.4,
+      "y2": 0.35,
+      "color": "#d62728",
+      "width": 0.004,
+      "text": "",
+      "size": 0.032
+    },
+    {
+      "id": "b",
+      "type": "line",
+      "x1": 0.05,
+      "y1": 0.9,
+      "x2": 0.95,
+      "y2": 0.9,
+      "color": "#000000",
+      "width": 0.002,
+      "text": "",
+      "size": 0.032
+    },
+    {
+      "id": "c",
+      "type": "rect",
+      "x1": 0.6,
+      "y1": 0.2,
+      "x2": 0.5,
+      "y2": 0.6,
+      "color": "#1f77b4",
+      "width": 0.008,
+      "text": "",
+      "size": 0.032
+    },
+    {
+      "id": "d",
+      "type": "ellipse",
+      "x1": 0.7,
+      "y1": 0.6,
+      "x2": 0.9,
+      "y2": 0.8,
+      "color": "#2ca02c",
+      "width": 0.004,
+      "text": "",
+      "size": 0.032
+    },
+    {
+      "id": "e",
+      "type": "text",
+      "x1": 0.05,
+      "y1": 0.05,
+      "x2": 0,
+      "y2": 0,
+      "color": "#ffffff",
+      "width": 0.004,
+      "text": "Peak <σ>\nload case 3",
+      "size": 0.048
+    },
+    {
+      "id": "f",
+      "type": "leader",
+      "x1": 0.45,
+      "y1": 0.4,
+      "x2": 0.2,
+      "y2": 0.7,
+      "color": "#ff7f0e",
+      "width": 0.004,
+      "text": "Fillet & weld",
+      "size": 0.022
+    }
+  ],
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1600 900\" width=\"1600\" height=\"900\" overflow=\"hidden\"><line x1=\"160\" y1=\"90\" x2=\"599.44\" y2=\"295.99\" stroke=\"#d62728\" stroke-width=\"6.4\" stroke-linecap=\"round\" fill=\"none\"/><polygon points=\"640,315 590.88,314.24 607.99,277.73\" fill=\"#d62728\"/><line x1=\"80\" y1=\"810\" x2=\"1520\" y2=\"810\" stroke=\"#000000\" stroke-width=\"3.2\" stroke-linecap=\"round\" fill=\"none\"/><rect x=\"800\" y=\"180\" width=\"160\" height=\"360\" stroke=\"#1f77b4\" stroke-width=\"12.8\" stroke-linecap=\"round\" fill=\"none\"/><ellipse cx=\"1280\" cy=\"630\" rx=\"160\" ry=\"90\" stroke=\"#2ca02c\" stroke-width=\"6.4\" stroke-linecap=\"round\" fill=\"none\"/><text x=\"80\" y=\"25.8\" font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"76.8\" text-anchor=\"start\" fill=\"none\" stroke=\"#000000\" stroke-width=\"13.82\" stroke-linejoin=\"round\">Peak &lt;σ&gt;</text><text x=\"80\" y=\"25.8\" font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"76.8\" text-anchor=\"start\" fill=\"#ffffff\">Peak &lt;σ&gt;</text><text x=\"80\" y=\"117.96\" font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"76.8\" text-anchor=\"start\" fill=\"none\" stroke=\"#000000\" stroke-width=\"13.82\" stroke-linejoin=\"round\">load case 3</text><text x=\"80\" y=\"117.96\" font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"76.8\" text-anchor=\"start\" fill=\"#ffffff\">load case 3</text><line x1=\"320\" y1=\"630\" x2=\"682.87\" y2=\"385.06\" stroke=\"#ff7f0e\" stroke-width=\"6.4\" stroke-linecap=\"round\" fill=\"none\"/><polygon points=\"720,360 694.15,401.77 671.59,368.35\" fill=\"#ff7f0e\"/><text x=\"309.44\" y=\"642.32\" font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"35.2\" text-anchor=\"end\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"6.34\" stroke-linejoin=\"round\">Fillet &amp; weld</text><text x=\"309.44\" y=\"642.32\" font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"35.2\" text-anchor=\"end\" fill=\"#ff7f0e\">Fillet &amp; weld</text></svg>"
+}

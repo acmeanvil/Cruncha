@@ -7,4 +7,6 @@ license.workspace = true
 
 [dependencies]
 pulldown-cmark = { version = "0.13", default-features = false }
-serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+# raw_value: an image's `overlay` and `adjust` (ADR-0031 §11) pass through byte for byte.
+serde_json = { version = "1", features = ["raw_value"] }

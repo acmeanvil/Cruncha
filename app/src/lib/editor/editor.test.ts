@@ -150,6 +150,24 @@ describe("saving", () => {
     expect(commit.mock.calls[2][0][0].cell.provenance).toEqual({ state: "human" });
   });
 
+  test("new leaf blocks (image, rule, page break) are saved; an empty paragraph waits", async () => {
+    commit.mockResolvedValue({ info: {}, results: {} });
+    const t = setup(SAMPLE);
+    const s = t.get();
+    const H = "9f2c0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab";
+    const nodes = [
+      schema.nodes.image.create({ asset: H, mime: "image/png", px: [400, 200] }),
+      schema.nodes.horizontal_rule.create(),
+      schema.nodes.page_break.create(),
+      schema.nodes.paragraph.create(),
+    ];
+    t.set(s.apply(s.tr.insert(s.doc.content.size, nodes)));
+    await t.sync.flush();
+    expect(commit).toHaveBeenCalledTimes(1);
+    const types = commit.mock.calls[0][0].map((c: { cell: Cell }) => JSON.parse(c.cell.source).type);
+    expect(types).toEqual(["image", "horizontal_rule", "page_break"]);
+  });
+
   test("only changed cells are sent, keeping their bookkeeping", async () => {
     commit.mockResolvedValue({ info: {}, results: {} });
     const t = setup(SAMPLE);

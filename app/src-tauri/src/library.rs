@@ -419,17 +419,20 @@ impl Library {
             references: Vec::new(),
             tests: Vec::new(),
             table: None,
+            assets: Vec::new(),
         })
     }
 
     /// Save cells from the editor as a new snippet in the user's library. Its inputs are
     /// the names its calcs define with a placeholder (`_`). Returns its key.
-    pub fn save_snippet(&self, details: &Details, cells: &[CellView]) -> Result<String> {
+    /// `assets`: the images the cells show (ADR-0031 item 13), kept in the file.
+    pub fn save_snippet(&self, details: &Details, cells: &[CellView], assets: Vec<cruncha_templates::Asset>) -> Result<String> {
         let cells: Vec<Cell> = cells.iter().map(template_cell).collect::<Result<_>>()?;
         if cells.is_empty() {
             return Err("select the cells to save first".into());
         }
-        let manifest = self.manifest(details, self.new_id(&details.title), &cells)?;
+        let mut manifest = self.manifest(details, self.new_id(&details.title), &cells)?;
+        manifest.assets = assets;
         let path = self.new_path(&manifest.title, None);
         write_atomic(&path, &cruncha_templates::write(&Template { manifest, cells })?)?;
         Ok(self.user_key(&path))
@@ -445,13 +448,14 @@ impl Library {
 
     /// Replace a snippet's cells (a new minor version). Inputs follow the placeholders;
     /// the worked examples stay, so the tests say if they no longer hold.
-    pub fn update_cells(&self, key: &str, cells: &[CellView]) -> Result<String> {
+    pub fn update_cells(&self, key: &str, cells: &[CellView], assets: Vec<cruncha_templates::Asset>) -> Result<String> {
         let (path, mut t) = self.user_only(key)?;
         let cells: Vec<Cell> = cells.iter().map(template_cell).collect::<Result<_>>()?;
         if cells.is_empty() {
             return Err("select the cells to save first".into());
         }
         t.manifest.inputs = cruncha_templates::placeholder_inputs(&cells);
+        t.manifest.assets = assets;
         t.manifest.version = bump(&t.manifest.version, true);
         t.cells = cells;
         write_atomic(&path, &cruncha_templates::write(&t)?)?;
@@ -616,7 +620,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let l = lib(d.path());
         let details = Details { title: "Factored load (LRFD)".into(), category: vec!["Loads".into()], ..Default::default() };
-        let key = l.save_snippet(&details, &cells()).unwrap();
+        let key = l.save_snippet(&details, &cells(), vec![]).unwrap();
         assert_eq!(key, "user:factored-load-lrfd.cruncha.md");
         let det = l.detail(&key, &BTreeSet::new()).unwrap();
         assert_eq!((det.summary.id.as_str(), det.summary.version.as_str()), ("user.factored-load-lrfd", "1.0.0"));
@@ -625,12 +629,12 @@ mod tests {
         assert!(det.problems.is_empty(), "{:?}", det.problems);
 
         // A second snippet with the same title gets its own id and file.
-        let second = l.save_snippet(&details, &cells()[1..2]).unwrap();
+        let second = l.save_snippet(&details, &cells()[1..2], vec![]).unwrap();
         assert_eq!(second, "user:factored-load-lrfd-2.cruncha.md");
         assert_eq!(l.detail(&second, &BTreeSet::new()).unwrap().summary.id, "user.factored-load-lrfd-2");
 
         // Update the cells: a minor version; edit details: a patch version and a new file name.
-        l.update_cells(&key, &cells()[1..]).unwrap();
+        l.update_cells(&key, &cells()[1..], vec![]).unwrap();
         assert_eq!(l.detail(&key, &BTreeSet::new()).unwrap().summary.version, "1.1.0");
         let renamed = l.update_details(&key, &Details { title: "Load combination 2".into(), ..details.clone() }).unwrap();
         assert_eq!(renamed, "user:load-combination-2.cruncha.md");
@@ -662,7 +666,7 @@ mod tests {
         assert_eq!(det.summary.id, "user.physics.kinematics.fromTime");
         assert!(det.summary.title.ends_with("(copy)"));
         assert!(det.tests.iter().all(|t| t.passed), "its worked examples come along");
-        assert!(l.update_cells(&src.key, &cells()).is_err(), "the built-in one stays as it is");
+        assert!(l.update_cells(&src.key, &cells(), vec![]).is_err(), "the built-in one stays as it is");
 
         // Export it, and importing it again is refused: the id is taken.
         let out = d.path().join("out.cruncha.md");

@@ -64,6 +64,10 @@ pub fn prose_source(text: &str) -> Result<String, String> {
     let pieces = cruncha_prose::from_markdown(text);
     match pieces.as_slice() {
         [] => Ok(cruncha_prose::to_json(&Block::Paragraph(vec![]))),
+        // Agents don't add or replace pictures (ADR-0031 §9): `op image` edits an image's text.
+        [Piece::Prose(Block::Image(_) | Block::ImageRow(_))] => {
+            Err("agents can't add or replace images; change an image's caption, alt text, width or crop with op image".into())
+        }
         [Piece::Prose(b)] => Ok(cruncha_prose::to_json(b)),
         _ if pieces.iter().any(|p| !matches!(p, Piece::Prose(_))) => Err(
             "a prose cell can't hold a fenced calc, python, rust or tex block: propose that as its own cell (kind calc or python)"
@@ -121,7 +125,7 @@ pub fn to_changes(
     for e in edits {
         let id = match &e {
             Edit::Insert { .. } => None,
-            Edit::Modify { id, .. } | Edit::Delete { id } => Some(id.clone()),
+            Edit::Modify { id, .. } | Edit::Delete { id } | Edit::Image { id, .. } => Some(id.clone()),
         };
         if let Some(id) = &id {
             if touched.contains(id) {
@@ -152,6 +156,9 @@ pub fn to_changes(
                     return Err(format!("modify {id}: give a new source, a description, or both"));
                 }
                 let prose = by_id[id.as_str()].kind == CellKind::Prose;
+                if prose && source.is_some() && image_of(by_id[id.as_str()]).is_some() {
+                    return Err(format!("cell {id} is an image: change its caption, alt text, width or crop with op image"));
+                }
                 let source = match source {
                     Some(s) if prose => Some(prose_source(&s)?),
                     s => s,
@@ -163,9 +170,81 @@ pub fn to_changes(
                 let base_rev = check_existing(&id)?;
                 ProposedChange::Delete { id, base_rev }
             }
+            Edit::Image { id, caption, alt, width, crop, index } => {
+                let base_rev = check_existing(&id)?;
+                // A row (ADR-0031 item 11): the image at `index`; the others are written back as they are.
+                let (mut row, at) = match (cruncha_prose::parse_json(&by_id[id.as_str()].source), index) {
+                    (cruncha_prose::Block::Image(i), None | Some(0)) if by_id[id.as_str()].kind == CellKind::Prose => (vec![*i], None),
+                    (cruncha_prose::Block::ImageRow(r), Some(n)) if n < r.len() => (r, Some(n)),
+                    (cruncha_prose::Block::ImageRow(r), _) => {
+                        return Err(format!("cell {id} is a row of {} images: give `index` (from 0) for the one to change", r.len()))
+                    }
+                    _ => return Err(format!("cell {id} isn't an image")),
+                };
+                let mut i = row[at.unwrap_or(0)].clone();
+                if caption.is_none() && alt.is_none() && width.is_none() && crop.is_none() {
+                    return Err(format!("image {id}: give a caption, alt, width or crop"));
+                }
+                if let Some(c) = caption {
+                    i.caption = c.trim().to_owned();
+                }
+                if let Some(a) = alt {
+                    i.alt = a.trim().to_owned();
+                }
+                if let Some(w) = width {
+                    if !(0.1..=1.0).contains(&w) {
+                        return Err(format!("image {id}: width is a fraction of the text width, 0.1 to 1 (not {w})"));
+                    }
+                    i.width = w;
+                }
+                if let Some(c) = crop {
+                    let new = image_crop(&i, &c).map_err(|e| format!("image {id}: {e}"))?;
+                    // Annotations sit in the cropped frame's coordinates; the editor moves them
+                    // with a crop, a proposal can't (ADR-0031 §11).
+                    if new != i.crop && !crate::overlay::shapes(&i.overlay).is_empty() {
+                        return Err(format!("image {id} has annotations: its crop is changed in the app, which keeps them on the picture"));
+                    }
+                    i.crop = new;
+                }
+                let source = match at {
+                    None => cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(i))),
+                    Some(n) => {
+                        row[n] = i;
+                        // The images' shares of the row can't add up to more than all of it.
+                        let total: f64 = row.iter().map(|x| x.width).sum();
+                        if total > 1.0001 {
+                            return Err(format!("image {id}: in a row, the widths are shares of the row and add up to at most 1 (now {total:.2})"));
+                        }
+                        cruncha_prose::to_json(&cruncha_prose::Block::ImageRow(row))
+                    }
+                };
+                ProposedChange::Modify { id, base_rev, source: Some(source), attrs: None }
+            }
         });
     }
     Ok(out)
+}
+
+/// The image block a prose cell holds, if it is one.
+fn image_of(c: &Cell) -> Option<cruncha_prose::Image> {
+    match cruncha_prose::parse_json(&c.source) {
+        cruncha_prose::Block::Image(i) if c.kind == CellKind::Prose => Some(*i),
+        cruncha_prose::Block::ImageRow(mut r) if c.kind == CellKind::Prose && !r.is_empty() => Some(r.remove(0)),
+        _ => None,
+    }
+}
+
+/// An agent's crop (`[x, y, w, h]` in the turned image's pixels; `[]`: none), checked.
+fn image_crop(i: &cruncha_prose::Image, c: &[u32]) -> Result<Option<[u32; 4]>, String> {
+    let (tw, th) = if i.orient % 2 == 1 { (i.px[1], i.px[0]) } else { (i.px[0], i.px[1]) };
+    match *c {
+        [] => Ok(None),
+        [x, y, w, h] if w > 0 && h > 0 && x.checked_add(w).is_some_and(|r| r <= tw) && y.checked_add(h).is_some_and(|b| b <= th) => {
+            Ok(Some([x, y, w, h]))
+        }
+        [_, _, _, _] => Err(format!("the crop must lie inside the image as turned, {tw}×{th} px, with a width and height")),
+        _ => Err("crop is [x, y, width, height], or [] for none".into()),
+    }
 }
 
 /// Cells of a proposal whose base revision is gone: changed or deleted since.
@@ -460,5 +539,66 @@ mod tests {
         assert_eq!(list["content"][0]["content"][0]["content"][0]["marks"][0]["type"], "strong");
         assert!(prose_source("one\n\ntwo").unwrap_err().contains("has 2"));
         assert!(prose_source("```calc\nx = 1\n```").unwrap_err().contains("its own cell"));
+    }
+
+    #[test]
+    fn agents_edit_an_images_text_width_and_crop_but_never_its_picture() {
+        let hash = "9f2c".repeat(16);
+        let img = cruncha_prose::Image { asset: hash.clone(), mime: "image/png".into(), px: [400, 200], orient: 1, caption: "Stress".into(), ..Default::default() };
+        let mut c = Cell::new(CellKind::Prose, "a0", cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(img))));
+        c.id = "I".into();
+        let mut p = Cell::new(CellKind::Prose, "a1", prose_source("text").unwrap());
+        p.id = "P".into();
+        let cells = vec![c, p];
+        let revs = HashMap::from([("I".to_owned(), 3), ("P".to_owned(), 3)]);
+        let image = |caption: Option<&str>, width: Option<f64>, crop: Option<Vec<u32>>| Edit::Image {
+            id: "I".into(),
+            caption: caption.map(str::to_owned),
+            alt: Some("Contours".into()),
+            width,
+            crop,
+            index: None,
+        };
+
+        let out = to_changes(vec![image(Some("Von Mises stress"), Some(0.5), Some(vec![10, 20, 100, 300]))], &cells, &revs, Some(3)).unwrap();
+        let [ProposedChange::Modify { source: Some(src), base_rev: 3, .. }] = out.as_slice() else { panic!("{out:?}") };
+        let cruncha_prose::Block::Image(i) = cruncha_prose::parse_json(src) else { panic!("{src}") };
+        assert_eq!((i.asset.as_str(), i.caption.as_str(), i.alt.as_str(), i.width, i.crop), (hash.as_str(), "Von Mises stress", "Contours", 0.5, Some([10, 20, 100, 300])));
+        assert_eq!(src, &cruncha_prose::to_json(&cruncha_prose::Block::Image(i.clone())), "written as the editor writes it");
+        // [] removes the crop.
+        let out = to_changes(vec![image(None, None, Some(vec![]))], &cells, &revs, None).unwrap();
+        let [ProposedChange::Modify { source: Some(src), .. }] = out.as_slice() else { panic!() };
+        assert!(matches!(cruncha_prose::parse_json(src), cruncha_prose::Block::Image(i) if i.crop.is_none()));
+
+        // The turned image is 200 × 400: a crop outside it, a bad width, a non-image are refused.
+        let err = |e: Edit| to_changes(vec![e], &cells, &revs, None).unwrap_err();
+        assert!(err(image(None, None, Some(vec![0, 0, 300, 100]))).contains("200×400"));
+        assert!(err(image(None, Some(1.5), None)).contains("0.1 to 1"));
+        assert!(err(Edit::Image { id: "P".into(), caption: Some("x".into()), alt: None, width: None, crop: None, index: None }).contains("isn't an image"));
+        // In a row: the image at `index`; the widths stay shares of the row.
+        let mut r = Cell::new(
+            CellKind::Prose,
+            "a2",
+            cruncha_prose::to_json(&cruncha_prose::Block::ImageRow(vec![
+                cruncha_prose::Image { asset: hash.clone(), mime: "image/png".into(), px: [400, 200], width: 0.49, caption: "A".into(), ..Default::default() },
+                cruncha_prose::Image { asset: hash.clone(), mime: "image/png".into(), px: [400, 200], width: 0.49, caption: "B".into(), ..Default::default() },
+            ])),
+        );
+        r.id = "R".into();
+        let cells = [cells.clone(), vec![r]].concat();
+        let revs = HashMap::from([("I".to_owned(), 3), ("P".to_owned(), 3), ("R".to_owned(), 3)]);
+        let row_edit = |index: Option<usize>, width: Option<f64>| Edit::Image { id: "R".into(), caption: Some("B, load case 3".into()), alt: None, width, crop: None, index };
+        let out = to_changes(vec![row_edit(Some(1), None)], &cells, &revs, None).unwrap();
+        let [ProposedChange::Modify { source: Some(src), .. }] = out.as_slice() else { panic!() };
+        let cruncha_prose::Block::ImageRow(row) = cruncha_prose::parse_json(src) else { panic!("{src}") };
+        assert_eq!((row[0].caption.as_str(), row[1].caption.as_str()), ("A", "B, load case 3"));
+        assert!(to_changes(vec![row_edit(None, None)], &cells, &revs, None).unwrap_err().contains("index"));
+        assert!(to_changes(vec![row_edit(Some(1), Some(0.8))], &cells, &revs, None).unwrap_err().contains("at most 1"));
+        let err = |e: Edit| to_changes(vec![e], &cells, &revs, None).unwrap_err();
+
+        // No picture through Markdown: not a new one, not a replacement.
+        let md = format!("![Stress](cruncha-asset:{hash})");
+        assert!(err(Edit::Insert { after: None, kind: "prose".into(), source: md.clone(), description: None }).contains("can't add or replace images"));
+        assert!(err(Edit::Modify { id: "I".into(), source: Some(md), description: None }).contains("op image"));
     }
 }

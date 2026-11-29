@@ -18,14 +18,14 @@ const cell: Cell = {
   provenance: { state: "human" }, modified_by: "", modified_at_us: 0,
 };
 
-function mount(result: CellResult, onRun = vi.fn(), onRunKey = vi.fn()) {
+function mount(result: CellResult, onRun = vi.fn(), onRunKey = vi.fn(), keepImage?: (id: string, o: unknown) => void) {
   const host = document.createElement("div");
   document.body.replaceChildren(host);
   const results = new Results();
   const stop = vi.fn();
   const view = new EditorView(host, {
     state: EditorState.create({ doc: docFromCells([cell]), plugins: editorPlugins(() => {}, onRunKey) }),
-    nodeViews: { code_block: (n, v) => new CodeView(n, v, results, { run: onRun, stop }) },
+    nodeViews: { code_block: (n, v) => new CodeView(n, v, results, { run: onRun, stop, keepImage }) },
   });
   results.set({ PY: result }, new Map([["PY", "x = 1"]]));
   return { host, view, stop };
@@ -98,4 +98,14 @@ test("the stored results label says when a result wasn't reproduced on this comp
   expect(storedLabel({ by: "user:me@here", atUs: 0, env: "env-old", elsewhere: false, otherEnv: true }).text).toMatch(
     /with a different Python environment \(env-old\) · not run here$/,
   );
+});
+
+test("a picture output offers Keep as image, with the cell and the output", () => {
+  const keep = vi.fn();
+  const image = { kind: "image" as const, src: "data:image/png;base64,AAAA", width: 864, height: 345 };
+  const { host } = mount({ ...base, python: py({ outputs: [image, { kind: "text", text: "hello" }] }) } as CellResult, vi.fn(), vi.fn(), keep);
+  const buttons = host.querySelectorAll(".code-keep-button");
+  expect(buttons).toHaveLength(1); // the text output has none
+  (buttons[0] as HTMLButtonElement).click();
+  expect(keep).toHaveBeenCalledWith("PY", image);
 });

@@ -29,11 +29,15 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0023](0023-archive-major-versions.md) | Archive major versions (oldest first) from the History tab: snapshots and a save log kept, intermediate saves removed; agents can read archived snapshots (refines 0011) | Accepted |
 | [0024](0024-multiple-documents-and-cell-clipboard.md) | Several open documents in tabs, and cells that survive copy and paste (refines 0008, 0009) | Accepted |
 | [0025](0025-calc-engine-gaps-from-templates.md) | Fix the calc engine gaps found while converting templates: `sqrt(0)`, compound `@test`s, one-entry vectors, functions calling functions, √ units, lints (refines 0022) | Accepted |
-| [0026](0026-help-engine-and-documentation.md) | One help system: bundled Markdown pages, a help engine, inline help in the app (F1, "Why?" on errors, setting popovers), generated references, and a static site | Proposed |
+| [0026](0026-help-engine-and-documentation.md) | One help system: bundled Markdown pages, a help engine, inline help in the app (F1, "Why?" on errors, setting popovers), generated references, and a static site | Superseded by 0033 |
 | [0027](0027-table-templates.md) | Table templates: standard size tables (screws, nuts, washers, bolt grades, disc springs, pipe) browsed in the Templates tab, a row inserted as calcs (refines 0014 §6) | Accepted |
 | [0028](0028-page-breaks.md) | Page breaks: a `page_break` prose block (Markdown `\pagebreak`) that starts a new page in reports; inserted from the toolbar or ⌘⇧↵ | Accepted |
 | [0029](0029-debug-log-and-viewer.md) | A debug log of interface actions and backend operations (one file, a ring buffer), a session-lock watchdog and a page stall watch, and a Log viewer in the bottom panel | Accepted |
 | [0030](0030-windows-port.md) | Windows: interrupts by message, no Python runs until an AppContainer + Job Object sandbox, packaging | Accepted |
+| [0031](0031-image-blocks.md) | Image blocks: originals stored once in `assets/` (format 7), edited by attributes (crop, rotation, width, dpi), previewed and printed from cached renditions; crop dialog on Cropper.js; agents view them | Accepted (done 2026-11-28) |
+| [0032](0032-design-review.md) | A design review of Cruncha to date (after Puzzle's ADR-0090): one lead agent and two reviewers, findings with reproductions and tests, fixes as work packages | Accepted (runs after the major design work, before ADR-0033's help) |
+| [0033](0033-help-documentation.md) | Full help documentation: one Markdown source, a searchable tagged PDF manual in the Help menu, contextual help from the standard OS keys (F1, ⌃⌘?, Shift+F1) and native right-click menus ending in "Help on …"; one command table (supersedes 0026) | Proposed |
+| [0034](0034-number-display.md) | How results show numbers: decimal places (Automatic or a fixed 0–8) and separators (1,234.56, 1.234,56, …), app-wide and per document (the document wins); always typed with a dot | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

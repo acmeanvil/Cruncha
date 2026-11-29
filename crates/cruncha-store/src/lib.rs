@@ -6,6 +6,7 @@
 //! See `docs/design/02-document-model.md` §5.
 
 mod archive;
+mod assets;
 mod blobs;
 mod cell;
 mod error;
@@ -18,6 +19,7 @@ pub mod schema;
 mod store;
 
 pub use archive::ArchivedSave;
+pub use assets::{file_in as asset_file_in, hash as asset_hash, valid_hash as valid_asset_hash};
 pub use blobs::DEFAULT_BLOB_THRESHOLD;
 pub use cell::{Cell, CellDiff, CellKind, Change, Provenance};
 pub use error::{Error, Result};

@@ -2,14 +2,15 @@
 
 //! Prose cells. A prose cell's `source` is the ProseMirror JSON of one top-level editor block
 //! (app/src/lib/editor/schema.ts): a paragraph, a heading, a bulleted or numbered list, a
-//! block quote or a horizontal rule. This crate reads that JSON into a [`Block`] tree (for
+//! block quote, a horizontal rule, a page break or an image. This crate reads that JSON into a [`Block`] tree (for
 //! reports and the agents' text mirror), writes it back in exactly the form the editor writes
 //! it (so a cell written here doesn't look edited when the editor opens it), and converts
 //! Markdown both ways: agents propose prose as Markdown, the mirror shows it as Markdown,
 //! pasted Markdown becomes cells, and templates (ADR-0014) are Markdown files.
 //!
 //! The tree is deliberately small: what the editor's schema can hold. Markdown it can't hold
-//! degrades to text: an image becomes its alt text, raw HTML its source (except `<sub>`,
+//! degrades to text: an image becomes its alt text (except an image block, ADR-0031:
+//! `![caption](cruncha-asset:<sha256>){…}` alone in a top-level paragraph), raw HTML its source (except `<sub>`,
 //! `<sup>` and `<br>`), a heading inside a list or quote bold text, and a fenced code block
 //! that isn't a cell (not at the top level, or not `calc`, `python`, `rust` or `tex`) a
 //! paragraph in code type.
@@ -33,6 +34,194 @@ pub enum Block {
     Rule,
     /// A new page in reports (ADR-0028); only at the top level.
     PageBreak,
+    /// An image (ADR-0031); at the top level or in an image row.
+    Image(Box<Image>),
+    /// Two or three images side by side (ADR-0031 §11, item 11); only at the top level. Each
+    /// image's `width` is its share of the row.
+    ImageRow(Vec<Image>),
+}
+
+/// An image block's attributes (ADR-0031 §1, §11), in the order the editor's schema declares
+/// them, which is the order its JSON has. The pixels are an asset (`asset`, a SHA-256); every
+/// edit is an attribute here, so editing never copies the image.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Image {
+    /// SHA-256 of the original's bytes: its file in the container's `assets/`.
+    pub asset: String,
+    pub mime: String,
+    /// The original's pixel size.
+    pub px: [u32; 2],
+    /// Quarter turns clockwise (0–3), applied first; then `flip` (a horizontal mirror).
+    pub orient: u8,
+    pub flip: bool,
+    /// Free rotation in degrees, after `orient`; not built yet (§11), kept.
+    pub angle: f64,
+    /// `[x, y, w, h]` in pixels of the oriented, rotated image; `None`: all of it.
+    pub crop: Option<[u32; 4]>,
+    /// Printed width as a fraction of the text width (0.1–1).
+    pub width: f64,
+    /// Printed resolution; `None`: the document's.
+    pub dpi: Option<u32>,
+    pub caption: String,
+    pub alt: String,
+    /// The file name it was imported from (never a path).
+    pub origin: String,
+    /// The pixel size before an import reduction (§3).
+    pub reduced: Option<[u32; 2]>,
+    /// Annotations (§11), as JSON text; `[]`: none. Not interpreted yet, written back as read.
+    pub overlay: String,
+    /// Brightness/contrast (§11), as JSON text; `null`: none.
+    pub adjust: String,
+}
+
+impl Default for Image {
+    fn default() -> Self {
+        Image {
+            asset: String::new(),
+            mime: String::new(),
+            px: [0, 0],
+            orient: 0,
+            flip: false,
+            angle: 0.0,
+            crop: None,
+            width: 1.0,
+            dpi: None,
+            caption: String::new(),
+            alt: String::new(),
+            origin: String::new(),
+            reduced: None,
+            overlay: "[]".into(),
+            adjust: "null".into(),
+        }
+    }
+}
+
+/// An image row's children, as written.
+#[derive(serde::Deserialize, Default)]
+struct RawRow {
+    #[serde(default)]
+    content: Vec<Box<serde_json::value::RawValue>>,
+}
+
+/// An image block's `overlay` and `adjust`, exactly as written (other attributes are read
+/// leniently from the parsed JSON, so one mistyped attribute never loses the image).
+#[derive(serde::Deserialize, Default)]
+struct RawParts {
+    #[serde(default)]
+    attrs: Option<RawAttrs>,
+}
+
+#[derive(serde::Deserialize, Default)]
+struct RawAttrs {
+    #[serde(default)]
+    overlay: Option<Box<serde_json::value::RawValue>>,
+    #[serde(default)]
+    adjust: Option<Box<serde_json::value::RawValue>>,
+}
+
+impl Image {
+    /// From the node's parsed JSON `v` and, when the source text is at hand, its raw parts.
+    fn from_value(v: &Value, raw: Option<RawParts>) -> Image {
+        let d = Image::default();
+        let a = &v["attrs"];
+        let s = |k: &str| a[k].as_str().unwrap_or_default().to_owned();
+        let u = |x: &Value| x.as_u64().and_then(|n| u32::try_from(n).ok());
+        let pair = |k: &str| match a[k].as_array().map(|v| v.iter().map(u).collect::<Option<Vec<_>>>()) {
+            Some(Some(v)) if v.len() == 2 => Some([v[0], v[1]]),
+            _ => None,
+        };
+        let crop = match a["crop"].as_array().map(|v| v.iter().map(u).collect::<Option<Vec<_>>>()) {
+            Some(Some(v)) if v.len() == 4 => Some([v[0], v[1], v[2], v[3]]),
+            _ => None,
+        };
+        let raw = raw.and_then(|r| r.attrs).unwrap_or_default();
+        // Without the source text (an image inside another node), re-serialize: same content.
+        let text = |r: Option<Box<serde_json::value::RawValue>>, k: &str, default: String| match r {
+            Some(r) => r.get().to_owned(),
+            None if !a[k].is_null() => a[k].to_string(),
+            None => default,
+        };
+        Image {
+            asset: s("asset"),
+            mime: s("mime"),
+            px: pair("px").unwrap_or(d.px),
+            orient: a["orient"].as_i64().map_or(0, |o| o.rem_euclid(4) as u8),
+            flip: a["flip"].as_bool().unwrap_or(false),
+            angle: a["angle"].as_f64().filter(|x| x.is_finite()).unwrap_or(0.0),
+            crop,
+            width: a["width"].as_f64().filter(|w| w.is_finite()).map_or(d.width, |w| w.clamp(0.1, 1.0)),
+            dpi: u(&a["dpi"]),
+            caption: s("caption"),
+            alt: s("alt"),
+            origin: s("origin"),
+            reduced: pair("reduced"),
+            overlay: text(raw.overlay, "overlay", d.overlay),
+            adjust: text(raw.adjust, "adjust", d.adjust),
+        }
+    }
+
+    /// The attributes as the editor's `toJSON` writes them: every one, in schema order.
+    fn attrs_json(&self) -> String {
+        let arr = |v: &[u32]| format!("[{}]", v.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
+        let opt = |v: Option<String>| v.unwrap_or_else(|| "null".into());
+        format!(
+            "{{\"asset\":{},\"mime\":{},\"px\":{},\"orient\":{},\"flip\":{},\"angle\":{},\"crop\":{},\"width\":{},\"dpi\":{},\"caption\":{},\"alt\":{},\"origin\":{},\"reduced\":{},\"overlay\":{},\"adjust\":{}}}",
+            q(&self.asset),
+            q(&self.mime),
+            arr(&self.px),
+            self.orient,
+            self.flip,
+            js_number(self.angle),
+            opt(self.crop.map(|c| arr(&c))),
+            js_number(self.width),
+            opt(self.dpi.map(|d| d.to_string())),
+            q(&self.caption),
+            q(&self.alt),
+            q(&self.origin),
+            opt(self.reduced.map(|r| arr(&r))),
+            self.overlay,
+            self.adjust,
+        )
+    }
+}
+
+/// A number as JavaScript's `JSON.stringify` writes it, for the values images use: integers
+/// without a fraction (`0`, not `0.0`), others in shortest form (`0.75`).
+fn js_number(x: f64) -> String {
+    if !x.is_finite() {
+        return "null".into();
+    }
+    if x.fract() == 0.0 && x.abs() < 1e15 {
+        return format!("{}", x as i64);
+    }
+    format!("{x}")
+}
+
+/// The asset hashes a block uses (its images, at any depth), in order, without repeats. The
+/// backend stores them as the cell's `assets` (ADR-0031), so they survive a prune.
+pub fn assets(b: &Block) -> Vec<String> {
+    fn walk(b: &Block, out: &mut Vec<String>) {
+        match b {
+            Block::Image(i) => {
+                if !i.asset.is_empty() && !out.contains(&i.asset) {
+                    out.push(i.asset.clone());
+                }
+            }
+            Block::ImageRow(images) => {
+                for i in images {
+                    if !i.asset.is_empty() && !out.contains(&i.asset) {
+                        out.push(i.asset.clone());
+                    }
+                }
+            }
+            Block::BulletList(items) | Block::OrderedList { items, .. } => items.iter().flatten().for_each(|b| walk(b, out)),
+            Block::Quote(bs) => bs.iter().for_each(|b| walk(b, out)),
+            Block::Heading { .. } | Block::Paragraph(_) | Block::Rule | Block::PageBreak => {}
+        }
+    }
+    let mut out = Vec::new();
+    walk(b, &mut out);
+    out
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -188,6 +377,19 @@ pub fn safe_href(href: &str) -> Option<String> {
 /// and node types this version doesn't know keep their text.
 pub fn parse_json(source: &str) -> Block {
     match serde_json::from_str::<Value>(source) {
+        // An image's overlay and adjustments keep their exact text.
+        Ok(v) if v["type"] == "image" => Block::Image(Box::new(Image::from_value(&v, serde_json::from_str(source).ok()))),
+        // A row's images keep their overlays' exact text too.
+        Ok(v) if v["type"] == "image_row" => {
+            let raw: Vec<Box<serde_json::value::RawValue>> = serde_json::from_str::<RawRow>(source).map(|r| r.content).unwrap_or_default();
+            Block::ImageRow(
+                children(&v)
+                    .enumerate()
+                    .filter(|(_, c)| c["type"] == "image")
+                    .map(|(n, c)| Image::from_value(c, raw.get(n).and_then(|r| serde_json::from_str(r.get()).ok())))
+                    .collect(),
+            )
+        }
         Ok(v) if v.is_object() => block_of(&v, true),
         _ => Block::Paragraph(plain(source)),
     }
@@ -215,6 +417,8 @@ fn block_of(v: &Value, top: bool) -> Block {
         "blockquote" => Block::Quote(children(v).map(|c| block_of(c, false)).collect()),
         "horizontal_rule" if top => Block::Rule,
         "page_break" if top => Block::PageBreak,
+        "image" if top => Block::Image(Box::new(Image::from_value(v, None))),
+        "image_row" if top => Block::ImageRow(children(v).filter(|c| c["type"] == "image").map(|c| Image::from_value(c, None)).collect()),
         "paragraph" | "heading" => Block::Paragraph(inlines_of(v)),
         _ => Block::Paragraph(plain(&text_of(v))),
     }
@@ -331,6 +535,16 @@ fn write_block(s: &mut String, b: &Block) {
         Block::Quote(blocks) => node(s, "blockquote", None, |s| write_blocks(s, blocks)),
         Block::Rule => node(s, "horizontal_rule", None, |_| false),
         Block::PageBreak => node(s, "page_break", None, |_| false),
+        Block::Image(i) => node(s, "image", Some(i.attrs_json()), |_| false),
+        Block::ImageRow(images) => node(s, "image_row", None, |s| {
+            for (n, i) in images.iter().enumerate() {
+                if n > 0 {
+                    s.push(',');
+                }
+                node(s, "image", Some(i.attrs_json()), |_| false);
+            }
+            !images.is_empty()
+        }),
     }
 }
 
@@ -389,6 +603,20 @@ struct Builder {
     sub: bool,
     sup: bool,
     links: Vec<Option<String>>,
+    /// Asset images (ADR-0031) in the paragraph being read.
+    images: Vec<ImageCapture>,
+}
+
+/// An `![caption](cruncha-asset:…)` being read. It becomes an image block if it's the whole
+/// of a top-level paragraph (apart from its `{…}` attributes); otherwise the paragraph keeps
+/// its text, as for any other image.
+struct ImageCapture {
+    asset: String,
+    caption: String,
+    inside: bool,
+    after: String,
+    /// Text came before it in the paragraph.
+    lead: bool,
 }
 
 impl Builder {
@@ -448,6 +676,13 @@ impl Builder {
     }
 
     fn text(&mut self, t: &str) {
+        if let Some(img) = self.images.last_mut() {
+            if img.inside {
+                img.caption.push_str(t);
+                return;
+            }
+            img.after.push_str(t);
+        }
         let marks = self.marks();
         self.inline(Inline::Text { text: t.to_owned(), marks });
     }
@@ -524,14 +759,43 @@ impl Builder {
             Tag::Emphasis => self.em += 1,
             Tag::Strong => self.strong += 1,
             Tag::Link { dest_url, .. } => self.links.push(safe_href(&dest_url)),
+            Tag::Image { dest_url, .. } => {
+                if let Some(asset) = dest_url.strip_prefix(ASSET_SCHEME)
+                    && let Some(Frame::Para { content, implicit: false }) = self.stack.last()
+                {
+                    let lead = self.images.is_empty() && !content.is_empty();
+                    self.images.push(ImageCapture { asset: asset.to_owned(), caption: String::new(), inside: true, after: String::new(), lead });
+                }
+            }
             _ => {}
         }
     }
 
     fn end(&mut self, tag: TagEnd) {
         match tag {
+            TagEnd::Image => {
+                if let Some(img) = self.images.last_mut()
+                    && img.inside
+                {
+                    // Kept as text too, in case the paragraph isn't an image block after all.
+                    img.inside = false;
+                    let (caption, marks) = (img.caption.clone(), self.marks());
+                    self.inline(Inline::Text { text: caption, marks });
+                }
+            }
             TagEnd::Paragraph => {
+                let images = std::mem::take(&mut self.images);
                 if let Some(Frame::Para { content, .. }) = self.stack.pop() {
+                    // A paragraph of nothing but one image is an image block; of two or three,
+                    // an image row (each image's `{…}` may follow it).
+                    if self.at_root()
+                        && (1..=3).contains(&images.len())
+                        && !images[0].lead
+                        && let Some(mut blocks) = images.iter().map(|i| image_from_markdown(&i.asset, &i.caption, &i.after)).collect::<Option<Vec<_>>>()
+                    {
+                        self.push_block(if blocks.len() == 1 { Block::Image(Box::new(blocks.remove(0))) } else { Block::ImageRow(blocks) });
+                        return;
+                    }
                     // A line holding only `\pagebreak` is a page break (ADR-0028).
                     let page = self.at_root()
                         && matches!(content.as_slice(), [Inline::Text { text, marks }] if text.trim() == PAGE_BREAK && *marks == Marks::default());
@@ -651,7 +915,7 @@ fn lines(text: &str, marks: &Marks) -> Vec<Inline> {
 
 /// Markdown (CommonMark: a single line break is a space) as prose blocks and fenced cells.
 pub fn from_markdown(md: &str) -> Vec<Piece> {
-    let mut b = Builder { stack: vec![Frame::Root], pieces: vec![], strong: 0, em: 0, sub: false, sup: false, links: vec![] };
+    let mut b = Builder { stack: vec![Frame::Root], pieces: vec![], strong: 0, em: 0, sub: false, sup: false, links: vec![], images: vec![] };
     for e in Parser::new_ext(md, Options::empty()) {
         b.event(e);
     }
@@ -685,7 +949,108 @@ pub fn to_markdown(b: &Block) -> String {
             .join("\n"),
         Block::Rule => "---".to_owned(),
         Block::PageBreak => PAGE_BREAK.to_owned(),
+        Block::Image(i) => image_markdown(i),
+        // One line: the images side by side.
+        Block::ImageRow(images) => images.iter().map(image_markdown).collect::<Vec<_>>().join(" "),
     }
+}
+
+/// The URL scheme of an image's asset in Markdown: `![caption](cruncha-asset:<sha256>)`.
+pub const ASSET_SCHEME: &str = "cruncha-asset:";
+
+/// `![caption](cruncha-asset:<hash>){mime=… px=WxH …}`: pandoc's attribute syntax, with the
+/// attributes that differ from their defaults (and `mime` and `px`, which layout needs).
+fn image_markdown(i: &Image) -> String {
+    let d = Image::default();
+    let mut attrs: Vec<(&str, String)> = vec![("mime", i.mime.clone()), ("px", format!("{}x{}", i.px[0], i.px[1]))];
+    if i.orient != 0 {
+        attrs.push(("orient", i.orient.to_string()));
+    }
+    if i.flip {
+        attrs.push(("flip", String::new()));
+    }
+    if i.angle != 0.0 {
+        attrs.push(("angle", js_number(i.angle)));
+    }
+    if let Some(c) = i.crop {
+        attrs.push(("crop", format!("{},{},{},{}", c[0], c[1], c[2], c[3])));
+    }
+    if i.width != d.width {
+        attrs.push(("width", format!("{}%", js_number((i.width * 1e4).round() / 100.0))));
+    }
+    if let Some(dpi) = i.dpi {
+        attrs.push(("dpi", dpi.to_string()));
+    }
+    for (k, v, def) in [("alt", &i.alt, &d.alt), ("origin", &i.origin, &d.origin), ("overlay", &i.overlay, &d.overlay), ("adjust", &i.adjust, &d.adjust)] {
+        if v != def {
+            attrs.push((k, v.clone()));
+        }
+    }
+    if let Some(r) = i.reduced {
+        attrs.push(("reduced", format!("{}x{}", r[0], r[1])));
+    }
+    let attrs: Vec<String> = attrs
+        .into_iter()
+        .map(|(k, v)| {
+            if v.is_empty() && k == "flip" {
+                k.to_owned()
+            } else if v.is_empty() || v.contains(|c: char| c.is_whitespace() || ",\"\\{}=".contains(c)) {
+                format!("{k}=\"{}\"", v.replace('\\', "\\\\").replace('"', "\\\""))
+            } else {
+                format!("{k}={v}")
+            }
+        })
+        .collect();
+    let caption = i.caption.replace(['\n', '\r'], " ");
+    format!("![{}]({ASSET_SCHEME}{}){}", escape(&caption), i.asset, escape(&format!("{{{}}}", attrs.join(" "))))
+}
+
+/// An image block from its Markdown parts: the asset, the caption (the image's text) and the
+/// `{…}` that follows it (empty, or attributes as [`image_markdown`] writes them).
+fn image_from_markdown(asset: &str, caption: &str, after: &str) -> Option<Image> {
+    let after = after.trim();
+    if !after.is_empty() && !(after.starts_with('{') && after.ends_with('}')) {
+        return None;
+    }
+    let (_, a) = fence_info(&format!("x {after}"));
+    let d = Image::default();
+    let dims = |k: &str| {
+        a.get(k).and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some([w.trim().parse().ok()?, h.trim().parse().ok()?])
+        })
+    };
+    let json = |k: &str, def: &str| {
+        a.get(k)
+            .filter(|v| serde_json::from_str::<Value>(v).is_ok())
+            .cloned()
+            .unwrap_or_else(|| def.to_owned())
+    };
+    let crop = a.get("crop").and_then(|v| {
+        let n: Vec<u32> = v.split(',').map(|x| x.trim().parse().ok()).collect::<Option<_>>()?;
+        (n.len() == 4).then(|| [n[0], n[1], n[2], n[3]])
+    });
+    let width = a.get("width").and_then(|v| match v.strip_suffix('%') {
+        Some(p) => p.trim().parse::<f64>().ok().map(|p| p / 100.0),
+        None => v.parse::<f64>().ok(),
+    });
+    Some(Image {
+        asset: asset.to_owned(),
+        mime: a.get("mime").cloned().unwrap_or_default(),
+        px: dims("px").unwrap_or(d.px),
+        orient: a.get("orient").and_then(|o| o.parse::<i64>().ok()).map_or(0, |o| o.rem_euclid(4) as u8),
+        flip: a.get("flip").is_some_and(|v| v.is_empty() || v == "true"),
+        angle: a.get("angle").and_then(|v| v.parse::<f64>().ok()).filter(|x| x.is_finite()).unwrap_or(0.0),
+        crop,
+        width: width.filter(|w| w.is_finite()).map_or(d.width, |w| w.clamp(0.1, 1.0)),
+        dpi: a.get("dpi").and_then(|v| v.parse().ok()),
+        caption: caption.trim().to_owned(),
+        alt: a.get("alt").cloned().unwrap_or_default(),
+        origin: a.get("origin").cloned().unwrap_or_default(),
+        reduced: dims("reduced"),
+        overlay: json("overlay", &d.overlay),
+        adjust: json("adjust", &d.adjust),
+    })
 }
 
 fn blocks_markdown(blocks: &[Block]) -> String {
@@ -890,5 +1255,7 @@ pub fn plain_text(b: &Block) -> String {
         }
         Block::Quote(bs) => bs.iter().map(plain_text).collect::<Vec<_>>().join("\n"),
         Block::Rule | Block::PageBreak => String::new(),
+        Block::Image(i) => i.caption.clone(),
+        Block::ImageRow(images) => images.iter().map(|i| i.caption.as_str()).filter(|c| !c.is_empty()).collect::<Vec<_>>().join(" · "),
     }
 }

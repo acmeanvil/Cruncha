@@ -8,7 +8,8 @@
 //!
 //! The tools follow `skills/cruncha-core`: the read tools `read_doc`, `explain`, `check`,
 //! `history` and `run` (the engine's current results), and `propose_edit`, `proposals` and
-//! `withdraw` (ADR-0016), and `templates` and `propose_template` (ADR-0014 §7). Agents never
+//! `withdraw` (ADR-0016), `templates` and `propose_template` (ADR-0014 §7), and `view_image`
+//! (ADR-0031 §9: an image block as shown, as MCP image content). Agents never
 //! write the document, nor the template libraries: a proposal waits for a human to
 //! accept or reject it in the app.
 //!
@@ -72,6 +73,8 @@ pub struct DocSnapshot {
     /// In document order.
     pub cells: Vec<CellView>,
     pub results: HashMap<String, ResultView>,
+    /// How results show numbers (ADR-0034), when it isn't `1,234.56`: e.g. `1.234,56`.
+    pub numbers: Option<String>,
 }
 
 /// One version in the history.
@@ -174,7 +177,41 @@ pub enum Edit {
     },
     /// Remove a cell.
     Delete { id: String },
+    /// Change an image block's caption, alt text, printed width or crop. The picture itself
+    /// stays: agents can't add or replace images.
+    Image {
+        id: String,
+        #[serde(default)]
+        caption: Option<String>,
+        /// What the image shows, for readers who can't see it.
+        #[serde(default)]
+        alt: Option<String>,
+        /// Printed width as a fraction of the text width, 0.1 to 1.
+        #[serde(default)]
+        width: Option<f64>,
+        /// `[x, y, width, height]` in pixels of the image as turned (read_doc's line gives its
+        /// size); `[]` removes the crop.
+        #[serde(default)]
+        crop: Option<Vec<u32>>,
+        /// In an image row: which image, counting from 0 (read_doc numbers them from 1).
+        #[serde(default)]
+        index: Option<usize>,
+    },
 }
+
+/// An image block as shown (`view_image`): turned, mirrored and cropped, at most
+/// [`VIEW_IMAGE_EDGE`] px on its longest edge.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ImageData {
+    /// `image/png` or `image/jpeg`.
+    pub mime: String,
+    pub bytes: Vec<u8>,
+    /// The mirror's line for the block (`[image: …]`).
+    pub line: String,
+}
+
+/// The longest edge `view_image` sends (what vision models take without scaling down).
+pub const VIEW_IMAGE_EDGE: u32 = 1568;
 
 /// A cell whose result a proposal changes: before (now) and after (if accepted).
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -319,6 +356,20 @@ pub trait Backend: Clone + Send + Sync + 'static {
         async move { Err(format!("no template {id}")) }
     }
     /// Propose inserting a template (ADR-0014 §3, §7) into this document, as one proposal.
+    /// The image block `cell` as shown, at the latest version, a past `version` or a
+    /// `snapshot` (ADR-0031 §9): one image, or an image row's images (`index`: just that one,
+    /// counting from 0).
+    fn view_image(
+        &self,
+        cell: String,
+        index: Option<usize>,
+        version: Option<u64>,
+        snapshot: Option<String>,
+    ) -> impl Future<Output = Result<Vec<ImageData>, String>> + Send {
+        let _ = (cell, index, version, snapshot);
+        async { Err("images aren't available here".to_owned()) }
+    }
+
     fn propose_template(&self, insert: TemplateInsert) -> impl Future<Output = Result<ProposalInfo, String>> + Send {
         async move { Err(format!("this server can't insert template {}", insert.id)) }
     }

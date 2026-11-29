@@ -239,6 +239,19 @@ export function figureElement(o: { mime: string; spec: string; summary: string }
   return box;
 }
 
+/** A figure as SVG at its static size (offscreen), for "Keep as image" (ADR-0031 item 13). */
+export async function figureSvg(mime: string, specText: string): Promise<string> {
+  if (!canDraw(mime)) throw new Error(`this app can't draw ${mime} figures`);
+  const spec = sanitizePlotly(JSON.parse(specText));
+  if (!spec) throw new Error("not a Plotly spec");
+  const frame = new FigureFrame(document.body, { hidden: true, title: "Figure" });
+  try {
+    return await frame.toSvg(spec, "Inter", `k${Date.now().toString(36)}`);
+  } finally {
+    frame.destroy();
+  }
+}
+
 /** Draw the figures a report needs (offscreen) and hand their SVG to the backend. Returns
  * how many couldn't be drawn; those print as FIGURE NOT RENDERED. */
 export async function drawForReport(

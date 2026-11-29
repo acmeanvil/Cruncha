@@ -23,11 +23,13 @@ const KIND_LABEL: Record<string, string> = {
   tex: "TeX",
 };
 
+/** A new block not worth a version yet: an empty paragraph or heading. Leaf blocks (image,
+ *  rule, page break) have no content and are never empty. */
 function isEmpty(c: CellContent) {
   if (c.kind === "prose") {
     try {
       const j = JSON.parse(c.source);
-      return !j.content || j.content.length === 0;
+      return (j.type === "paragraph" || j.type === "heading") && (!j.content || j.content.length === 0);
     } catch {
       return false;
     }

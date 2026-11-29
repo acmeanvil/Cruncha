@@ -424,10 +424,20 @@ pub async fn run_turn(
                 );
                 continue;
             }
-            let output = tools::run(&ctx, name, &input.to_string(), id).await?;
+            let (output, images) = tools::run_with_images(&ctx, name, &input.to_string(), id).await?;
             let is_error = output.starts_with("error:");
+            // An image (view_image) goes in the tool result itself, after its text line.
+            let content = if images.is_empty() {
+                json!(output)
+            } else {
+                let mut blocks = vec![json!({"type": "text", "text": output})];
+                blocks.extend(images.iter().map(|i| {
+                    json!({"type": "image", "source": {"type": "base64", "media_type": i.mime, "data": i.data}})
+                }));
+                json!(blocks)
+            };
             results.push(json!({"type": "tool_result", "tool_use_id": id,
-                "content": output, "is_error": is_error}));
+                "content": content, "is_error": is_error}));
         }
         messages.push(json!({"role": "user", "content": results}));
         if state.cancelled(&session) {

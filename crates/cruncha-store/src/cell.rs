@@ -99,6 +99,10 @@ pub struct Cell {
     /// Names this cell reads.
     pub reads: Vec<String>,
     pub provenance: Provenance,
+    /// Assets (ADR-0031) the cell uses, by hash: what keeps them through a prune. The backend
+    /// recomputes them from the cell's content on every commit; each must already be stored.
+    #[serde(default)]
+    pub assets: Vec<String>,
     /// Actor of the last change (`user:<name>`, `ai:<session>`, `cli`, …).
     pub modified_by: String,
     /// Unix epoch microseconds of the last change.
@@ -118,6 +122,7 @@ impl Cell {
             defines: Vec::new(),
             reads: Vec::new(),
             provenance: Provenance::Human,
+            assets: Vec::new(),
             modified_by: String::new(),
             modified_at_us: 0,
         }
@@ -134,6 +139,7 @@ impl Cell {
             && self.defines == other.defines
             && self.reads == other.reads
             && self.provenance == other.provenance
+            && self.assets == other.assets
     }
 }
 

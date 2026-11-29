@@ -303,6 +303,48 @@
 
 #pagebreak()
 
+// An image block (ADR-0031 §6): a numbered figure when it has a caption, else the image alone;
+// a missing file prints IMAGE MISSING in its place, with the caption and the asset's hash.
+#let image-block(b) = {
+  let w = calc.max(0.1, calc.min(1.0, b.width)) * 100%
+  let body = if b.path != none {
+    let pic = image(b.path, width: 100%, alt: if b.alt != "" { b.alt } else if b.caption != "" { b.caption } else { none })
+    // Annotations (ADR-0031 §11): an SVG of the frame's exact shape, drawn over the picture as vector.
+    let over = b.at("overlay", default: none)
+    let note = b.at("unknownAnnotations", default: 0)
+    box(width: w, {
+      pic
+      if over != none { place(top + left, image(over, width: 100%)) }
+      if note > 0 { place(bottom + left, badge(warn-color)[#note #if note == 1 [annotation needs] else [annotations need] a newer Cruncha]) }
+    })
+  } else {
+    block(width: w, inset: 10pt, radius: 3pt, stroke: 0.7pt + warn-color, {
+      badge(warn-color)[IMAGE MISSING]
+      if b.at("reason", default: none) != none { h(6pt); text(size: 0.85em, fill: warn-color, b.reason) }
+      linebreak()
+      text(size: 0.8em, fill: muted, raw(b.asset))
+    })
+  }
+  if b.caption != "" {
+    [#figure(body, caption: b.caption, kind: image, supplement: [Figure])#label("cell-" + b.id)]
+  } else {
+    block(breakable: false, above: 1em, below: 1em, width: 100%, align(center, body))
+  }
+}
+
+// Two or three images side by side (ADR-0031 item 11): each in its share of the text width,
+// the space left over between them; each captioned one is its own numbered figure.
+#let image-row(b) = {
+  let used = b.widths.sum()
+  let gap = if b.widths.len() > 1 { calc.max(0, 1 - used) / (b.widths.len() - 1) * 100% } else { 0% }
+  block(breakable: false, above: 1em, below: 1em, width: 100%, align(center, grid(
+    columns: b.widths.map(w => w * 100%),
+    column-gutter: gap,
+    align: center + top,
+    ..b.images.map(image-block),
+  )))
+}
+
 // ---------------------------------------------------------------------------------------
 // The calculation
 
@@ -317,6 +359,10 @@
     calc-block(b)
   } else if b.type == "code" {
     code-block(b)
+  } else if b.type == "image" {
+    image-block(b)
+  } else if b.type == "imageRow" {
+    image-row(b)
   } else {
     block(fill: luma(246), inset: 6pt, width: 100%)[#text(size: 0.8em, fill: muted, b.kind) \ #raw(b.source)]
   }

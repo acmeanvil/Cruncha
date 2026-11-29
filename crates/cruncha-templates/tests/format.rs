@@ -113,3 +113,45 @@ fn a_hand_typed_quote_in_a_description_survives_and_writes_back() {
     assert!(matches!(&t.cells[0], Cell::Calc { description: Some(d), .. } if d == "Exposure \"B\", rough"), "{:?}", t.cells);
     assert_eq!(parse(&cruncha_templates::write(&t).unwrap()).unwrap(), t);
 }
+
+#[test]
+fn images_travel_in_the_template_file() {
+    use cruncha_templates::{Asset, Cell, Manifest, Template};
+    let png = b"\x89PNG\r\n\x1a\n not really, but bytes".to_vec();
+    let asset = Asset::new(&png, "image/png");
+    let image = cruncha_prose::Image { asset: asset.sha256.clone(), mime: "image/png".into(), px: [40, 20], caption: "Free body".into(), ..Default::default() };
+    let manifest = Manifest {
+        format: 1,
+        id: "user.fbd".into(),
+        version: "1.0.0".into(),
+        title: "Free body".into(),
+        summary: None,
+        category: vec![],
+        tags: vec![],
+        from: None,
+        license: None,
+        inputs: vec![],
+        outputs: vec![],
+        references: vec![],
+        tests: vec![],
+        table: None,
+        assets: vec![asset.clone()],
+    };
+    let t = Template { manifest, cells: vec![Cell::Prose { source: cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(image))) }] };
+    let text = cruncha_templates::write(&t).unwrap();
+    assert!(text.contains("[[asset]]") && text.contains(&asset.sha256), "{text}");
+    let back = cruncha_templates::parse(&text).unwrap();
+    assert_eq!(back, t);
+    assert_eq!(back.manifest.assets[0].bytes().unwrap(), png);
+    assert!(cruncha_templates::validate(&back).is_empty(), "{:?}", cruncha_templates::validate(&back));
+    // A missing image, damaged data and an unused one are each reported.
+    let mut missing = back.clone();
+    missing.manifest.assets.clear();
+    assert!(cruncha_templates::validate(&missing).iter().any(|p| p.contains("isn't in the template's [[asset]] list")));
+    let mut damaged = back.clone();
+    damaged.manifest.assets[0].data = Asset::new(b"other", "image/png").data;
+    assert!(cruncha_templates::validate(&damaged).iter().any(|p| p.contains("isn't what its name says")));
+    let mut unused = back.clone();
+    unused.manifest.assets.push(Asset::new(b"spare", "image/png"));
+    assert!(cruncha_templates::validate(&unused).iter().any(|p| p.contains("isn't used")));
+}

@@ -5,7 +5,7 @@
      trusted documents. One scrolling page with a section list, after looking_glass's Settings;
      changes save as you make them, except the history default, which may trim history. -->
 <script lang="ts" module>
-  export type SettingsSection = "agents" | "connections" | "external" | "documents" | "reports" | "python" | "trusted";
+  export type SettingsSection = "agents" | "connections" | "external" | "documents" | "reports" | "images" | "python" | "trusted";
 </script>
 
 <script lang="ts">
@@ -13,6 +13,7 @@
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import {
     api,
+    DEFAULT_IMAGE_PREFS,
     DEFAULT_REPORT_STYLE,
     DEFAULT_TEXT_SIZES,
     NO_AGENT_PREF,
@@ -20,6 +21,7 @@
     type AgentDef,
     type AgentPref,
     type DocInfo,
+    type ImagePrefs,
     type KeySource,
     type Prefs,
     type Preview,
@@ -32,7 +34,8 @@
   import PruneConfirm from "./PruneConfirm.svelte";
   import RetentionControl from "./RetentionControl.svelte";
   import TextSizeFields from "./TextSizeFields.svelte";
-  import { describeRetention, isKeepEverything } from "./format";
+  import { bytes, describeRetention, isKeepEverything } from "./format";
+  import { DEFAULT_NUMBERS, FORMATS, SEPARATORS, type NumberFormat } from "./numbers";
 
   let {
     prefs: initial,
@@ -56,6 +59,7 @@
     { id: "external", label: "Agents outside Cruncha" },
     { id: "documents", label: "New documents" },
     { id: "reports", label: "Reports" },
+    { id: "images", label: "Images" },
     { id: "python", label: "Python" },
     { id: "trusted", label: "Trusted documents" },
   ];
@@ -80,6 +84,7 @@
         providers = await api.providers();
         editing = agents.defaultAgent && catalog.some((a) => a.id === agents.defaultAgent) ? agents.defaultAgent : (catalog[0]?.id ?? "claude");
         python = await api.pythonEnv();
+        imageCache = await api.imageCacheBytes();
         await tick();
         go(untrack(() => section), false);
         keys = await api.connectionKeys();
@@ -172,6 +177,34 @@
   });
 
   const sizes = $derived({ ...DEFAULT_TEXT_SIZES, ...prefs.textSizes });
+  const numbers = $derived<NumberFormat>({ ...DEFAULT_NUMBERS, ...prefs.numbers });
+  const setNumbers = (change: Partial<NumberFormat>) => persist({ ...$state.snapshot(prefs), numbers: { ...numbers, ...change } });
+  // ---- Images (ADR-0031) ----
+
+  const imagePrefs = $derived({ ...DEFAULT_IMAGE_PREFS, ...prefs.images });
+  let imageCache = $state<number | null>(null);
+
+  function setImages(change: Partial<ImagePrefs>) {
+    const next = { ...imagePrefs, ...change };
+    // Whole numbers in sensible ranges; a cleared field keeps the old value.
+    const clamp = (v: number, lo: number, hi: number, old: number) => (Number.isFinite(v) && v > 0 ? Math.min(hi, Math.max(lo, Math.round(v))) : old);
+    next.largePx = clamp(next.largePx, 500, 50000, imagePrefs.largePx);
+    next.largeMb = clamp(next.largeMb, 1, 500, imagePrefs.largeMb);
+    next.reduceToPx = clamp(next.reduceToPx, 300, 20000, imagePrefs.reduceToPx);
+    next.cacheMb = clamp(next.cacheMb, 50, 20000, imagePrefs.cacheMb);
+    persist({ ...$state.snapshot(prefs), images: next });
+  }
+
+  async function clearImageCache() {
+    try {
+      const freed = await api.clearImageCache();
+      imageCache = await api.imageCacheBytes();
+      status = `Freed ${bytes(freed)}`;
+    } catch (e) {
+      error = String(e);
+    }
+  }
+
   const style = $derived({ ...DEFAULT_REPORT_STYLE, ...prefs.reportStyle });
 
   function setStyle(change: Partial<ReportStyle>) {
@@ -465,6 +498,18 @@
           sizes={sizes}
           onchange={(t: TextSizes) => persist({ ...$state.snapshot(prefs), textSizes: t })}
         />
+        <h3>Numbers</h3>
+        <p class="hint">How results show numbers. You always type numbers in calcs with a dot: <code>1234.56</code>.</p>
+        <div class="fields">
+          <label for="num-places">Decimal places</label>
+          <select id="num-places" value={numbers.format} onchange={(e) => setNumbers({ format: (e.currentTarget as HTMLSelectElement).value })}>
+            {#each FORMATS as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
+          </select>
+          <label for="num-seps">Separators</label>
+          <select id="num-seps" value={numbers.separators} onchange={(e) => setNumbers({ separators: (e.currentTarget as HTMLSelectElement).value })}>
+            {#each SEPARATORS as sep (sep.value)}<option value={sep.value}>{sep.label}</option>{/each}
+          </select>
+        </div>
         <h3>History</h3>
         <p class="hint">
           Every change is saved as a version. Now: {describeRetention(prefs.defaultRetention).toLowerCase()}.
@@ -506,6 +551,38 @@
             <option value="us-letter">US Letter</option>
             <option value="a4">A4</option>
           </select>
+        </div>
+      </section>
+
+      <section id="settings-images">
+        <h2>Images</h2>
+        <p class="note">How inserted and pasted images are stored. Each image is stored once in its document, however often it's edited or versioned.</p>
+        <h3>Large images</h3>
+        <div class="fields">
+          <span class="label">When inserting</span>
+          <span class="choices" role="radiogroup" aria-label="When inserting a large image">
+            <label class="check"><input type="radio" name="on-large" checked={imagePrefs.onLarge === "reduce"} onchange={() => setImages({ onLarge: "reduce" })} /> Reduce automatically</label>
+            <label class="check"><input type="radio" name="on-large" checked={imagePrefs.onLarge === "ask"} onchange={() => setImages({ onLarge: "ask" })} /> Ask to reduce size</label>
+            <label class="check"><input type="radio" name="on-large" checked={imagePrefs.onLarge === "keep"} onchange={() => setImages({ onLarge: "keep" })} /> Keep original</label>
+          </span>
+          <label for="img-large-px">Large means</label>
+          <span>
+            longest edge over <input id="img-large-px" class="num" type="number" min="500" step="100" value={imagePrefs.largePx} onchange={(e) => setImages({ largePx: Number((e.currentTarget as HTMLInputElement).value) })} /> px,
+            or a file over <input id="img-large-mb" class="num" type="number" min="1" value={imagePrefs.largeMb} onchange={(e) => setImages({ largeMb: Number((e.currentTarget as HTMLInputElement).value) })} /> MB
+          </span>
+          <label for="img-reduce">Reduce to</label>
+          <span>
+            <input id="img-reduce" class="num" type="number" min="300" step="100" value={imagePrefs.reduceToPx} onchange={(e) => setImages({ reduceToPx: Number((e.currentTarget as HTMLInputElement).value) })} /> px on the longest edge
+            <span class="small muted">PNG stays lossless; 2400 px prints a full-width image at about 370 dpi</span>
+          </span>
+        </div>
+        <h3>Image cache</h3>
+        <p class="hint">Screen and print copies of images, made as you scroll and kept on this computer; never part of a document.</p>
+        <div class="fields">
+          <label for="img-cache">Keep up to</label>
+          <span><input id="img-cache" class="num" type="number" min="50" step="50" value={imagePrefs.cacheMb} onchange={(e) => setImages({ cacheMb: Number((e.currentTarget as HTMLInputElement).value) })} /> MB</span>
+          <span class="label">Now</span>
+          <span>{imageCache == null ? "…" : bytes(imageCache)} <button class="link" onclick={clearImageCache}>Clear image cache</button></span>
         </div>
       </section>
 
@@ -587,6 +664,10 @@
   .fields { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; align-items: start; }
   .fields > label { padding-top: 5px; }
   .fields input:not([type="color"]), .fields select { width: 100%; max-width: 420px; }
+  .fields input.num { width: 84px; }
+  .fields input[type="radio"] { width: auto; }
+  .fields > .label { padding-top: 5px; }
+  .choices { display: flex; flex-direction: column; gap: 4px; }
   .model { display: flex; gap: 8px; align-items: center; max-width: 560px; }
   .model select, .model input { flex: 1; min-width: 0; }
   .model button { flex: none; }

@@ -102,10 +102,80 @@ pub fn content_hash(cells: &[Cell]) -> String {
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// A prose cell (ProseMirror JSON, read by cruncha-prose) as a report block; `None` for an
-/// empty paragraph.
-fn prose(source: &str) -> Option<Block> {
-    prose_block(&cruncha_prose::parse_json(source))
+/// The report's text width in inches: the page less 2 cm margins each side (calc-package.typ;
+/// the editor's `textWidthIn`).
+pub fn text_width_in(paper: &str) -> f64 {
+    let page_cm = if paper == "a4" { 21.0 } else { 21.59 };
+    (page_cm - 4.0) / 2.54
+}
+
+/// How an image block prints (ADR-0031 §6): turned and cropped as in the editor, its printed
+/// width × its resolution (the image's own `dpi`, else the document's) in pixels. A rendition is
+/// never wider than the image, so nothing is upscaled.
+pub fn print_view(i: &cruncha_prose::Image, paper: &str, default_dpi: u32) -> crate::images::View {
+    let dpi = i.dpi.filter(|&d| d > 0).unwrap_or(default_dpi).clamp(72, 1200);
+    let inches = i.width.clamp(0.1, 1.0) * text_width_in(paper);
+    crate::images::View::of(i, (inches * f64::from(dpi)).ceil() as u32, true)
+}
+
+/// Every image block's print rendition, as [`build`] will ask for them: (asset, view).
+pub fn print_renditions(cells: &[Cell], style: &ReportStyle) -> Vec<(String, crate::images::View)> {
+    let dpi = settings_of(cells).options.image_dpi;
+    let paper = if style.paper == "a4" { "a4" } else { "us-letter" };
+    cells
+        .iter()
+        .filter(|c| c.parent_id.is_none() && c.kind == CellKind::Prose)
+        .flat_map(|c| match cruncha_prose::parse_json(&c.source) {
+            cruncha_prose::Block::Image(i) => vec![*i],
+            cruncha_prose::Block::ImageRow(row) => row,
+            _ => vec![],
+        })
+        .filter(|i| cruncha_store::valid_asset_hash(&i.asset))
+        .map(|i| (i.asset.clone(), print_view(&i, paper, dpi)))
+        .collect()
+}
+
+/// Makes an image's print rendition: (asset, view) → bytes and MIME type, or why it can't.
+pub type ImageSource<'a> = &'a dyn Fn(&str, &crate::images::View) -> Result<(Vec<u8>, &'static str), String>;
+
+/// An image block, its rendition added to `files`; IMAGE MISSING (with the reason) when the
+/// file can't be had.
+fn image_block(id: &str, i: &cruncha_prose::Image, paper: &str, dpi: u32, image: ImageSource, files: &mut Vec<(String, Vec<u8>)>) -> Block {
+    let made = if cruncha_store::valid_asset_hash(&i.asset) {
+        image(&i.asset, &print_view(i, paper, dpi))
+    } else {
+        Err("the block names no image file".into())
+    };
+    let shapes = crate::overlay::shapes(&i.overlay);
+    let (path, reason, overlay) = match made {
+        Ok((bytes, mime)) => {
+            let path = format!("/img/{id}.{}", if mime == "image/png" { "png" } else { "jpg" });
+            // The annotations, over a frame of the picture's own shape (ADR-0031 §11).
+            let (w, h) = crate::images::shown_size(i);
+            let overlay = crate::overlay::svg(&shapes, w, h).map(|svg| {
+                let p = format!("/img/{id}-overlay.svg");
+                files.push((p.clone(), svg.into_bytes()));
+                p
+            });
+            files.push((path.clone(), bytes));
+            (Some(path), None, overlay)
+        }
+        Err(e) => {
+            crate::applog::warn("report", format!("image {id} ({}) not printed: {e}", &i.asset[..i.asset.len().min(12)]));
+            (None, Some(e), None)
+        }
+    };
+    Block::Image {
+        id: id.to_owned(),
+        path,
+        width: i.width.clamp(0.1, 1.0),
+        caption: i.caption.clone(),
+        alt: i.alt.clone(),
+        asset: i.asset.clone(),
+        reason,
+        overlay,
+        unknown_annotations: crate::overlay::unknown(&shapes),
+    }
 }
 
 fn prose_block(b: &cruncha_prose::Block) -> Option<Block> {
@@ -127,6 +197,8 @@ fn prose_block(b: &cruncha_prose::Block) -> Option<Block> {
         P::Quote(bs) => Block::Quote { blocks: blocks(bs) },
         P::Rule => Block::Rule,
         P::PageBreak => Block::PageBreak,
+        // Top-level cells of their own (`image_block`), never inside a list or quote.
+        P::Image(_) | P::ImageRow(_) => return None,
     })
 }
 
@@ -237,8 +309,10 @@ pub fn build(
     facts: &DocFacts,
     style: &ReportStyle,
     figure_svg: &dyn Fn(&str, &str) -> Option<Vec<u8>>,
+    image: ImageSource,
 ) -> (Report, Vec<(String, Vec<u8>)>) {
     let settings = settings_of(cells);
+    let paper = if style.paper == "a4" { "a4" } else { "us-letter" };
     let mut files = Vec::new();
     let mut blocks = Vec::new();
     let empty = CellResult::default();
@@ -246,7 +320,27 @@ pub fn build(
         let r = results.get(&c.id).unwrap_or(&empty);
         match c.kind {
             CellKind::Meta => {}
-            CellKind::Prose => blocks.extend(prose(&c.source)),
+            CellKind::Prose => match cruncha_prose::parse_json(&c.source) {
+                cruncha_prose::Block::Image(i) => {
+                    blocks.push(image_block(&c.id, &i, paper, settings.options.image_dpi, image, &mut files))
+                }
+                // Each image at its share of the row, printed at that width (ADR-0031 item 11).
+                cruncha_prose::Block::ImageRow(row) => {
+                    let widths: Vec<f64> = row.iter().map(|i| i.width.clamp(0.1, 1.0)).collect();
+                    let images = row
+                        .iter()
+                        .enumerate()
+                        .map(|(n, i)| match image_block(&format!("{}-{n}", c.id), i, paper, settings.options.image_dpi, image, &mut files) {
+                            Block::Image { id, path, caption, alt, asset, reason, overlay, unknown_annotations, .. } => {
+                                Block::Image { id, path, width: 1.0, caption, alt, asset, reason, overlay, unknown_annotations }
+                            }
+                            b => b,
+                        })
+                        .collect();
+                    blocks.push(Block::ImageRow { id: c.id.clone(), images, widths });
+                }
+                b => blocks.extend(prose_block(&b)),
+            },
             CellKind::Calc => {
                 let tex = if r.tex.is_empty() { formula_tex(&c.source).unwrap_or_default() } else { r.tex.clone() };
                 let math = if tex.is_empty() {
@@ -359,7 +453,7 @@ pub fn build(
     let mut house = HouseStyle {
         company: style.company.clone(),
         accent: if style.accent.starts_with('#') { style.accent.clone() } else { HouseStyle::default().accent },
-        paper: if style.paper == "a4" { "a4".into() } else { "us-letter".into() },
+        paper: paper.into(),
         ..HouseStyle::default()
     };
     if let Some(path) = &style.logo_path {
@@ -401,6 +495,85 @@ pub fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn prose(source: &str) -> Option<Block> {
+        prose_block(&cruncha_prose::parse_json(source))
+    }
+
+    fn image_cell(id: &str, key: &str, i: cruncha_prose::Image) -> Cell {
+        let mut c = Cell::new(CellKind::Prose, key, cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(i))));
+        c.id = id.into();
+        c
+    }
+
+    #[test]
+    fn images_print_as_numbered_figures_at_their_resolution_or_as_image_missing() {
+        let png = {
+            let img = image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(3000, 1500, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 90])));
+            let mut out = Vec::new();
+            img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
+            out
+        };
+        let good = cruncha_store::asset_hash(&png);
+        let gone = "0".repeat(64);
+        let cells = vec![
+            image_cell("A", "a0", cruncha_prose::Image {
+                asset: good.clone(),
+                mime: "image/png".into(),
+                px: [3000, 1500],
+                width: 0.5,
+                caption: "Von Mises stress, MPa".into(),
+                overlay: r##"[{"id":"a","type":"leader","x1":0.4,"y1":0.3,"x2":0.7,"y2":0.7,"color":"#d62728","width":0.004,"text":"Peak 212 MPa","size":0.04},{"id":"z","type":"zigzag"}]"##.into(),
+                ..Default::default()
+            }),
+            image_cell("B", "a1", cruncha_prose::Image { asset: good.clone(), mime: "image/png".into(), px: [3000, 1500], width: 0.25, dpi: Some(600), crop: Some([0, 0, 100, 50]), ..Default::default() }),
+            image_cell("C", "a2", cruncha_prose::Image { asset: gone.clone(), mime: "image/png".into(), px: [10, 10], caption: "Mesh".into(), ..Default::default() }),
+        ];
+        // A row of two (ADR-0031 item 11), after them.
+        let mut cells = cells;
+        let mut row = cruncha_store::Cell::new(
+            CellKind::Prose,
+            "a3",
+            cruncha_prose::to_json(&cruncha_prose::Block::ImageRow(vec![
+                cruncha_prose::Image { asset: good.clone(), mime: "image/png".into(), px: [3000, 1500], width: 0.49, caption: "Before".into(), ..Default::default() },
+                cruncha_prose::Image { asset: good.clone(), mime: "image/png".into(), px: [3000, 1500], width: 0.49, crop: Some([0, 0, 1500, 1500]), caption: "After".into(), ..Default::default() },
+            ])),
+        );
+        row.id = "D".into();
+        cells.push(row);
+        let facts = DocFacts { name: "d".into(), id: "D".into(), version: 3, committed_ms: 1_795_183_770_909, refs: vec![], python_env: None };
+        let views = std::sync::Mutex::new(Vec::new());
+        let source = |asset: &str, v: &crate::images::View| {
+            views.lock().unwrap().push(*v);
+            if asset == good { crate::images::render(&png, v) } else { Err("the image file isn't in this document".to_owned()) }
+        };
+        let (report, files) = build(&cells, &HashMap::new(), &facts, &ReportStyle::default(), &|_, _| None, &source);
+
+        // Half the text width (3.46 in) at the document's 200 dpi; a quarter at the image's own
+        // 600 dpi, which a 100 px crop can't give: never upscaled.
+        let v = views.lock().unwrap().clone();
+        assert_eq!((v[0].width, v[0].print), (693, true));
+        assert_eq!((v[1].width, v[1].crop), (1039, Some([0, 0, 100, 50])));
+        // A's annotations go in as an SVG of its frame's shape (3000 × 1500), drawn over it; the
+        // kind this build doesn't know is counted, so the report says so.
+        let svg = files.iter().find(|(p, _)| p == "/img/A-overlay.svg").map(|(_, b)| String::from_utf8_lossy(b).into_owned()).expect("an overlay");
+        assert!(svg.starts_with("<svg") && svg.contains("viewBox=\"0 0 3000 1500\"") && svg.contains("Peak 212 MPa"), "{svg}");
+        let widths: Vec<u32> = files.iter().filter(|(p, _)| !p.ends_with(".svg")).map(|(_, b)| image::load_from_memory(b).unwrap().width()).collect();
+        // The row's images print at their share of the text width (0.49 × 6.93 in × 200 dpi).
+        assert_eq!(widths, [693, 100, 679, 679]);
+        let Block::ImageRow { id, images, widths } = &report.blocks[3] else { panic!("{:?}", report.blocks[3]) };
+        assert_eq!((id.as_str(), widths.as_slice(), images.len()), ("D", [0.49, 0.49].as_slice(), 2));
+        assert!(matches!(&images[1], Block::Image { id, path: Some(p), width, caption, .. } if id == "D-1" && p == "/img/D-1.png" && *width == 1.0 && caption == "After"));
+        assert!(matches!(&report.blocks[0], Block::Image { path: Some(p), caption, overlay: Some(o), unknown_annotations: 1, .. } if p == "/img/A.png" && caption == "Von Mises stress, MPa" && o == "/img/A-overlay.svg"));
+        assert!(matches!(&report.blocks[1], Block::Image { overlay: None, unknown_annotations: 0, .. }));
+        assert!(matches!(&report.blocks[2], Block::Image { path: None, reason: Some(r), asset, .. } if r.contains("isn't in this document") && *asset == gone));
+
+        // Typeset: one numbered figure, the missing one printed, and the same bytes every time.
+        let a = cruncha_report::render(&report, files.clone()).unwrap();
+        let b = cruncha_report::render(&report, files).unwrap();
+        assert_eq!(a.pdf, b.pdf, "same version, same PDF");
+        assert!(a.pages >= 2);
+    }
 
     #[test]
     fn dates_and_prose() {

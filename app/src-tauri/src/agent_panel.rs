@@ -342,9 +342,13 @@ const AGENTS_MD: &str = "\
 
 You are helping with an engineering calculation document open in the Cruncha app.
 
-- The document is reached **only** through the `cruncha` MCP tools: `read_doc`, `explain`, `check`,
-  `history`, `run`, `propose_edit`, `proposals`, `withdraw`. Start with `read_doc`. There are no
-  document files to read or edit here.
+- The document is reached **only** through the `cruncha` MCP tools: `read_doc`, `view_image`,
+  `explain`, `check`, `history`, `run`, `propose_edit`, `proposals`, `withdraw`. Start with
+  `read_doc`. There are no document files to read or edit here.
+- An image block is one `[image: …]` line in `read_doc`; `view_image` shows you the picture (a
+  plot, a contour map, a screenshotted table). Say what you read from an image as read from it,
+  not as a result. You can't add or replace images; `propose_edit` with `op: image` changes a
+  caption, alt text, width or crop.
 - The engine computes every number. Quote results from the tools with their cell IDs; never compute
   values yourself or present an estimate as a result.
 - To change the document, use `propose_edit`: the user accepts or rejects it in the app, and

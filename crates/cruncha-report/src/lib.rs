@@ -17,6 +17,8 @@ mod world;
 use std::time::Instant;
 
 pub use model::*;
+/// Inter in four styles (SIL OFL 1.1): the report's own fonts, also what image annotations are drawn with.
+pub use world::BUNDLED_FONTS;
 use typst::diag::SourceDiagnostic;
 use typst::foundations::{Datetime, Smart};
 use typst_layout::PagedDocument;

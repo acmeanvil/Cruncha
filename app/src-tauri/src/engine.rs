@@ -459,6 +459,46 @@ pub struct PyNames {
 /// The name Hurmet's `format = "…"` statement assigns; every calc reads it implicitly.
 const FORMAT_VAR: &str = "format";
 
+/// The separator styles results can use (ADR-0034), as Hurmet names them.
+pub const SEPARATORS: [&str; 6] = ["1,000,000.", "1.000.000,", "1 000 000,", "1 000 000.", "1’000’000.", "1,00,000."];
+
+/// How results show numbers (ADR-0034): Hurmet's separator style and precision code
+/// (`h15`: up to 15 significant digits; `f2`: exactly two decimal places).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NumberFormat {
+    pub separators: String,
+    pub format: String,
+}
+
+impl Default for NumberFormat {
+    fn default() -> Self {
+        NumberFormat { separators: SEPARATORS[0].into(), format: "h15".into() }
+    }
+}
+
+/// A precision code the settings may set: `h1`–`h15`, `f0`–`f15`, `r1`–`r15`, `e0`–`e15`.
+pub fn valid_format(spec: &str) -> bool {
+    let mut c = spec.chars();
+    matches!(c.next(), Some('h' | 'f' | 'r' | 'e')) && c.as_str().parse::<u8>().is_ok_and(|n| n <= 15) && c.as_str().len() <= 2
+}
+
+impl NumberFormat {
+    /// `self` with a document's own setting (`attrs.numbers` of its meta cell) over it; values
+    /// the engine doesn't know are ignored.
+    pub fn with_document(&self, numbers: Option<&serde_json::Value>) -> NumberFormat {
+        let mut out = self.clone();
+        let Some(n) = numbers else { return out };
+        if let Some(s) = n["separators"].as_str().filter(|s| SEPARATORS.contains(s)) {
+            out.separators = s.to_owned();
+        }
+        if let Some(f) = n["format"].as_str().filter(|f| valid_format(f)) {
+            out.format = f.to_owned();
+        }
+        out
+    }
+}
+
 fn options() -> Options {
     Options {
         unit_aware: UnitAware::Always,
@@ -498,6 +538,8 @@ pub struct Engine {
     rust_names: HashMap<String, PyNames>,
     /// Evaluating a past version: Python cells don't run.
     pub past: bool,
+    /// The app's number display (ADR-0034); a document's meta cell can set its own over it.
+    pub numbers: NumberFormat,
     /// `user:<name>@<host>`: who this computer's runs are recorded as.
     pub computed_by: String,
     /// The latest document version (recorded with each run).
@@ -557,6 +599,7 @@ impl Engine {
             rust_env: String::new(),
             rust_names: HashMap::new(),
             past: false,
+            numbers: NumberFormat::default(),
             computed_by: String::new(),
             doc_version: 0,
             unstored: Vec::new(),
@@ -807,6 +850,7 @@ impl Engine {
         e.rust_available = self.rust_available;
         e.rust_env = self.rust_env.clone();
         e.trusted = self.trusted;
+        e.numbers = self.numbers.clone();
         e.past = true;
         e
     }
@@ -888,7 +932,18 @@ impl Engine {
         let cell_of: HashMap<&str, &Cell> = cells.iter().map(|c| (c.id.as_str(), c)).collect();
         let kind_of: HashMap<&str, CellKind> = cells.iter().map(|c| (c.id.as_str(), c.kind)).collect();
 
+        // How this version shows numbers: its own setting over the app's (ADR-0034). New
+        // separators re-prepare every calc (their typeset lines echo numbers); the places are
+        // the starting `format`, which every calc's memo key includes.
+        let meta = cells.iter().find(|c| c.kind == CellKind::Meta).and_then(|c| c.attrs.get("numbers"));
+        let numbers = self.numbers.with_document(meta);
+        if self.opts.formats.decimal_format != numbers.separators {
+            self.opts.formats.decimal_format = numbers.separators.clone();
+            self.prepared.clear();
+            self.memo.clear();
+        }
         let mut vars = Vars::new();
+        vars.set_format(&numbers.format);
         let mut out = HashMap::new();
         let mut jobs = Vec::new();
         let mut live: HashSet<String> = HashSet::new();

@@ -100,6 +100,29 @@ export function insertBlock(node: Node): Command {
   };
 }
 
+/** Insert `nodes` after the current block (or in place of an empty paragraph) as one step, so
+ *  one undo takes them all out; the last is selected. */
+export function insertBlocks(nodes: Node[]): Command {
+  return (state, dispatch) => {
+    if (nodes.length === 0) return false;
+    if (!dispatch) return true;
+    const { pos, node: cur } = currentBlock(state);
+    const empty = isEmptyParagraph(cur);
+    const at = empty ? pos : pos + cur.nodeSize;
+    const tr = empty ? state.tr.replaceWith(pos, pos + cur.nodeSize, nodes) : state.tr.insert(at, nodes);
+    const last = at + nodes.slice(0, -1).reduce((n, x) => n + x.nodeSize, 0);
+    const node = nodes[nodes.length - 1];
+    tr.setSelection(node.isAtom ? NodeSelection.create(tr.doc, last) : TextSelection.create(tr.doc, last + 1));
+    dispatch(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/** An image block (ADR-0031) for an image just stored. */
+export function newImage(img: { asset: string; mime: string; px: [number, number]; orient: number; flip: boolean; reduced: [number, number] | null; origin: string }): Node {
+  return schema.nodes.image.create({ asset: img.asset, mime: img.mime, px: img.px, orient: img.orient, flip: img.flip, reduced: img.reduced, origin: img.origin });
+}
+
 /** A page break (ADR-0028) after the current block, then a paragraph to go on typing in. */
 export const insertPageBreak: Command = (state, dispatch) => {
   if (!dispatch) return true;

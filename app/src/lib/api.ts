@@ -13,6 +13,8 @@ export interface Retention {
 
 export const KEEP_EVERYTHING: Retention = { floor: 100 };
 
+import type { DocumentNumbers, NumberFormat } from "./numbers";
+
 export interface Prefs {
   defaultRetention: Retention;
   /** Recently opened documents, most recent first (kept by the backend). */
@@ -32,6 +34,86 @@ export interface Prefs {
   /** The user's template library folder (null: the default) and hidden built-in templates (kept by the backend). */
   libraryDir?: string | null;
   hiddenTemplates?: string[];
+  /** Settings → Images (ADR-0031; the backend fills in defaults). */
+  images?: ImagePrefs;
+  /** Settings → New documents → Numbers (ADR-0034; the backend fills in defaults). */
+  numbers?: NumberFormat;
+}
+
+/** Settings → Images: what a large import does, and the rendition cache (ADR-0031 §3, §4). */
+export interface ImagePrefs {
+  onLarge: "reduce" | "ask" | "keep";
+  /** Large: a longest edge over this many pixels, or a file over this many MB. */
+  largePx: number;
+  largeMb: number;
+  /** A reduced image's longest edge. */
+  reduceToPx: number;
+  cacheMb: number;
+}
+
+export const DEFAULT_IMAGE_PREFS: ImagePrefs = { onLarge: "reduce", largePx: 4000, largeMb: 8, reduceToPx: 2400, cacheMb: 500 };
+
+/** An image stored in a document: what a new image block starts from. */
+export interface ImageView {
+  asset: string;
+  mime: string;
+  px: [number, number];
+  orient: number;
+  flip: boolean;
+  reduced: [number, number] | null;
+  origin: string;
+  bytes: number;
+}
+
+/** A stored image's size and own orientation (the info strip, Reset edits). */
+export interface ImageFacts {
+  bytes: number;
+  orient: number;
+  flip: boolean;
+  /** The file it was imported from, when this computer knows it (Reload from file). */
+  source: string | null;
+}
+
+/** What Reload from file did: nothing (the file is as it was), or a new image to point at. */
+export type ReloadOutcome = { state: "unchanged" } | { state: "reloaded"; image: ImageView };
+
+/** The stored format "Reduce stored size…" writes. */
+export type ReduceFormat = "png" | "jpeg";
+
+/** What importing one image did: stored, waiting for "reduce?" (answer with `decideImages`),
+ *  or refused with a reason. */
+export type ImportOutcome =
+  | { state: "stored"; image: ImageView }
+  | { state: "ask"; token: string; name: string; px: [number, number]; bytes: number; reducedPx: [number, number]; reducedBytes: number }
+  | { state: "failed"; name: string; reason: string };
+
+/** How an image block is shown: its orientation and crop at a width in device pixels. */
+export interface ImageViewParams {
+  orient: number;
+  flip: boolean;
+  crop: [number, number, number, number] | null;
+  /** Free rotation, degrees clockwise (ADR-0031 item 12). */
+  angle?: number;
+  /** Brightness and contrast, −1 to 1. */
+  adjust?: { brightness: number; contrast: number } | null;
+}
+
+/** Rendition widths are rounded up to this, as the backend does, so a resize reuses them. */
+export const IMAGE_WIDTH_STEP = 128;
+
+/** The address of an image's rendition (the `cruncha-image` scheme, ADR-0031 §4). */
+export function imageUrl(doc: string, asset: string, v: ImageViewParams, widthPx: number): string {
+  const w = Math.max(IMAGE_WIDTH_STEP, Math.ceil(widthPx / IMAGE_WIDTH_STEP) * IMAGE_WIDTH_STEP);
+  const q = [
+    `o=${v.orient}`,
+    `f=${v.flip ? 1 : 0}`,
+    ...(v.angle ? [`a=${Math.round(v.angle * 100) / 100}`] : []),
+    ...(v.crop ? [`c=${v.crop.join(",")}`] : []),
+    ...(v.adjust && (v.adjust.brightness || v.adjust.contrast) ? [`adj=${v.adjust.brightness},${v.adjust.contrast}`] : []),
+    `w=${w}`,
+  ].join("&");
+  const base = /Windows/.test(navigator.userAgent) ? "http://cruncha-image.localhost" : "cruncha-image://localhost";
+  return `${base}/${encodeURIComponent(doc)}/${asset}?${q}`;
 }
 
 /** A template or snippet as the Templates tab lists it (ADR-0014 §5). */
@@ -154,6 +236,8 @@ export interface DocumentSettings {
   report: ReportSettings;
   /** This document's type sizes; null: the app's. */
   textSizes: TextSizes | null;
+  /** How this document shows numbers (ADR-0034); an absent field is the app's. */
+  numbers: DocumentNumbers;
 }
 
 /** The office's look for reports (Preferences; the same for every document here). */
@@ -184,6 +268,8 @@ export interface ReportOptions {
   showCode: boolean;
   checkSummary: boolean;
   tableOfContents: boolean;
+  /** Resolution of printed images that don't set their own (ADR-0031 §5). */
+  imageDpi: number;
 }
 
 export interface ReportSettings {
@@ -278,6 +364,8 @@ export interface ExportView {
   timedOut: boolean;
   /** Figures printed as FIGURE NOT RENDERED. */
   figuresMissing: number;
+  /** Image blocks printed as IMAGE MISSING. */
+  imagesMissing: number;
 }
 
 /** Editor type sizes in CSS pixels. Headings scale with `text` (H1 2×, H2 1.5×, …). */
@@ -305,6 +393,8 @@ export interface DocInfo {
   version: number;
   earliestVersion: number;
   historyBytes: number;
+  /** Of historyBytes, the images (ADR-0031), each stored once. */
+  assetsBytes: number;
   /** Stored code-cell results, counted apart from history. */
   resultsBytes: number;
   retention: Retention | null;
@@ -622,7 +712,8 @@ const DOC_COMMANDS = new Set([
   "archive_preview", "archive_history", "archived_saves", "retention_preview", "python_status", "setup_python",
   "setup_rust", "trust_document", "run_python", "stop_python", "restart_python", "report_settings",
   "set_report_settings", "export_report", "figures_to_render", "proposals", "accept_proposal", "reject_proposal",
-  "prune_now", "clear_results", "paste_clashes", "rename_cells",
+  "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files", "image_info",
+  "template_save", "template_update_cells", "template_store_assets",
 ]);
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
@@ -654,6 +745,40 @@ export interface OpenDocView {
 }
 
 export const api = {
+  /** Import image files (the file dialog, a drop); `decision` answers "reduce?" for every large one. */
+  importImageFiles: (paths: string[], decision?: boolean, doc?: string) =>
+    call<ImportOutcome[]>("import_image_files", { paths, decision: decision ?? null, ...(doc ? { doc } : {}) }),
+  /** Import a pasted image: the bytes go as the request body, not base64. */
+  importImageBytes: (bytes: Uint8Array, name: string, decision?: boolean, doc?: string) => {
+    const headers: Record<string, string> = { "x-cruncha-name": encodeURIComponent(name) };
+    const d = doc ?? activeDoc;
+    if (d) headers["x-cruncha-doc"] = d;
+    if (decision !== undefined) headers["x-cruncha-decision"] = decision ? "reduce" : "keep";
+    return invoke<ImportOutcome[]>("import_image_bytes", bytes, { headers }).catch((e: unknown) => {
+      logWarn("ui.cmd", `command import_image_bytes failed: ${String(e).slice(0, 500)}`);
+      throw e;
+    });
+  },
+  /** An image's stored size and own orientation (the info strip, Reset edits). */
+  imageInfo: (asset: string, doc?: string) => call<ImageFacts>("image_info", { asset, ...(doc ? { doc } : {}) }),
+  /** Reduce stored size…: what the image as shown would store at most `maxEdge` px in `format`
+   *  (`apply` false: a preview, no asset), or stores it (`apply` true). */
+  reduceImage: (doc: string, a: ImageViewParams & { asset: string }, maxEdge: number, format: ReduceFormat, quality: number, apply: boolean) =>
+    call<ImageView>("reduce_image", {
+      doc, asset: a.asset, orient: a.orient, flip: a.flip, crop: a.crop, maxEdge, format, quality, apply,
+      angle: a.angle ?? 0, adjust: a.adjust ? [a.adjust.brightness, a.adjust.contrast] : null,
+    }),
+  /** The image as shown (turned, mirrored, cropped, at most `width` px wide) onto the system clipboard. */
+  copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number, overlay = "[]", extra: Pick<ImageViewParams, "angle" | "adjust"> = {}) =>
+    call<void>("copy_image", {
+      doc, asset, orient, flip, crop, width, overlay,
+      angle: extra.angle ?? 0, adjust: extra.adjust ? [extra.adjust.brightness, extra.adjust.contrast] : null,
+    }),
+  /** Reload from file (ADR-0031 §8): re-import the file `asset` came from. */
+  reloadImage: (asset: string, doc?: string) => call<ReloadOutcome>("reload_image", { asset, ...(doc ? { doc } : {}) }),
+  decideImages: (tokens: string[], reduce: boolean) => call<ImportOutcome[]>("decide_images", { tokens, reduce }),
+  imageCacheBytes: () => call<number>("image_cache_bytes"),
+  clearImageCache: () => call<number>("clear_image_cache"),
   openDocument: (path: string) => call<DocInfo>("open_document", { path }),
   createDocument: (path: string) => call<DocInfo>("create_document", { path }),
   commit: (changes: Change[], message: string, doc?: string) =>
@@ -715,6 +840,8 @@ export const api = {
   templateRow: (key: string, row: string, columns?: string[]) => call<TemplateDetail>("template_row", { key, row, columns }),
   templateSave: (details: SnippetDetails, cells: TemplateCell[]) => call<string>("template_save", { details, cells }),
   templateUpdateCells: (key: string, cells: TemplateCell[]) => call<string>("template_update_cells", { key, cells }),
+  /** Store a template's images in the document before its cells go in (ADR-0031 item 13). */
+  templateStoreAssets: (key: string, doc?: string) => call<number>("template_store_assets", { key, ...(doc ? { doc } : {}) }),
   templateUpdateDetails: (key: string, details: SnippetDetails) => call<string>("template_update_details", { key, details }),
   templateDuplicate: (key: string) => call<string>("template_duplicate", { key }),
   templateDelete: (key: string) => call<void>("template_delete", { key }),

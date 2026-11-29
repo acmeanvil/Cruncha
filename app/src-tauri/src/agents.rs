@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cruncha_mcp::{ArchiveView, ArchivedSaveInfo, ArchivedSnapshot, Backend, CellChange, DocumentInfo, CellView, DocSnapshot, Edit, Effect, ProposalInfo, ResultView, TemplateFile, TemplateInfo, TemplateInsert, VersionInfo};
+use cruncha_mcp::{ImageData, ArchiveView, ArchivedSaveInfo, ArchivedSnapshot, Backend, CellChange, DocumentInfo, CellView, DocSnapshot, Edit, Effect, ProposalInfo, ResultView, TemplateFile, TemplateInfo, TemplateInsert, VersionInfo};
 use cruncha_store::{CellDiff, CellKind};
 use serde::Serialize;
 
@@ -193,8 +193,12 @@ fn doc_snapshot(
     version: u64,
     cells: &[cruncha_store::Cell],
     results: &HashMap<String, crate::engine::CellResult>,
+    numbers: &crate::engine::NumberFormat,
 ) -> DocSnapshot {
+    let shown = numbers.with_document(cells.iter().find(|c| c.kind == CellKind::Meta).and_then(|c| c.attrs.get("numbers")));
     DocSnapshot {
+        numbers: (shown.separators != crate::engine::NumberFormat::default().separators)
+            .then(|| cruncha_lang::hurmet::formatted_decimal("1234567.89", &shown.separators)),
         name,
         id,
         version,
@@ -221,7 +225,70 @@ fn doc_snapshot(
     }
 }
 
+/// How `view_image` shows an image: as the document does (turned, mirrored, cropped), at
+/// most [`cruncha_mcp::VIEW_IMAGE_EDGE`] px on its longest edge.
+pub fn agent_view(i: &cruncha_prose::Image) -> crate::images::View {
+    let (w, h) = crate::images::shown_size(i);
+    let (w, h) = (w as u32, h as u32);
+    let edge = cruncha_mcp::VIEW_IMAGE_EDGE;
+    let width = if w >= h { w.min(edge) } else { w.min((u64::from(edge) * u64::from(w) / u64::from(h.max(1))) as u32) };
+    crate::images::View::of(i, width.max(1), false)
+}
+
 impl Backend for AppBackend {
+    async fn view_image(&self, cell: String, index: Option<usize>, version: Option<u64>, snapshot: Option<String>) -> Result<Vec<ImageData>, String> {
+        let where_ = match (&snapshot, version) {
+            (Some(s), _) => format!("in snapshot “{s}”"),
+            (None, Some(v)) => format!("at version {v}"),
+            (None, None) => "in the latest version".into(),
+        };
+        let (images, renditions) = {
+            let s = self.session().await?;
+            if !s.is_open() {
+                return Err("no document is open in Cruncha".into());
+            }
+            let at = crate::session::At { version, ref_name: snapshot };
+            let cells = s.cells_at(&at).await?;
+            let c = cells.iter().find(|c| c.id == cell).ok_or_else(|| format!("no cell {cell} {where_}"))?;
+            let all = match cruncha_prose::parse_json(&c.source) {
+                cruncha_prose::Block::Image(i) if c.kind == CellKind::Prose => vec![*i],
+                // An image row (ADR-0031 item 11): every image, or the one asked for.
+                cruncha_prose::Block::ImageRow(row) if c.kind == CellKind::Prose => row,
+                _ => return Err(format!("cell {cell} isn't an image")),
+            };
+            let all = match index {
+                None => all,
+                Some(n) => vec![all.get(n).cloned().ok_or_else(|| format!("cell {cell} has {} image(s); index counts from 0", all.len()))?],
+            };
+            let renditions = s.renditions();
+            let doc = s.doc_id()?;
+            let mut images = Vec::new();
+            for image in all {
+                let file = renditions
+                    .asset_file(&doc, &image.asset)
+                    .ok_or_else(|| format!("the image's file is no longer in the document (history before it was trimmed) {where_}"))?;
+                images.push((image, file));
+            }
+            (images, renditions)
+        };
+        let mut out = Vec::new();
+        for (image, file) in images {
+            // Decoded off the session lock (an original can be large), as the document shows it:
+            // with its annotations drawn on (ADR-0031 §11).
+            let view = agent_view(&image);
+            let (asset, overlay, renditions) = (image.asset.clone(), image.overlay.clone(), renditions.clone());
+            let (bytes, mime) = tokio::task::spawn_blocking(move || {
+                let (bytes, mime) = renditions.get(&asset, &file, &view)?;
+                crate::overlay::compose(bytes, mime, &overlay)
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            crate::applog::info("agent", format!("view_image {cell} ({}, {} bytes)", &image.asset[..image.asset.len().min(12)], bytes.len()));
+            out.push(ImageData { mime: mime.to_owned(), bytes, line: cruncha_mcp::mirror::image_line(&image) });
+        }
+        Ok(out)
+    }
+
     async fn snapshot(&self, wait: bool) -> Result<DocSnapshot, String> {
         if wait {
             let start = Instant::now();
@@ -236,7 +303,7 @@ impl Backend for AppBackend {
         let cells = s.cells(None).await?;
         let results = s.results(&Default::default()).await?;
         let info = s.info().await?;
-        Ok(doc_snapshot(info.name, info.id, info.version, &cells, &results))
+        Ok(doc_snapshot(info.name, info.id, info.version, &cells, &results, &s.prefs().numbers))
     }
 
     async fn documents(&self) -> Result<Vec<DocumentInfo>, String> {
@@ -381,6 +448,10 @@ impl Backend for AppBackend {
         let (t, edits) = s
             .template_edits(&insert.id, &insert.bindings, &insert.rename, insert.after, insert.row.as_deref(), insert.columns.as_deref(), insert.suffix.as_deref())
             .await?;
+        // Agents don't add images (ADR-0031 §9), a template's included.
+        if t.cells.iter().any(|c| c.kind == "prose" && !cruncha_prose::assets(&cruncha_prose::parse_json(&c.source)).is_empty()) {
+            return Err(format!("template {} has images, which agents can't add: ask the engineer to insert it from the Templates tab", insert.id));
+        }
         let what = match &t.row {
             Some(row) => format!("{} {row}", t.summary.title),
             None => t.summary.title.clone(),
@@ -403,7 +474,7 @@ impl Backend for AppBackend {
         let cells = s.cells_at_ref(&name).await?;
         let at = crate::session::At { version: None, ref_name: Some(name) };
         let results = s.results(&at).await?;
-        Ok(doc_snapshot(info.name, info.id, version, &cells, &results))
+        Ok(doc_snapshot(info.name, info.id, version, &cells, &results, &s.prefs().numbers))
     }
 
     async fn archive(&self, cell: Option<String>) -> Result<ArchiveView, String> {
@@ -634,6 +705,59 @@ mod tests {
         // It's B's proposal; A is untouched.
         assert_eq!(backend.proposals().await.unwrap().len(), 1);
         assert!(on_a.proposals().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn agents_see_images_and_propose_only_their_text_width_and_crop() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None).with_image_cache(dir.path().join("cache"));
+        session.create(&dir.path().join("plots.cruncha")).await.unwrap();
+        // A 3000 × 1000 plot, imported and placed.
+        let img = image::RgbImage::from_fn(3000, 1000, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 40]));
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        let out = session.import_images(vec![("stress.png".into(), png)], None).await.unwrap();
+        let crate::session::ImportOutcome::Stored { image: stored } = &out[0] else { panic!("{:?}", out[0]) };
+        let block = cruncha_prose::Image { asset: stored.asset.clone(), mime: stored.mime.clone(), px: stored.px, caption: "Stress".into(), ..Default::default() };
+        let mut cell = cruncha_store::Cell::new(CellKind::Prose, "a0", cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(block))));
+        cell.id = "IMG".into();
+        let v1 = session.commit(vec![crate::session::ChangeView::Upsert { cell }], "plot").await.unwrap().info.version;
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None);
+
+        // read_doc: one line, no pixels.
+        let text = cruncha_mcp::mirror::render(&backend.snapshot(false).await.unwrap(), &Default::default());
+        assert!(text.contains(&format!("[image: Stress — PNG 3000×1000, 100 % width, asset {}] <!-- #IMG -->", &stored.asset[..12])), "{text}");
+        // view_image: the picture as shown, at most 1568 px across.
+        let seen = backend.view_image("IMG".into(), None, None, None).await.unwrap().remove(0);
+        assert_eq!(seen.mime, "image/png");
+        assert_eq!(image::load_from_memory(&seen.bytes).unwrap().width(), 1568);
+        assert!(backend.view_image("nope".into(), None, None, None).await.unwrap_err().contains("no cell nope"));
+
+        // A caption and a crop, proposed and accepted; the old version still shows the old view.
+        let p = backend
+            .propose(Some(v1), "name the plot".into(), vec![Edit::Image {
+                id: "IMG".into(),
+                caption: Some("Von Mises stress, MPa".into()),
+                alt: None,
+                width: Some(0.75),
+                crop: Some(vec![0, 0, 800, 800]),
+                index: None,
+            }])
+            .await
+            .unwrap();
+        backend.0.lock("test").await.accept_proposal(&p.id, false).await.unwrap();
+        let now = backend.view_image("IMG".into(), None, None, None).await.unwrap().remove(0);
+        assert_eq!(image::load_from_memory(&now.bytes).unwrap().width(), 800, "cropped, never enlarged");
+        assert!(now.line.starts_with("[image: Von Mises stress, MPa — PNG 3000×1000, cropped to 800×800 at (0, 0), 75 % width"), "{}", now.line);
+        let then = backend.view_image("IMG".into(), None, Some(v1), None).await.unwrap().remove(0);
+        assert!(then.line.starts_with("[image: Stress —"), "{}", then.line);
+        assert_eq!(image::load_from_memory(&then.bytes).unwrap().width(), 1568);
+        // The picture itself can't be swapped through Markdown.
+        let err = backend
+            .propose(None, "swap".into(), vec![Edit::Modify { id: "IMG".into(), source: Some("![x](cruncha-asset:00)".into()), description: None }])
+            .await
+            .unwrap_err();
+        assert!(err.contains("op image"), "{err}");
     }
 
     #[tokio::test]

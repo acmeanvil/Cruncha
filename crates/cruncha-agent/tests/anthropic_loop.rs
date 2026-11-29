@@ -214,3 +214,70 @@ fn claude_loop_round_trips_thinking_and_tools() {
     assert!(results["content"][0]["content"].as_str().unwrap().contains("108 kip·ft"));
     std::fs::remove_dir_all(cwd).ok();
 }
+
+#[test]
+fn claude_sees_the_image_view_image_returns() {
+    let text_reply = |t: &str| {
+        vec![
+            start(50),
+            json!({"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}),
+            json!({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": t}}),
+            json!({"type": "content_block_stop", "index": 0}),
+            json!({"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 3}}),
+            json!({"type": "message_stop"}),
+        ]
+    };
+    let (url, seen) = mock(vec![
+        vec![
+            start(100),
+            json!({"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_1", "name": "view_image", "input": {}}}),
+            json!({"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": "{\"cell_id\": \"IMG\"}"}}),
+            json!({"type": "content_block_stop", "index": 0}),
+            json!({"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 20}}),
+            json!({"type": "message_stop"}),
+        ],
+        text_reply("The peak is at the fillet."),
+    ]);
+    let cwd = common::workdir("claude-image");
+    let (agent, mut events) = cruncha_acp::connect(AgentSpec {
+        name: "claude-image".into(),
+        command: env!("CARGO_BIN_EXE_cruncha-agent").into(),
+        args: ["--provider", "anthropic", "--base-url", &url].map(String::from).to_vec(),
+        env: [("ANTHROPIC_API_KEY".to_string(), "test-key".to_string())].into(),
+        cwd: cwd.clone(),
+        resume: None,
+        mcp_servers: vec![common::cruncha_server()],
+    });
+    let mut stop = None;
+    futures::executor::block_on(async {
+        while let Some(ev) = events.next().await {
+            match ev {
+                Event::SessionReady { .. } => {
+                    agent.send(Command::Prompt("where is the peak stress?".into()));
+                }
+                Event::Permission(mut p) => {
+                    let allow = p.options.iter().find(|o| o.label == "Allow").map(|o| o.id.clone());
+                    p.reply.answer(allow);
+                }
+                Event::TurnEnded(r) => {
+                    stop = Some(r);
+                    break;
+                }
+                Event::Disconnected { reason } => panic!("disconnected: {reason:?}"),
+                _ => {}
+            }
+        }
+    });
+    assert_eq!(stop, Some(cruncha_acp::StopReason::EndTurn));
+    let seen = seen.lock().unwrap();
+    // The tool result holds the line, then the picture.
+    let result = &seen[1].1["messages"][2]["content"][0];
+    assert_eq!(result["type"], "tool_result");
+    assert_eq!(result["content"][0]["type"], "text");
+    assert!(result["content"][0]["text"].as_str().unwrap().starts_with("[image: Stress"), "{result}");
+    assert_eq!(
+        result["content"][1],
+        json!({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "iVBORyBmYWtl"}})
+    );
+    std::fs::remove_dir_all(cwd).ok();
+}

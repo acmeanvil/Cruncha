@@ -7,8 +7,21 @@
   import { EditorState, NodeSelection, Plugin, TextSelection } from "prosemirror-state";
   import { Fragment, Slice, type Node as PMNode } from "prosemirror-model";
   import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
-  import type { Cell, CellResult, CommitView, TemplateCell, TemplateDetail } from "./api";
+  import type { Cell, CellResult, CommitView, ImageFacts, ImageView as StoredImage, ImportOutcome, OutputView, TemplateCell, TemplateDetail } from "./api";
   import { CalcView } from "./editor/calcView";
+  import { ImageView, type ImageHost } from "./editor/imageView";
+  import { afterReduce, cropNeedsChoice, shownSize, swapImage, type ImageAttrs } from "./editor/imageEdit";
+  import { withOverlay } from "./editor/overlay";
+  import { figureSvg } from "./editor/figures";
+  import { placeOf } from "./editor/imageRow";
+  import AnnotateDialog from "./AnnotateDialog.svelte";
+  import AdjustDialog from "./AdjustDialog.svelte";
+  import CropDialog from "./CropDialog.svelte";
+  import ReduceDialog from "./ReduceDialog.svelte";
+  import { open as openDialog } from "@tauri-apps/plugin-dialog";
+  import { getCurrentWebview } from "@tauri-apps/api/webview";
+  import Modal from "./Modal.svelte";
+  import { bytes } from "./format";
   import { CodeView } from "./editor/codeView";
   import { api } from "./api";
   import { cellToNode, docFromCells, nodeToContent, withDescription } from "./editor/cells";
@@ -20,11 +33,13 @@
     currentBlock,
     editorPlugins,
     insertBlock,
+    insertBlocks,
     insertPageBreak,
     moveBlock,
     newCalc,
     newCode,
     newHeading,
+    newImage,
     newParagraph,
   } from "./editor/plugins";
   import { outlineOf, type OutlineItem } from "./editor/outline";
@@ -81,6 +96,234 @@
      *  is put back instead of rebuilding from `cells` (a tab's undo history and selection). */
     stashKey?: string | null;
   } = $props();
+
+  // ---- Images (ADR-0031 §5, §7) ----
+
+  /** The report's paper (Settings → Reports), for the printed size in an image's info strip. */
+  let paper = "us-letter";
+  const assetFacts = new Map<string, Promise<ImageFacts | null>>();
+  function imageFacts(asset: string): Promise<ImageFacts | null> {
+    let p = assetFacts.get(asset);
+    if (!p) {
+      p = api.imageInfo(asset, docId ?? undefined).catch(() => {
+        assetFacts.delete(asset);
+        return null;
+      });
+      assetFacts.set(asset, p);
+    }
+    return p;
+  }
+  /** The document's print resolution for images (Document settings → Report; the meta cell). */
+  const docDpi = $derived(
+    (cells.find((c) => c.kind === "meta")?.attrs as { report?: { options?: { imageDpi?: number } } } | undefined)?.report?.options?.imageDpi ?? 200,
+  );
+  const imageHost: ImageHost = {
+    docId: () => docId,
+    editable: () => editable,
+    paper: () => paper,
+    dpi: () => docDpi,
+    info: imageFacts,
+    crop: (pos) => void openImageDialog(pos, "crop"),
+    reduce: (pos) => void openImageDialog(pos, "reduce"),
+    annotate: (pos) => void openImageDialog(pos, "annotate"),
+    adjust: (pos) => void openImageDialog(pos, "adjust"),
+    bytes,
+    copy(a) {
+      if (!docId) return;
+      logAction("Copy image");
+      api.copyImage(docId, a.asset, a.orient, a.flip, a.crop, Math.min(shownSize(a)[0], 4000), JSON.stringify(a.overlay ?? []), { angle: a.angle, adjust: a.adjust }).catch((e) => onerror?.(`Couldn't copy the image: ${e}`));
+    },
+    replace: (pos) => void replaceImage(pos),
+    reload: (pos) => reloadImage(pos),
+  };
+
+  /** The crop or reduce dialog, for the image cell `id` (found again on apply, as the document
+   *  may have changed under the dialog). */
+  let imageDialog = $state<{ kind: "crop" | "reduce" | "annotate" | "adjust"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
+
+  /** Where an image block is, so it can be found again after other edits: its cell's id, or for an
+   *  image in a row (ADR-0031 item 11), the row's id and `#` and its index. */
+  function imageRef(pos: number): string | null {
+    if (!view) return null;
+    const place = placeOf(view.state, pos);
+    if (place) return place.row.attrs.id ? `${place.row.attrs.id}#${place.index}` : null;
+    return (view.state.doc.nodeAt(pos)?.attrs.id as string | null) ?? null;
+  }
+
+  function imageAt(ref: string): { pos: number; node: PMNode } | null {
+    if (!view) return null;
+    const [id, index] = ref.split("#");
+    let found: { pos: number; node: PMNode } | null = null;
+    view.state.doc.forEach((node, pos) => {
+      if (found || node.attrs.id !== id) return;
+      if (index == null && node.type === schema.nodes.image) found = { pos, node };
+      if (index != null && node.type === schema.nodes.image_row && Number(index) < node.childCount) {
+        let at = pos + 1;
+        for (let i = 0; i < Number(index); i++) at += node.child(i).nodeSize;
+        found = { pos: at, node: node.child(Number(index)) };
+      }
+    });
+    return found;
+  }
+
+  async function openImageDialog(pos: number, kind: "crop" | "reduce" | "annotate" | "adjust") {
+    const node = view?.state.doc.nodeAt(pos);
+    if (!node || node.type !== schema.nodes.image || !docId) return;
+    const attrs = node.attrs as unknown as ImageAttrs;
+    logAction({ crop: "Crop image…", annotate: "Annotate image…", adjust: "Adjust image…", reduce: "Reduce image…" }[kind]);
+    const ref = imageRef(pos);
+    if (!ref) return;
+    imageDialog = { kind, id: ref, attrs, facts: await imageFacts(attrs.asset) };
+  }
+
+  /** One edit of the dialog's image (one undo), selecting it after. */
+  function editImage(id: string, change: Partial<ImageAttrs>) {
+    imageDialog = null;
+    const at = imageAt(id);
+    if (!at || !view) return;
+    // A new crop or turn moves the annotations with the picture.
+    const tr = view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...withOverlay(at.node.attrs as ImageAttrs, change) });
+    tr.setSelection(NodeSelection.create(tr.doc, at.pos));
+    view.dispatch(tr);
+    view.focus();
+  }
+
+  const IMAGE_FILE = /\.(png|jpe?g|webp|gif|bmp|tiff?|svg)$/i;
+  const IMAGE_FILTERS = [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "svg"] }];
+
+  type AskOutcome = Extract<ImportOutcome, { state: "ask" }>;
+  /** Large imports waiting for "reduce?" (Settings → Images: Ask to reduce size). */
+  let askImages = $state<{ items: AskOutcome[]; resolve: (reduce: boolean | null) => void } | null>(null);
+
+  /** Import outcomes as stored images, in the order they were chosen: large ones asked about
+   *  once (for all of them), refusals reported with their reasons. */
+  async function settle(outcomes: ImportOutcome[]): Promise<StoredImage[]> {
+    const failed = outcomes.filter((o) => o.state === "failed");
+    if (failed.length) onerror?.(failed.map((f) => `${f.name || "Pasted image"}: ${f.reason}`).join("\n"));
+    const asks = outcomes.filter((o): o is AskOutcome => o.state === "ask");
+    const decided = new Map<string, StoredImage>();
+    if (asks.length) {
+      const reduce = await new Promise<boolean | null>((resolve) => (askImages = { items: asks, resolve }));
+      askImages = null;
+      if (reduce !== null) {
+        const done = await api.decideImages(asks.map((a) => a.token), reduce);
+        done.forEach((o, i) => o.state === "stored" && decided.set(asks[i].token, o.image));
+      }
+    }
+    return outcomes.flatMap((o) => (o.state === "stored" ? [o.image] : o.state === "ask" && decided.has(o.token) ? [decided.get(o.token)!] : []));
+  }
+
+  async function insertImageFiles(paths: string[]) {
+    if (!view || !editable || paths.length === 0) return;
+    logAction(`Insert ${paths.length} image(s)`);
+    try {
+      const imgs = await settle(await api.importImageFiles(paths, undefined, docId ?? undefined));
+      if (imgs.length) run(insertBlocks(imgs.map(newImage)));
+    } catch (e) {
+      onerror?.(`Couldn't insert the image: ${e}`);
+    }
+  }
+
+  /** Insert → Image… (⌘⇧I): one or several files, after the current block. */
+  async function chooseImages() {
+    if (!editable) return;
+    const picked = await openDialog({ multiple: true, filters: IMAGE_FILTERS, title: "Insert images" });
+    const paths = picked == null ? [] : Array.isArray(picked) ? picked : [picked];
+    if (paths.length === 0) return;
+    cursorIntoView();
+    await insertImageFiles(paths.map(String));
+  }
+
+  /** Pasted image files (a screenshot, "Copy image" in another program): their bytes go to the
+   *  backend as they are. */
+  async function pasteImages(files: File[]) {
+    logAction(`Paste ${files.length} image(s)`);
+    try {
+      const outcomes: ImportOutcome[] = [];
+      for (const f of files) outcomes.push(...(await api.importImageBytes(new Uint8Array(await f.arrayBuffer()), f.name || "", undefined, docId ?? undefined)));
+      const imgs = await settle(outcomes);
+      if (imgs.length) run(insertBlocks(imgs.map(newImage)));
+    } catch (e) {
+      onerror?.(`Couldn't paste the image: ${e}`);
+    }
+  }
+
+  /** "Keep the crop?" when a new file for an image block has another size. */
+  let cropChoice = $state<{ from: [number, number]; to: [number, number]; resolve: (c: "scale" | "reset" | null) => void } | null>(null);
+
+  /** Point the image cell `id` at a new file (Replace…, Reload from file) as one edit: the
+   *  caption, width and print resolution stay, and the crop and turns while they still fit;
+   *  a crop at another size is scaled or dropped, as the user chooses. */
+  async function pointAt(id: string, img: StoredImage, action: string) {
+    const before = imageAt(id);
+    if (!before) return;
+    const a = before.node.attrs as ImageAttrs;
+    const natural = await imageFacts(a.asset);
+    let crop: "scale" | "reset" = "reset";
+    if (cropNeedsChoice(a, natural, img)) {
+      const c = await new Promise<"scale" | "reset" | null>((resolve) => (cropChoice = { from: a.px, to: img.px, resolve }));
+      cropChoice = null;
+      if (c === null) return;
+      crop = c;
+    }
+    const at = imageAt(id); // found again: the document may have changed meanwhile
+    if (!at || !view) return;
+    logAction(action);
+    const cur = at.node.attrs as ImageAttrs;
+    view.dispatch(view.state.tr.setNodeMarkup(at.pos, undefined, { ...at.node.attrs, ...withOverlay(cur, swapImage(cur, natural, img, crop)) }));
+  }
+
+  /** Replace…: another file in the same block. */
+  async function replaceImage(pos: number) {
+    const id = imageRef(pos);
+    const picked = await openDialog({ multiple: false, filters: IMAGE_FILTERS, title: "Replace image" });
+    if (!picked || !id) return;
+    try {
+      const [img] = await settle(await api.importImageFiles([String(picked)], undefined, docId ?? undefined));
+      if (img) await pointAt(id, img, "Replace image");
+    } catch (e) {
+      onerror?.(`Couldn't replace the image: ${e}`);
+    }
+  }
+
+  /** Reload from file (ADR-0031 §8): the file the image came from, read again (another FEA
+   *  run). Resolves to a note when there's nothing to do. */
+  async function reloadImage(pos: number): Promise<string | null> {
+    const node = view?.state.doc.nodeAt(pos);
+    const ref = imageRef(pos);
+    if (!node || node.type !== schema.nodes.image || !ref) return null;
+    logAction("Reload image…");
+    try {
+      const r = await api.reloadImage(node.attrs.asset, docId ?? undefined);
+      if (r.state === "unchanged") return "The file hasn't changed: this is the image it holds.";
+      await pointAt(ref, r.image, "Reload image");
+      return null;
+    } catch (e) {
+      onerror?.(`Couldn't reload the image: ${e}`);
+      return null;
+    }
+  }
+
+  /** Files dropped on the window (Tauri delivers them to the webview, with their paths). Only
+   *  the shown editor takes them, at the block under the drop. */
+  function onDrop(paths: string[], x: number, y: number) {
+    if (!view || !editable) return;
+    const images = paths.filter((p) => IMAGE_FILE.test(p));
+    if (images.length === 0 || host.offsetParent === null) return;
+    const r = host.getBoundingClientRect();
+    if (x < r.left - 120 || x > r.right + 120 || y < r.top || y > r.bottom + 400) return;
+    const at = view.posAtCoords({ left: Math.min(Math.max(x, r.left + 1), r.right - 1), top: y });
+    if (at) {
+      const r0 = view.state.doc.resolve(at.pos);
+      const start = r0.depth > 0 ? r0.before(1) : Math.min(at.pos, view.state.doc.content.size);
+      const node = view.state.doc.nodeAt(start);
+      if (node) {
+        const sel = node.isTextblock ? TextSelection.create(view.state.doc, start + node.nodeSize - 1) : NodeSelection.create(view.state.doc, start);
+        view.dispatch(view.state.tr.setSelection(sel));
+      }
+    }
+    void insertImageFiles(images);
+  }
 
   /** A paste waiting on the clash dialog (ADR-0024 §1). */
   let clash = $state<{ clashes: Clash[]; slice: Slice; cells: { kind: string; source: string }[]; at: SelectionBookmark; error: string | null } | null>(null);
@@ -195,6 +438,15 @@
     if (!view) return;
     const nodes = cells.map((c) => cellToNode({ id: null, order_key: null, kind: c.kind, source: c.source, attrs: c.attrs ?? {} } as unknown as Cell));
     if (nodes.length === 0) return;
+    // Its images go into the document first, so the cells that show them can be saved.
+    if (cells.some((c) => c.kind === "prose" && c.source.includes('"type":"image'))) {
+      try {
+        await api.templateStoreAssets(t.key, docId ?? undefined);
+      } catch (e) {
+        onerror?.(`Couldn't add the template's images: ${e}`);
+        return;
+      }
+    }
     // A table template's row (ADR-0027) is part of where the cells came from.
     const from = `template:${t.id}@${t.version}${t.row ? `#${t.row}` : ""}`;
     const message = t.row ? `Insert template ${t.title} ${t.version}: ${t.row}` : `Insert template ${t.title} ${t.version}`;
@@ -272,7 +524,50 @@
   const codeActions = {
     run: (id: string) => void runPython([id]),
     stop: () => void api.stopPython(docId ?? undefined).catch((e) => onerror?.(String(e))),
+    keepImage: (id: string, o: OutputView) => void keepImage(id, o),
   };
+
+  /** "Keep as image" (ADR-0031 item 13): a picture output as an image block after its cell. A
+   *  matplotlib PNG goes in as it is; a figure as its static SVG (so it stays vector). */
+  async function keepImage(cellId: string, o: OutputView) {
+    if (!view || !editable || !docId) return;
+    logAction("Keep output as image");
+    try {
+      const fromDataUrl = (url: string) => {
+        const [head, data] = url.split(",", 2);
+        if (!/^data:image\/(png|jpeg|svg\+xml);base64$/.test(head ?? "")) throw new Error("not an image");
+        return Uint8Array.from(atob(data ?? ""), (c) => c.charCodeAt(0));
+      };
+      let bytes: Uint8Array;
+      let name: string;
+      if (o.kind === "image") {
+        bytes = fromDataUrl(o.src);
+        name = "python-figure.png";
+      } else if (o.kind === "figure") {
+        if (o.staticSrc) {
+          bytes = fromDataUrl(o.staticSrc);
+          name = o.staticSrc.startsWith("data:image/svg") ? "python-figure.svg" : "python-figure.png";
+        } else {
+          bytes = new TextEncoder().encode(await figureSvg(o.mime, o.spec));
+          name = "python-figure.svg";
+        }
+      } else return;
+      const imgs = await settle(await api.importImageBytes(bytes, name, undefined, docId));
+      // After the cell (found again: the document may have changed meanwhile).
+      let at: number | null = null;
+      view.state.doc.forEach((n, p) => {
+        if (n.attrs.id === cellId) at = p + n.nodeSize;
+      });
+      if (at == null || !imgs.length) return;
+      const nodes = imgs.map(newImage);
+      const tr = view.state.tr.insert(at, nodes);
+      tr.setSelection(NodeSelection.create(tr.doc, at));
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+    } catch (e) {
+      onerror?.(`Couldn't keep the output as an image: ${e}`);
+    }
+  }
 
   /** Put the cursor at the block at `pos` and scroll it into view. */
   export function jumpTo(pos: number) {
@@ -449,6 +744,7 @@
         nodeViews: {
           calc: (node, v, getPos) => new CalcView(node, v, getPos, store, () => void sync.flush()),
           code_block: (node, v) => new CodeView(node, v, store, codeActions),
+          image: (node, v, getPos) => new ImageView(node, v, getPos, imageHost),
         },
         dispatchTransaction(tr) {
           const v = view!;
@@ -462,6 +758,13 @@
         // becomes cells: prose blocks, and calc/python/rust fences as cells. The backend
         // parses it (cruncha-prose), as it does for agents and templates.
         handlePaste(v, e, slice) {
+          // Image files (a screenshot, an image copied in another program) become image
+          // blocks, unless the paste is Cruncha's own cells, which carry their images.
+          const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
+          if (files.length && editable && !(e.clipboardData?.getData("text/html") ?? "").includes("data-cruncha")) {
+            void pasteImages(files);
+            return true;
+          }
           const md = markdownPaste(v, e);
           if (md == null) {
             // Whole calc and code cells: check their names against the document's first.
@@ -504,6 +807,10 @@
           },
         },
         handleKeyDown(v, e) {
+          if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "i") {
+            void chooseImages();
+            return true;
+          }
           const sel = v.state.selection;
           if (e.key === "Enter" && sel instanceof NodeSelection && sel.node.type === schema.nodes.calc) {
             (v.nodeDOM(sel.from) as (HTMLElement & { calcView?: CalcView }) | null)?.calcView?.open();
@@ -538,6 +845,7 @@
       case "blockquote": return "Quote";
       case "horizontal_rule": return "Rule";
       case "page_break": return "Page break";
+      case "image": return "Image";
       case "calc": return "Calc";
       case "code_block": return n.attrs.lang === "python" ? "Python" : n.attrs.lang === "rust" ? "Rust" : "TeX";
       case "raw": return n.attrs.kind;
@@ -655,11 +963,30 @@
     untrack(() => (host ? load() : undefined));
   });
 
+  let unlistenDrop: (() => void) | undefined;
   onMount(() => {
     load();
     if (editable) view?.focus();
+    Promise.resolve()
+      .then(() => api.getPrefs())
+      .then((p) => (paper = p.reportStyle?.paper ?? "us-letter"), () => {});
+    try {
+      getCurrentWebview()
+        .onDragDropEvent((e) => {
+          if (e.payload.type !== "drop") return;
+          // Physical pixels: the page's are logical.
+          const scale = window.devicePixelRatio || 1;
+          onDrop(e.payload.paths, e.payload.position.x / scale, e.payload.position.y / scale);
+        })
+        .then((u) => (unlistenDrop = u), () => {});
+    } catch {
+      // Not running in Tauri (tests).
+    }
   });
-  onDestroy(() => view?.destroy());
+  onDestroy(() => {
+    unlistenDrop?.();
+    view?.destroy();
+  });
 
   function run(cmd: (s: EditorState, d?: EditorView["dispatch"]) => boolean) {
     if (!view) return;
@@ -687,6 +1014,74 @@
   />
 {/if}
 
+{#if imageDialog && docId}
+  {@const d = imageDialog}
+  {#if d.kind === "crop"}
+    <CropDialog
+      doc={docId}
+      attrs={d.attrs}
+      natural={d.facts}
+      onapply={(c) => (logAction("Crop image"), editImage(d.id, c))}
+      onclose={() => (imageDialog = null)}
+    />
+  {:else if d.kind === "adjust"}
+    <AdjustDialog
+      doc={docId}
+      attrs={d.attrs}
+      onapply={(adjust) => (logAction("Adjust image"), editImage(d.id, { adjust }))}
+      onclose={() => (imageDialog = null)}
+    />
+  {:else if d.kind === "annotate"}
+    <AnnotateDialog
+      doc={docId}
+      attrs={d.attrs}
+      onapply={(overlay) => (logAction("Annotate image"), editImage(d.id, { overlay } as Partial<ImageAttrs>))}
+      onclose={() => (imageDialog = null)}
+    />
+  {:else}
+    <ReduceDialog
+      doc={docId}
+      attrs={d.attrs}
+      storedBytes={d.facts?.bytes ?? null}
+      {bytes}
+      onapply={(v) => (logAction("Reduce image"), editImage(d.id, afterReduce(d.attrs, v)))}
+      onclose={() => (imageDialog = null)}
+    />
+  {/if}
+{/if}
+
+{#if cropChoice}
+  {@const c = cropChoice}
+  <Modal title="The new image has another size" onclose={() => c.resolve(null)} width={480}>
+    <p>It's {c.to[0]} × {c.to[1]} px; the one in the document is {c.from[0]} × {c.from[1]} px. Its crop can be scaled to the new size, or dropped to show all of it.</p>
+    {#snippet footer()}
+      <button onclick={() => c.resolve(null)}>Cancel</button>
+      <button onclick={() => c.resolve("reset")}>Show all of it</button>
+      <button class="primary" onclick={() => c.resolve("scale")}>Scale the crop</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if askImages}
+  {@const a = askImages}
+  <Modal title={a.items.length === 1 ? "Reduce this large image?" : `Reduce ${a.items.length} large images?`} onclose={() => a.resolve(null)} width={520}>
+    <ul class="ask-images">
+      {#each a.items as it (it.token)}
+        <li>
+          <strong>{it.name || "Pasted image"}</strong>: {it.px[0]} × {it.px[1]} px, {bytes(it.bytes)}
+          → {it.reducedPx[0]} × {it.reducedPx[1]} px, {bytes(it.reducedBytes)}
+        </li>
+      {/each}
+    </ul>
+    <p class="small muted">Only the version you choose is stored. Settings → Images sets what happens next time.</p>
+    {#snippet footer()}
+      <button onclick={() => a.resolve(null)}>Cancel</button>
+      <button onclick={() => a.resolve(false)}>Keep original</button>
+      <button class="primary" onclick={() => a.resolve(true)}>Reduce</button>
+    {/snippet}
+  </Modal>
+{/if}
+
 {#if editable}
   <div class="tools" role="toolbar" aria-label="Insert" bind:this={toolsEl}>
     <span class="small muted">Insert</span>
@@ -694,6 +1089,7 @@
     <button onclick={() => (logAction("Insert heading"), insert(newHeading(2)))} title="Heading (type ## then space)">Heading</button>
     <button onclick={() => (logAction("Insert calc"), insert(newCalc()))} title={keys("Calculation (⌘E, or type = then space)")}>Calc</button>
     <button onclick={() => (logAction("Insert Python"), insert(newCode("python")))} title={keys("Python cell (⌘⌥P); not run yet")}>Python</button>
+    <button onclick={() => (logAction("Insert image"), void chooseImages())} title={keys("Image from a file (⌘⇧I); or paste one, or drop files here")}>Image</button>
     <button onclick={() => (logAction("Insert page break"), run(insertPageBreak))} title={keys("Page break: the report starts a new page here (⌘⇧↵, or type \\pagebreak)")}>Page break</button>
     {#if onfunctions}
       <span class="sep"></span>
@@ -811,6 +1207,40 @@
   .editor :global(div.page-break) { position: relative; margin: 1.4em 0; border-top: 1.5px dashed var(--muted); text-align: center; height: 0; user-select: none; }
   .editor :global(div.page-break span) { position: relative; top: -0.75em; padding: 0 8px; background: var(--bg); color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
   .editor :global(div.page-break.ProseMirror-selectednode) { border-top-color: var(--accent); }
+
+  /* Image blocks (ADR-0031): centred; the frame reserves the image's shape before it loads. */
+  /* The figure's parts aren't text: no selection highlight over them, the app's own font. */
+  .editor :global(figure.image-block) { margin: 1em 0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; user-select: none; -webkit-user-select: none; }
+  .editor :global(figure.image-block :is(.image-alt, .image-tools button, .image-tools select, .image-info)) { font-family: var(--sans); }
+  .editor :global(figure.image-block input) { user-select: text; -webkit-user-select: text; }
+  .editor :global(figure.image-block ::selection) { background: transparent; }
+  .editor :global(figure.image-block input::selection) { background: var(--selection, rgb(80 130 220 / 0.35)); }
+  .editor :global(.image-frame) { position: relative; max-width: 100%; background: var(--surface, rgb(127 127 127 / 0.08)); border-radius: 3px; }
+  .editor :global(.image-frame img) { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+  .editor :global(.image-overlay) { position: absolute; inset: 0; pointer-events: none; }
+  .editor :global(div.image-row) { display: flex; justify-content: space-between; align-items: flex-start; gap: 0; margin: 1em 0; }
+  .editor :global(div.image-row > figure.image-block) { width: var(--w, 49%); flex: none; margin: 0; }
+  .editor :global(div.image-row .image-frame) { width: 100% !important; }
+  .editor :global(.image-overlay svg) { display: block; width: 100%; height: 100%; }
+  .editor :global(.image-missing) { display: none; position: absolute; inset: 0; place-items: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--border); }
+  .editor :global(figure.is-missing .image-missing) { display: grid; }
+  .editor :global(figure.is-missing img) { visibility: hidden; }
+  .editor :global(.image-resize) { position: absolute; top: 0; right: -5px; width: 10px; height: 100%; cursor: ew-resize; display: none; }
+  .editor :global(figure.ProseMirror-selectednode:not(.readonly) .image-resize) { display: block; }
+  .editor :global(figure.ProseMirror-selectednode .image-frame) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .editor :global(figure[data-width]::after) { content: attr(data-width); position: absolute; top: 4px; right: 4px; font-size: 11px; padding: 1px 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; }
+  .editor :global(figcaption) { width: 100%; text-align: center; }
+  .editor :global(.image-caption) { width: 100%; text-align: center; border: none; background: none; font: inherit; font-size: 0.92em; color: var(--muted); padding: 2px 4px; }
+  .editor :global(.image-caption:focus) { outline: 1px solid var(--border); color: var(--fg); }
+  .editor :global(figure.no-caption:not(.ProseMirror-selectednode) figcaption) { display: none; }
+  .editor :global(figure.readonly .image-caption) { pointer-events: none; }
+  .editor :global(.image-tools), .editor :global(.image-info), .editor :global(.image-alt) { display: none; }
+  .editor :global(figure.ProseMirror-selectednode:not(.readonly) .image-tools) { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+  .editor :global(figure.ProseMirror-selectednode .image-info) { display: block; font-size: 11.5px; color: var(--muted); text-align: center; }
+  .editor :global(.image-info.soft) { color: var(--warn, #b26b00); }
+  .editor :global(figure.ProseMirror-selectednode:not(.readonly) .image-alt) { display: block; width: min(420px, 100%); font-size: 12px; }
+  .editor :global(.image-tools :is(button, select)) { font-size: 12px; padding: 1px 8px; }
+  .ask-images { margin: 4px 0 8px; padding-left: 18px; font-size: 13px; }
   .editor :global(a[href]) { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: text; }
   /* The standard HTML heading scale, relative to the text size. */
   .editor :global(h1) { font-size: 2em; margin: 0.5em 0 0.3em; }
@@ -889,6 +1319,9 @@
   /* The fixed output containers lay out as if their children were the grid's own. */
   .editor :global(.code-out-note), .editor :global(.code-outputs), .editor :global(.code-out-rest) { display: contents; }
   .editor :global(.code-plot) { display: grid; gap: 2px; min-width: 0; }
+  .editor :global(.code-keep) { position: relative; min-width: 0; }
+  .editor :global(.code-keep-button) { position: absolute; top: 6px; right: 6px; font-family: var(--sans); font-size: 11.5px; padding: 2px 8px; opacity: 0; transition: opacity 0.12s; }
+  .editor :global(.code-keep:hover .code-keep-button), .editor :global(.code-keep-button:focus-visible) { opacity: 1; }
   .editor :global(.code-plot iframe.figure-frame) { width: 100%; height: 384px; border: 0; background: transparent; display: block; }
   .editor :global(.code-plot-summary) { color: var(--muted); font-size: 0.85em; }
   .editor :global(.code-out pre) { margin: 0; font: 0.96em/1.45 var(--mono); white-space: pre-wrap; }
