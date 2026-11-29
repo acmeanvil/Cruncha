@@ -293,6 +293,22 @@ pub struct PanelView {
     pub conversation_id: Option<String>,
     /// The document the conversation belongs to (ADR-0024: the tab it started in).
     pub doc_id: Option<String>,
+    /// Bumped by every view and patch handed out (ADR-0032 PERF-2): a [`PanelPatch`] applies
+    /// to the view whose `seq` is its `base`, and the page fetches the whole view otherwise.
+    pub seq: u64,
+}
+
+/// What changed since the last view or patch (ADR-0032 PERF-2), sent per agent event instead
+/// of the whole transcript: the panel's state without its entries, and the entries from `from`
+/// on (those before it are unchanged).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PanelPatch {
+    /// The `seq` of the view this patch applies to; `head.seq` is the one it makes.
+    pub base: u64,
+    pub head: PanelView,
+    pub from: usize,
+    pub entries: Vec<Entry>,
 }
 
 /// A saved conversation (one per agent session).
@@ -328,6 +344,8 @@ pub struct Panel {
     dir: Option<PathBuf>,
     /// Bumped per start, so events from a stopped agent are ignored.
     generation: u64,
+    /// The first entry changed since the last view or patch (none: none changed).
+    dirty: Option<usize>,
 }
 
 fn now_ms() -> i64 {
@@ -415,8 +433,23 @@ fn permission_kind(k: PermissionKind) -> &'static str {
 }
 
 impl Panel {
-    pub fn view(&self) -> PanelView {
+    /// The whole view (a command's answer, or the page asking after a patch it can't apply).
+    pub fn view(&mut self) -> PanelView {
+        self.view.seq += 1;
+        self.dirty = None;
         self.view.clone()
+    }
+
+    /// What changed since the last view or patch (sent after each agent event).
+    pub fn patch(&mut self) -> PanelPatch {
+        let base = self.view.seq;
+        self.view.seq += 1;
+        let entries = std::mem::take(&mut self.view.entries);
+        let from = self.dirty.take().unwrap_or(entries.len()).min(entries.len());
+        let changed = entries[from..].to_vec();
+        let head = self.view.clone();
+        self.view.entries = entries;
+        PanelPatch { base, head, from, entries: changed }
     }
 
     /// Start `agent` on the open document (stopping any agent already running).
@@ -526,6 +559,11 @@ impl Panel {
         if generation != self.generation {
             return false;
         }
+        // Every event changes at most the last entry or adds one, except a tool call's update,
+        // which marks its own entry below.
+        let last = self.view.entries.len().saturating_sub(1);
+        self.dirty = Some(self.dirty.map_or(last, |d| d.min(last)));
+        let dirty = &mut self.dirty;
         let v = &mut self.view;
         let append = |entries: &mut Vec<Entry>, text: String, thought: bool| match (entries.last_mut(), thought) {
             (Some(Entry::Agent { text: t }), false) | (Some(Entry::Thought { text: t }), true) => t.push_str(&text),
@@ -551,12 +589,13 @@ impl Panel {
             Event::AgentText(t) => append(&mut v.entries, t, false),
             Event::Thought(t) => append(&mut v.entries, t, true),
             Event::ToolCall(p) => {
-                let found = v.entries.iter_mut().rev().find_map(|e| match e {
-                    Entry::Tool { id, title, kind, status, output } if *id == p.id => Some((title, kind, status, output)),
+                let found = v.entries.iter_mut().enumerate().rev().find_map(|(i, e)| match e {
+                    Entry::Tool { id, title, kind, status, output } if *id == p.id => Some((i, title, kind, status, output)),
                     _ => None,
                 });
                 match found {
-                    Some((title, kind, status, output)) => {
+                    Some((i, title, kind, status, output)) => {
+                        *dirty = Some(dirty.map_or(i, |d| d.min(i)));
                         if let Some(t) = p.title {
                             *title = t;
                         }
@@ -714,12 +753,12 @@ pub async fn pump<F>(
     mut events: futures::channel::mpsc::UnboundedReceiver<Event>,
     notify: F,
 ) where
-    F: Fn(PanelView) + Send + 'static,
+    F: Fn(PanelPatch) + Send + 'static,
 {
     while let Some(ev) = events.next().await {
         let mut p = panel.lock().await;
         if p.apply(generation, ev) {
-            notify(p.view());
+            notify(p.patch());
         } else {
             break;
         }
@@ -785,6 +824,44 @@ mod tests {
 
     use super::*;
     use cruncha_acp::ToolCallPatch;
+
+    #[test]
+    fn a_patch_carries_only_what_changed() {
+        // ADR-0032 PERF-2: a long conversation (300 tool cards with output), then 1,000 streamed
+        // chunks of the reply. Each event used to send the whole transcript.
+        let mut p = Panel { generation: 1, ..Default::default() };
+        for i in 0..300 {
+            p.view.entries.push(Entry::Tool {
+                id: format!("t{i}"),
+                title: "read_doc".into(),
+                kind: "read".into(),
+                status: "done".into(),
+                output: vec![ToolOutput::Text("x".repeat(2000))],
+            });
+        }
+        let mut page = p.view();
+        let whole = serde_json::to_string(&page).unwrap().len();
+        let mut sent = 0;
+        let mut apply = |page: &mut PanelView, patch: PanelPatch| {
+            sent += serde_json::to_string(&patch).unwrap().len();
+            assert_eq!(patch.base, page.seq, "a patch out of order");
+            let mut entries = std::mem::take(&mut page.entries);
+            entries.truncate(patch.from);
+            entries.extend(patch.entries);
+            *page = PanelView { entries, ..patch.head };
+        };
+        for _ in 0..1000 {
+            assert!(p.apply(1, Event::AgentText("word ".into())));
+            apply(&mut page, p.patch());
+        }
+        // A tool card far back in the transcript changes: it is resent, with what follows.
+        assert!(p.apply(1, Event::ToolCall(ToolCallPatch { id: "t5".into(), title: Some("checked".into()), kind: None, status: None, output: None })));
+        apply(&mut page, p.patch());
+        assert_eq!(serde_json::to_value(&page).unwrap(), serde_json::to_value(&p.view).unwrap(), "the page's copy differs");
+        assert!(matches!(&page.entries[5], Entry::Tool { title, .. } if title == "checked"));
+        println!("whole view {whole} bytes; 1,001 patches {sent} bytes");
+        assert!(sent < 1000 * whole / 50, "patches sent {sent} bytes, the whole view is {whole}");
+    }
 
     #[test]
     fn events_build_the_transcript() {

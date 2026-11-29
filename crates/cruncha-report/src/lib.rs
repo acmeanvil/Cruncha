@@ -30,7 +30,7 @@ pub const CALC_PACKAGE: &str = include_str!("../templates/calc-package.typ");
 /// Load the fonts (the system's are scanned once per process, which takes a few seconds on
 /// a machine with many fonts). Call it early, off the UI thread, so the first report is quick.
 pub fn warm_up() -> usize {
-    world::fonts().book().families().count()
+    world::fonts().families()
 }
 
 /// A rendered report.
@@ -84,13 +84,19 @@ pub fn render_with(template: &str, report: &Report, files: Vec<(String, Vec<u8>)
     let mut all = files;
     all.push(("/report.json".into(), json));
     let date = ymd(&report.provenance.committed_at);
-    let world = world::ReportWorld::new(template, all, date);
+    let world = world::ReportWorld::new(template, all, date, &report.style.fonts);
 
     let t = Instant::now();
     let result = typst::compile::<PagedDocument>(&world);
     let compile_ms = t.elapsed().as_secs_f64() * 1e3;
-    let warnings = messages(&result.warnings);
+    let mut warnings = messages(&result.warnings);
     let doc = result.output.map_err(|e| Error(messages(&e)))?;
+    // A character no font the report may use has (REP-3: the system's are only those the house
+    // style names) prints as a blank box: said, never silent.
+    let missing = missing_glyphs(&doc);
+    if !missing.is_empty() {
+        warnings.push(format!("no font in the report has {}", missing.iter().map(|c| format!("{c:?} (U+{:04X})", u32::from(*c))).collect::<Vec<_>>().join(", ")));
+    }
 
     let t = Instant::now();
     let options = PdfOptions {
@@ -116,7 +122,7 @@ pub fn render_png(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>
     let json = serde_json::to_vec(report).map_err(|e| Error(vec![e.to_string()]))?;
     let mut all = files;
     all.push(("/report.json".into(), json));
-    let world = world::ReportWorld::new(template, all, ymd(&report.provenance.committed_at));
+    let world = world::ReportWorld::new(template, all, ymd(&report.provenance.committed_at), &report.style.fonts);
     let doc = typst::compile::<PagedDocument>(&world).output.map_err(|e| Error(messages(&e)))?;
     let opts = typst_render::RenderOptions { pixel_per_pt: (f64::from(ppi) / 72.0).into(), ..Default::default() };
     doc.pages()
@@ -127,6 +133,90 @@ pub fn render_png(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>
                 .map_err(|e| Error(vec![e.to_string()]))
         })
         .collect()
+}
+
+/// Each page's text, top to bottom and left to right, one line per baseline: what a reader
+/// of the PDF sees (tests check every block's text and status by it).
+pub fn text_layer(report: &Report, files: Vec<(String, Vec<u8>)>) -> Result<Vec<String>, Error> {
+    let json = serde_json::to_vec(report).map_err(|e| Error(vec![e.to_string()]))?;
+    let mut all = files;
+    all.push(("/report.json".into(), json));
+    let world = world::ReportWorld::new(CALC_PACKAGE, all, ymd(&report.provenance.committed_at), &report.style.fonts);
+    let doc = typst::compile::<PagedDocument>(&world).output.map_err(|e| Error(messages(&e)))?;
+    Ok(doc.pages().iter().map(|p| page_text(&p.frame)).collect())
+}
+
+fn page_text(frame: &typst::layout::Frame) -> String {
+    use typst::layout::{FrameItem, Point};
+    type Item = (f64, f64, f64, String);
+    fn walk(frame: &typst::layout::Frame, at: Point, out: &mut Vec<Item>) {
+        for (pos, item) in frame.items() {
+            let p = at + *pos;
+            match item {
+                FrameItem::Group(g) => walk(&g.frame, p, out),
+                FrameItem::Text(t) => {
+                    out.push((p.y.to_pt(), p.x.to_pt(), (p.x + t.width()).to_pt(), t.text.to_string()))
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut items = Vec::new();
+    walk(frame, Point::zero(), &mut items);
+    // Baselines within 2 pt are one line (sub- and superscripts, math).
+    items.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // A run on a line: its start, its end, its text.
+    type Piece = (f64, f64, String);
+    let mut lines: Vec<(f64, Vec<Piece>)> = Vec::new();
+    for (y, x, end, t) in items {
+        match lines.last_mut() {
+            Some((ly, l)) if (y - *ly).abs() < 2.0 => l.push((x, end, t)),
+            _ => lines.push((y, vec![(x, end, t)])),
+        }
+    }
+    lines
+        .into_iter()
+        .map(|(_, mut l)| {
+            l.sort_by(|a, b| a.0.total_cmp(&b.0));
+            // Runs that touch are one word (math sets each atom on its own); a gap is a space.
+            let mut line = String::new();
+            let mut last_end = f64::NEG_INFINITY;
+            for (x, end, t) in l {
+                if !line.is_empty() && x - last_end > 1.5 {
+                    line.push(' ');
+                }
+                line.push_str(&t);
+                last_end = end;
+            }
+            line
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The characters typeset with a font's "missing glyph" (glyph 0).
+fn missing_glyphs(doc: &PagedDocument) -> Vec<char> {
+    use typst::layout::{Frame, FrameItem};
+    fn walk(frame: &Frame, out: &mut Vec<char>) {
+        for (_, item) in frame.items() {
+            match item {
+                FrameItem::Group(g) => walk(&g.frame, out),
+                FrameItem::Text(t) => {
+                    for g in t.glyphs.iter().filter(|g| g.id == 0) {
+                        out.extend(t.text.get(g.range()).into_iter().flat_map(str::chars).filter(|c| !c.is_whitespace()));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for p in doc.pages() {
+        walk(&p.frame, &mut out);
+    }
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// Typeset `report` with the built-in calc-package template.
@@ -140,7 +230,7 @@ pub fn check_math(math: &str) -> Result<(), Error> {
         "#set page(width: auto, height: auto, margin: 2pt)\n#eval({}, mode: \"math\")\n",
         typst_string(math)
     );
-    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)));
+    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)), &[]);
     typst::compile::<PagedDocument>(&world)
         .output
         .map(|_| ())
@@ -153,7 +243,7 @@ pub fn check_math_batch(maths: &[String]) -> Result<(), Error> {
     for m in maths {
         src.push_str(&format!("#eval({}, mode: \"math\")\n\n", typst_string(m)));
     }
-    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)));
+    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)), &[]);
     typst::compile::<PagedDocument>(&world)
         .output
         .map(|_| ())

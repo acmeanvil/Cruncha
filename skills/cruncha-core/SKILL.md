@@ -76,7 +76,7 @@ In `read_doc`'s mirror, each cell's fence carries its ID (```` ```calc {#01JC3�
 ## Cell IDs and provenance
 
 - Every cell has a stable ID (a ULID such as `01JC3…`). Refer to cells by ID in tool calls and by name in prose ("the moment `M_u` in cell 01JC3…").
-- Provenance is one of `human`, `ai:proposed`, `ai:accepted`, or `imported`. When you're asked to summarize a document, report how many results rest on cells still `ai:proposed`.
+- Provenance is one of `human`, `ai:proposed`, `ai:accepted`, or `imported`. It says who produced or last approved the cell's content: an `imported` or `ai:accepted` cell whose source a person then changed is `human` (where it came from is in `history`). When you're asked to summarize a document, report how many results rest on cells still `ai:proposed`.
 
 ## Workflow
 

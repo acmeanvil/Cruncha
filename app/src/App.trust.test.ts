@@ -66,6 +66,23 @@ test("a trusted document with new or changed code lists only that code, and Run 
   unmount(app);
 });
 
+test("new or changed code is asked about before 'Run all here', which would run it unread", async () => {
+  backend.python = status({ trusted: true, unvetted: ["R1"] });
+  const stored = { by: "user:someone@elsewhere", atUs: 1, env: "py", elsewhere: true, otherEnv: false };
+  backend.answer = (cmd) =>
+    cmd === "results" ? { P1: { tex: "", error: null, python: { state: "done", note: null, ms: 1, stdout: "", stderr: "", outputs: [], error: null, stored } } } : undefined;
+  const app = mount(App, { target: document.body });
+  await step();
+  expect(bar()!.textContent).toContain("1 code cell is new or changed");
+  expect(button("Run all here")).toBeUndefined();
+  // Once it's approved, the stored results not computed here are offered.
+  backend.python = status({ trusted: true, unvetted: [] });
+  button("Run it")!.click();
+  await step();
+  expect(button("Run all here")).toBeDefined();
+  unmount(app);
+});
+
 test("a trusted document whose code is all approved shows no banner", async () => {
   backend.python = status({ trusted: true });
   const app = mount(App, { target: document.body });

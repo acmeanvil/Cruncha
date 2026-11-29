@@ -27,15 +27,19 @@ mod overlay;
 mod login_path;
 mod proposals;
 mod python;
+mod quit;
 mod ran_here;
 mod rename;
 mod report;
+mod scratch;
 mod secrets;
 mod session;
 mod stored;
 mod trusted_code;
 #[cfg(test)]
 mod code_cell_tests;
+#[cfg(test)]
+mod report_tests;
 #[cfg(test)]
 mod stop_tests;
 #[cfg(test)]
@@ -249,8 +253,14 @@ fn on_menu(app: &AppHandle, id: &str) {
             if what == "quit" && app.get_webview_window("main").is_none() {
                 // No page to ask (and so nothing unsaved): end now.
                 app.exit(0);
-            } else if let Err(e) = app.emit("menu", what) {
+                return;
+            }
+            if let Err(e) = app.emit("menu", what) {
                 applog::error("app", format!("menu {id}: couldn't reach the page: {e}"));
+            }
+            if what == "quit" {
+                // A page that can't answer (hung, not loaded) doesn't keep the app open.
+                quit::expect_ack(app);
             }
         }
         Some(MenuAction::CloseWindow) => {
@@ -288,6 +298,15 @@ fn skills_dir(app: &AppHandle) -> PathBuf {
         }
     }
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../skills"))
+}
+
+/// The page received a quit request (`menu` "quit"): sent at once, before it saves or asks
+/// anything (`quit.rs`). Deliberately doesn't take the session lock: a long command holding it
+/// must not make a page that answered look hung.
+#[tauri::command]
+fn quit_ack() {
+    quit::WATCH.answer();
+    applog::info("app", "quit: the page acknowledged the request");
 }
 
 #[tauri::command]
@@ -1181,6 +1200,10 @@ struct ExportView {
     figures_missing: usize,
     /// Image blocks printed as IMAGE MISSING (ADR-0031 §6).
     images_missing: usize,
+    /// Calcs printed as plain text: their TeX couldn't be converted (REP-4; noted on the page).
+    math_as_text: usize,
+    /// Typst's warnings, e.g. characters no report font has (printed as boxes; REP-3).
+    warnings: Vec<String>,
 }
 
 /// Typeset a version to a PDF at `path`: the latest (`at` absent), a past version or a
@@ -1207,39 +1230,16 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         }
     }
     let (report, files) = s.lock("export_report").await.on(doc.as_deref())?.report_at(&at).await?;
-    let problems = report
-        .blocks
-        .iter()
-        .filter(|b| match b {
-            cruncha_report::Block::Calc { status, .. } | cruncha_report::Block::Code { status, .. } => {
-                !matches!(status, cruncha_report::Status::Ok | cruncha_report::Status::Pass)
-            }
-            _ => false,
-        })
-        .count();
-    let figures_missing = report
-        .blocks
-        .iter()
-        .flat_map(|b| match b {
-            cruncha_report::Block::Code { outputs, .. } => outputs.as_slice(),
-            _ => &[],
-        })
-        .filter(|o| matches!(o, cruncha_report::Output::Figure { path: None, .. }))
-        .count();
-    let images_missing = report
-        .blocks
-        .iter()
-        .flat_map(|b| match b {
-            cruncha_report::Block::ImageRow { images, .. } => images.iter().collect::<Vec<_>>(),
-            b => vec![b],
-        })
-        .filter(|b| matches!(b, cruncha_report::Block::Image { path: None, .. }))
-        .count();
+    let report::Counts { problems, figures_missing, images_missing, math_as_text } = report::counts(&report);
     let rendered = tokio::task::spawn_blocking(move || cruncha_report::render(&report, files))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
     std::fs::write(&path, &rendered.pdf).map_err(|e| format!("couldn't write {}: {e}", path.display()))?;
+    if !rendered.warnings.is_empty() || math_as_text > 0 {
+        // Counts only: a warning can quote document text (a character no font has).
+        applog::warn("report", format!("export: {} typesetting warnings, {math_as_text} calcs printed as text", rendered.warnings.len()));
+    }
     Ok(ExportView {
         path: path.display().to_string(),
         pages: rendered.pages,
@@ -1249,6 +1249,8 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         timed_out,
         figures_missing,
         images_missing,
+        math_as_text,
+        warnings: rendered.warnings,
     })
 }
 
@@ -1627,6 +1629,15 @@ pub fn run() {
             app.on_menu_event(|app, event| on_menu(app, event.id().as_ref()));
             #[cfg(target_os = "macos")]
             mac_quit::install(app.handle());
+            #[cfg(windows)]
+            quit::windows::install(app.handle());
+            // Scratch folders left by sessions that ended without closing their documents.
+            std::thread::spawn(|| {
+                let n = scratch::sweep(&std::env::temp_dir());
+                if n > 0 {
+                    applog::info("python", format!("removed {n} scratch folder(s) left by earlier sessions"));
+                }
+            });
             app.manage(AgentServer::default());
             app.manage::<PanelState>(Default::default());
             Ok(())
@@ -1655,6 +1666,7 @@ pub fn run() {
                 .unwrap()
         })
         .invoke_handler(tauri::generate_handler![
+            quit_ack,
             import_image_files,
             image_info,
             reduce_image,

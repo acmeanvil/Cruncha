@@ -70,6 +70,9 @@ pub fn write(file: &Path, c: &Connection) -> std::io::Result<()> {
     }
     let written = (|| {
         let mut f = opts.open(&tmp)?;
+        // Windows (ADR-0030 item 6, ADR-0032 PLAT-4): owner-only before the token is written.
+        #[cfg(windows)]
+        owner_only(&tmp)?;
         f.write_all(serde_json::to_string_pretty(c).map_err(std::io::Error::other)?.as_bytes())?;
         f.sync_all()?;
         std::fs::rename(&tmp, file)
@@ -78,6 +81,54 @@ pub fn write(file: &Path, c: &Connection) -> std::io::Result<()> {
         let _ = std::fs::remove_file(&tmp);
     }
     written
+}
+
+/// Give `path` a protected DACL that allows only its owner (and SYSTEM): the Windows form of
+/// 0600. `%APPDATA%` is per-user already; this doesn't rely on that. A rename keeps it.
+///
+/// Not built or run on this machine (macOS); written against windows-sys 0.61's signatures.
+#[cfg(windows)]
+fn owner_only(path: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr::{null, null_mut};
+    use windows_sys::Win32::Foundation::{HLOCAL, LocalFree};
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW,
+    };
+    use windows_sys::Win32::Security::{
+        ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+    };
+    // Protected (nothing inherited): full access for the owner (OW) and SYSTEM (SY) only.
+    let sddl: Vec<u16> = "D:P(A;;FA;;;OW)(A;;FA;;;SY)\0".encode_utf16().collect();
+    let name: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+    // SAFETY: NUL-terminated strings; `sd` is LocalAlloc'd by the call and freed below; `dacl`
+    // points into it and isn't used after.
+    unsafe {
+        if ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SDDL_REVISION_1, &mut sd, null_mut()) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let (mut present, mut defaulted) = (0, 0);
+        let mut dacl: *mut ACL = null_mut();
+        let result = if GetSecurityDescriptorDacl(sd, &mut present, &mut dacl, &mut defaulted) == 0 || present == 0 {
+            Err(std::io::Error::other("owner-only permissions: no DACL in the descriptor"))
+        } else {
+            match SetNamedSecurityInfoW(
+                name.as_ptr(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                dacl,
+                null(),
+            ) {
+                0 => Ok(()),
+                e => Err(std::io::Error::from_raw_os_error(e as i32)),
+            }
+        };
+        LocalFree(sd as HLOCAL);
+        result
+    }
 }
 
 /// Remove the file if it is still this server's (another Cruncha may have replaced it).

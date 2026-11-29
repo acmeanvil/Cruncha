@@ -4,6 +4,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { EditorState, NodeSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import { editorView } from "../../test/views";
 import type { Cell } from "../api";
 
 const commit = vi.fn();
@@ -39,7 +40,7 @@ function mount(cells: Cell[]) {
   let view!: EditorView;
   const sync = new DocSync(() => view.state.doc, (v, s) => results.set(v.results, s), () => {});
   const submit = () => void sync.flush();
-  view = new EditorView(host, {
+  view = editorView(host, {
     state: EditorState.create({ doc: docFromCells(cells), plugins: editorPlugins(submit) }),
     nodeViews: { calc: (n, v, g) => new CalcView(n, v, g, results, submit) },
     dispatchTransaction(tr) {

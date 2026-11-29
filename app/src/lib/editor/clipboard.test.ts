@@ -5,6 +5,7 @@
 import { expect, test, vi } from "vitest";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import { editorView } from "../../test/views";
 import type { Cell } from "../api";
 
 // jsdom has no ClipboardEvent; pasteHTML only needs one to exist.
@@ -30,7 +31,7 @@ const bold = JSON.stringify({
 
 function editor(cells: Cell[], origin: string | null) {
   const state = EditorState.create({ doc: docFromCells(cells), plugins: editorPlugins(() => {}) });
-  return new EditorView(document.createElement("div"), {
+  return editorView(document.createElement("div"), {
     state,
     transformCopied: (slice) => stampOrigin(slice, origin),
     transformPasted: (slice, v) => adaptPasted(slice, v),

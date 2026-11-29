@@ -68,6 +68,8 @@
   let selected = $state<Selection>({ kind: "latest" });
   let cells = $state.raw<Cell[]>([]);
   let results = $state.raw<Record<string, CellResult>>({});
+  /** Code cells showing a stored result this installation didn't compute (the editor counts them). */
+  let notRunHere = $state(0);
   let loads = $state(0);
   let save = $state<SaveState>({ status: "saved", error: null });
   let modal = $state<"doc" | "snapshot" | null>(null);
@@ -502,6 +504,9 @@
     const unMenu = listen<string>("menu", (e) => {
       if (e.payload === "open") act("Menu: Open…", openDocument)();
       if (e.payload === "quit") {
+        // Received: said at once, before anything saves or asks, so only a page that can't
+        // answer makes the backend quit without it.
+        void api.quitAck().catch(() => {});
         logAction("Menu: Quit");
         void quit();
       }
@@ -542,6 +547,7 @@
   async function committed(v: CommitView) {
     // A save that finished after its tab was left belongs to that tab, not this one.
     if (doc && v.info.id !== doc.id) return;
+    if (v.notes?.length) error = v.notes.join(" ");
     doc = v.info;
     history = await api.history();
     if (!python?.hasPython && !python?.hasRust) await refreshPython();
@@ -826,7 +832,7 @@
             <button class="snap" onclick={act("Take snapshot", () => (modal = "snapshot"))} title="Mark this version as a known-good point">Take snapshot…</button>
           {/if}
         </div>
-        {#if python && (python.hasPython || python.hasRust) && selected.kind === "latest" && (setup || !python.trusted || python.unvetted.length > 0 || (python.hasPython && !python.available) || (python.hasRust && !python.rustAvailable))}
+        {#if python && (python.hasPython || python.hasRust) && selected.kind === "latest" && (setup || !python.trusted || python.unvetted.length > 0 || (python.hasPython && !python.available) || (python.hasRust && !python.rustAvailable) || notRunHere > 0)}
           {#snippet codeList()}
             <ul class="code-list" aria-label="The code that would run">
               {#each listedCode as c (c.id)}
@@ -849,6 +855,10 @@
               <button onclick={act("Run this time", () => trustDocument(false))} title="Run the code now; the next time the document opens, it asks again">Run this time</button>
               <button class="primary" onclick={act("Always trust this document", () => trustDocument(true))} title="Run its code now and when it opens; code that changes later asks first">Always trust this document</button>
               {@render codeList()}
+            {:else if python.unvetted.length === 0}
+              <!-- ADR-0032 AGENT-3: results stored in the document that this installation didn't compute. -->
+              <span><strong>{notRunHere === 1 ? "One code cell shows a result" : `${notRunHere} code cells show results`} not computed on this computer.</strong> They were stored with the document; running them here checks them.</span>
+              <button class="primary" onclick={act("Run all here", () => editor?.runPython())}>Run all here</button>
             {:else}
               <span><strong>{plural(listedCode.length, "code cell is", "code cells are")} new or changed since this document last ran on this computer.</strong> {listedCode.length === 1 ? "It waits" : "They wait"} for Run: read {listedCode.length === 1 ? "it" : "them"} first. The rest of the document runs as before.</span>
               <button class="primary" onclick={act("Run new code", runUnvetted)}>Run {listedCode.length === 1 ? "it" : "them"}</button>
@@ -873,6 +883,7 @@
             onsavestate={(s) => (save = s)}
             onoutline={(o) => (outline = o)}
             onvariables={(v) => (variables = v)}
+            onnotrunhere={(n) => (notRunHere = n)}
             onerror={(m) => (error = m)}
             onproposal={showProposals}
             onfunctions={act("Toolbar: Functions", () => reference("functions"))}

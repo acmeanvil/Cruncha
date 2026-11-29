@@ -150,6 +150,9 @@ pub struct Python {
     rust: Mutex<Option<Arc<cruncha_kernel_rs::cells::Cells>>>,
     /// When the workers were last used (a scan or a run), for stopping idle ones (ADR-0024).
     last_used: Mutex<std::time::Instant>,
+    /// This document's scratch folder (ADR-0032 PLAT-5): last, so it is removed after the
+    /// workers above have been dropped.
+    scratch: crate::scratch::Scratch,
 }
 
 impl Python {
@@ -170,6 +173,7 @@ impl Python {
             stop_grace: STOP_GRACE,
             rust: Mutex::new(None),
             last_used: Mutex::new(std::time::Instant::now()),
+            scratch: crate::scratch::Scratch::new(&std::env::temp_dir()),
         })
     }
 
@@ -189,6 +193,12 @@ impl Python {
 
     fn touch(&self) {
         *self.last_used.lock().unwrap() = std::time::Instant::now();
+    }
+
+    /// This document's scratch folder.
+    #[cfg(test)]
+    pub fn scratch_dir(&self) -> PathBuf {
+        self.scratch.dir().to_owned()
     }
 
     /// Is a worker process running (a runner or a scanner)?
@@ -252,7 +262,7 @@ impl Python {
             // (`--py-sandbox`, main.rs); without that it doesn't start at all.
             config.sandbox = Some(cruncha_kernel_py::sandbox::Sandbox {
                 read: vec![self.base.clone(), self.worker_dir.clone()],
-                scratch: std::env::temp_dir().join(format!("cruncha-worker-{}", std::process::id())),
+                scratch: self.scratch.dir().to_owned(),
                 launcher: std::env::current_exe().ok().map(|program| cruncha_kernel_py::sandbox::Launcher {
                     program,
                     args: vec!["--py-sandbox".into()],

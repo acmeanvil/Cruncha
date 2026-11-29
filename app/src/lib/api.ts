@@ -331,6 +331,8 @@ export interface PanelView {
   size: number;
   totals: { model: string | null; input_tokens: number; output_tokens: number; cache_read_tokens: number; requests: number } | null;
   conversationId: string | null;
+  /** Bumped by every view and patch the backend hands out (ADR-0032 PERF-2; panelPatch.ts). */
+  seq: number;
 }
 
 export interface ConversationSummary {
@@ -654,6 +656,8 @@ export type Change = { op: "upsert"; cell: Cell } | { op: "delete"; id: string }
 export interface CommitView {
   info: DocInfo;
   results: Record<string, CellResult>;
+  /** What the user should know about the save (an image saved without its file, ADR-0032 UI-11). */
+  notes?: string[];
 }
 
 /** A state of the document for `results`: the latest, a version, or a named version. */
@@ -797,6 +801,9 @@ export const api = {
   /** Make a version or snapshot the latest again (a new version). */
   restore: (at: At) => call<CommitView>("restore", { at }),
   pythonStatus: () => call<PythonStatus | null>("python_status"),
+  /** The page received a quit request: sent at once, so the backend doesn't quit on its own
+   *  (it does when a request isn't acknowledged within a few seconds: a hung page). */
+  quitAck: () => call<void>("quit_ack"),
   /** Set up the Python environment (progress as `python-setup` events). */
   setupPython: () => call<Record<string, CellResult>>("setup_python"),
   /** Set up Rust for Rust cells (progress as `rust-setup` events). */

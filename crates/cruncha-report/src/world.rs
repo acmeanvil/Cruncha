@@ -25,23 +25,69 @@ pub const BUNDLED_FONTS: [&[u8]; 4] = [
     include_bytes!("../fonts/Inter-BoldItalic.ttf"),
 ];
 
-/// Fonts: the bundled ones first (so they win over a system copy of the same family), then
-/// Typst's (math, code), then the system's for house styles that name other fonts. Scanned
-/// once per process.
-pub(crate) fn fonts() -> &'static FontStore {
-    static FONTS: OnceLock<FontStore> = OnceLock::new();
+/// Every font a report may use: the bundled ones first (so they win over a system copy of the
+/// same family), then Typst's (math, code), then the system's. Scanned once per process.
+pub(crate) struct Fonts {
+    store: FontStore,
+    /// How many of `store`'s fonts are built in (bundled and Typst's): every report has them.
+    own: usize,
+    /// Each font's family, lowercase, by index in `store`.
+    families: Vec<String>,
+}
+
+impl Fonts {
+    pub(crate) fn families(&self) -> usize {
+        let mut f = self.families.clone();
+        f.sort();
+        f.dedup();
+        f.len()
+    }
+}
+
+pub(crate) fn fonts() -> &'static Fonts {
+    static FONTS: OnceLock<Fonts> = OnceLock::new();
     FONTS.get_or_init(|| {
         let mut store = FontStore::new();
-        store.extend(BUNDLED_FONTS.iter().flat_map(|data| {
-            Font::iter(Bytes::new(*data)).map(|font| {
-                let info = font.info().clone();
-                (font, info)
+        let mut families = Vec::new();
+        let bundled: Vec<_> = BUNDLED_FONTS
+            .iter()
+            .flat_map(|data| {
+                Font::iter(Bytes::new(*data)).map(|font| {
+                    let info = font.info().clone();
+                    (font, info)
+                })
             })
-        }));
-        store.extend(typst_kit::fonts::embedded());
-        store.extend(typst_kit::fonts::system());
-        store
+            .chain(typst_kit::fonts::embedded())
+            .collect();
+        let own = bundled.len();
+        families.extend(bundled.iter().map(|(_, i)| i.family.to_lowercase()));
+        store.extend(bundled);
+        let system: Vec<_> = typst_kit::fonts::system().collect();
+        families.extend(system.iter().map(|(_, i)| i.family.to_lowercase()));
+        store.extend(system);
+        Fonts { store, own, families }
     })
+}
+
+/// The fonts one report sees (REP-3): the built-in ones, and the system's only in the families
+/// its house style names. A glyph the built-in fonts lack can't silently come from whatever
+/// this computer has installed, so the default style prints the same everywhere.
+struct ReportFonts {
+    book: LazyHash<FontBook>,
+    /// Index in this book → index in [`fonts`].
+    index: Vec<usize>,
+}
+
+impl ReportFonts {
+    fn new(named: &[String]) -> Self {
+        let all = fonts();
+        let named: Vec<String> = named.iter().map(|n| n.to_lowercase()).collect();
+        let index: Vec<usize> = (0..all.families.len())
+            .filter(|&i| i < all.own || named.contains(&all.families[i]))
+            .collect();
+        let infos = index.iter().filter_map(|&i| all.store.book().info(i).cloned());
+        ReportFonts { book: LazyHash::new(FontBook::from_infos(infos)), index }
+    }
 }
 
 fn library() -> &'static LazyHash<Library> {
@@ -60,6 +106,7 @@ fn not_found(id: FileId) -> FileError {
 }
 
 pub(crate) struct ReportWorld {
+    fonts: ReportFonts,
     main: FileId,
     sources: HashMap<FileId, Source>,
     files: HashMap<FileId, Bytes>,
@@ -67,8 +114,9 @@ pub(crate) struct ReportWorld {
 }
 
 impl ReportWorld {
-    /// `main` is the template; `files` are served at their paths (`/report.json`, `/img/1.png`).
-    pub(crate) fn new(main: &str, files: Vec<(String, Vec<u8>)>, today: Option<(i32, u8, u8)>) -> Self {
+    /// `main` is the template; `files` are served at their paths (`/report.json`, `/img/1.png`);
+    /// `families` are the system font families it may use besides the built-in ones.
+    pub(crate) fn new(main: &str, files: Vec<(String, Vec<u8>)>, today: Option<(i32, u8, u8)>, families: &[String]) -> Self {
         let id = file_id("/main.typ");
         let mut sources = HashMap::new();
         sources.insert(id, Source::new(id, main.to_owned()));
@@ -77,6 +125,7 @@ impl ReportWorld {
             .map(|(path, bytes)| (file_id(&path), Bytes::new(bytes)))
             .collect();
         ReportWorld {
+            fonts: ReportFonts::new(families),
             main: id,
             sources,
             files,
@@ -91,7 +140,7 @@ impl World for ReportWorld {
     }
 
     fn book(&self) -> &LazyHash<FontBook> {
-        fonts().book()
+        &self.fonts.book
     }
 
     fn main(&self) -> FileId {
@@ -116,7 +165,7 @@ impl World for ReportWorld {
     }
 
     fn font(&self, index: usize) -> Option<Font> {
-        fonts().font(index)
+        fonts().store.font(*self.fonts.index.get(index)?)
     }
 
     fn today(&self, _offset: Option<Duration>) -> Option<Datetime> {

@@ -48,6 +48,9 @@ impl Default for ReportStyle {
     }
 }
 
+/// The revision label of a version edited since its last snapshot.
+pub const DRAFT: &str = "Draft";
+
 /// The meta cell's report settings, or the defaults.
 pub fn settings_of(cells: &[Cell]) -> ReportSettings {
     cells
@@ -67,6 +70,26 @@ pub struct DocFacts {
     pub committed_ms: i64,
     pub refs: Vec<RefView>,
     pub python_env: Option<String>,
+    /// This computer's number display (Preferences), which applies where the document sets
+    /// none (ADR-0034 §4).
+    pub numbers: crate::engine::NumberFormat,
+}
+
+/// How the report shows numbers and where each setting came from (REP-3), for the provenance
+/// block: the same version printed with other app settings differs, and this says why.
+pub fn number_display(cells: &[Cell], app: &crate::engine::NumberFormat) -> String {
+    let doc = cells.iter().find(|c| c.kind == CellKind::Meta).and_then(|c| c.attrs.get("numbers"));
+    let used = app.with_document(doc);
+    // The document's own setting is used only when it is one the engine knows.
+    let own_sep = doc.and_then(|n| n["separators"].as_str()).is_some_and(|s| s == used.separators);
+    let own_fmt = doc.and_then(|n| n["format"].as_str()).is_some_and(|f| f == used.format);
+    let whose = match (own_sep, own_fmt) {
+        (true, true) => "the document's settings",
+        (true, false) => "separators: the document's; precision: this computer's setting",
+        (false, true) => "separators: this computer's setting; precision: the document's",
+        (false, false) => "this computer's settings; the document sets none",
+    };
+    format!("{} · {} ({whose})", used.separators, used.format)
 }
 
 /// `2026-11-20T15:04:05Z` from milliseconds since the epoch (UTC; no time zone database).
@@ -88,18 +111,45 @@ pub fn iso_utc(ms: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
-/// SHA-256 over every cell's id, kind and source, in document order.
+/// SHA-256 over every cell's id, kind, parent, source and attributes (canonical JSON: keys
+/// sorted), in document order (REP-5): a calc's description, the meta cell's title block,
+/// report options and number display all change it, as does moving a cell. Each field is
+/// length-prefixed, so no two documents share an encoding.
 pub fn content_hash(cells: &[Cell]) -> String {
+    fn field(h: &mut Sha256, bytes: &[u8]) {
+        h.update((bytes.len() as u64).to_le_bytes());
+        h.update(bytes);
+    }
     let mut h = Sha256::new();
+    h.update(b"cruncha.content.2");
     for c in cells {
-        h.update(c.id.as_bytes());
-        h.update([0]);
-        h.update(c.kind.as_str().as_bytes());
-        h.update([0]);
-        h.update(c.source.as_bytes());
-        h.update([0xff]);
+        field(&mut h, c.id.as_bytes());
+        field(&mut h, c.kind.as_str().as_bytes());
+        field(&mut h, c.parent_id.as_deref().unwrap_or("").as_bytes());
+        field(&mut h, c.source.as_bytes());
+        // A null and an empty object both mean "no attributes".
+        let attrs = if c.attrs.is_null() { "{}".to_owned() } else { canonical_json(&c.attrs) };
+        field(&mut h, attrs.as_bytes());
     }
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// `v` as JSON with every object's keys sorted, whatever order it was stored in.
+fn canonical_json(v: &serde_json::Value) -> String {
+    use serde_json::Value as V;
+    match v {
+        V::Object(m) => {
+            let mut keys: Vec<&String> = m.keys().collect();
+            keys.sort();
+            let parts: Vec<String> = keys
+                .iter()
+                .map(|k| format!("{}:{}", V::String((*k).clone()), canonical_json(&m[k.as_str()])))
+                .collect();
+            format!("{{{}}}", parts.join(","))
+        }
+        V::Array(a) => format!("[{}]", a.iter().map(canonical_json).collect::<Vec<_>>().join(",")),
+        other => other.to_string(),
+    }
 }
 
 /// The report's text width in inches: the page less 2 cm margins each side (calc-package.typ;
@@ -142,14 +192,17 @@ pub type ImageSource<'a> = &'a dyn Fn(&str, &crate::images::View) -> Result<(Vec
 /// file can't be had.
 fn image_block(id: &str, i: &cruncha_prose::Image, paper: &str, dpi: u32, image: ImageSource, files: &mut Vec<(String, Vec<u8>)>) -> Block {
     let made = if cruncha_store::valid_asset_hash(&i.asset) {
-        image(&i.asset, &print_view(i, paper, dpi))
+        image(&i.asset, &print_view(i, paper, dpi)).and_then(|(bytes, mime)| match print_extension(mime) {
+            Some(ext) => Ok((bytes, ext)),
+            None => Err(format!("its print copy is {mime}, which a report can't hold")),
+        })
     } else {
         Err("the block names no image file".into())
     };
     let shapes = crate::overlay::shapes(&i.overlay);
     let (path, reason, overlay) = match made {
-        Ok((bytes, mime)) => {
-            let path = format!("/img/{id}.{}", if mime == "image/png" { "png" } else { "jpg" });
+        Ok((bytes, ext)) => {
+            let path = format!("/img/{id}.{ext}");
             // The annotations, over a frame of the picture's own shape (ADR-0031 §11).
             let (w, h) = crate::images::shown_size(i);
             let overlay = crate::overlay::svg(&shapes, w, h).map(|svg| {
@@ -175,6 +228,16 @@ fn image_block(id: &str, i: &cruncha_prose::Image, paper: &str, dpi: u32, image:
         reason,
         overlay,
         unknown_annotations: crate::overlay::unknown(&shapes),
+    }
+}
+
+/// The file extension Typst reads a print rendition by (REP-6): PNG and JPEG, the types
+/// renditions are made in; anything else prints IMAGE MISSING rather than a misnamed file.
+fn print_extension(mime: &str) -> Option<&'static str> {
+    match mime {
+        "image/png" => Some("png"),
+        "image/jpeg" => Some("jpg"),
+        _ => None,
     }
 }
 
@@ -231,36 +294,76 @@ fn formula_tex(source: &str) -> Option<String> {
     (!f.is_empty() && !f.contains('〖')).then(|| f.to_owned())
 }
 
+/// `tex` without its blue echo (` = \textcolor{#0000ff}{…}`), when it has one: what a line too
+/// wide for the page prints instead (REP-9), formula and result only.
+fn without_echo(tex: &str) -> Option<String> {
+    const ECHO: &str = " = \\textcolor{#0000ff}{";
+    let start = tex.find(ECHO)?;
+    let body = start + ECHO.len();
+    let mut depth = 1usize;
+    for (i, c) in tex[body..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(format!("{}{}", &tex[..start], &tex[body + i + 1..]));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// The report's note for output read from stored results that weren't reproduced here:
 /// computed on another computer (ADR-0018) or with another Python environment (ADR-0019).
+///
+/// "Not run on this computer" rests on what this installation stored (`ran_here`); the row's
+/// own `computed_by` and date are whatever the file says, so a foreign row's are printed as
+/// its claim, never as fact (ADR-0032 package 6's leftover). A row stored here is ours: its
+/// date is the run's.
 fn stored_note(f: &crate::engine::StoredFrom) -> Option<String> {
     let date = &iso_utc(f.at_us / 1000)[..10];
-    let host = f.by.rsplit_once('@').map_or("another computer", |(_, h)| h);
+    // Only the host part, and only printable characters: the field is the file's.
+    let host: String = f
+        .by
+        .rsplit_once('@')
+        .map_or(f.by.as_str(), |(_, h)| h)
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(64)
+        .collect();
+    let claim = if host.trim().is_empty() {
+        format!("its record gives no computer, dated {date}")
+    } else {
+        format!("its record says computed on {host}, {date}")
+    };
     match (f.elsewhere, f.other_env) {
         (false, false) => None,
-        (true, false) => Some(format!("Computed on {host}, {date}; not run on this computer (stored result)")),
+        (true, false) => Some(format!("Not run on this computer: a stored result ({claim})")),
         (false, true) => Some(format!(
             "Computed {date} with a different Python environment ({}); not run with this one (stored result)",
             f.env
         )),
         (true, true) => Some(format!(
-            "Computed on {host}, {date}, with a different Python environment ({}); not run on this computer (stored result)",
+            "Not run on this computer: a stored result from a different Python environment ({}; {claim})",
             f.env
         )),
     }
 }
 
-/// Errors that mean "not computed" rather than "wrong": inputs from Python that aren't there.
-fn not_calculated(error: &str) -> bool {
-    error.contains("comes from a Python cell")
-}
-
+/// A calc's status. The engine says when a calc computed nothing (`not_calculated`: an input
+/// from a code cell that hasn't run here, several results asked for, no selector), so this
+/// reads no message text (REP-1, REP-2).
 fn calc_status(r: &CellResult) -> Status {
     if r.pending {
-        return Status::NotCalculated { reason: "waiting for a Python cell".into() };
+        return Status::NotCalculated { reason: "waiting for a code cell".into() };
+    }
+    if let Some(reason) = &r.not_calculated {
+        return Status::NotCalculated { reason: reason.clone() };
     }
     match (&r.error, r.check) {
-        (Some(e), _) if not_calculated(e) => Status::NotCalculated { reason: e.clone() },
         (Some(e), _) => Status::Error { message: e.clone() },
         (None, Some(true)) => Status::Pass,
         (None, Some(false)) => Status::Fail,
@@ -342,23 +445,43 @@ pub fn build(
                 b => blocks.extend(prose_block(&b)),
             },
             CellKind::Calc => {
-                let tex = if r.tex.is_empty() { formula_tex(&c.source).unwrap_or_default() } else { r.tex.clone() };
-                let math = if tex.is_empty() {
+                let status = calc_status(r);
+                // A calc without a result prints its formula, and the reason under it (REP-10):
+                // the engine's line for it holds Hurmet's placeholders (〖x〗, `$x$`), which are
+                // for the editor's error display, not for print.
+                let failed = !matches!(status, Status::Ok | Status::Pass | Status::Fail);
+                let tex = if r.error.is_some() || r.tex.is_empty() || r.tex.contains('〖') {
+                    formula_tex(&c.source).unwrap_or_default()
+                } else {
+                    r.tex.clone()
+                };
+                // A TeX command the converter doesn't know prints the plain-text line with a
+                // note, and the export counts it (REP-4): never a silent fallback.
+                let (math, math_error) = if tex.is_empty() {
+                    (String::new(), None)
+                } else {
+                    match cruncha_report::tex::to_typst(&tex) {
+                        Ok(m) => (m, None),
+                        Err(e) => {
+                            crate::applog::warn("report", format!("report: calc {} TeX not converted: {e}", c.id));
+                            (String::new(), Some(e.to_string()))
+                        }
+                    }
+                };
+                let math_short = if math.is_empty() {
                     String::new()
                 } else {
-                    cruncha_report::tex::to_typst(&tex).unwrap_or_else(|e| {
-                        crate::applog::warn("report", format!("report: calc {} TeX not converted: {e}", c.id));
-                        String::new()
-                    })
+                    without_echo(&tex).and_then(|t| cruncha_report::tex::to_typst(&t).ok()).unwrap_or_default()
                 };
                 blocks.push(Block::Calc {
+                    math_short,
+                    math_error,
                     id: c.id.clone(),
                     math,
                     description: c.attrs["description"].as_str().unwrap_or_default().to_owned(),
-                    status: calc_status(r),
-                    text: if r.text.is_empty() { c.source.clone() } else { r.text.clone() },
-                    check: r.check.is_some() || c.source.trim_start().starts_with("@test")
-                        || c.source.trim_start().starts_with("@@test"),
+                    status,
+                    text: if failed || r.text.is_empty() { c.source.trim().to_owned() } else { r.text.clone() },
+                    check: r.check.is_some() || crate::engine::is_test(&c.source),
                 });
             }
             CellKind::Python | CellKind::Rust => {
@@ -440,7 +563,7 @@ pub fn build(
     // Revisions: one per snapshot, oldest first.
     let mut refs = facts.refs.clone();
     refs.sort_by_key(|r| r.version);
-    let revisions = refs
+    let mut revisions: Vec<Revision> = refs
         .iter()
         .map(|r| Revision {
             label: r.name.clone(),
@@ -449,6 +572,18 @@ pub fn build(
             by: r.actor.strip_prefix("user:").unwrap_or(&r.actor).to_owned(),
         })
         .collect();
+    // A version edited since its last snapshot is not that revision (REP-13): it prints as a
+    // draft after it, so the cover and footer don't name a revision whose content differs.
+    if let Some(last) = refs.last()
+        && !refs.iter().any(|r| r.version == facts.version)
+    {
+        revisions.push(Revision {
+            label: DRAFT.into(),
+            date: iso_utc(facts.committed_ms)[..10].to_owned(),
+            description: format!("Version {}: edited since {}", facts.version, last.name),
+            by: String::new(),
+        });
+    }
 
     let mut house = HouseStyle {
         company: style.company.clone(),
@@ -486,10 +621,48 @@ pub fn build(
             content_hash: content_hash(cells),
             cruncha_version: env!("CARGO_PKG_VERSION").into(),
             python_env: facts.python_env.clone(),
+            number_display: number_display(cells, &facts.numbers),
             snapshot: facts.refs.iter().find(|r| r.version == facts.version).map(|r| r.name.clone()),
         },
     };
     (report, files)
+}
+
+/// What an export tells the user about a report (the cover's summary, in counts).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Counts {
+    /// Checks that fail, errors, and cells not calculated.
+    pub problems: usize,
+    /// Figures printed as FIGURE NOT RENDERED (ADR-0017 §4).
+    pub figures_missing: usize,
+    /// Image blocks printed as IMAGE MISSING (ADR-0031 §6).
+    pub images_missing: usize,
+    /// Calcs printed as plain text because their TeX couldn't be converted (REP-4).
+    pub math_as_text: usize,
+}
+
+pub fn counts(report: &Report) -> Counts {
+    let mut n = Counts::default();
+    let image = |b: &Block, n: &mut Counts| {
+        if matches!(b, Block::Image { path: None, .. }) {
+            n.images_missing += 1;
+        }
+    };
+    for b in &report.blocks {
+        match b {
+            Block::Calc { status, math_error, .. } => {
+                n.problems += usize::from(!matches!(status, Status::Ok | Status::Pass));
+                n.math_as_text += usize::from(math_error.is_some());
+            }
+            Block::Code { status, outputs, .. } => {
+                n.problems += usize::from(!matches!(status, Status::Ok | Status::Pass));
+                n.figures_missing += outputs.iter().filter(|o| matches!(o, Output::Figure { path: None, .. })).count();
+            }
+            Block::ImageRow { images, .. } => images.iter().for_each(|i| image(i, &mut n)),
+            b => image(b, &mut n),
+        }
+    }
+    n
 }
 
 #[cfg(test)]
@@ -541,7 +714,7 @@ mod tests {
         );
         row.id = "D".into();
         cells.push(row);
-        let facts = DocFacts { name: "d".into(), id: "D".into(), version: 3, committed_ms: 1_795_183_770_909, refs: vec![], python_env: None };
+        let facts = DocFacts { name: "d".into(), id: "D".into(), version: 3, committed_ms: 1_795_183_770_909, refs: vec![], python_env: None, numbers: Default::default() };
         let views = std::sync::Mutex::new(Vec::new());
         let source = |asset: &str, v: &crate::images::View| {
             views.lock().unwrap().push(*v);

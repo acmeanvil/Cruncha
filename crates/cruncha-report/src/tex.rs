@@ -87,6 +87,9 @@ fn lex(s: &str) -> Result<Vec<Tok>> {
             '_' => out.push(Tok::Sub),
             '&' => out.push(Tok::Amp),
             '%' => break, // a TeX comment; the engine escapes literal percent signs
+            // The engine's digit-group space (ADR-0034's `1 000 000` styles) is part of the
+            // number, not TeX's ignorable white space (REP-8).
+            GROUP_SPACE => out.push(Tok::Char(GROUP_SPACE)),
             c if c.is_whitespace() => {
                 if out.last() != Some(&Tok::Space) {
                     out.push(Tok::Space)
@@ -931,6 +934,9 @@ fn quote(s: &str) -> String {
 // ---------------------------------------------------------------------------------------
 // Emitter
 
+/// The thousands separator of the engine's space styles (`cruncha_lang`'s `formatted_integer`).
+const GROUP_SPACE: char = '\u{2008}';
+
 fn emit_list(nodes: &[Node], out: &mut String) -> Result<()> {
     let mut i = 0;
     while i < nodes.len() {
@@ -943,22 +949,23 @@ fn emit_list(nodes: &[Node], out: &mut String) -> Result<()> {
             while j < nodes.len() {
                 match &nodes[j] {
                     Node::Char(d) if d.is_ascii_digit() || *d == '.' => num.push(*d),
-                    Node::Char(',')
+                    Node::Char(c @ (',' | GROUP_SPACE))
                         if matches!(nodes.get(j + 1), Some(Node::Char(d)) if d.is_ascii_digit())
                             && !num.is_empty() =>
                     {
-                        num.push(',')
+                        num.push(*c)
                     }
                     _ => break,
                 }
                 j += 1;
             }
             out.push(' ');
-            for part in num.split(',').enumerate() {
-                if part.0 > 0 {
-                    out.push_str("class(\"normal\", \\,)");
+            for c in num.chars() {
+                match c {
+                    ',' => out.push_str("class(\"normal\", \\,)"),
+                    GROUP_SPACE => out.push_str(" thin "),
+                    c => out.push(c),
                 }
-                out.push_str(part.1);
             }
             out.push(' ');
             i = j;
@@ -1091,6 +1098,8 @@ fn emit_char(c: char, out: &mut String) {
                 out.push(c);
             }
         }
+        // A group space away from digits is still a thin space, never a missing glyph.
+        GROUP_SPACE => out.push_str("thin"),
         c => out.push(c),
     }
 }
@@ -1178,6 +1187,9 @@ mod tests {
         assert_eq!(to_typst("ab").unwrap(), "a b");
         assert_eq!(t(r"a/b, c;"), r"a\/b\,c\;");
         assert_eq!(t(r"1,605.33"), r#"1class("normal",\,)605.33"#);
+        // REP-8: the space styles' group separator (U+2008) stays, as a thin space.
+        assert_eq!(t("1\u{2008}234\u{2008}567,891"), r#"1thin234thin567class("normal",\,)891"#);
+        assert_eq!(t("a\u{2008}b"), "athinb");
         assert_eq!(t(r#"\text{a "b"}"#), r#""a\"b\"""#);
     }
 
