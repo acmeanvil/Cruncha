@@ -556,8 +556,10 @@ fn value_of(a: &Attrs, name: &str) -> Value {
     }
 }
 
-/// Hurmet's `insertOneHurmetVar`: the values a statement assigns.
-fn assigned_values(a: &Attrs, opts: &Options) -> Vec<(String, Value)> {
+/// Hurmet's `insertOneHurmetVar`: the values a statement assigns. Names unpacked from one
+/// value are shown with `spec`, the format in force, as one assigned name is (Hurmet shows
+/// them with `h15`; ADR-0036).
+fn assigned_values(a: &Attrs, opts: &Options, spec: &str) -> Vec<(String, Value)> {
     match &a.name {
         Names::None => Vec::new(),
         Names::One(n) => vec![(n.clone(), value_of(a, n))],
@@ -595,7 +597,6 @@ fn assigned_values(a: &Attrs, opts: &Options) -> Vec<(String, Value)> {
                 let plains = flat(&plain);
                 let bases = base.as_ref().map(flat);
                 let dtype = a.dtype - (a.dtype & (dt::MATRIX | dt::ROWVECTOR | dt::COLUMNVECTOR));
-                let spec = "h15";
                 let df = opts.formats.decimal_format.clone();
                 for (k, n) in names.iter().enumerate() {
                     let p = plains.get(k).cloned().unwrap_or_default();
@@ -627,7 +628,7 @@ fn assigned_values(a: &Attrs, opts: &Options) -> Vec<(String, Value)> {
                     if let Some(n) = names.get(k) {
                         let mut v = Value::from_operand(o);
                         v.name = Some(n.clone());
-                        v.resultdisplay = result::operand_tex(o, "h15", &ctx_for(opts, "h15"));
+                        v.resultdisplay = result::operand_tex(o, spec, &ctx_for(opts, spec));
                         out.push((n.clone(), v));
                     }
                 }
@@ -661,7 +662,7 @@ pub fn evaluate(stmt: &Statement, vars: &Vars, opts: &Options) -> Outcome {
         None
     };
     Outcome {
-        values: assigned_values(&a, opts),
+        values: assigned_values(&a, opts, &format_spec_of(vars)),
         tex: a.tex.clone(),
         result: a.alt.clone(),
         check: if a.error { None } else { a.check },

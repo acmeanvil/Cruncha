@@ -4,22 +4,23 @@
 //! empty WASI context: no files, no network, no environment, no clock beyond the defaults.
 //!
 //! - [`Toolchain`] finds the toolchain (rustup home under the app's data, with the
-//!   `wasm32-wasip2` target) and builds a cell crate with a shared target directory, so the
-//!   prelude and its dependencies compile once.
+//!   `wasm32-wasip2` target); [`build::Builder`] builds the prelude once into a shared target
+//!   directory and each cell with one confined `rustc` (ADR-0037: the build is sandboxed like
+//!   the run).
 //! - [`Runtime`] compiles components (Cranelift) and instantiates them; [`Cell`] calls the
 //!   `cell` world's exports (`wit/cell.wit`).
 
+pub mod build;
 pub mod cells;
 pub mod env;
 pub mod rename;
 pub mod scan;
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use wasmtime::component::{Component, Linker, ResourceTable};
-use wasmtime::{Config, Engine, Error, Result, Store};
+use wasmtime::{Config, Engine, Result, Store};
 use wasmtime_wasi::p2::pipe::MemoryOutputPipe;
 
 /// Windows: start a console program (cargo, rustup-init, curl) without a console window.
@@ -43,6 +44,7 @@ use bindings::Cell as CellWorld;
 /// the prelude and the `cruncha-units` it uses (paths relative to the guest directory).
 const GUEST: &[(&str, &str)] = &[
     ("cruncha-prelude/Cargo.toml", include_str!("../guest/cruncha-prelude/Cargo.toml")),
+    ("cruncha-prelude/Cargo.lock", include_str!("../guest/cruncha-prelude/Cargo.lock")),
     ("cruncha-prelude/src/lib.rs", include_str!("../guest/cruncha-prelude/src/lib.rs")),
     ("wit/cell.wit", include_str!("../wit/cell.wit")),
     ("cruncha-units/Cargo.toml", include_str!("../../cruncha-units/Cargo.toml")),
@@ -56,13 +58,17 @@ const GUEST: &[(&str, &str)] = &[
     ("cruncha-units/src/units.rs", include_str!("../../cruncha-units/src/units.rs")),
 ];
 
+/// The version the guest copy of `cruncha-units` states: fixed, so the embedded `Cargo.lock`
+/// (built `--locked`, ADR-0037) doesn't change with the app's version.
+const GUEST_UNITS_VERSION: &str = "0.0.1";
+
 /// A guest file as written out: the prelude finds `cruncha-units` and the cell world beside it, and
 /// `cruncha-units` states what it otherwise inherits from this repository's workspace.
 fn guest_text(path: &str, text: &'static str) -> std::borrow::Cow<'static, str> {
     match path {
         "cruncha-prelude/Cargo.toml" => text.replace("path = \"../../../cruncha-units\"", "path = \"../cruncha-units\"").into(),
         "cruncha-units/Cargo.toml" => text
-            .replace("version.workspace = true", concat!("version = \"", env!("CARGO_PKG_VERSION"), "\""))
+            .replace("version.workspace = true", &format!("version = \"{GUEST_UNITS_VERSION}\""))
             .replace("edition.workspace = true", "edition = \"2024\"")
             .replace("license.workspace = true", concat!("license = \"", env!("CARGO_PKG_LICENSE"), "\""))
             .into(),
@@ -71,9 +77,9 @@ fn guest_text(path: &str, text: &'static str) -> std::borrow::Cow<'static, str> 
     }
 }
 
-/// The prelude crate each cell depends on, written under `work` (`<work>/guest-<hash>/`, named
-/// by its contents, so a new app version writes a new one) the first time it's needed.
-pub fn prelude_dir(work: &Path) -> std::io::Result<PathBuf> {
+/// The prelude's identity: a hash of the guest sources as written (part of each cell's build
+/// key, so a new prelude never reuses a cell built against the old one).
+pub fn prelude_id() -> String {
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
     for (path, text) in GUEST {
@@ -83,7 +89,13 @@ pub fn prelude_dir(work: &Path) -> std::io::Result<PathBuf> {
         h.update((t.len() as u64).to_le_bytes());
         h.update(t.as_bytes());
     }
-    let hash: String = h.finalize()[..6].iter().map(|b| format!("{b:02x}")).collect();
+    h.finalize()[..6].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The prelude crate each cell depends on, written under `work` (`<work>/guest-<hash>/`, named
+/// by its contents, so a new app version writes a new one) the first time it's needed.
+pub fn prelude_dir(work: &Path) -> std::io::Result<PathBuf> {
+    let hash = prelude_id();
     let dir = work.join(format!("guest-{hash}"));
     if !dir.join("cruncha-prelude/Cargo.toml").is_file() {
         // Written aside and renamed into place, so a half-written copy is never used.
@@ -139,57 +151,21 @@ impl Toolchain {
         self.cargo_home.join("bin").join(if cfg!(windows) { "cargo.exe" } else { "cargo" })
     }
 
-    /// Build the cell crate at `dir` (a `cdylib`) into `target`; returns the component path
-    /// and how long the build took.
-    pub fn build(&self, dir: &Path, target: &Path, release: bool) -> Result<(PathBuf, Duration)> {
-        let t = Instant::now();
-        let mut cmd = Command::new(self.cargo());
-        #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(&mut cmd, CREATE_NO_WINDOW);
-        cmd.arg("build").arg("--quiet").arg("--target").arg("wasm32-wasip2").arg("--manifest-path").arg(dir.join("Cargo.toml"));
-        if release {
-            cmd.arg("--release");
-        }
-        let out = cmd
-            .env("RUSTUP_HOME", &self.rustup_home)
-            .env("CARGO_HOME", &self.cargo_home)
-            .env("CARGO_TARGET_DIR", target)
-            .env_remove("RUSTC")
-            .env_remove("RUSTFLAGS")
-            .env_remove("CARGO_BUILD_TARGET")
-            .output()
-            .map_err(|e| Error::msg(format!("couldn't start cargo: {e}")))?;
-        if !out.status.success() {
-            return Err(Error::msg(format!("the cell didn't compile:\n{}", String::from_utf8_lossy(&out.stderr))));
-        }
-        let name = cell_crate_name(dir)?;
-        let wasm = target.join("wasm32-wasip2").join(if release { "release" } else { "debug" }).join(format!("{name}.wasm"));
-        Ok((wasm, t.elapsed()))
+    /// The toolchain itself (`<rustup home>/toolchains/<version>-<host>`, the one with the cell
+    /// target): its `bin/cargo` and `bin/rustc` are run directly, without rustup's proxies.
+    pub fn toolchain_dir(&self) -> std::result::Result<PathBuf, String> {
+        let dirs = std::fs::read_dir(self.rustup_home.join("toolchains")).map_err(|e| format!("the Rust toolchain: {e}"))?;
+        let mut found: Vec<PathBuf> =
+            dirs.flatten().map(|e| e.path()).filter(|p| p.join("lib/rustlib").join(env::TARGET).is_dir()).collect();
+        found.sort();
+        found.pop().ok_or_else(|| format!("no Rust toolchain with {} under {}", env::TARGET, self.rustup_home.display()))
     }
 }
 
-fn cell_crate_name(dir: &Path) -> Result<String> {
-    let toml = std::fs::read_to_string(dir.join("Cargo.toml"))?;
-    let name = toml
-        .lines()
-        .find_map(|l| l.trim().strip_prefix("name = \"")?.strip_suffix('"').map(str::to_owned))
-        .ok_or_else(|| Error::msg("no package name"))?;
-    Ok(name.replace('-', "_"))
-}
-
-/// Write a cell crate: `source` is the body of `lib.rs` after the prelude import. The prelude
-/// goes beside it, in `dir`'s parent.
-pub fn write_cell(dir: &Path, name: &str, source: &str) -> Result<()> {
+/// Write a cell crate's source: `source` is `lib.rs` after the prelude import. Build it with
+/// [`build::Builder::compile`].
+pub fn write_cell(dir: &Path, source: &str) -> Result<()> {
     std::fs::create_dir_all(dir.join("src"))?;
-    let prelude = prelude_dir(dir.parent().unwrap_or(dir))?;
-    std::fs::write(
-        dir.join("Cargo.toml"),
-        format!(
-            "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n\
-             [dependencies]\ncruncha-prelude = {{ path = {:?} }}\n\n[profile.release]\nopt-level = 2\ndebug = false\n\n[workspace]\n",
-            prelude.display().to_string()
-        ),
-    )?;
     std::fs::write(dir.join("src/lib.rs"), format!("use cruncha_prelude::*;\n\n{source}\n"))?;
     Ok(())
 }
@@ -223,23 +199,10 @@ impl Runtime {
         Ok(Runtime { engine, linker })
     }
 
-    /// Compile a component to machine code (Cranelift).
+    /// Compile a component to machine code (Cranelift). Machine code is only ever made here, in
+    /// memory: none is loaded from disk (ADR-0037 §5).
     pub fn compile(&self, wasm: &Path) -> Result<Component> {
         Component::from_file(&self.engine, wasm)
-    }
-
-    /// The compiled code, to cache next to the component.
-    pub fn precompile(&self, wasm: &Path) -> Result<Vec<u8>> {
-        self.engine.precompile_component(&std::fs::read(wasm)?)
-    }
-
-    /// A component from [`Runtime::precompile`]'s output.
-    ///
-    /// # Safety
-    /// `bytes` must come from `precompile` of this same wasmtime build (wasmtime checks the
-    /// version and configuration, but not that the code wasn't tampered with).
-    pub unsafe fn load_precompiled(&self, bytes: &[u8]) -> Result<Component> {
-        unsafe { Component::deserialize(&self.engine, bytes) }
     }
 
     /// A fresh instance with an empty WASI context: no files, environment or network; its
@@ -320,7 +283,7 @@ mod guest_tests {
                 if p.file_name().is_some_and(|n| n != "target") {
                     files(root, &p, out);
                 }
-            } else if p.extension().is_some_and(|x| x == "rs" || x == "toml" || x == "wit") || p.ends_with("LICENSE-HURMET") {
+            } else if p.extension().is_some_and(|x| x == "rs" || x == "toml" || x == "wit" || x == "lock") || p.ends_with("LICENSE-HURMET") {
                 out.push(p.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
             }
         }

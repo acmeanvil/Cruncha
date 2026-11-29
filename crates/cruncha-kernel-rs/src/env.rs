@@ -4,15 +4,15 @@
 //!
 //! `setup` downloads `rustup-init` for this computer from static.rust-lang.org (with the system
 //! `curl`, TLS only), checks it against the published SHA-256, installs the pinned toolchain
-//! with the minimal profile and the `wasm32-wasip2` target, and builds a first cell so the
-//! prelude's one-time compile (about 30 s) happens during setup.
+//! with the minimal profile and the `wasm32-wasip2` target, and builds the prelude so its
+//! one-time compile (about 30 s) happens during setup.
 
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
 use crate::Toolchain;
-use crate::cells::{Cells, Request};
+use crate::cells::Cells;
 
 /// The toolchain cells are built with. Results record it (it is part of their input hash).
 pub const RUST_VERSION: &str = "1.99.1";
@@ -117,14 +117,9 @@ pub fn work_dir(base: &Path) -> PathBuf {
     base.join("work")
 }
 
-/// Build and run a trivial cell, so the prelude is compiled before the first real one.
+/// Build the prelude (and its dependencies) now, so it's compiled before the first real cell.
+/// No cell is built here, so setup needs no build sandbox (ADR-0037).
 pub async fn warm(tc: &Toolchain, work: &Path) -> Result<(), String> {
     let cells = Cells::new(tc.clone(), work.to_path_buf()).map_err(|e| e.to_string())?;
-    let r = cells
-        .run(&Request { cell: "warm".into(), source: "let x = 1.0;".into(), defines: vec!["x".into()], ..Default::default() }, None)
-        .await;
-    match r.error {
-        None => Ok(()),
-        Some(e) => Err(format!("the first Rust cell didn't build: {}", e.message)),
-    }
+    cells.prelude().await
 }
