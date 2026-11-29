@@ -445,7 +445,7 @@ async fn every_block_kind_and_state_prints_as_it_should() {
         session = session.with_python(b.clone(), worker());
     }
     if let Some(b) = &rs {
-        session = session.with_rust(b.clone());
+        session = session.with_test_rust(b.clone()).await;
     }
     session.create(&path).await.unwrap();
 
@@ -686,7 +686,7 @@ async fn every_block_kind_and_state_prints_as_it_should() {
         other = other.with_python(b.clone(), worker());
     }
     if let Some(b) = &rs {
-        other = other.with_rust(b.clone());
+        other = other.with_test_rust(b.clone()).await;
     }
     other.open(&path).await.unwrap();
     let (there, there_files) = other.report_at(&At::default()).await.unwrap();
