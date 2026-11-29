@@ -1,6 +1,6 @@
 # ADR-0037: A Rust cell's build is confined: one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources; no precompiled code loaded from disk (amends 0006)
 
-**Status:** Accepted (2026-11-29, by the owner, as written)
+**Status:** Proposed
 **Date:** 2026-11-29
 **Deciders:** acmeanvil
 
