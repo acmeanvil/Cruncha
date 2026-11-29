@@ -47,7 +47,7 @@ test("a 25-cell template row inserts without locking up", async () => {
   const ed = mount(Editor, {
     target: host,
     props: {
-      cells, results: {}, editable: true, loadKey: "1", docId: "D",
+      cells, results: {}, editable: true, loadKey: "1", docId: "D", version: 1,
       oncommitted: () => {}, onsavestate: () => {}, onoutline: () => outlines++, onvariables: () => {},
     },
   }) as unknown as { insertTemplate: (t: unknown, s?: string) => Promise<void> };

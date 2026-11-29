@@ -66,6 +66,7 @@
     ontables,
     origin = null,
     docId = null,
+    version = null,
     stashKey = null,
   }: {
     cells: Cell[];
@@ -92,6 +93,9 @@
     origin?: string | null;
     /** The document shown: saves and runs go to it, whichever tab is active (ADR-0024). */
     docId?: string | null;
+    /** The version `cells` are from (the latest): saves are based on it (ADR-0032 UI-1). Read,
+     *  with `docId`, when `loadKey` changes; never when a save is sent. */
+    version?: number | null;
     /** `<doc id>@<version>` for the latest version: a state kept with [`stash`] under this key
      *  is put back instead of rebuilding from `cells` (a tab's undo history and selection). */
     stashKey?: string | null;
@@ -216,9 +220,10 @@
   async function insertImageFiles(paths: string[]) {
     if (!view || !editable || paths.length === 0) return;
     logAction(`Insert ${paths.length} image(s)`);
+    const g = generation;
     try {
       const imgs = await settle(await api.importImageFiles(paths, undefined, docId ?? undefined));
-      if (imgs.length) run(insertBlocks(imgs.map(newImage)));
+      if (imgs.length && still(g)) run(insertBlocks(imgs.map(newImage)));
     } catch (e) {
       onerror?.(`Couldn't insert the image: ${e}`);
     }
@@ -238,11 +243,13 @@
    *  backend as they are. */
   async function pasteImages(files: File[]) {
     logAction(`Paste ${files.length} image(s)`);
+    const g = generation;
+    const doc = docId;
     try {
       const outcomes: ImportOutcome[] = [];
-      for (const f of files) outcomes.push(...(await api.importImageBytes(new Uint8Array(await f.arrayBuffer()), f.name || "", undefined, docId ?? undefined)));
+      for (const f of files) outcomes.push(...(await api.importImageBytes(new Uint8Array(await f.arrayBuffer()), f.name || "", undefined, doc ?? undefined)));
       const imgs = await settle(outcomes);
-      if (imgs.length) run(insertBlocks(imgs.map(newImage)));
+      if (imgs.length && still(g)) run(insertBlocks(imgs.map(newImage)));
     } catch (e) {
       onerror?.(`Couldn't paste the image: ${e}`);
     }
@@ -254,8 +261,8 @@
   /** Point the image cell `id` at a new file (Replace…, Reload from file) as one edit: the
    *  caption, width and print resolution stay, and the crop and turns while they still fit;
    *  a crop at another size is scaled or dropped, as the user chooses. */
-  async function pointAt(id: string, img: StoredImage, action: string) {
-    const before = imageAt(id);
+  async function pointAt(id: string, img: StoredImage, action: string, g = generation) {
+    const before = still(g) ? imageAt(id) : null;
     if (!before) return;
     const a = before.node.attrs as ImageAttrs;
     const natural = await imageFacts(a.asset);
@@ -266,7 +273,7 @@
       if (c === null) return;
       crop = c;
     }
-    const at = imageAt(id); // found again: the document may have changed meanwhile
+    const at = still(g) ? imageAt(id) : null; // found again: the document may have changed meanwhile
     if (!at || !view) return;
     logAction(action);
     const cur = at.node.attrs as ImageAttrs;
@@ -276,11 +283,13 @@
   /** Replace…: another file in the same block. */
   async function replaceImage(pos: number) {
     const id = imageRef(pos);
+    const g = generation;
+    const doc = docId;
     const picked = await openDialog({ multiple: false, filters: IMAGE_FILTERS, title: "Replace image" });
-    if (!picked || !id) return;
+    if (!picked || !id || !still(g)) return;
     try {
-      const [img] = await settle(await api.importImageFiles([String(picked)], undefined, docId ?? undefined));
-      if (img) await pointAt(id, img, "Replace image");
+      const [img] = await settle(await api.importImageFiles([String(picked)], undefined, doc ?? undefined));
+      if (img) await pointAt(id, img, "Replace image", g);
     } catch (e) {
       onerror?.(`Couldn't replace the image: ${e}`);
     }
@@ -293,10 +302,11 @@
     const ref = imageRef(pos);
     if (!node || node.type !== schema.nodes.image || !ref) return null;
     logAction("Reload image…");
+    const g = generation;
     try {
       const r = await api.reloadImage(node.attrs.asset, docId ?? undefined);
       if (r.state === "unchanged") return "The file hasn't changed: this is the image it holds.";
-      await pointAt(ref, r.image, "Reload image");
+      await pointAt(ref, r.image, "Reload image", g);
       return null;
     } catch (e) {
       onerror?.(`Couldn't reload the image: ${e}`);
@@ -326,10 +336,10 @@
   }
 
   /** A paste waiting on the clash dialog (ADR-0024 §1). */
-  let clash = $state<{ clashes: Clash[]; slice: Slice; cells: { kind: string; source: string }[]; at: SelectionBookmark; error: string | null } | null>(null);
+  let clash = $state<{ clashes: Clash[]; slice: Slice; cells: { kind: string; source: string }[]; at: SelectionBookmark; error: string | null; g: number } | null>(null);
 
-  function insertPaste(slice: Slice, at: SelectionBookmark) {
-    if (!view) return;
+  function insertPaste(slice: Slice, at: SelectionBookmark, g: number) {
+    if (!view || !still(g)) return;
     const tr = view.state.tr.setSelection(at.resolve(view.state.doc)).replaceSelection(slice);
     view.dispatch(tr.scrollIntoView());
     view.focus();
@@ -352,14 +362,14 @@
     try {
       const renamed = Object.keys(names).length ? await api.renameCells(c.cells, names, docId ?? undefined) : c.cells.map((x) => x.source);
       clash = null;
-      insertPaste(withSources(c.slice, renamed.map((src, i) => (dropped.has(i) ? null : src))), c.at);
+      insertPaste(withSources(c.slice, renamed.map((src, i) => (dropped.has(i) ? null : src))), c.at, c.g);
     } catch (e) {
       clash = { ...c, error: String(e) };
     }
   }
 
   /** A template waiting on the clash dialog (ADR-0014 §3). */
-  let templateClash = $state<{ t: TemplateDetail; clashes: Clash[]; error: string | null } | null>(null);
+  let templateClash = $state<{ t: TemplateDetail; clashes: Clash[]; error: string | null; g: number } | null>(null);
 
   const CODE = new Set(["calc", "python", "rust"]);
 
@@ -372,6 +382,7 @@
    */
   export async function insertTemplate(t: TemplateDetail, suffix?: string) {
     if (!view || !editable) return;
+    const g = generation;
     // One addition to every name the template defines (`S_y` → `S_(y,bolt1)`), before the check.
     if (suffix?.trim()) {
       try {
@@ -389,8 +400,9 @@
       onerror?.(`Couldn't check the template's names: ${e}`);
       return;
     }
-    if (clashes.length === 0) await placeTemplate(t, t.cells);
-    else templateClash = { t, clashes, error: null };
+    if (!still(g)) return;
+    if (clashes.length === 0) await placeTemplate(t, t.cells, g);
+    else templateClash = { t, clashes, error: null, g };
   }
 
   /** The template with `suffix` added to every name its cells define. */
@@ -428,14 +440,14 @@
         out.push({ ...c, source: renamed[i] });
       }
       templateClash = null;
-      await placeTemplate(t, out);
+      await placeTemplate(t, out, pending.g);
     } catch (e) {
       templateClash = { ...pending, error: String(e) };
     }
   }
 
-  async function placeTemplate(t: TemplateDetail, cells: TemplateCell[]) {
-    if (!view) return;
+  async function placeTemplate(t: TemplateDetail, cells: TemplateCell[], g: number) {
+    if (!view || !still(g)) return;
     const nodes = cells.map((c) => cellToNode({ id: null, order_key: null, kind: c.kind, source: c.source, attrs: c.attrs ?? {} } as unknown as Cell));
     if (nodes.length === 0) return;
     // Its images go into the document first, so the cells that show them can be saved.
@@ -450,15 +462,22 @@
     // A table template's row (ADR-0027) is part of where the cells came from.
     const from = `template:${t.id}@${t.version}${t.row ? `#${t.row}` : ""}`;
     const message = t.row ? `Insert template ${t.title} ${t.version}: ${t.row}` : `Insert template ${t.title} ${t.version}`;
-    await sync.insertAs(from, message, () => {
-      const v = view!;
-      const { pos, node: cur } = currentBlock(v.state);
-      const empty = cur.type === schema.nodes.paragraph && cur.content.size === 0;
-      const at = empty ? pos : pos + cur.nodeSize;
-      const tr = empty ? v.state.tr.replaceWith(pos, pos + cur.nodeSize, nodes) : v.state.tr.insert(at, nodes);
-      v.dispatch(tr.scrollIntoView());
-      (v.nodeDOM(at) as HTMLElement | null)?.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
+    if (!still(g)) return;
+    try {
+      await sync.insertAs(from, message, () => {
+        if (!still(g)) return false; // left while the pending edits were saved
+        const v = view!;
+        const { pos, node: cur } = currentBlock(v.state);
+        const empty = cur.type === schema.nodes.paragraph && cur.content.size === 0;
+        const at = empty ? pos : pos + cur.nodeSize;
+        const tr = empty ? v.state.tr.replaceWith(pos, pos + cur.nodeSize, nodes) : v.state.tr.insert(at, nodes);
+        v.dispatch(tr.scrollIntoView());
+        (v.nodeDOM(at) as HTMLElement | null)?.scrollIntoView({ block: "start", behavior: "smooth" });
+        return true;
+      });
+    } catch (e) {
+      onerror?.(`Couldn't insert the template: ${e instanceof Error ? e.message : e}`);
+    }
   }
 
   /** The whole blocks the selection touches (the current block when nothing is selected), as
@@ -497,12 +516,44 @@
       refreshOutline();
     },
     (s) => onsavestate(s),
-    () => docId,
   );
 
-  /** Commit pending edits now. */
-  export function flush(): Promise<void> {
+  /** Commit pending edits now. Resolves to false when they couldn't be (the save state says
+   *  why). */
+  export function flush(): Promise<boolean> {
     return sync.flush();
+  }
+
+  /** Each load of a document or version (`loadKey`) is a new generation. Work that waits on
+   *  the backend (an image import, a paste's name check, a template's) inserts only if the
+   *  editor still shows what it started in and isn't being left (ADR-0032 UI-9). */
+  let generation = 0;
+  /** No edits are taken: the document is being left (another tab or version, closing). Set
+   *  synchronously before anything waits, so nothing typed meanwhile can go astray (UI-1);
+   *  cleared by the next load, or by [`thaw`] if the leaving stops. */
+  let frozen = false;
+  const still = (g: number) => g === generation && !frozen && !!view;
+
+  /** Take no more edits until the next load (or [`thaw`]). */
+  export function freeze() {
+    frozen = true;
+    view?.setProps({ editable: () => false });
+  }
+
+  /** Take edits again: leaving was refused or cancelled. */
+  export function thaw() {
+    if (!frozen) return;
+    frozen = false;
+    view?.setProps({ editable: () => editable });
+  }
+
+  /** Lose the edits not committed (the user chose to): the editor goes back to the committed
+   *  cells, so nothing unsaved stays on screen looking saved. */
+  export function discard() {
+    sync.discard();
+    if (!view) return;
+    view.updateState(EditorState.create({ doc: docFromCells(sync.committedCells()), plugins: view.state.plugins }));
+    refreshOutline();
   }
 
   /** Results computed in the background (Python cells finished), for the latest version. */
@@ -513,9 +564,16 @@
 
   /** Save, then run Python cells (`ids`, or all). */
   export async function runPython(ids?: string[]) {
-    await sync.flush();
+    const g = generation;
+    const doc = docId;
+    if (!(await sync.flush())) {
+      onerror?.(`Not run: the latest edits couldn't be saved (${sync.state.error})`);
+      return;
+    }
+    if (g !== generation) return; // another document or version is showing now
     try {
-      applyResults(await api.runPython(ids, docId ?? undefined));
+      const r = await api.runPython(ids, doc ?? undefined);
+      if (g === generation) applyResults(r);
     } catch (e) {
       onerror?.(String(e));
     }
@@ -532,6 +590,8 @@
   async function keepImage(cellId: string, o: OutputView) {
     if (!view || !editable || !docId) return;
     logAction("Keep output as image");
+    const g = generation;
+    const doc = docId;
     try {
       const fromDataUrl = (url: string) => {
         const [head, data] = url.split(",", 2);
@@ -552,7 +612,8 @@
           name = "python-figure.svg";
         }
       } else return;
-      const imgs = await settle(await api.importImageBytes(bytes, name, undefined, docId));
+      const imgs = await settle(await api.importImageBytes(bytes, name, undefined, doc));
+      if (!still(g) || !view) return;
       // After the cell (found again: the document may have changed meanwhile).
       let at: number | null = null;
       view.state.doc.forEach((n, p) => {
@@ -735,7 +796,14 @@
         doc: docFromCells(cells),
         plugins: [...editorPlugins(() => void sync.flush(), (id) => void runPython([id])), placeholder, proposalMarks],
       });
-    sync.load(cells);
+    // Saves go to the document and version these cells are from, fixed now (ADR-0032 UI-1). A
+    // kept state may hold edits that weren't committed: `recheck` below finds them (UI-2).
+    generation += 1;
+    frozen = false;
+    clash = null;
+    templateClash = null;
+    imageDialog = null;
+    sync.load(cells, editable && docId && version != null ? { doc: docId, version } : null);
     store.set(results, sourcesOf(cells));
     if (!view) {
       view = new EditorView(host, {
@@ -748,6 +816,7 @@
         },
         dispatchTransaction(tr) {
           const v = view!;
+          if (frozen && tr.docChanged) return; // the document is being left: no more edits
           v.updateState(v.state.apply(tr));
           if (tr.docChanged) {
             if (editable) sync.changed();
@@ -771,24 +840,28 @@
             const cells = pastedCells(slice);
             if (cells.length === 0) return false;
             const at = v.state.selection.getBookmark();
+            const g = generation;
             api.pasteClashes(cells, docId ?? undefined).then(
               (clashes) => {
-                if (clashes.length === 0) insertPaste(slice, at);
-                else clash = { clashes, slice, cells, at, error: null };
+                if (!still(g)) return;
+                if (clashes.length === 0) insertPaste(slice, at, g);
+                else clash = { clashes, slice, cells, at, error: null, g };
               },
-              () => insertPaste(slice, at), // can't check (e.g. the backend is busy): paste as is
+              () => insertPaste(slice, at, g), // can't check (e.g. the backend is busy): paste as is
             );
             return true;
           }
+          const g = generation;
           api.markdownCells(md).then(
             (pieces) => {
+              if (!still(g)) return;
               const nodes = pieces.map((p) => cellToNode({ id: null, order_key: null, kind: p.kind, source: p.source, attrs: p.attrs ?? {} } as unknown as Cell));
               if (nodes.length === 0) return;
               const inline = nodes.length === 1 && nodes[0].type === schema.nodes.paragraph;
               const slice = new Slice(Fragment.from(nodes), inline ? 1 : 0, inline ? 1 : 0);
               v.dispatch(v.state.tr.replaceSelection(slice).scrollIntoView());
             },
-            () => v.dispatch(v.state.tr.insertText(md).scrollIntoView()),
+            () => void (still(g) && v.dispatch(v.state.tr.insertText(md).scrollIntoView())),
           );
           return true;
         },
@@ -823,6 +896,7 @@
       view.updateState(state);
       view.setProps({ editable: () => editable });
     }
+    if (kept) sync.recheck();
     // A tab coming back resumes where it was: focused at its cursor, so ⌘Z undoes its edits.
     if (kept && editable) {
       const v = view;

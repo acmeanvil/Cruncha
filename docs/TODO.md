@@ -13,7 +13,6 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0014 | 7. Convert Lacewing Lab section by section; the gap templates (uncertainty, atmosphere and moist air, chemistry) | Started | Mechanical engineering done (100 of 101: the size tables are table templates, ADR-0027; the GD&T symbol page stays out); Structural engineering done (30 of 30; its four shape databases are table templates). Next: the other sections. Research 02 §5 tracks it |
 | 0025 | Engine issues found by the Mechanical templates, each worked around: exact fractions grow without reduction, so loops in functions slow down and turn NaN after ~35 steps (templates round with `roundSig`); exponent notation (`8e4`) and unit-carrying variables aren't accepted in matrix literals; a complex result with zero imaginary part becomes real, so `real`/`imag` refuse it; worked examples can't compare vector, complex or string outputs; `root` can't be a variable name; `∞` can't be part of a name; no `cP`, `cSt`, `reyn`, `μin` units | Not started | Needs a decision on the fraction growth (ADR) |
 | 0025 | Engine issues found by the Structural templates, each worked around: `max`/`min` of a plain number and a quantity (`max(0, D)`) is a unit mismatch, and an accumulator starting at `0` can't add a quantity (templates write `0 D`); `max` of a vector with units fails; a vector of quantities built inside a function fails ("Matrix elements cannot contain a unit"); `end` can't be a name and the error doesn't say it's reserved; a combining macron in a subscript (`I_z̄`) isn't part of the name; `κ = 1 ksi = ?? ksi` gives "Variable ksi not found"; no `∞` literal | Not started | |
-| 0032 | Package 1. Saves can't land in the wrong document or fail silently (UI-1, 2, 3, 9, 12) | Not started | |
 | 0032 | Package 2. An open calc and a quit don't lose work (UI-4, 5) | Not started | |
 | 0032 | Package 3. Built-ins respect units (EVAL-1, 2, 6, 7, 8, 10, 11, 13; UNIT-1) | Not started | |
 | 0032 | Package 4. The unit table (UNIT-2 to 5) | Not started | |
@@ -27,7 +26,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
-| 0032 | Package 15. Editor, medium and low (UI-6, 7, 8, 10, 11, 14; PLAT-3 to 5; PERF-1, 2) | Not started | |
+| 0032 | Package 15. Editor, medium and low (UI-6, 7, 8, 10, 11, 14; PLAT-3 to 5; PERF-1, 2) | Not started | Also: an image import that finishes while the "unsaved" dialog is open is dropped without a message |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |
 | 0033 | 1–8, 10. Help documentation: `cruncha-help`, the command table and menus, generated references, the Help panel and F1, context menus, the Help menu, the PDF manual, the first pages, the static site | Not started | Accepted 2026-11-28; written after ADR-0032's packages 1 to 7. Item 9 (licence: GPL-3.0-or-later) done |

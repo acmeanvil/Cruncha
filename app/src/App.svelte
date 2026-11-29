@@ -35,6 +35,7 @@
   import SettingsPage, { type SettingsSection } from "./lib/SettingsPage.svelte";
   import SnapshotDialog from "./lib/SnapshotDialog.svelte";
   import AgentPanel from "./lib/AgentPanel.svelte";
+  import Modal from "./lib/Modal.svelte";
   import { date, describeRetention } from "./lib/format";
   import type { SaveState } from "./lib/editor/sync";
   import type { OutlineItem } from "./lib/editor/outline";
@@ -122,11 +123,15 @@
 
   const acceptProposal = (id: string, force: boolean) =>
     attempt(async () => {
-      await flush();
-      const v = await api.acceptProposal(id, force);
-      await committed(v);
-      await show({ kind: "latest" });
-      await refreshProposals();
+      if (!(await leaveEditor("Accept the proposal", "Lose them and accept"))) return;
+      try {
+        const v = await api.acceptProposal(id, force);
+        await committed(v);
+        await show({ kind: "latest" });
+        await refreshProposals();
+      } finally {
+        editor?.thaw();
+      }
     });
 
   const rejectProposal = (id: string, note: string) =>
@@ -248,24 +253,59 @@
     if (bottomOpen && bottomTab === "log") logFeed.markSeen();
   });
 
-  /** Save pending edits before the editor shows something else. */
-  async function flush() {
-    await editor?.flush();
+  /** Save pending edits now. False when they couldn't be saved (the save state says why). */
+  async function flush(): Promise<boolean> {
+    return (await editor?.flush()) ?? true;
   }
 
-  async function show(s: Selection) {
+  /** "Your latest edits aren't saved": the user stays, or goes on and loses them. */
+  let unsaved = $state<{ action: string; discard: string; resolve: (discard: boolean) => void } | null>(null);
+  function answerUnsaved(discard: boolean) {
+    const u = unsaved;
+    unsaved = null;
+    logAction(discard ? `Unsaved edits: ${u?.discard}` : "Unsaved edits: Stay here");
+    u?.resolve(discard);
+  }
+
+  /** Before the editor shows anything else (another tab, version or document) or its document
+   *  closes (ADR-0032 UI-1 to UI-3): it stops taking edits, synchronously, before anything
+   *  waits, so none can be made in a document on its way out; then they are saved. If that
+   *  fails the user chooses: stay (false; the editor takes edits again) or lose them. On true
+   *  the editor stays frozen until it loads again: a caller that doesn't load it thaws it. */
+  async function leaveEditor(action: string, discard: string): Promise<boolean> {
+    const ed = editor;
+    if (!ed) return true;
+    ed.freeze();
+    if (await ed.flush()) return true;
+    const lose = await new Promise<boolean>((resolve) => (unsaved = { action, discard, resolve }));
+    if (lose) ed.discard();
+    else ed.thaw();
+    return lose;
+  }
+
+  /** Show version `s` of the open document; false if the editor's edits couldn't be saved and
+   *  the user stayed. */
+  async function show(s: Selection): Promise<boolean> {
+    let shown = false;
     await attempt(async () => {
-      await flush();
-      const at = s.kind === "ref" ? { ref: s.name } : { version: s.kind === "version" ? s.version : null };
-      const [c, r] = await Promise.all([
-        s.kind === "ref" ? api.cellsAtRef(s.name) : api.cells(s.kind === "version" ? s.version : null),
-        api.results(at),
-      ]);
-      cells = c;
-      results = r;
-      selected = s;
-      loads += 1;
+      if (!(await leaveEditor("Show another version", "Lose them"))) return;
+      try {
+        const at = s.kind === "ref" ? { ref: s.name } : { version: s.kind === "version" ? s.version : null };
+        const [c, r] = await Promise.all([
+          s.kind === "ref" ? api.cellsAtRef(s.name) : api.cells(s.kind === "version" ? s.version : null),
+          api.results(at),
+        ]);
+        cells = c;
+        results = r;
+        selected = s;
+        loads += 1;
+        await tick(); // the editor loads these cells (and takes edits again) before the thaw below
+        shown = true;
+      } finally {
+        editor?.thaw();
+      }
     });
+    return shown;
   }
 
   async function load(info: DocInfo | null) {
@@ -283,13 +323,24 @@
     if (mainEl) mainEl.scrollTop = memory?.scroll ?? 0;
   }
 
-  /** Before another tab shows: save pending edits, and keep this tab's editor state (undo
-   *  history, selection), the version on screen and the scroll position. */
-  async function leaveTab() {
-    if (!doc) return;
-    await flush();
+  /** Before another tab shows: save pending edits (or the user stays: false), and keep this
+   *  tab's editor state (undo history, selection), the version on screen and the scroll. */
+  async function leaveTab(action: string, discard: string): Promise<boolean> {
+    if (!doc) return true;
+    if (!(await leaveEditor(action, discard))) return false;
     if (selected.kind === "latest") editor?.stash(`${doc.id}@${doc.version}`);
     tabMemory.set(doc.id, { selected, scroll: mainEl?.scrollTop ?? 0 });
+    return true;
+  }
+
+  /** Leave this tab and show the document `next` gives (a tab, an opened or new document). */
+  async function goTo(action: string, discard: string, next: () => Promise<DocInfo>) {
+    if (!(await leaveTab(action, discard))) return;
+    try {
+      await load(await next());
+    } finally {
+      editor?.thaw();
+    }
   }
 
   const switchTab = (id: string) =>
@@ -297,23 +348,27 @@
       if (doc?.id === id) return;
       logAction(`Switch to tab ${id.slice(-6)} (${tabs.length} open)`);
       if (badged.has(id)) badged = new Set([...badged].filter((x) => x !== id));
-      await leaveTab();
-      await load(await api.activateDocument(id));
+      await goTo("Switch tabs", "Lose them and switch", () => api.activateDocument(id));
     });
 
   const closeTab = (id: string) =>
     attempt(async () => {
       logAction(`Close tab ${id.slice(-6)}`);
       const active = doc?.id === id;
-      if (active) await flush();
-      await api.closeDocument(id);
-      tabMemory.delete(id);
-      // The closed tab's ID mustn't go with the next calls: the backend's active tab is now
-      // its neighbour (or none).
-      if (active) setActiveDocument(null);
-      // The backend made a neighbouring tab active (or none is left).
-      if (doc?.id === id) await load(await api.documentInfo());
-      else tabs = await api.openDocuments();
+      // A tab that isn't showing has nothing unsaved: it was saved when it was left.
+      if (active && !(await leaveEditor("Close the document", "Close and lose them"))) return;
+      try {
+        await api.closeDocument(id);
+        tabMemory.delete(id);
+        // The closed tab's ID mustn't go with the next calls: the backend's active tab is now
+        // its neighbour (or none).
+        if (active) setActiveDocument(null);
+        // The backend made a neighbouring tab active (or none is left).
+        if (doc?.id === id) await load(await api.documentInfo());
+        else tabs = await api.openDocuments();
+      } finally {
+        if (active) editor?.thaw();
+      }
     });
 
   /** The next (+1) or previous (−1) tab, wrapping around. */
@@ -325,9 +380,8 @@
 
   const openRecent = (path: string) =>
     attempt(async () => {
-      await leaveTab();
       try {
-        await load(await api.openDocument(path));
+        await goTo("Open another document", "Lose them and open it", () => api.openDocument(path));
       } catch (e) {
         await api.forgetRecent(path);
         prefs = await api.getPrefs();
@@ -353,9 +407,10 @@
       await load(await api.documentInfo());
       if (failed.length) error = `Couldn't reopen ${failed.map(fileName).join(", ")}`;
     });
-    // Save pending edits before the window closes (the backend then releases the document).
-    const unlisten = getCurrentWindow().onCloseRequested(async () => {
-      await flush();
+    // Save pending edits before the window closes (the backend then releases the document);
+    // if they can't be saved, the window stays open unless the user chooses to lose them.
+    const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await leaveEditor("Close the window", "Close and lose them"))) event.preventDefault();
     });
     // Results computed in the background (Python cells finished). Older versions' are ignored.
     const unResults = listen<ResultsEvent>("results", (e) => {
@@ -387,25 +442,23 @@
     };
   });
 
+  // The file dialog comes first: the tab is left only for a document that will show.
   const openDocument = () =>
     attempt(async () => {
-      await leaveTab();
       const path = await openDialog({ directory: true, title: "Open a Cruncha document (.cruncha)" });
-      if (typeof path === "string") await load(await api.openDocument(path));
+      if (typeof path === "string") await goTo("Open another document", "Lose them and open it", () => api.openDocument(path));
     });
 
   const newDocument = () =>
     attempt(async () => {
-      await leaveTab();
       const path = await saveDialog({ title: "New Cruncha document", defaultPath: "Untitled.cruncha" });
-      if (path) await load(await api.createDocument(path));
+      if (path) await goTo("Create a document", "Lose them and create it", () => api.createDocument(path));
     });
 
   const createSample = () =>
     attempt(async () => {
-      await leaveTab();
       const path = await saveDialog({ title: "Create a sample document", defaultPath: "beam-check.cruncha" });
-      if (path) await load(await api.createSampleDocument(path));
+      if (path) await goTo("Create a sample document", "Lose them and create it", () => api.createSampleDocument(path));
     });
 
   async function committed(v: CommitView) {
@@ -422,7 +475,7 @@
   const exportReport = (which: Selection = { kind: "latest" }) =>
     attempt(async () => {
       if (!doc) return;
-      if (which.kind === "latest") await flush();
+      if (which.kind === "latest" && !(await flush())) throw `The report wasn't made: the latest edits couldn't be saved (${save.error})`;
       const base = doc.name.replace(/\.cruncha$/, "");
       const suffix =
         which.kind === "ref" ? ` - ${which.name}` : which.kind === "version" ? ` - v${which.version}` : "";
@@ -454,7 +507,7 @@
 
   /** Snapshot the latest version (pending edits are saved first, so they're included). */
   async function takeSnapshot(name: string, note: string) {
-    await flush();
+    if (!(await flush())) throw `No snapshot taken: the latest edits couldn't be saved (${save.error})`;
     doc = await api.snapshot(name, note);
   }
 
@@ -737,6 +790,7 @@
             ontables={act("Toolbar: Tables", () => reference("tables"))}
             origin={doc ? `document:${doc.id}@v${selected.kind === "version" ? selected.version : doc.version}` : null}
             docId={doc?.id ?? null}
+            version={doc?.version ?? null}
             stashKey={doc && selected.kind === "latest" ? `${doc.id}@${doc.version}` : null}
           />
         </div>
@@ -824,6 +878,17 @@
     onagentschange={(on) => (agentsOn = on)}
   />
 {/if}
+{#if unsaved}
+  {@const u = unsaved}
+  <Modal title="Your latest edits aren't saved" onclose={() => answerUnsaved(false)}>
+    <p role="alert">Couldn't save them: {save.error ?? "the save failed"}.</p>
+    <p>{u.action} anyway and lose them, or stay here: they stay on screen and are saved when saving works again.</p>
+    <div class="unsaved-buttons">
+      <button class="danger" onclick={() => answerUnsaved(true)}>{u.discard}</button>
+      <button class="primary" onclick={() => answerUnsaved(false)}>Stay here</button>
+    </div>
+  </Modal>
+{/if}
 {#if modal === "snapshot" && doc}
   <SnapshotDialog version={doc.version} taken={doc.refs.map((r) => r.name)} onclose={() => (modal = null)} onsave={takeSnapshot} />
 {:else if modal === "doc" && doc}
@@ -845,6 +910,8 @@
 {/if}
 
 <style>
+  .unsaved-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .unsaved-buttons .danger { color: var(--danger); }
   .app { display: flex; flex-direction: column; height: 100%; }
   .app > :global(*) { flex: none; }
   .app > .workspace { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
