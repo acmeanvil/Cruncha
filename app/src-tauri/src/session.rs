@@ -2320,6 +2320,7 @@ impl Session {
             committed_ms,
             refs: info.refs.into_iter().filter(|r| r.version <= version).collect(),
             python_env,
+            numbers: self.prefs.numbers.clone(),
         };
         let fonts = crate::figures::report_fonts();
         let figure_svg = |mime: &str, spec: &str| self.figures.get(&crate::figures::static_key(mime, spec, &fonts));

@@ -38,6 +38,7 @@ fn lists_quotes_rules_and_links_typeset() {
             cruncha_version: "0.0.1".into(),
             python_env: None,
             snapshot: None,
+            ..Default::default()
         },
         ..Default::default()
     };

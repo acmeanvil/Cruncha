@@ -72,7 +72,7 @@ plt.plot(x.magnitude, moment.magnitude)
 
 Build quantities with Cruncha's registry so they combine with calc values: `from cruncha import ureg, Q_`, then `Q_(12, "kip")`. A quantity from another pint registry can't come back to a calc.
 
-**In the PDF report** a Python cell prints its source (unless Report settings turn that off), its figures, tables (first 50 rows), printed text, and the names it defines. A cell that hasn't run with its current source and has no stored result for its inputs (Python not set up, not trusted, edited and not run) is printed as NOT CALCULATED, with the reason. Output from a stored result computed on another computer prints with that note, and the summary counts such cells. Export waits up to two minutes for cells that are running.
+**In the PDF report** a Python cell prints its source (unless Report settings turn that off), its figures, tables (first 50 rows), printed text, and the names it defines. A cell that hasn't run with its current source and has no stored result for its inputs (Python not set up, not trusted, edited and not run) is printed as NOT CALCULATED, with the reason. Output from a stored result this computer didn't store prints with the note "Not run on this computer: a stored result (its record says computed on ‹host›, ‹date›)" (the host is the row's claim, not a fact), and the summary counts such cells. Export waits up to two minutes for cells that are running.
 
 **Output**, in this order:
 1. every matplotlib figure the cell left open, as an image (the figures are closed afterwards);

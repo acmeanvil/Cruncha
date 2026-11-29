@@ -85,7 +85,24 @@ pub struct CellResult {
     pub python: Option<PyView>,
     /// For `@test` calcs that evaluated: whether the check holds.
     pub check: Option<bool>,
+    /// Why a calc computed nothing although nothing in it is wrong: an input from a code
+    /// cell that hasn't run here, a calc that asks for several results, or an assignment
+    /// with no result selector. Reports print it as NOT CALCULATED with this reason (REP-1,
+    /// REP-2), never as an ordinary calc; the editor shows the same text as its error or warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub not_calculated: Option<String>,
 }
+
+/// A `@test` (or `@@test`) calc: its result is a check.
+pub fn is_test(source: &str) -> bool {
+    let s = source.trim_start();
+    s.starts_with("@test") || s.starts_with("@@test")
+}
+
+/// The error for a `@test` whose expression isn't a comparison (REP-7): it evaluated, but there
+/// is nothing to pass or fail.
+pub const TEST_NEEDS_COMPARISON: &str =
+    "a test needs a comparison that is true or false, e.g. @test M_u ≤ φ M_n";
 
 /// One variable's value, for the variable browser.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -1111,10 +1128,9 @@ impl Engine {
                     warnings.push(format!("{name} here is this document's value, not {what}"));
                 }
             }
-            if cell.kind == CellKind::Calc
-                && let Some(w) = several_statements(&cell.source)
-            {
-                warnings.push(w);
+            let several = (cell.kind == CellKind::Calc).then(|| several_statements(&cell.source)).flatten();
+            if let Some(w) = &several {
+                warnings.push(w.clone());
             }
             let mut defines = node.defines.clone();
             if format_cells.contains(id) {
@@ -1182,6 +1198,11 @@ impl Engine {
                 match blocked {
                     Blocked::Pending => result.pending = true,
                     Blocked::Because(e) => result.error = Some(e),
+                    // Shown as the calc's error in the editor; the report says NOT CALCULATED.
+                    Blocked::NotRun(e) => {
+                        result.not_calculated = Some(e.clone());
+                        result.error = Some(e);
+                    }
                 }
                 out.insert(id.clone(), result);
                 continue;
@@ -1194,7 +1215,14 @@ impl Engine {
                     continue;
                 }
             };
-            result.warnings.extend(cruncha_eval::lints(source, &stmt));
+            let lints = cruncha_eval::lints(source, &stmt);
+            // With no names and no selector, the only lint is "x isn't calculated, so it's not
+            // defined": the calc computed nothing (REP-1).
+            let no_selector = (stmt.defines.is_empty() && stmt.display == cruncha_eval::Display::None)
+                .then(|| lints.first().cloned())
+                .flatten();
+            result.warnings.extend(lints);
+            result.not_calculated = several.or(no_selector);
             let key = input_hash(source, &stmt, &vars);
             let outcome = match self.memo.get(id) {
                 Some((h, o)) if *h == key => o.clone(),
@@ -1213,6 +1241,9 @@ impl Engine {
             result.text = outcome.result;
             result.check = outcome.check;
             result.error = outcome.error.map(|e| clean_message(&e));
+            if is_test(source) && result.check.is_none() && result.error.is_none() {
+                result.error = Some(TEST_NEEDS_COMPARISON.into());
+            }
             out.insert(id.clone(), result);
         }
         self.memo.retain(|id, _| live.contains(id));
@@ -1261,13 +1292,13 @@ impl Engine {
                     } else {
                         "it hasn't run successfully"
                     };
-                    return Some(Blocked::Because(format!(
+                    return Some(Blocked::NotRun(format!(
                         "{name} comes from a {lang} cell; {why}"
                     )));
                 }
                 Some(CellKind::Calc) | None => {}
                 Some(_) => {
-                    return Some(Blocked::Because(format!(
+                    return Some(Blocked::NotRun(format!(
                         "{name} comes from a cell that can't run yet"
                     )));
                 }
@@ -1508,10 +1539,13 @@ impl Engine {
             }
         };
         let o = cruncha_eval::evaluate(&stmt, &self.vars, &self.opts);
+        let error = o.error.map(|e| clean_message(&e)).or_else(|| {
+            (is_test(source) && o.check.is_none()).then(|| TEST_NEEDS_COMPARISON.to_owned())
+        });
         CellResult {
             tex: o.tex,
             text: o.result,
-            error: o.error.map(|e| clean_message(&e)),
+            error,
             check: o.check,
             values: value_views(&o.values),
             defines: stmt.defines,
@@ -1548,7 +1582,10 @@ fn apply_outcome(o: &PyOutcome, vars: &mut Vars, opaque: &mut HashMap<String, St
 
 enum Blocked {
     Pending,
+    /// The input is there but calcs can't use it: an error.
     Because(String),
+    /// The input's cell hasn't produced it here: not calculated, not wrong (REP-2).
+    NotRun(String),
 }
 
 fn py_value_views(o: &PyOutcome) -> Vec<ValueView> {

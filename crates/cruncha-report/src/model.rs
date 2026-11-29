@@ -108,13 +108,18 @@ pub struct Provenance {
     /// When that version was committed (ISO 8601, UTC). Also the report's date, so the same
     /// version always gives the same PDF.
     pub committed_at: String,
-    /// SHA-256 over every cell's id, kind and source, in order: what a reviewer compares.
+    /// SHA-256 over every cell's id, kind, parent, source and attributes, in order: what a
+    /// reviewer compares.
     pub content_hash: String,
     pub cruncha_version: String,
     /// The Python environment's lockfile hash, when the document has Python cells.
     pub python_env: Option<String>,
     /// The snapshot this version is, if it is one.
     pub snapshot: Option<String>,
+    /// How numbers were shown (ADR-0034) and where each setting came from, e.g. `1,234.5 · h15
+    /// (this computer's settings; the document sets none)`. A report of the same version
+    /// made with other settings differs, and says why (REP-3).
+    pub number_display: String,
 }
 
 /// One cell, ready to print.
@@ -151,6 +156,14 @@ pub enum Block {
         text: String,
         /// `true` for `@test` lines: they appear in the check summary.
         check: bool,
+        /// The same line without the substituted values (the blue echo), when it has them:
+        /// printed instead when `math` is wider than the page (REP-9). Empty: none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        math_short: String,
+        /// Why the TeX couldn't be converted, when `math` is empty for that reason: the calc
+        /// prints as plain text with this note (REP-4), and the export counts it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        math_error: Option<String>,
     },
     Code {
         id: String,

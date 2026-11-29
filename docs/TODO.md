@@ -22,10 +22,10 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
 | 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). The prelude's rebuild after an app update (77 to 140 s) shown as setup, not counted as a slow or timed-out cell |
 | 0032 | Package 11. Store hardening (STORE-1 to 9) | Not started | Also: opening a document straight after `close_all` failed once in eight runs of `code_cell_tests` (the lock or a background task still holding the store?) |
-| 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | "Computed on ‹host›" prints the row's own field |
+| 0032 | Package 12 (left over). REP-11, REP-12, REP-14, REP-15; the page shows the export's `mathAsText` and `warnings`; SVG image text with report fonts; a test of the real figure-to-report path | Not started | With ADR-0041 (report fonts) |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
-| 0032 | Package 15 (left over). The owner confirms UI-10 (a template or agent cell changed by hand is saved as `human`), and checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
+| 0032 | Package 15 (left over). The owner checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |
 | 0033 | 1–8, 10. Help documentation: `cruncha-help`, the command table and menus, generated references, the Help panel and F1, context menus, the Help menu, the PDF manual, the first pages, the static site | Not started | Accepted 2026-11-28; written after ADR-0032's packages 1 to 7. Item 9 (licence: GPL-3.0-or-later) done |
