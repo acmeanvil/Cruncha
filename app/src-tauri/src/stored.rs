@@ -73,16 +73,30 @@ pub async fn evaluate(store: &Store, engine: &Mutex<Engine>, cells: &[Cell]) -> 
         e.use_foreign(cells, foreign.into_values().collect());
         run = e.evaluate(cells);
     }
+    // Now that what can be found has been: a cell still due that needs an upstream Python
+    // cell's values in the worker makes that cell run first (ENG-2).
+    if !run.refill.is_empty() {
+        run = engine.lock().unwrap().evaluate_refilling(cells);
+    }
     Ok(run)
 }
 
 /// Write the runs the engine finished since the last call. Returns how many were stored.
 pub async fn flush(store: &mut Store, engine: &Mutex<Engine>, actor: &str) -> Result<usize> {
-    let runs = engine.lock().unwrap().take_unstored();
+    let (runs, here) = {
+        let mut e = engine.lock().unwrap();
+        (e.take_unstored(), e.here.clone())
+    };
     if runs.is_empty() {
         return Ok(0);
     }
+    // This installation ran them (AGENT-3); remembered once they are stored.
+    let doc_id = store.manifest().id.clone();
+    let digests: Vec<(String, String)> = runs.iter().map(|r| (r.cell_id.clone(), crate::ran_here::digest(&doc_id, r))).collect();
     let r = store.put_results(runs, actor).await?;
+    here.lock()
+        .unwrap()
+        .add(digests.into_iter().filter(|(id, _)| !r.too_large.contains(id)).map(|(_, d)| d));
     for id in &r.too_large {
         crate::applog::warn("store", format!("the output of cell {id} is over 64 MB; it isn't stored"));
     }

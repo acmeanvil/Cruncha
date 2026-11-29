@@ -9,6 +9,11 @@ the request) and values defined by other Python cells (kept here, in ``STORE``).
 defines goes back into ``STORE``. So a cell can't depend on anything the graph doesn't know.
 Values are shared by reference: a cell that mutates an array it read changes it for others.
 
+Each value in ``STORE`` is kept with the ``key`` of the run that made it (the app's input hash
+of that run, ADR-0018). A request names each Python input with the key the document shows for
+it (``python_inputs``: name -> key), and a value from any other run is refused (ADR-0032,
+ENG-1): the app never gets a result computed from a value the document doesn't show.
+
 The app cancels a cell by interrupting it, which raises ``KeyboardInterrupt`` in the running
 cell; the worker reports it as ``interrupted`` and keeps running. The first argument after the
 worker directory picks how: ``signal`` (SIGINT, Unix) or ``message`` (an ``interrupt`` request
@@ -30,7 +35,7 @@ import traceback
 
 from . import PROTOCOL_VERSION, figures, outputs, protocol, rename, scan, values
 
-STORE = {}
+STORE = {}  # name -> (key of the run that defined it, value)
 MAX_CAPTURE = 200_000
 
 
@@ -77,16 +82,36 @@ def _error(e, cell, source):
     return {"type": type(e).__name__, "message": str(e), "line": line, "traceback": "\n".join(tb)}
 
 
+class StaleInput(Exception):
+    """A Python input isn't held here as the run the app named. Not a cell error: the request
+    is refused (``ok: false``), so nothing is shown or stored as the cell's result."""
+
+
+def python_inputs(req):
+    """The values of the Python inputs ``req`` names, each checked against the key the app
+    expects for it."""
+    wanted = req.get("python_inputs", {})
+    if not isinstance(wanted, dict):
+        raise TypeError("python_inputs must map each name to the key of the run that defined it")
+    found = {}
+    for name, key in wanted.items():
+        if name not in STORE:
+            raise StaleInput(f"{name} isn't in the Python worker (its cell hasn't run here)")
+        held, value = STORE[name]
+        if held != key:
+            raise StaleInput(f"{name} in the Python worker is from another run of its cell than the one the document shows")
+        found[name] = value
+    return found
+
+
 def run(req, blobs_out):
     cell, source = req["cell"], req["source"]
     defines = req.get("defines", [])
+    key = req.get("key", "")
     ns = {"__name__": "__cruncha__", "__builtins__": builtins}
     started = time.perf_counter()
+    ns.update(python_inputs(req))
     figures.begin(cell)
-    for name in req.get("python_inputs", []):
-        if name not in STORE:
-            return {"status": "error", "error": {"type": "NameError", "message": f"{name} hasn't been computed (its cell hasn't run)", "line": None, "traceback": ""}}
-        ns[name] = STORE[name]
     try:
         for name, plain in req.get("inputs", {}).items():
             ns[name] = values.from_plain(plain)
@@ -125,7 +150,7 @@ def run(req, blobs_out):
     for name in defines:
         if status == "done" and name in ns:
             v = ns[name]
-            STORE[name] = v
+            STORE[name] = (key, v)
             try:
                 plain = values.to_plain(v)
             except Exception as e:

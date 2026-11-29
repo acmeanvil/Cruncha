@@ -199,7 +199,11 @@ export class CalcView implements NodeView {
     this.input = input;
     this.descInput = desc;
     desc.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
+      if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        this.commitPending();
+        this.onSubmit();
+      } else if (e.key === "Enter") {
         e.preventDefault();
         this.close(true, 1);
       } else if (e.key === "Escape") {
@@ -223,7 +227,12 @@ export class CalcView implements NodeView {
       this.timer = window.setTimeout(() => this.refreshPreview(), 60);
     });
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+        // ⌘S saves what is typed and the editor stays open (the keymap never sees keys here).
+        e.preventDefault();
+        this.commitPending();
+        this.onSubmit();
+      } else if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         this.close(true, 1);
       } else if (e.key === "Escape") {
@@ -259,6 +268,26 @@ export class CalcView implements NodeView {
     void this.results.preview(text).then((r) => {
       if (this.previewEl === el && this.input?.value === text) renderMath(el, r, text);
     });
+  }
+
+  /**
+   * Put what is typed in the open editor (source and description) into the document, leaving
+   * the editor open (ADR-0032 UI-4): the text lives in the textarea until Enter or blur, so
+   * without this a save made from elsewhere (⌘S, closing the tab or the window, switching
+   * tabs, quitting) wouldn't carry it. An emptied source is left as it was: only Enter or
+   * leaving the editor removes a calc. True when the document changed.
+   */
+  commitPending(): boolean {
+    if (!this.panel || !this.input) return false;
+    const text = this.input.value.trim();
+    if (text === "") return false;
+    const cellAttrs = withDescription(this.node.attrs.cellAttrs, this.descInput?.value ?? "");
+    if (text === this.node.attrs.source && cellAttrs === this.node.attrs.cellAttrs) return false;
+    const pos = this.getPos();
+    if (pos === undefined) return false;
+    const before = this.view.state.doc;
+    this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, source: text, cellAttrs }));
+    return this.view.state.doc !== before;
   }
 
   /**

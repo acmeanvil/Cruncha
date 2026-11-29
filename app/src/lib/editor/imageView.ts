@@ -89,6 +89,7 @@ export class ImageView implements NodeView {
     this.dom = document.createElement("figure");
     this.dom.className = "image-block";
     this.dom.contentEditable = "false";
+    (this.dom as HTMLElement & { imageView?: ImageView }).imageView = this;
 
     this.frame = document.createElement("div");
     this.frame.className = "image-frame";
@@ -285,6 +286,15 @@ export class ImageView implements NodeView {
     const tr = this.view.state.tr.setNodeMarkup(pos, undefined, next);
     tr.setSelection(NodeSelection.create(tr.doc, pos));
     this.view.dispatch(tr);
+  }
+
+  /** Put a caption or alt text being typed into the document (they are set on `change`, i.e.
+   *  on Enter or blur): a save made from elsewhere (⌘S, closing, quitting) carries it
+   *  (ADR-0032 UI-4). */
+  commitPending() {
+    for (const [el, name] of [[this.caption, "caption"], [this.alt, "alt"]] as const) {
+      if (document.activeElement === el && !el.readOnly) this.setAttr(name, el.value);
+    }
   }
 
   private setAttr(name: "caption" | "alt", value: string) {
