@@ -284,7 +284,9 @@ mod tests {
     fn served() -> (tempfile::TempDir, String) {
         let from = tempfile::tempdir().unwrap();
         std::fs::write(from.path().join("TestCJK.ttf"), FIXTURE).unwrap();
-        let base = format!("file://{}/", from.path().display());
+        // A file URL on every platform: `file:///tmp/x/` or `file:///C:/Users/…/`.
+        let p = from.path().to_string_lossy().replace('\\', "/");
+        let base = if p.starts_with('/') { format!("file://{p}/") } else { format!("file:///{p}/") };
         (from, base)
     }
 

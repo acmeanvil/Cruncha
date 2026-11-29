@@ -23,12 +23,25 @@ use crate::engine::{CellResult, PyState};
 use crate::report::{DocFacts, ReportStyle};
 use crate::session::{At, ChangeView, DocumentNumbers, Session};
 
+/// Cruncha's Python environment, unless `CRUNCHA_TEST_NO_PYTHON` is set (to check the report
+/// a computer without Python makes, as CI's Linux job does).
 fn python_base() -> Option<PathBuf> {
+    if std::env::var_os("CRUNCHA_TEST_NO_PYTHON").is_some() {
+        return None;
+    }
     let base = cruncha_kernel_py::env::default_base()?;
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
+/// Cruncha's Rust toolchain (`CRUNCHA_TEST_RUST_BASE`, as CI's Windows job sets, else the app's),
+/// unless `CRUNCHA_TEST_NO_RUST` is set.
 fn rust_base() -> Option<PathBuf> {
-    cruncha_kernel_rs::Toolchain::default_base().filter(|b| cruncha_kernel_rs::env::ready(b).is_some())
+    if std::env::var_os("CRUNCHA_TEST_NO_RUST").is_some() {
+        return None;
+    }
+    std::env::var_os("CRUNCHA_TEST_RUST_BASE")
+        .map(PathBuf::from)
+        .or_else(cruncha_kernel_rs::Toolchain::default_base)
+        .filter(|b| cruncha_kernel_rs::env::ready(b).is_some())
 }
 fn worker() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../python"))
@@ -104,6 +117,15 @@ impl Doc {
         let mut c = Cell::new(kind, format!("a{:03}", self.n), source);
         c.id = id.into();
         self.cells.push(c);
+    }
+    /// A code cell with the names it defines and reads, as the document carries them from the
+    /// computer it was written on: where Python or Rust can't run, nothing scans the cell, and a
+    /// calc reading its names must still know where they come from.
+    fn code(&mut self, kind: CellKind, id: &str, source: &str, defines: &[&str], reads: &[&str]) {
+        self.push(kind, id, source);
+        let c = self.cells.last_mut().unwrap();
+        c.defines = defines.iter().map(|s| s.to_string()).collect();
+        c.reads = reads.iter().map(|s| s.to_string()).collect();
     }
     /// Markdown prose: each block a cell (ids `<prefix>N`).
     fn md(&mut self, prefix: &str, md: &str) {
@@ -483,12 +505,12 @@ async fn every_block_kind_and_state_prints_as_it_should() {
     );
     d.calc("L", "L = 12.5 m", "Span");
     d.calc("W", "w = 3.2 kN/m", "Line load");
-    d.calc("M", "M = w L^2 / 8 = ?? kN·m", "Midspan moment");
+    d.calc("M", "M = w × L^2 / 8 = ?? kN·m", "Midspan moment");
     d.calc("MK", "M_k = M = ?? kip·ft", "The same in kip·ft");
     d.calc("BIG", "big = 1234567.891 = ?", "Separators");
     d.calc("A0", "a_0 = 12 m", "");
     d.calc("F0", "F_0 = 3.5 kN", "");
-    d.calc("LONG", "R = sqrt((w L / 2)^2 + (M / L)^2 + (w L^2 / a_0)^2 + F_0^2 + (w L / 3)^2 + (M / (2 L))^2 + (w L / 4)^2) = ?? kN", "A long expression");
+    d.calc("LONG", "R = sqrt((w × L / 2)^2 + (M / L)^2 + (w × L^2 / a_0)^2 + F_0^2 + (w × L / 3)^2 + (M / (2 × L))^2 + (w × L / 4)^2) = ?? kN", "A long expression");
     d.calc("KM", "K = [1, 2; 3, 4] = ?", "A matrix");
     d.calc("DF", "T = matrix2table([1, 2; 3, 4], [\"x\", \"y\"], [\"a\", \"b\"]) = ?", "A data frame");
     d.calc("F2", "format = \"f2\"", "");
@@ -501,7 +523,7 @@ async fn every_block_kind_and_state_prints_as_it_should() {
     d.calc("PASS", "@test M ≤ 75 'kN·m'", "Moment holds");
     d.calc("FAIL", "@test M ≤ 50 'kN·m'", "Moment too high, on purpose");
     d.calc("TEST5", "@test 5", "Not a comparison");
-    d.calc("ERR", "y = nowhere * 2 = ?", "An undefined name");
+    d.calc("ERR", "y = nowhere × 2 = ?", "An undefined name");
     d.calc("TWO", "b = L + 1 = ?, c = L + 2 = ?", "Two results in one calc");
     d.calc("NOSEL", "q_4 = L / 4", "No selector");
     d.md("Q", "\\pagebreak\n\n# Pictures\n");
@@ -529,20 +551,20 @@ async fn every_block_kind_and_state_prints_as_it_should() {
     d.image("IMG_SVG", image(cruncha_prose::Image { width: 0.5, caption: "An SVG drawing".into(), ..img(svg) }));
     d.image("IMG_LOST", image(cruncha_prose::Image { width: 0.5, caption: "A lost file".into(), ..img(lost) }));
     d.md("C", "# Code\n");
-    d.push(CellKind::Python, "P_TEXT", "print(\"hello from Python\")\nq = 2 * L");
+    d.code(CellKind::Python, "P_TEXT", "print(\"hello from Python\")\nq = 2 * L", &["q"], &["L"]);
     d.calc("Q2", "q_2 = q / 5 = ?? m", "From Python");
     d.push(CellKind::Python, "P_TABLE", "import polars as pl\npl.DataFrame({\"bar\": [\"#4\", \"#5\", \"#6\"], \"area\": [0.20, 0.31, 0.44]})");
     d.push(CellKind::Python, "P_PNG", "import matplotlib.pyplot as plt\nfig, ax = plt.subplots(figsize=(4, 2))\nax.plot([0, 1, 2, 3], [0, 1, 4, 9])\nax.set_title(\"Parabola from matplotlib\")");
     d.push(CellKind::Python, "P_FIG1", "import plotly.graph_objects as go\nfrom cruncha import show\nshow(go.Figure(go.Scatter(x=[0, 1, 2], y=[0, 1, 4], name=\"drawn-line\")))");
     d.push(CellKind::Python, "P_FIG2", "import plotly.graph_objects as go\nfrom cruncha import show\nshow(go.Figure(go.Scatter(x=[0, 1, 2], y=[4, 1, 0], name=\"undrawn-line\")))");
-    d.push(CellKind::Python, "P_ERR", "bad = 1\nraise ValueError(\"on purpose\")");
-    d.push(CellKind::Python, "P_BLOCKED", "z = bad + 1");
+    d.code(CellKind::Python, "P_ERR", "bad = 1\nraise ValueError(\"on purpose\")", &["bad"], &[]);
+    d.code(CellKind::Python, "P_BLOCKED", "z = bad + 1", &["z"], &["bad"]);
     d.calc("FROMBAD", "bb = bad + 1 = ?", "From a failed cell");
-    d.push(CellKind::Python, "P_EDITED", "e = 1");
+    d.code(CellKind::Python, "P_EDITED", "e = 1", &["e"], &[]);
     d.calc("N", "n = 4", "");
-    d.push(CellKind::Rust, "R_DONE", "let r = n * 3.0;");
+    d.code(CellKind::Rust, "R_DONE", "let r = n * 3.0;", &["r"], &["n"]);
     d.calc("RR", "rr = r + 1 = ?", "From Rust");
-    d.push(CellKind::Rust, "R_ERR", "let s: f64 = \"text\";");
+    d.code(CellKind::Rust, "R_ERR", "let s: f64 = \"text\";", &["s"], &[]);
     session.commit(d.cells.iter().cloned().map(up).collect(), "every block").await.unwrap();
 
     // Title block, options and the document's own separators (its precision is the app's).
@@ -654,8 +676,18 @@ async fn every_block_kind_and_state_prints_as_it_should() {
             "PYTHON", "NOT CALCULATED", "edited since it last ran",
         ]);
     } else {
-        assert!(matches!(status_of(&latest, "P_TEXT"), Status::NotCalculated { reason } if reason.contains("Python")));
-        in_order(body, &["3 Code", "PYTHON", "NOT CALCULATED", "Python isn't set up", "From Python", "NOT CALCULATED", "comes from a Python cell"]);
+        // What a computer without Python prints: every Python cell, and every calc reading one,
+        // NOT CALCULATED because Python can't run here (never an error, never a pass).
+        for id in ["P_TEXT", "P_TABLE", "P_PNG", "P_FIG1", "P_FIG2", "P_ERR", "P_BLOCKED", "P_EDITED"] {
+            assert!(matches!(status_of(&latest, id), Status::NotCalculated { reason } if reason.contains("Python isn't set up")), "{id}: {:?}", status_of(&latest, id));
+        }
+        for id in ["Q2", "FROMBAD"] {
+            assert!(matches!(status_of(&latest, id), Status::NotCalculated { reason } if reason.contains("comes from a Python cell; Python isn't set up")), "{id}: {:?}", status_of(&latest, id));
+        }
+        in_order(body, &[
+            "3 Code", "PYTHON", "NOT CALCULATED", "Python isn't set up", "From Python", "NOT CALCULATED", "comes from a Python cell",
+            "From a failed cell", "NOT CALCULATED", "comes from a Python cell",
+        ]);
     }
     if has_rs {
         assert_eq!(status_of(&latest, "R_DONE"), &Status::Ok);
@@ -724,6 +756,10 @@ async fn every_block_kind_and_state_prints_as_it_should() {
         assert!(note.starts_with("Not run on this computer") && note.contains("its record says computed on"), "{note}");
         assert!(matches!(status_of(&there, "P_EDITED"), Status::NotCalculated { .. }), "{:?}", status_of(&there, "P_EDITED"));
         in_order(&tt, &["code cells not reproduced here", "not computed on this computer", "3 Code", "PYTHON", "Not run on this computer"]);
+    } else {
+        // Nothing was stored where it was written, so nothing is shown here either.
+        assert!(matches!(status_of(&there, "P_TEXT"), Status::NotCalculated { .. }), "{:?}", status_of(&there, "P_TEXT"));
+        assert!(matches!(status_of(&there, "FROMBAD"), Status::NotCalculated { .. }), "{:?}", status_of(&there, "FROMBAD"));
     }
     other.close_all().await;
 }
