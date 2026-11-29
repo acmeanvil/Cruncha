@@ -329,10 +329,15 @@
   }
 }
 
-// Contents follow the summary on the cover, and flow onto the next sheet when long.
+// Contents follow the summary on the cover when they fit there; otherwise they start the next
+// sheet whole, never leaving a few lines on a page of their own (REP-11). Contents longer than
+// a sheet flow on from there.
 #if r.options.tableOfContents {
+  // Up to 40 entries fit a sheet (about 14 pt each), so they are kept together; more flow on.
+  // (Measuring the room left instead doesn't converge: the summary's sheet numbers move with it.)
+  let entries = r.blocks.filter(b => b.type == "heading" and b.level <= 3).len()
   v(0.8cm)
-  outline(title: text(size: 1em, fill: accent, weight: "bold")[Contents], indent: auto, depth: 3)
+  block(breakable: entries > 40, outline(title: text(size: 1em, fill: accent, weight: "bold")[Contents], indent: auto, depth: 3))
 }
 
 #pagebreak()

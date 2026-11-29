@@ -279,11 +279,16 @@ fn a_character_the_report_fonts_lack_is_a_warning() {
     assert_eq!(r.pdf, same.pdf);
 }
 
-/// REP-3's cost, for the owner: which scripts the report's own fonts (Inter, Libertinus Serif,
-/// New Computer Modern, DejaVu Sans Mono) cover, and which print as boxes, with a warning,
-/// now that system fonts aren't used unless the house style names them.
+/// Which scripts the report's own fonts cover (REP-3, ADR-0041): Inter, Libertinus Serif, New
+/// Computer Modern and DejaVu Sans Mono, then the bundled Noto Sans Thai and Noto Emoji; CJK
+/// only with the downloaded Noto Sans CJK, which a small fixture font stands in for here
+/// (`crates/cruncha-report/tests/fixtures/cjk-fixture.ttf`; tests never download).
 #[test]
 fn which_scripts_the_report_fonts_cover() {
+    let cjk = cruncha_report::ExtraFonts::from_data(
+        vec![include_bytes!("../../../crates/cruncha-report/tests/fixtures/cjk-fixture.ttf").to_vec()],
+        "Cruncha Test CJK",
+    );
     let samples = [
         ("Latin, accents", "Ærøskøbing façade naïve", true),
         ("Greek", "σ τ φ Ω", true),
@@ -296,15 +301,24 @@ fn which_scripts_the_report_fonts_cover() {
         ("Korean", "강구조", false),
         ("Arabic", "خرسانة", true),
         ("Devanagari", "इस्पात", true),
-        ("Thai", "เหล็ก", false),
-        ("Emoji", "😀", false),
+        ("Thai", "เหล็ก", true),
+        ("Emoji", "😀", true),
     ];
     for (name, text, covered) in samples {
         let json = serde_json::json!({ "type": "paragraph", "content": [{ "type": "text", "text": text }] }).to_string();
         let (report, _) = report_of(&[cell(CellKind::Prose, "P", "a0", &json)]);
-        let w = cruncha_report::render(&report, vec![]).unwrap().warnings;
-        let boxes = w.iter().any(|w| w.starts_with("no font in the report has"));
-        assert_eq!(!boxes, covered, "{name}: {w:?}");
+        let r = cruncha_report::render(&report, vec![]).unwrap();
+        let boxes = r.warnings.iter().any(|w| w.starts_with("no font in the report has"));
+        assert_eq!(!boxes, covered, "{name}: {:?}", r.warnings);
+        // The export asks for the CJK font exactly when CJK text prints as boxes.
+        let cjk_text = matches!(name, "Chinese" | "Japanese" | "Korean");
+        assert_eq!(crate::report_fonts::need(&r.missing, false).is_some(), cjk_text, "{name}");
+        // With the CJK font present, everything is covered.
+        let with = cruncha_report::render_in(cruncha_report::CALC_PACKAGE, &report, vec![], &cjk).unwrap();
+        assert!(with.missing.is_empty(), "{name} with the CJK font: {:?}", with.warnings);
+        if !cjk_text {
+            assert_eq!(with.pdf, r.pdf, "{name}: the CJK font changes nothing else");
+        }
     }
 }
 
@@ -621,6 +635,8 @@ async fn every_block_kind_and_state_prints_as_it_should() {
     // REP-10: no engine placeholders or TeX markup in print; REP-9: the long line fits.
     assert!(!text.contains('〖') && !text.contains("$nowhere$") && !text.contains("$?$"), "{text}");
     assert_eq!(status_of(&latest, "LONG"), &Status::Ok);
+    // REP-14: E notation prints as the app shows it, one tight number.
+    assert!(text.contains("ex = 12.345,678 = 1,23e4"), "{text}");
     let Some(Block::Calc { math_short, .. }) = latest.blocks.iter().find(|b| matches!(b, Block::Calc { id, .. } if id == "LONG")) else { unreachable!() };
     assert!(!math_short.is_empty() && !math_short.contains("0000ff"), "{math_short}");
     in_order(&text, &["A long expression", "55,7393837986212 kN", "Substituted values not printed: the line is wider than the page.", "A matrix"]);
@@ -676,6 +692,15 @@ async fn every_block_kind_and_state_prints_as_it_should() {
     let draft = format!("Version {v_past}: edited since A");
     in_order(&pt, &["Revision Draft", "Revisions", "A", "Issued for review", "Draft", &draft, "Rev Draft", "1 Loads", "70,3125", "Provenance"]);
     assert!(!pt.contains("(snapshot") && !pt.contains("Revised load"), "{pt}");
+    if has_py {
+        // REP-15: a cell blocked by a failed one, and a calc reading the failed one, give the
+        // same reasons for a past version as for the latest (not "no stored result").
+        for id in ["P_BLOCKED", "FROMBAD"] {
+            let (now, then) = (status_of(&latest, id), status_of(&past, id));
+            assert!(matches!(then, Status::NotCalculated { reason } if !reason.contains("no stored result")), "{id}: {then:?}");
+            assert_eq!(then, now, "{id}");
+        }
+    }
     session.flush_results().await.unwrap();
     session.close_all().await;
 

@@ -11,6 +11,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
+  import { listen } from "@tauri-apps/api/event";
   import {
     api,
     DEFAULT_IMAGE_PREFS,
@@ -28,6 +29,8 @@
     type ProviderView,
     type PythonEnv,
     type ReportStyle,
+    type FontStatus,
+    megabytes,
     type TextSizes,
   } from "./api";
   import ExternalAgents from "./ExternalAgents.svelte";
@@ -85,6 +88,7 @@
         editing = agents.defaultAgent && catalog.some((a) => a.id === agents.defaultAgent) ? agents.defaultAgent : (catalog[0]?.id ?? "claude");
         python = await api.pythonEnv();
         imageCache = await api.imageCacheBytes();
+        reportFonts = await api.reportFontsStatus();
         await tick();
         go(untrack(() => section), false);
         keys = await api.connectionKeys();
@@ -202,6 +206,25 @@
       status = `Freed ${bytes(freed)}`;
     } catch (e) {
       error = String(e);
+    }
+  }
+
+  /** The fonts reports download on first need (ADR-0041), and the download's progress. */
+  let reportFonts = $state<FontStatus | null>(null);
+  let fontProgress = $state<[number, number] | null>(null);
+
+  async function downloadReportFonts() {
+    error = null;
+    fontProgress = [0, reportFonts?.bytes ?? 0];
+    const un = await listen<[number, number]>("report-fonts", (e) => (fontProgress = e.payload));
+    try {
+      reportFonts = await api.downloadReportFonts();
+      status = "Font downloaded";
+    } catch (e) {
+      error = String(e);
+    } finally {
+      un();
+      fontProgress = null;
     }
   }
 
@@ -551,6 +574,19 @@
             <option value="us-letter">US Letter</option>
             <option value="a4">A4</option>
           </select>
+          <span class="label">Chinese, Japanese, Korean</span>
+          <span>
+            {#if reportFonts == null}
+              …
+            {:else if reportFonts.installed}
+              {reportFonts.name} is on this computer
+            {:else if fontProgress}
+              Downloading {reportFonts.name}… {megabytes(fontProgress[0])} of {megabytes(fontProgress[1])}
+            {:else}
+              <button onclick={downloadReportFonts}>Download {reportFonts.name} ({megabytes(reportFonts.bytes)})</button>
+            {/if}
+            <span class="small muted">reports print these characters as boxes without it; Thai and emoji are built in</span>
+          </span>
         </div>
       </section>
 

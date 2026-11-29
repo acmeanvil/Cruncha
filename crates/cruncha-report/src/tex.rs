@@ -959,12 +959,52 @@ fn emit_list(nodes: &[Node], out: &mut String) -> Result<()> {
                 }
                 j += 1;
             }
+            // Engineering and E notation (`1.23\text{e}4`, `1.23\text{e}-4`): the exponent is
+            // part of the number, set tight as the app shows it, not as a word (REP-14).
+            let mut exponent = String::new();
+            // The engine writes `\text{e}` and, for a negative exponent, `\text{e-}`.
+            if let Some(Node::Text(t)) = nodes.get(j)
+                && (t == "e" || t == "e-")
+                && !num.is_empty()
+            {
+                let mut k = j + 1;
+                let mut e = String::new();
+                if t == "e-" {
+                    e.push('-');
+                } else if let Some(Node::Char(s @ ('-' | '+'))) = nodes.get(k) {
+                    e.push(*s);
+                    k += 1;
+                }
+                let start = e.len();
+                while let Some(Node::Char(d)) = nodes.get(k)
+                    && d.is_ascii_digit()
+                {
+                    e.push(*d);
+                    k += 1;
+                }
+                if e.len() > start {
+                    exponent = e;
+                    j = k;
+                }
+            }
             out.push(' ');
             for c in num.chars() {
                 match c {
                     ',' => out.push_str("class(\"normal\", \\,)"),
                     GROUP_SPACE => out.push_str(" thin "),
                     c => out.push(c),
+                }
+            }
+            if !exponent.is_empty() {
+                // `upright(e)` is an ordinary atom (a quoted "e" is set as a word, with space
+                // around it); a minus sign here is a sign, not a binary operator.
+                out.push_str("upright(e)");
+                for c in exponent.chars() {
+                    match c {
+                        '-' => out.push_str("class(\"normal\", minus)"),
+                        '+' => out.push_str("class(\"normal\", +)"),
+                        c => out.push(c),
+                    }
                 }
             }
             out.push(' ');
@@ -1191,6 +1231,18 @@ mod tests {
         assert_eq!(t("1\u{2008}234\u{2008}567,891"), r#"1thin234thin567class("normal",\,)891"#);
         assert_eq!(t("a\u{2008}b"), "athinb");
         assert_eq!(t(r#"\text{a "b"}"#), r#""a\"b\"""#);
+    }
+
+    /// REP-14: E notation is one number, set tight (`1,23e4`), not `1,23 e 4`; the engine's
+    /// TeX is `\text{e}` or, for a negative exponent, `\text{e-}` (cruncha-lang `number.rs`).
+    #[test]
+    fn e_notation_is_one_number() {
+        assert_eq!(t(r"1.23\text{e}4"), "1.23upright(e)4");
+        assert_eq!(t(r"1,23\text{e}4"), r#"1class("normal",\,)23upright(e)4"#);
+        assert_eq!(t(r"1.23\text{e-}4"), r#"1.23upright(e)class("normal",minus)4"#);
+        // A word "e" that isn't an exponent stays a word.
+        assert_eq!(t(r"2\text{e}"), r#"2"e""#);
+        crate::check_math(&to_typst(r"1.23\text{e-}4").unwrap()).unwrap();
     }
 
     #[test]

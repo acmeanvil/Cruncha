@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { flip, rotate, type ImageAttrs } from "./imageEdit";
-import { normalize, overlaySvg, reframe, shapesOf, toFrame, toSource, unknownShapes, withOverlay, type Shape } from "./overlay";
+import { emWidth, labelsTooLarge, normalize, overlaySvg, reframe, shapesOf, toFrame, toSource, unknownShapes, withOverlay, type Shape } from "./overlay";
 
 const base: ImageAttrs = {
   asset: "a".repeat(64), mime: "image/png", px: [400, 200], orient: 0, flip: false, crop: null,
@@ -66,8 +66,29 @@ test("the SVG matches the shared fixture", () => {
     { id: "d", type: "ellipse", x1: 0.7, y1: 0.6, x2: 0.9, y2: 0.8, color: "#2ca02c", width: 0.004, text: "", size: 0.032 },
     { id: "e", type: "text", x1: 0.05, y1: 0.05, x2: 0, y2: 0, color: "#ffffff", width: 0.004, text: "Peak <σ>\nload case 3", size: 0.048 },
     { id: "f", type: "leader", x1: 0.45, y1: 0.4, x2: 0.2, y2: 0.7, color: "#ff7f0e", width: 0.004, text: "Fillet & weld", size: 0.022 },
+    // REP-12: a label that would run past the right edge is moved in.
+    { id: "g", type: "leader", x1: 0.8, y1: 0.3, x2: 0.93, y2: 0.2, color: "#d62728", width: 0.004, text: "Peak 212 MPa", size: 0.032 },
   ];
   const svg = overlaySvg(shapes, 1600, 900);
   if (!existsSync(file) || process.env.UPDATE_FIXTURES) writeFileSync(file, JSON.stringify({ width: 1600, height: 900, shapes, svg }, null, 2) + "\n");
   expect(svg).toBe(JSON.parse(readFileSync(file, "utf8")).svg);
+});
+
+// REP-12: a label stays inside the picture. "Peak 212 MPa" is 6.626 em in Inter (summed by hand
+// from Inter's advances: P .639 e .583 a .562 k .549 ␣ .281 2 .61 1 .407 2 .61 ␣ .281 M .903 P .639
+// a .562); at 30 px on a 1000 px frame that's 198.78 px, so with the 6 px pad it starts at
+// 1000 − 6 − 198.78 = 795.22 instead of at the leader's end (950 + 9).
+test("a label that would run past an edge is moved inside the frame", () => {
+  expect(emWidth("Peak 212 MPa")).toBeCloseTo(6.626, 9);
+  const leader: Shape = { id: "g", type: "leader", x1: 0.7, y1: 0.5, x2: 0.95, y2: 0.5, color: "#d62728", width: 0.004, text: "Peak 212 MPa", size: 0.03 };
+  // Its baseline is 250 + 0.35 × 30 = 260.5, inside the frame already.
+  expect(overlaySvg([leader], 1000, 500)).toContain('<text x="795.22" y="260.5"');
+  // At the top edge: the baseline 10.5 would put the cap height (22.5) above the frame; it moves
+  // down to 6 + 22.5 = 28.5.
+  const top: Shape = { ...leader, type: "text", x1: 0.1, y1: 0 };
+  expect(overlaySvg([top], 1000, 500)).toContain('<text x="100" y="28.5"');
+  // Too wide to fit: it starts at the left edge (pad 40) and is clipped; the dialog lists it.
+  const huge: Shape = { ...top, text: "A label far too long for this picture", size: 0.2 };
+  expect(labelsTooLarge([huge, leader], 1000, 500)).toEqual([huge.text]);
+  expect(overlaySvg([huge], 1000, 500)).toContain('<text x="40" y="190"');
 });

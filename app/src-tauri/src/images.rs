@@ -23,7 +23,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 /// Part of every rendition's key: bump it when renditions would come out differently.
-pub const RENDER_VERSION: &str = "cruncha-image/1";
+/// 2: SVG text is drawn with the report's fonts only (ADR-0041), not the system's.
+pub const RENDER_VERSION: &str = "cruncha-image/2";
 /// Images over this many pixels are refused (decoding one would take gigabytes).
 pub const MAX_PIXELS: u64 = 100_000_000;
 const MAX_ALLOC: u64 = 1 << 30;
@@ -100,21 +101,6 @@ pub fn is_svg(bytes: &[u8]) -> bool {
     head.trim_start_matches('\u{feff}').trim_start().starts_with('<') && head.contains("<svg")
 }
 
-/// Fonts SVG text is drawn with: the report's Inter, then the system's. Loaded once.
-fn svg_fonts() -> std::sync::Arc<resvg::usvg::fontdb::Database> {
-    static DB: std::sync::OnceLock<std::sync::Arc<resvg::usvg::fontdb::Database>> = std::sync::OnceLock::new();
-    DB.get_or_init(|| {
-        let mut db = resvg::usvg::fontdb::Database::new();
-        for data in cruncha_report::BUNDLED_FONTS {
-            db.load_font_data(data.to_vec());
-        }
-        db.load_system_fonts();
-        db.set_sans_serif_family("Inter");
-        std::sync::Arc::new(db)
-    })
-    .clone()
-}
-
 /// An SVG file parsed (ADR-0031 §11): it may embed images as `data:` URLs, never load a file or
 /// anything else from outside; it runs no scripts (usvg doesn't).
 fn svg_tree(bytes: &[u8]) -> Result<resvg::usvg::Tree, String> {
@@ -122,7 +108,9 @@ fn svg_tree(bytes: &[u8]) -> Result<resvg::usvg::Tree, String> {
         return Err(format!("the SVG is {} MB; Cruncha takes up to {} MB", bytes.len() >> 20, MAX_SVG_BYTES >> 20));
     }
     let opts = resvg::usvg::Options {
-        fontdb: svg_fonts(),
+        // The report's fonts only (ADR-0041), never the system's: an SVG's text is drawn the
+        // same on every computer, and a family the set lacks is drawn in Inter.
+        fontdb: crate::report_fonts::svg_fontdb(),
         font_family: "Inter".into(),
         image_href_resolver: resvg::usvg::ImageHrefResolver {
             resolve_data: resvg::usvg::ImageHrefResolver::default_data_resolver(),
@@ -661,6 +649,8 @@ impl Renditions {
     fn key(asset: &str, view: &View) -> String {
         let mut h = Sha256::new();
         h.update(RENDER_VERSION.as_bytes());
+        // SVG text depends on the fonts (ADR-0041): a download of the CJK fonts makes new ones.
+        h.update(crate::report_fonts::label().as_bytes());
         h.update(format!("\0{asset}\0{}\0{}\0{:?}\0{}\0{}", view.orient, view.flip, view.crop, view.width, view.print).as_bytes());
         // Added with free rotation and adjustments: unchanged keys for views without them.
         if view.angle != 0 || view.adjust.is_some() {

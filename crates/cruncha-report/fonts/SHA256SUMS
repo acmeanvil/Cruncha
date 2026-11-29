@@ -1,0 +1,19 @@
+# The report's bundled fonts (ADR-0041), each pinned by SHA-256 and checked by
+# `tests/fonts.rs` (fonts_are_the_pinned_files). The files are the upstream files, unmodified
+# (renamed only where noted); each family's copyright notice and the SIL Open Font License 1.1
+# are in LICENSE-<family>-OFL.txt beside them.
+#
+# Inter 4.x: https://github.com/rsms/inter (bundled before ADR-0041)
+# Noto Sans Thai 2.002, unhinted static TTF: https://github.com/notofonts/thai/releases/download/NotoSansThai-v2.002/NotoSansThai-v2.002.zip
+#   (NotoSansThai/unhinted/ttf/NotoSansThai-Regular.ttf and -Bold.ttf; the zip's SHA-256 is
+#   af889cc673fc714060ce5e4e088fbad32aa4c0571a19958efeaff128a22da485)
+# Noto Emoji 3.002 (monochrome, variable weight 300-700), google/fonts at commit b979dba422e445492b0eb9951ac52ee0b4d648c3:
+#   https://raw.githubusercontent.com/google/fonts/b979dba422e445492b0eb9951ac52ee0b4d648c3/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf
+#   (renamed NotoEmoji[wght].ttf -> NotoEmoji-wght.ttf)
+288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f  Inter-Bold.ttf
+948405a16cdc62701da5f4005ed068ca5f4d27061d98f7974ccfc37831d9581d  Inter-BoldItalic.ttf
+bbc051dd204b5019a1aa0bc0ae2aa8a05ab13e7a3f979fa357631dc7feb6833a  Inter-Italic.ttf
+40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82  Inter-Regular.ttf
+de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551  NotoEmoji-wght.ttf
+5227602d7f9108252cfb7d75d6f7b2a26bdb2fc2fa89a702f9063758fb2f86c7  NotoSansThai-Bold.ttf
+d4303fe9c63ebb72759ca8b6d2040c8ae81689f7d08d7b91c656154382b49313  NotoSansThai-Regular.ttf
