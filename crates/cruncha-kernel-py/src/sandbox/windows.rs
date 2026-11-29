@@ -73,6 +73,9 @@ pub const CONTAINER: &str = "io.github.acmeanvil.cruncha.worker";
 /// `HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS)`.
 const ALREADY_EXISTS: i32 = 0x8007_00B7_u32 as i32;
 
+/// `HRESULT_FROM_WIN32(ERROR_KEY_DELETED)`: a profile being created at the same moment.
+const KEY_DELETED: i32 = 0x8007_03FA_u32 as i32;
+
 /// ALL APPLICATION PACKAGES: what every AppContainer may read (system files, Program Files).
 const ALL_APP_PACKAGES: &str = "S-1-15-2-1";
 
@@ -114,11 +117,24 @@ fn container_sid_of(container: &str, display: &str) -> Result<Sid, String> {
     let name = wide(OsStr::new(container));
     let display = wide(OsStr::new(display));
     let mut sid: PSID = null_mut();
-    // SAFETY: valid NUL-terminated strings; no capabilities; the SID is returned in `sid`.
-    let mut hr = unsafe { CreateAppContainerProfile(name.as_ptr(), display.as_ptr(), display.as_ptr(), null(), 0, &mut sid) };
-    if hr == ALREADY_EXISTS {
-        // SAFETY: as above.
-        hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+    // Creating the profile writes the user's registry; two at once (parallel builds, a build
+    // beside the worker) can fail with ERROR_KEY_DELETED (0x800703fa) while the other
+    // finishes. One at a time in this process, and a few tries for other processes.
+    static CREATING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = CREATING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut hr = 0;
+    for attempt in 0..6u64 {
+        sid = null_mut();
+        // SAFETY: valid NUL-terminated strings; no capabilities; the SID is returned in `sid`.
+        hr = unsafe { CreateAppContainerProfile(name.as_ptr(), display.as_ptr(), display.as_ptr(), null(), 0, &mut sid) };
+        if hr == ALREADY_EXISTS {
+            // SAFETY: as above.
+            hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+        }
+        if hr != KEY_DELETED {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50 * (attempt + 1)));
     }
     if hr < 0 || sid.is_null() {
         return Err(format!("couldn't create the AppContainer {container} (HRESULT {hr:#010x})"));
@@ -336,6 +352,20 @@ fn build_sid() -> Result<Sid, String> {
     container_sid_of(BUILD_CONTAINER, "Cruncha Rust cell build")
 }
 
+/// The build container's SID without touching its profile: the launcher's, after
+/// [`prepare_build`] made sure the profile exists (so parallel builds don't all write the
+/// registry).
+fn derived_build_sid() -> Result<Sid, String> {
+    let name = wide(OsStr::new(BUILD_CONTAINER));
+    let mut sid: PSID = null_mut();
+    // SAFETY: a valid NUL-terminated name; the SID is returned in `sid`.
+    let hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+    if hr < 0 || sid.is_null() {
+        return Err(format!("no AppContainer {BUILD_CONTAINER} (HRESULT {hr:#010x})"));
+    }
+    Ok(Sid { ptr: sid, local: false })
+}
+
 /// Before a confined build: grant the build's AppContainer read and execute on the readable
 /// and runnable trees (inheritable, once per tree) and full access to the writable ones (each
 /// created first). Grants on directories deleted after the build go with them.
@@ -371,7 +401,7 @@ pub fn prepare_build(rules: &super::Rules) -> Result<(), String> {
 /// are the program and its arguments, run in the build's AppContainer and Job Object. Returns
 /// the program's exit code, or 125 when the sandbox couldn't be set up (the reason on stderr).
 pub fn launch_build(args: Vec<OsString>) -> i32 {
-    let r = build_sid().and_then(|sid| {
+    let r = derived_build_sid().and_then(|sid| {
         if args.is_empty() {
             return Err("no program given".to_owned());
         }
