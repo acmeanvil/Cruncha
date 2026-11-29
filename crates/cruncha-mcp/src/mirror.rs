@@ -207,12 +207,20 @@ pub fn image_line(i: &cruncha_prose::Image) -> String {
     if i.flip {
         parts.push("mirrored".into());
     }
+    if i.angle != 0.0 {
+        parts.push(format!("straightened {}°", (i.angle * 100.0).round() / 100.0));
+    }
     if let Some([x, y, w, h]) = i.crop {
         parts.push(format!("cropped to {w}×{h} at ({x}, {y})"));
     }
     parts.push(format!("{} % width", (i.width * 100.0).round()));
     if let Some(d) = i.dpi {
         parts.push(format!("{d} dpi"));
+    }
+    let adj: serde_json::Value = serde_json::from_str(&i.adjust).unwrap_or_default();
+    let pct = |k: &str| adj[k].as_f64().filter(|x| *x != 0.0).map(|x| format!("{k} {:+.0} %", x * 100.0));
+    if let Some(a) = [pct("brightness"), pct("contrast")].into_iter().flatten().reduce(|a, b| format!("{a}, {b}")) {
+        parts.push(a);
     }
     let notes = serde_json::from_str::<serde_json::Value>(&i.overlay).ok().and_then(|v| v.as_array().map(Vec::len)).unwrap_or(0);
     if notes > 0 {
@@ -268,7 +276,7 @@ mod tests {
                     "I",
                     "prose",
                     &format!(
-                        r#"{{"type":"image","attrs":{{"asset":"{}","mime":"image/png","px":[3840,2160],"orient":1,"crop":[0,100,2000,3000],"width":0.75,"caption":"Von Mises stress","alt":"Contours, peak at the fillet"}}}}"#,
+                        r#"{{"type":"image","attrs":{{"asset":"{}","mime":"image/png","px":[3840,2160],"orient":1,"crop":[0,100,2000,3000],"width":0.75,"caption":"Von Mises stress","alt":"Contours, peak at the fillet","angle":-2.5,"adjust":{{"brightness":0.1,"contrast":-0.05}}}}}}"#,
                         "9f2c".repeat(16)
                     ),
                 ),
@@ -304,7 +312,7 @@ mod tests {
         assert!(text.contains("✓ (check holds)"), "{text}");
         assert!(!text.contains("META"), "the meta cell isn't part of the mirror");
         assert!(
-            text.contains("[image: Von Mises stress — PNG 2160×3840, turned 90°, cropped to 2000×3000 at (0, 100), 75 % width, alt \"Contours, peak at the fillet\", asset 9f2c9f2c9f2c] <!-- #I -->"),
+            text.contains("[image: Von Mises stress — PNG 2160×3840, turned 90°, straightened -2.5°, cropped to 2000×3000 at (0, 100), 75 % width, brightness +10 %, contrast -5 %, alt \"Contours, peak at the fillet\", asset 9f2c9f2c9f2c] <!-- #I -->"),
             "{text}"
         );
     }

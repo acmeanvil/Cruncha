@@ -115,7 +115,7 @@ pub fn text_width_in(paper: &str) -> f64 {
 pub fn print_view(i: &cruncha_prose::Image, paper: &str, default_dpi: u32) -> crate::images::View {
     let dpi = i.dpi.filter(|&d| d > 0).unwrap_or(default_dpi).clamp(72, 1200);
     let inches = i.width.clamp(0.1, 1.0) * text_width_in(paper);
-    crate::images::View { orient: i.orient % 4, flip: i.flip, crop: i.crop, width: (inches * f64::from(dpi)).ceil() as u32, print: true }
+    crate::images::View::of(i, (inches * f64::from(dpi)).ceil() as u32, true)
 }
 
 /// Every image block's print rendition, as [`build`] will ask for them: (asset, view).

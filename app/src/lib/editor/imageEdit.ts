@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Image block edits (ADR-0031): every edit is a change of attributes, never of pixels. The
 // shown image is the asset turned `orient` quarter turns clockwise, then mirrored if `flip`,
-// then cropped by `crop` (in the shown image's pixels), as `images::render` does.
+// then turned `angle` degrees clockwise on a canvas that holds all of it (its *frame*), then
+// cropped by `crop` (in the frame's pixels), then adjusted, as `images::render` does.
 
 export type Crop = [number, number, number, number];
 
@@ -20,6 +21,44 @@ export interface ImageAttrs {
   reduced: [number, number] | null;
   /** Annotations (ADR-0031 §11; `overlay.ts`), in the shown frame's coordinates. */
   overlay?: unknown;
+  /** Free rotation, degrees clockwise (ADR-0031 item 12); 0 if absent. */
+  angle?: number;
+  /** Brightness and contrast, −1 to 1 each; null: as stored. */
+  adjust?: Adjust | null;
+}
+
+export interface Adjust {
+  brightness: number;
+  contrast: number;
+}
+
+/** The size of `w` × `h` turned `angle` degrees, on a canvas that holds all of it (as
+ *  `images::rotated_size`, which works in hundredths of a degree). */
+export function rotatedSize(w: number, h: number, angle: number): [number, number] {
+  const a = Math.round(Math.min(180, Math.max(-180, angle || 0)) * 100);
+  if (a === 0) return [w, h];
+  const t = ((a / 100) * Math.PI) / 180;
+  const [c, s] = [Math.abs(Math.cos(t)), Math.abs(Math.sin(t))];
+  return [Math.max(1, Math.round(w * c + h * s)), Math.max(1, Math.round(w * s + h * c))];
+}
+
+/** The frame a crop is measured in: turned, mirrored and rotated `angle`, uncropped. */
+export function frameSize(a: Pick<ImageAttrs, "px" | "orient" | "angle">): [number, number] {
+  const [w, h] = turnedSize(a);
+  return rotatedSize(w, h, a.angle ?? 0);
+}
+
+/** The largest crop of the turned image's own shape that holds no corner of the canvas after
+ *  turning it `angle` degrees: what straightening shows. */
+export function straightenCrop(a: Pick<ImageAttrs, "px" | "orient">, angle: number): Crop | null {
+  if (!angle) return null;
+  const [W, H] = turnedSize(a);
+  const [FW, FH] = rotatedSize(W, H, angle);
+  const t = (Math.abs(angle) * Math.PI) / 180;
+  const [c, s] = [Math.cos(t), Math.sin(t)];
+  const k = Math.min(W / (W * c + H * s), H / (W * s + H * c));
+  const [w, h] = [Math.floor(W * k), Math.floor(H * k)];
+  return [Math.round((FW - w) / 2), Math.round((FH - h) / 2), w, h];
 }
 
 /** The pixel size after turning and mirroring (before the crop). */
@@ -28,8 +67,8 @@ export function turnedSize(a: Pick<ImageAttrs, "px" | "orient">): [number, numbe
 }
 
 /** The pixel size as shown: turned, then cropped. */
-export function shownSize(a: Pick<ImageAttrs, "px" | "orient" | "crop">): [number, number] {
-  return a.crop ? [a.crop[2], a.crop[3]] : turnedSize(a);
+export function shownSize(a: Pick<ImageAttrs, "px" | "orient" | "crop" | "angle">): [number, number] {
+  return a.crop ? [a.crop[2], a.crop[3]] : frameSize(a);
 }
 
 /**
@@ -41,31 +80,33 @@ export function rotate(a: ImageAttrs, dir: 1 | -1): Partial<ImageAttrs> {
   const step = a.flip ? -dir : dir;
   const orient = (((a.orient + step) % 4) + 4) % 4;
   if (!a.crop) return { orient };
-  const [W, H] = turnedSize(a);
+  const [W, H] = frameSize(a);
   const [x, y, w, h] = a.crop;
   // In the shown frame: clockwise maps (x, y) to (H − y − h, x); anticlockwise to (y, W − x − w).
   const crop: Crop = dir === 1 ? [H - y - h, x, h, w] : [y, W - x - w, h, w];
   return { orient, crop };
 }
 
-/** Mirror the shown image left to right; a crop keeps the same part. */
+/** Mirror the shown image left to right; a crop keeps the same part. The mirror comes before
+ *  the free rotation, so a rotation turns the other way to keep looking the same. */
 export function flip(a: ImageAttrs): Partial<ImageAttrs> {
-  if (!a.crop) return { flip: !a.flip };
-  const [W] = turnedSize(a);
+  const angle = a.angle ? { angle: -a.angle } : {};
+  if (!a.crop) return { flip: !a.flip, ...angle };
+  const [W] = frameSize(a);
   const [x, y, w, h] = a.crop;
-  return { flip: !a.flip, crop: [W - x - w, y, w, h] };
+  return { flip: !a.flip, ...angle, crop: [W - x - w, y, w, h] };
 }
 
 /** Reset edits: the image as it was stored (its own orientation), uncropped. Width, caption and
  *  resolution stay: they're layout, not edits of the picture. */
 export function resetEdits(natural: { orient: number; flip: boolean }): Partial<ImageAttrs> {
-  return { orient: natural.orient, flip: natural.flip, crop: null };
+  return { orient: natural.orient, flip: natural.flip, crop: null, angle: 0, adjust: null };
 }
 
 /** Whether `a` has edits that Reset would undo. */
 export function hasEdits(a: ImageAttrs, natural: { orient: number; flip: boolean } | null): boolean {
   const n = natural ?? { orient: 0, flip: false };
-  return a.crop !== null || a.orient !== n.orient || a.flip !== n.flip;
+  return a.crop !== null || a.orient !== n.orient || a.flip !== n.flip || !!a.angle || !!a.adjust;
 }
 
 /** A rectangle in the crop dialog's box (CSS pixels): Cropper's selection. */
@@ -154,7 +195,7 @@ export function afterReduce(
   const untouched = !a.crop && a.orient === 0 && !a.flip;
   const reduced = sameSize ? (untouched ? a.reduced : null) : v.reduced;
   // The new image is the old frame, so annotations stay where they are.
-  return { asset: v.asset, mime: v.mime, px: v.px, orient: 0, flip: false, crop: null, reduced, overlay: a.overlay ?? [] };
+  return { asset: v.asset, mime: v.mime, px: v.px, orient: 0, flip: false, crop: null, reduced, overlay: a.overlay ?? [], angle: 0, adjust: null };
 }
 
 /** A new file for the block (Replace…, Reload from file). */
@@ -194,8 +235,8 @@ export function swapImage(
   if (!sameOwnTurn(natural, img)) return { ...file, orient: img.orient, flip: img.flip, crop: null };
   if (!a.crop || (a.px[0] === img.px[0] && a.px[1] === img.px[1])) return file;
   if (crop === "reset") return { ...file, crop: null };
-  const [w0, h0] = turnedSize(a);
-  const [w1, h1] = turnedSize({ px: img.px, orient: a.orient });
+  const [w0, h0] = frameSize(a);
+  const [w1, h1] = frameSize({ px: img.px, orient: a.orient, angle: a.angle });
   const [x, y, w, h] = a.crop;
   const sx = w1 / w0;
   const sy = h1 / h0;
@@ -269,5 +310,10 @@ export function describe(
   if (bytes != null) parts.push(size(bytes));
   parts.push(`prints ${p.inches.toFixed(1)} in wide at ${Math.min(p.dpi, target)} dpi`);
   if (a.reduced) parts.push(`reduced from ${a.reduced[0]} × ${a.reduced[1]}`);
+  if (a.angle) parts.push(`straightened ${a.angle > 0 ? "+" : ""}${a.angle}°`);
+  if (a.adjust) {
+    const pct = (x: number) => `${x > 0 ? "+" : ""}${Math.round(x * 100)} %`;
+    parts.push(`brightness ${pct(a.adjust.brightness)}, contrast ${pct(a.adjust.contrast)}`);
+  }
   return { text: parts.join(" · "), soft: p.dpi < SOFT_DPI };
 }

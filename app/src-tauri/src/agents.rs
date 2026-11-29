@@ -228,11 +228,11 @@ fn doc_snapshot(
 /// How `view_image` shows an image: as the document does (turned, mirrored, cropped), at
 /// most [`cruncha_mcp::VIEW_IMAGE_EDGE`] px on its longest edge.
 pub fn agent_view(i: &cruncha_prose::Image) -> crate::images::View {
-    let turned = if i.orient % 2 == 1 { [i.px[1], i.px[0]] } else { i.px };
-    let [w, h] = i.crop.map_or(turned, |c| [c[2], c[3]]);
+    let (w, h) = crate::images::shown_size(i);
+    let (w, h) = (w as u32, h as u32);
     let edge = cruncha_mcp::VIEW_IMAGE_EDGE;
     let width = if w >= h { w.min(edge) } else { w.min((u64::from(edge) * u64::from(w) / u64::from(h.max(1))) as u32) };
-    crate::images::View { orient: i.orient % 4, flip: i.flip, crop: i.crop, width: width.max(1), print: false }
+    crate::images::View::of(i, width.max(1), false)
 }
 
 impl Backend for AppBackend {

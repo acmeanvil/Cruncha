@@ -4,7 +4,7 @@
 // cropped) frame; stroke widths and text sizes are fractions of the frame's width. The same
 // SVG is drawn here and by the backend (`overlay.rs`: reports, view_image, Copy image); the
 // fixture `fixtures/overlay.json` holds both to the same output.
-import { shownSize, turnedSize, type Crop, type ImageAttrs } from "./imageEdit";
+import { frameSize, shownSize, turnedSize, type Crop, type ImageAttrs } from "./imageEdit";
 
 export type ShapeType = "arrow" | "line" | "rect" | "ellipse" | "text" | "leader";
 export const SHAPE_TYPES: ShapeType[] = ["arrow", "line", "rect", "ellipse", "text", "leader"];
@@ -151,14 +151,24 @@ export function overlaySvg(shapes: Shape[], w: number, h: number): string {
 
 // ---- Keeping annotations on the picture through edits ----
 
-type Frame = Pick<ImageAttrs, "px" | "orient" | "flip" | "crop">;
+type Frame = Pick<ImageAttrs, "px" | "orient" | "flip" | "crop" | "angle">;
+
+/** The free rotation as the renderer has it (hundredths of a degree), in radians. */
+const radians = (a: Frame) => ((Math.round(Math.min(180, Math.max(-180, a.angle ?? 0)) * 100) / 100) * Math.PI) / 180;
 
 /** A point of the shown frame (0–1) as a point of the stored image (0–1 of its own size). */
 export function toSource(a: Frame, [fx, fy]: [number, number]): [number, number] {
   const [W, H] = turnedSize(a);
-  const c: Crop = a.crop ?? [0, 0, W, H];
+  const [FW, FH] = frameSize(a);
+  const c: Crop = a.crop ?? [0, 0, FW, FH];
   let x = c[0] + fx * c[2];
-  const y = c[1] + fy * c[3];
+  let y = c[1] + fy * c[3];
+  // Undo the free rotation (clockwise about the centre, on a canvas of the frame's size).
+  const t = radians(a);
+  if (t) {
+    const [dx, dy] = [x - FW / 2, y - FH / 2];
+    [x, y] = [dx * Math.cos(t) + dy * Math.sin(t) + W / 2, -dx * Math.sin(t) + dy * Math.cos(t) + H / 2];
+  }
   if (a.flip) x = W - x;
   // Undo the clockwise quarter turns, one at a time: (x, y) in a w × h image came from
   // (y, h' − x) in the image before the turn, whose height h' is this one's width.
@@ -178,7 +188,13 @@ export function toFrame(a: Frame, [u, v]: [number, number]): [number, number] {
     [w, h] = [h, w];
   }
   if (a.flip) x = w - x;
-  const c: Crop = a.crop ?? [0, 0, w, h];
+  const [FW, FH] = frameSize(a);
+  const t = radians(a);
+  if (t) {
+    const [dx, dy] = [x - w / 2, y - h / 2];
+    [x, y] = [dx * Math.cos(t) - dy * Math.sin(t) + FW / 2, dx * Math.sin(t) + dy * Math.cos(t) + FH / 2];
+  }
+  const c: Crop = a.crop ?? [0, 0, FW, FH];
   return [(x - c[0]) / c[2], (y - c[1]) / c[3]];
 }
 
@@ -201,7 +217,7 @@ export function reframe(shapes: Shape[], before: Frame, after: Frame): Shape[] {
 export function withOverlay(a: ImageAttrs & { overlay?: unknown }, change: Partial<ImageAttrs> & { overlay?: unknown }): Partial<ImageAttrs> & { overlay?: unknown } {
   const shapes = shapesOf(a.overlay);
   if (!shapes.length || "overlay" in change) return change;
-  const moves = (["orient", "flip", "crop", "px"] as const).some((k) => k in change && JSON.stringify(change[k]) !== JSON.stringify(a[k]));
+  const moves = (["orient", "flip", "crop", "px", "angle"] as const).some((k) => k in change && JSON.stringify(change[k]) !== JSON.stringify(a[k]));
   if (!moves) return change;
   return { ...change, overlay: reframe(shapes, a, { ...a, ...change }) };
 }

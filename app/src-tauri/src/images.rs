@@ -323,6 +323,11 @@ pub struct View {
     pub width: u32,
     /// For a report (ADR-0031 §6): a JPEG comes out at the stored quality, not the screen's.
     pub print: bool,
+    /// Free rotation after the turns (ADR-0031 §11, item 12), clockwise, in hundredths of a
+    /// degree; the crop is in the rotated image's pixels.
+    pub angle: i32,
+    /// Brightness and contrast, in hundredths (−100 to 100 each); `None`: as stored.
+    pub adjust: Option<[i16; 2]>,
 }
 
 impl View {
@@ -339,6 +344,11 @@ impl View {
                     v.crop = n.filter(|n| n.len() == 4).map(|n| [n[0], n[1], n[2], n[3]]);
                 }
                 "w" => v.width = val.parse().unwrap_or(0),
+                "a" => v.angle = angle_of(val.parse().unwrap_or(0.0)),
+                "adj" => {
+                    let n: Option<Vec<f64>> = val.split(',').map(|x| x.parse().ok()).collect();
+                    v.adjust = n.filter(|n| n.len() == 2).and_then(|n| adjust_of(n[0], n[1]));
+                }
                 _ => {}
             }
         }
@@ -347,11 +357,108 @@ impl View {
     }
 }
 
+/// Degrees as the view's hundredths (within ±180°).
+pub fn angle_of(deg: f64) -> i32 {
+    if !deg.is_finite() {
+        return 0;
+    }
+    (deg.clamp(-180.0, 180.0) * 100.0).round() as i32
+}
+
+/// Brightness and contrast (−1 to 1 each) as the view's hundredths; `None` when both are 0.
+pub fn adjust_of(brightness: f64, contrast: f64) -> Option<[i16; 2]> {
+    let h = |x: f64| if x.is_finite() { (x.clamp(-1.0, 1.0) * 100.0).round() as i16 } else { 0 };
+    let (b, c) = (h(brightness), h(contrast));
+    (b != 0 || c != 0).then_some([b, c])
+}
+
+impl View {
+    /// How the image block `i` shows, at `width` (0: its own) and for print or screen.
+    pub fn of(i: &cruncha_prose::Image, width: u32, print: bool) -> View {
+        let adj: serde_json::Value = serde_json::from_str(&i.adjust).unwrap_or_default();
+        View {
+            orient: i.orient % 4,
+            flip: i.flip,
+            crop: i.crop,
+            width,
+            print,
+            angle: angle_of(i.angle),
+            adjust: adjust_of(adj["brightness"].as_f64().unwrap_or(0.0), adj["contrast"].as_f64().unwrap_or(0.0)),
+        }
+    }
+}
+
+/// The size of a `w` × `h` image turned `angle` (hundredths of a degree) on a canvas that holds
+/// all of it (as `overlay.ts`'s `rotatedSize`).
+pub fn rotated_size(w: u32, h: u32, angle: i32) -> (u32, u32) {
+    if angle == 0 {
+        return (w, h);
+    }
+    let t = f64::from(angle) / 100.0 * std::f64::consts::PI / 180.0;
+    let (c, s) = (t.cos().abs(), t.sin().abs());
+    let (w, h) = (f64::from(w), f64::from(h));
+    ((w * c + h * s).round().max(1.0) as u32, (w * s + h * c).round().max(1.0) as u32)
+}
+
+/// `img` turned `angle` (hundredths of a degree, clockwise) on a canvas of [`rotated_size`],
+/// bilinear, the corners white.
+fn rotate_free(img: &DynamicImage, angle: i32) -> DynamicImage {
+    let src = img.to_rgba8();
+    let (w, h) = src.dimensions();
+    let (ow, oh) = rotated_size(w, h, angle);
+    let t = f64::from(angle) / 100.0 * std::f64::consts::PI / 180.0;
+    let (c, s) = (t.cos(), t.sin());
+    let (cx, cy, ocx, ocy) = (f64::from(w) / 2.0, f64::from(h) / 2.0, f64::from(ow) / 2.0, f64::from(oh) / 2.0);
+    let px = |x: i64, y: i64| -> [f64; 4] {
+        if x < 0 || y < 0 || x >= i64::from(w) || y >= i64::from(h) {
+            [255.0, 255.0, 255.0, 255.0]
+        } else {
+            let p = src.get_pixel(x as u32, y as u32).0;
+            [f64::from(p[0]), f64::from(p[1]), f64::from(p[2]), f64::from(p[3])]
+        }
+    };
+    let out = image::RgbaImage::from_fn(ow, oh, |u, v| {
+        // The source point under this pixel's centre: the clockwise turn undone.
+        let (du, dv) = (f64::from(u) + 0.5 - ocx, f64::from(v) + 0.5 - ocy);
+        let (x, y) = (du * c + dv * s + cx - 0.5, -du * s + dv * c + cy - 0.5);
+        let (x0, y0) = (x.floor(), y.floor());
+        let (fx, fy) = (x - x0, y - y0);
+        let (x0, y0) = (x0 as i64, y0 as i64);
+        let (a, b, cc, d) = (px(x0, y0), px(x0 + 1, y0), px(x0, y0 + 1), px(x0 + 1, y0 + 1));
+        let mut o = [0u8; 4];
+        for k in 0..4 {
+            let top = a[k] * (1.0 - fx) + b[k] * fx;
+            let bottom = cc[k] * (1.0 - fx) + d[k] * fx;
+            o[k] = (top * (1.0 - fy) + bottom * fy).round().clamp(0.0, 255.0) as u8;
+        }
+        image::Rgba(o)
+    });
+    if img.color().has_alpha() { DynamicImage::ImageRgba8(out) } else { DynamicImage::ImageRgb8(DynamicImage::ImageRgba8(out).to_rgb8()) }
+}
+
+/// Brightness (added, ±255 at ±1) and contrast (scaled about mid-grey, ×(1 + c)), in hundredths.
+fn adjusted(img: DynamicImage, [b, c]: [i16; 2]) -> DynamicImage {
+    let (b, k) = (f32::from(b) / 100.0 * 255.0, 1.0 + f32::from(c) / 100.0);
+    let f = |v: u8| ((f32::from(v) - 128.0) * k + 128.0 + b).round().clamp(0.0, 255.0) as u8;
+    match img {
+        DynamicImage::ImageRgba8(mut i) => {
+            i.pixels_mut().for_each(|p| (0..3).for_each(|n| p.0[n] = f(p.0[n])));
+            DynamicImage::ImageRgba8(i)
+        }
+        other => {
+            let mut i = other.to_rgb8();
+            i.pixels_mut().for_each(|p| p.0.iter_mut().for_each(|v| *v = f(*v)));
+            DynamicImage::ImageRgb8(i)
+        }
+    }
+}
+
 /// An image block's frame in its stored image's pixels: turned, then cropped (what its
 /// annotations' 0–1 coordinates span).
 pub fn shown_size(i: &cruncha_prose::Image) -> (f64, f64) {
     let turned = if i.orient % 2 == 1 { [i.px[1], i.px[0]] } else { i.px };
-    let [w, h] = i.crop.map_or(turned, |c| [c[2], c[3]]);
+    let (rw, rh) = rotated_size(turned[0], turned[1], angle_of(i.angle));
+    let [w, h] = i.crop.map_or([rw, rh], |c| [c[2], c[3]]);
     (f64::from(w), f64::from(h))
 }
 
@@ -374,7 +481,29 @@ pub fn shown(src: &[u8], view: &View) -> Result<(DynamicImage, ImageFormat), Str
     let format = format_of(src)?;
     let (img, _) = decode(src, format)?;
     let mut img = oriented(img, view.orient, view.flip);
-    if let Some([x, y, w, h]) = view.crop {
+    // Free rotation (ADR-0031 §11): on a canvas that holds all of the turned image, so a crop
+    // is in its pixels. Scaled down first when the result is to be smaller (rotating the full
+    // original for a screen copy would be slow); the crop scales with it.
+    let mut crop = view.crop;
+    if view.angle != 0 {
+        let (rw, _) = rotated_size(img.width(), img.height(), view.angle);
+        let wanted = crop.map_or(rw, |c| c[2]);
+        if view.width > 0 && view.width < wanted {
+            let k = f64::from(view.width) / f64::from(wanted) * 1.25;
+            if k < 1.0 {
+                let (w, h) = (((f64::from(img.width()) * k).round() as u32).max(1), ((f64::from(img.height()) * k).round() as u32).max(1));
+                let full = rotated_size(img.width(), img.height(), view.angle);
+                img = img.resize_exact(w, h, image::imageops::FilterType::Triangle);
+                let small = rotated_size(w, h, view.angle);
+                let (sx, sy) = (f64::from(small.0) / f64::from(full.0), f64::from(small.1) / f64::from(full.1));
+                crop = crop.map(|[x, y, cw, ch]| {
+                    [(f64::from(x) * sx).round() as u32, (f64::from(y) * sy).round() as u32, ((f64::from(cw) * sx).round() as u32).max(1), ((f64::from(ch) * sy).round() as u32).max(1)]
+                });
+            }
+        }
+        img = rotate_free(&img, view.angle);
+    }
+    if let Some([x, y, w, h]) = crop {
         let (iw, ih) = (img.width(), img.height());
         let (x, y) = (x.min(iw - 1), y.min(ih - 1));
         let (w, h) = (w.clamp(1, iw - x), h.clamp(1, ih - y));
@@ -383,6 +512,9 @@ pub fn shown(src: &[u8], view: &View) -> Result<(DynamicImage, ImageFormat), Str
     if view.width > 0 && view.width < img.width() {
         let h = (u64::from(img.height()) * u64::from(view.width) / u64::from(img.width())).max(1) as u32;
         img = img.resize_exact(view.width, h, image::imageops::FilterType::CatmullRom);
+    }
+    if let Some(adj) = view.adjust {
+        img = adjusted(img, adj);
     }
     Ok((img, format))
 }
@@ -427,6 +559,10 @@ impl Renditions {
         let mut h = Sha256::new();
         h.update(RENDER_VERSION.as_bytes());
         h.update(format!("\0{asset}\0{}\0{}\0{:?}\0{}\0{}", view.orient, view.flip, view.crop, view.width, view.print).as_bytes());
+        // Added with free rotation and adjustments: unchanged keys for views without them.
+        if view.angle != 0 || view.adjust.is_some() {
+            h.update(format!("\0{}\0{:?}", view.angle, view.adjust).as_bytes());
+        }
         h.finalize().iter().map(|b| format!("{b:02x}")).collect()
     }
 
@@ -524,6 +660,36 @@ mod tests {
     }
 
     #[test]
+    fn free_rotation_and_adjustments() {
+        let src = file(&picture(200, 100), ImageFormat::Png);
+        // 90° by angle matches a quarter turn (bilinear: within a level or two).
+        let (a, _) = shown(&src, &View { angle: 9000, ..View::default() }).unwrap();
+        let (b, _) = shown(&src, &View { orient: 1, ..View::default() }).unwrap();
+        assert_eq!((a.width(), a.height()), (100, 200));
+        let (a, b) = (a.to_rgb8(), b.to_rgb8());
+        let worst = a.pixels().zip(b.pixels()).flat_map(|(p, q)| (0..3).map(move |k| (i16::from(p.0[k]) - i16::from(q.0[k])).abs())).max().unwrap();
+        assert!(worst <= 3, "{worst}");
+        // 10°: a canvas that holds it all, white in the corners; a crop is in its pixels.
+        assert_eq!(rotated_size(200, 100, 1000), (214, 133));
+        let (r, _) = shown(&src, &View { angle: 1000, ..View::default() }).unwrap();
+        assert_eq!((r.width(), r.height()), (214, 133));
+        assert_eq!(r.to_rgb8().get_pixel(0, 0).0, [255, 255, 255]);
+        let (c, _) = shown(&src, &View { angle: 1000, crop: Some([20, 20, 150, 80]), width: 75, ..View::default() }).unwrap();
+        assert_eq!((c.width(), c.height()), (75, 40));
+        // Brightness up, contrast down: a mid-grey gets lighter, the extremes closer to it.
+        let grey = file(&DynamicImage::ImageRgb8(RgbImage::from_fn(4, 1, |x, _| Rgb([[0, 128, 255, 64][x as usize]; 3]))), ImageFormat::Png);
+        let (g, _) = shown(&grey, &View { adjust: adjust_of(0.1, -0.5), ..View::default() }).unwrap();
+        let v: Vec<u8> = g.to_rgb8().pixels().map(|p| p.0[0]).collect();
+        assert_eq!(v, vec![90, 154, 217, 122]);
+        assert_eq!(adjust_of(0.0, 0.0), None);
+        // The URL carries both; a view without them keeps its old cache key.
+        let q = View::from_query("o=0&f=0&a=-2.5&adj=0.1,-0.05&w=640");
+        assert_eq!((q.angle, q.adjust), (-250, Some([10, -5])));
+        assert_eq!(Renditions::key("x", &View::default()), Renditions::key("x", &View { angle: 0, adjust: None, ..View::default() }));
+        assert_ne!(Renditions::key("x", &View::default()), Renditions::key("x", &q));
+    }
+
+    #[test]
     fn png_jpeg_and_webp_are_stored_as_they_arrive() {
         for f in [ImageFormat::Png, ImageFormat::Jpeg] {
             let bytes = file(&picture(64, 32), f);
@@ -595,7 +761,7 @@ mod tests {
     fn reduce_writes_the_image_as_shown_smaller() {
         // 400 × 200, a quarter turn (200 × 400), the top half cropped (200 × 200), at most 100.
         let src = file(&picture(400, 200), ImageFormat::Png);
-        let v = View { orient: 1, flip: true, crop: Some([0, 0, 200, 200]), width: 0, print: false };
+        let v = View { orient: 1, flip: true, crop: Some([0, 0, 200, 200]), width: 0, ..View::default() };
         let p = reduce(&src, &v, 100, ReduceFormat::Png, 0).unwrap();
         assert_eq!((p.mime, p.px, p.orient, p.flip, p.reduced), ("image/png", [100, 100], 0, false, Some([200, 200])));
         // The same pixels as the rendition of that view at that width, so the block shows the same.
@@ -621,7 +787,7 @@ mod tests {
     fn a_rendition_is_oriented_cropped_and_scaled() {
         let src = file(&picture(400, 200), ImageFormat::Png);
         // A quarter turn makes it 200 × 400; the crop takes the top half; width 64 → 64 × 64.
-        let v = View { orient: 1, flip: false, crop: Some([0, 0, 200, 200]), width: 64, print: false };
+        let v = View { orient: 1, flip: false, crop: Some([0, 0, 200, 200]), width: 64, ..View::default() };
         let (out, mime) = render(&src, &v).unwrap();
         assert_eq!(mime, "image/png");
         let img = image::load_from_memory(&out).unwrap();
@@ -639,7 +805,7 @@ mod tests {
     #[test]
     fn query_widths_round_up_so_resizes_share_renditions() {
         let v = View::from_query("o=5&f=1&c=1,2,3,4&w=900&x=y");
-        assert_eq!(v, View { orient: 1, flip: true, crop: Some([1, 2, 3, 4]), width: 1024, print: false });
+        assert_eq!(v, View { orient: 1, flip: true, crop: Some([1, 2, 3, 4]), width: 1024, ..View::default() });
         assert_eq!(View::from_query("c=1,2").crop, None);
     }
 

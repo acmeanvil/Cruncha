@@ -92,6 +92,10 @@ export interface ImageViewParams {
   orient: number;
   flip: boolean;
   crop: [number, number, number, number] | null;
+  /** Free rotation, degrees clockwise (ADR-0031 item 12). */
+  angle?: number;
+  /** Brightness and contrast, −1 to 1. */
+  adjust?: { brightness: number; contrast: number } | null;
 }
 
 /** Rendition widths are rounded up to this, as the backend does, so a resize reuses them. */
@@ -100,7 +104,14 @@ export const IMAGE_WIDTH_STEP = 128;
 /** The address of an image's rendition (the `cruncha-image` scheme, ADR-0031 §4). */
 export function imageUrl(doc: string, asset: string, v: ImageViewParams, widthPx: number): string {
   const w = Math.max(IMAGE_WIDTH_STEP, Math.ceil(widthPx / IMAGE_WIDTH_STEP) * IMAGE_WIDTH_STEP);
-  const q = [`o=${v.orient}`, `f=${v.flip ? 1 : 0}`, ...(v.crop ? [`c=${v.crop.join(",")}`] : []), `w=${w}`].join("&");
+  const q = [
+    `o=${v.orient}`,
+    `f=${v.flip ? 1 : 0}`,
+    ...(v.angle ? [`a=${Math.round(v.angle * 100) / 100}`] : []),
+    ...(v.crop ? [`c=${v.crop.join(",")}`] : []),
+    ...(v.adjust && (v.adjust.brightness || v.adjust.contrast) ? [`adj=${v.adjust.brightness},${v.adjust.contrast}`] : []),
+    `w=${w}`,
+  ].join("&");
   const base = /Windows/.test(navigator.userAgent) ? "http://cruncha-image.localhost" : "cruncha-image://localhost";
   return `${base}/${encodeURIComponent(doc)}/${asset}?${q}`;
 }
@@ -752,10 +763,16 @@ export const api = {
   /** Reduce stored size…: what the image as shown would store at most `maxEdge` px in `format`
    *  (`apply` false: a preview, no asset), or stores it (`apply` true). */
   reduceImage: (doc: string, a: ImageViewParams & { asset: string }, maxEdge: number, format: ReduceFormat, quality: number, apply: boolean) =>
-    call<ImageView>("reduce_image", { doc, asset: a.asset, orient: a.orient, flip: a.flip, crop: a.crop, maxEdge, format, quality, apply }),
+    call<ImageView>("reduce_image", {
+      doc, asset: a.asset, orient: a.orient, flip: a.flip, crop: a.crop, maxEdge, format, quality, apply,
+      angle: a.angle ?? 0, adjust: a.adjust ? [a.adjust.brightness, a.adjust.contrast] : null,
+    }),
   /** The image as shown (turned, mirrored, cropped, at most `width` px wide) onto the system clipboard. */
-  copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number, overlay = "[]") =>
-    call<void>("copy_image", { doc, asset, orient, flip, crop, width, overlay }),
+  copyImage: (doc: string, asset: string, orient: number, flip: boolean, crop: [number, number, number, number] | null, width: number, overlay = "[]", extra: Pick<ImageViewParams, "angle" | "adjust"> = {}) =>
+    call<void>("copy_image", {
+      doc, asset, orient, flip, crop, width, overlay,
+      angle: extra.angle ?? 0, adjust: extra.adjust ? [extra.adjust.brightness, extra.adjust.contrast] : null,
+    }),
   /** Reload from file (ADR-0031 §8): re-import the file `asset` came from. */
   reloadImage: (asset: string, doc?: string) => call<ReloadOutcome>("reload_image", { asset, ...(doc ? { doc } : {}) }),
   decideImages: (tokens: string[], reduce: boolean) => call<ImportOutcome[]>("decide_images", { tokens, reduce }),

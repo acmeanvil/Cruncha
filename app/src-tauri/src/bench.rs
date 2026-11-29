@@ -304,7 +304,7 @@ async fn images_at_scale() {
                 _ => None,
             })
             .collect();
-        let view = |i: &cruncha_prose::Image| View { orient: i.orient, flip: i.flip, crop: i.crop, width: SCREEN_WIDTH, print: false };
+        let view = |i: &cruncha_prose::Image| View::of(i, SCREEN_WIDTH, false);
         mem.peak();
         let mut cold = Vec::new();
         let mut out_bytes = 0u64;

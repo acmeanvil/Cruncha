@@ -11,7 +11,7 @@
   import { imageUrl } from "./api";
   import { defineCropper, type SelectionElement } from "./editor/cropper";
   import {
-    ASPECTS, clampRect, cropFromRect, fitAspect, flip, rectFromCrop, resetEdits, rotate, turnedSize,
+    ASPECTS, clampRect, cropFromRect, fitAspect, flip, frameSize, rectFromCrop, resetEdits, rotate, straightenCrop,
     type Crop, type ImageAttrs, type Rect,
   } from "./editor/imageEdit";
 
@@ -37,13 +37,16 @@
   let aspect = $state<number | "original" | null>(null);
   let shown = $state<Rect>({ x: 0, y: 0, width: 0, height: 0 });
 
-  const turned = $derived(turnedSize(a));
+  // The frame the crop is measured in: turned, mirrored and rotated (ADR-0031 item 12).
+  const turned = $derived(frameSize(a));
+  /** The Straighten slider while it's dragged (the canvas turns live; the rendition follows on release). */
+  let pending = $state<number | null>(null);
   const box = $derived.by((): [number, number] => {
     const maxH = Math.max(240, Math.min(520, window.innerHeight - 300));
     const k = Math.min(720 / turned[0], maxH / turned[1]);
     return [Math.max(1, Math.round(turned[0] * k)), Math.max(1, Math.round(turned[1] * k))];
   });
-  const url = $derived(imageUrl(doc, a.asset, { orient: a.orient, flip: a.flip, crop: null }, box[0] * (window.devicePixelRatio || 1)));
+  const url = $derived(imageUrl(doc, a.asset, { orient: a.orient, flip: a.flip, crop: null, angle: a.angle }, box[0] * (window.devicePixelRatio || 1)));
   const ratio = $derived(aspect === "original" ? turned[0] / turned[1] : aspect);
   const crop = $derived(cropFromRect(shown, box, turned));
   const size = $derived(crop ? [crop[2], crop[3]] : turned);
@@ -112,8 +115,18 @@
     if (url === before) place(rectFromCrop(null, box, turned));
   }
 
+  /** Straighten: the image turned `deg`, cropped to the largest rectangle of its own shape that
+   *  shows no corner (adjustable after). */
+  function straighten(deg: number) {
+    pending = null;
+    const angle = Math.round(Math.min(45, Math.max(-45, deg)) * 10) / 10;
+    if (angle === (a.angle ?? 0)) return;
+    a = { ...a, angle, crop: straightenCrop(a, angle) };
+    aspect = null;
+  }
+
   function apply() {
-    onapply({ orient: a.orient, flip: a.flip, crop: crop as Crop | null });
+    onapply({ orient: a.orient, flip: a.flip, crop: crop as Crop | null, angle: a.angle ?? 0 });
   }
 
   const sameAspect = (x: number | "original" | null) =>
@@ -133,7 +146,31 @@
     <button title="Rotate right" aria-label="Rotate right" onclick={() => turn((x) => rotate(x, 1))}>⟳</button>
     <button title="Flip" aria-label="Flip" onclick={() => turn(flip)}>⇋</button>
   </div>
-  <div class="stage">
+  <div class="bar straighten">
+    <label for="crop-angle" class="small muted">Straighten</label>
+    <input
+      id="crop-angle"
+      type="range"
+      min="-45"
+      max="45"
+      step="0.1"
+      value={pending ?? a.angle ?? 0}
+      oninput={(e) => (pending = Number((e.currentTarget as HTMLInputElement).value))}
+      onchange={(e) => straighten(Number((e.currentTarget as HTMLInputElement).value))}
+    />
+    <input
+      class="deg"
+      type="number"
+      min="-45"
+      max="45"
+      step="0.1"
+      aria-label="Angle in degrees"
+      value={pending ?? a.angle ?? 0}
+      onchange={(e) => straighten(Number((e.currentTarget as HTMLInputElement).value))}
+    />°
+    <button disabled={!a.angle} onclick={() => straighten(0)}>0°</button>
+  </div>
+  <div class="stage" style={pending != null ? `transform: rotate(${pending - (a.angle ?? 0)}deg)` : ""}>
     {#key url}
       <cropper-canvas background style="width: {box[0]}px; height: {box[1]}px">
         <cropper-image src={url} alt="" initial-fit="contain"></cropper-image>
@@ -172,6 +209,8 @@
   .bar button { font-size: 12px; padding: 2px 8px; }
   .bar button.on { background: var(--accent); color: var(--accent-fg, white); border-color: var(--accent); }
   .gap { flex: 1; }
+  .straighten input[type="range"] { flex: 1; max-width: 360px; }
+  .straighten .deg { width: 64px; }
   .stage { display: grid; place-items: center; }
   cropper-canvas { display: block; }
 </style>

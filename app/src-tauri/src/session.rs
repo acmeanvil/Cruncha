@@ -3428,7 +3428,7 @@ mod tests {
         // Reduce stored size…: a new asset (the image as shown, smaller) that a commit can list,
         // while the old one stays for the versions that use it.
         let src = session.doc().unwrap().store.read_asset(&img.asset).await.unwrap();
-        let view = crate::images::View { orient: 1, flip: false, crop: Some([0, 0, 200, 100]), width: 0, print: false };
+        let view = crate::images::View { orient: 1, flip: false, crop: Some([0, 0, 200, 100]), width: 0, ..Default::default() };
         let p = crate::images::reduce(&src, &view, 50, crate::images::ReduceFormat::Jpeg, 80).unwrap();
         let small = session.store_reduced(p, &img.asset).await.unwrap();
         assert_eq!((small.mime.as_str(), small.px, small.orient, small.reduced), ("image/jpeg", [50, 25], 0, Some([200, 100])));

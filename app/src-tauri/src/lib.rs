@@ -478,6 +478,8 @@ async fn reduce_image(
     orient: u8,
     flip: bool,
     crop: Option<[u32; 4]>,
+    angle: Option<f64>,
+    adjust: Option<[f64; 2]>,
     max_edge: u32,
     format: images::ReduceFormat,
     quality: u8,
@@ -487,7 +489,15 @@ async fn reduce_image(
     r: State<'_, std::sync::Arc<images::Renditions>>,
 ) -> Result<session::ImageView> {
     let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
-    let view = images::View { orient: orient % 4, flip, crop, width: 0, print: false };
+    let view = images::View {
+        orient: orient % 4,
+        flip,
+        crop,
+        width: 0,
+        print: false,
+        angle: images::angle_of(angle.unwrap_or(0.0)),
+        adjust: adjust.and_then(|[b, c]| images::adjust_of(b, c)),
+    };
     let p = tokio::task::spawn_blocking(move || -> Result<images::Prepared> {
         let src = std::fs::read(&file).map_err(|e| e.to_string())?;
         images::reduce(&src, &view, max_edge, format, quality)
@@ -511,11 +521,21 @@ async fn copy_image(
     crop: Option<[u32; 4]>,
     width: u32,
     overlay: Option<String>,
+    angle: Option<f64>,
+    adjust: Option<[f64; 2]>,
     doc: String,
     r: State<'_, std::sync::Arc<images::Renditions>>,
 ) -> Result<()> {
     let file = r.asset_file(&doc, &asset).ok_or("the image isn't in this document")?;
-    let view = images::View { orient: orient % 4, flip, crop, width, print: false };
+    let view = images::View {
+        orient: orient % 4,
+        flip,
+        crop,
+        width,
+        print: false,
+        angle: images::angle_of(angle.unwrap_or(0.0)),
+        adjust: adjust.and_then(|[b, c]| images::adjust_of(b, c)),
+    };
     tokio::task::spawn_blocking(move || -> Result<()> {
         let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
         let (img, _) = images::shown(&bytes, &view)?;

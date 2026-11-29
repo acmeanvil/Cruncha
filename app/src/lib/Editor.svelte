@@ -14,6 +14,7 @@
   import { withOverlay } from "./editor/overlay";
   import { placeOf } from "./editor/imageRow";
   import AnnotateDialog from "./AnnotateDialog.svelte";
+  import AdjustDialog from "./AdjustDialog.svelte";
   import CropDialog from "./CropDialog.svelte";
   import ReduceDialog from "./ReduceDialog.svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -124,11 +125,12 @@
     crop: (pos) => void openImageDialog(pos, "crop"),
     reduce: (pos) => void openImageDialog(pos, "reduce"),
     annotate: (pos) => void openImageDialog(pos, "annotate"),
+    adjust: (pos) => void openImageDialog(pos, "adjust"),
     bytes,
     copy(a) {
       if (!docId) return;
       logAction("Copy image");
-      api.copyImage(docId, a.asset, a.orient, a.flip, a.crop, Math.min(shownSize(a)[0], 4000), JSON.stringify(a.overlay ?? [])).catch((e) => onerror?.(`Couldn't copy the image: ${e}`));
+      api.copyImage(docId, a.asset, a.orient, a.flip, a.crop, Math.min(shownSize(a)[0], 4000), JSON.stringify(a.overlay ?? []), { angle: a.angle, adjust: a.adjust }).catch((e) => onerror?.(`Couldn't copy the image: ${e}`));
     },
     replace: (pos) => void replaceImage(pos),
     reload: (pos) => reloadImage(pos),
@@ -136,7 +138,7 @@
 
   /** The crop or reduce dialog, for the image cell `id` (found again on apply, as the document
    *  may have changed under the dialog). */
-  let imageDialog = $state<{ kind: "crop" | "reduce" | "annotate"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
+  let imageDialog = $state<{ kind: "crop" | "reduce" | "annotate" | "adjust"; id: string; attrs: ImageAttrs; facts: ImageFacts | null } | null>(null);
 
   /** Where an image block is, so it can be found again after other edits: its cell's id, or for an
    *  image in a row (ADR-0031 item 11), the row's id and `#` and its index. */
@@ -163,11 +165,11 @@
     return found;
   }
 
-  async function openImageDialog(pos: number, kind: "crop" | "reduce" | "annotate") {
+  async function openImageDialog(pos: number, kind: "crop" | "reduce" | "annotate" | "adjust") {
     const node = view?.state.doc.nodeAt(pos);
     if (!node || node.type !== schema.nodes.image || !docId) return;
     const attrs = node.attrs as unknown as ImageAttrs;
-    logAction(kind === "crop" ? "Crop image…" : kind === "annotate" ? "Annotate image…" : "Reduce image…");
+    logAction({ crop: "Crop image…", annotate: "Annotate image…", adjust: "Adjust image…", reduce: "Reduce image…" }[kind]);
     const ref = imageRef(pos);
     if (!ref) return;
     imageDialog = { kind, id: ref, attrs, facts: await imageFacts(attrs.asset) };
@@ -967,6 +969,13 @@
       attrs={d.attrs}
       natural={d.facts}
       onapply={(c) => (logAction("Crop image"), editImage(d.id, c))}
+      onclose={() => (imageDialog = null)}
+    />
+  {:else if d.kind === "adjust"}
+    <AdjustDialog
+      doc={docId}
+      attrs={d.attrs}
+      onapply={(adjust) => (logAction("Adjust image"), editImage(d.id, { adjust }))}
       onclose={() => (imageDialog = null)}
     />
   {:else if d.kind === "annotate"}

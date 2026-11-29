@@ -10,10 +10,10 @@ const base: ImageAttrs = {
 };
 const shape = (x1: number, y1: number, x2 = 0.5, y2 = 0.5): Shape => normalize({ id: "s", type: "arrow", x1, y1, x2, y2 });
 
-test("frame and stored-image coordinates map both ways under every turn, mirror and crop", () => {
+test("frame and stored-image coordinates map both ways under every turn, mirror, rotation and crop", () => {
   for (const orient of [0, 1, 2, 3]) {
-    for (const fl of [false, true]) {
-      const a = { ...base, orient, flip: fl, crop: orient % 2 ? ([20, 40, 100, 300] as [number, number, number, number]) : ([40, 20, 300, 100] as [number, number, number, number]) };
+    for (const [fl, angle] of [[false, 0], [true, 0], [false, 12.5], [true, -7]] as const) {
+      const a = { ...base, orient, flip: fl, angle, crop: orient % 2 ? ([20, 40, 100, 300] as [number, number, number, number]) : ([40, 20, 300, 100] as [number, number, number, number]) };
       const p: [number, number] = [0.3, 0.7];
       const back = toFrame(a, toSource(a, p));
       expect(back[0]).toBeCloseTo(0.3, 9);

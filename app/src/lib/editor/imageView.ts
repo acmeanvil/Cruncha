@@ -34,6 +34,8 @@ export interface ImageHost {
   reduce(pos: number): void;
   /** Open the annotation editor for the image at `pos` (ADR-0031 §11). */
   annotate(pos: number): void;
+  /** Open brightness and contrast for the image at `pos` (ADR-0031 item 12). */
+  adjust(pos: number): void;
 }
 
 const attrsOf = (n: Node) => n.attrs as unknown as ImageAttrs;
@@ -113,7 +115,7 @@ export class ImageView implements NodeView {
       const pos = this.getPos();
       if (pos != null && this.host.editable()) f(pos);
     };
-    this.resetButton = button("Reset", "Reset edits: undo the crop, turns and mirror", () => void this.reset());
+    this.resetButton = button("Reset", "Reset edits: undo the crop, turns, mirror, straightening and adjustments", () => void this.reset());
     this.reloadButton = button("Reload", "Reload from file", at((p) => void this.reload(p)));
     // Image rows (ADR-0031 item 11): beside the next image, or out of the row.
     this.joinButton = button("Side by side", "Side by side with the image below (a row of up to three)", at((p) => {
@@ -134,6 +136,7 @@ export class ImageView implements NodeView {
     this.tools.append(
       button("Crop…", "Crop and rotate", at((p) => this.host.crop(p))),
       button("Annotate…", "Annotate: arrows, boxes and labels drawn over the image", at((p) => this.host.annotate(p))),
+      button("Adjust…", "Brightness and contrast", at((p) => this.host.adjust(p))),
       button("⟲", "Rotate left", () => this.edit((a) => rotate(a, -1))),
       button("⟳", "Rotate right", () => this.edit((a) => rotate(a, 1))),
       button("⇋", "Flip", () => this.edit(flip)),
@@ -260,14 +263,14 @@ export class ImageView implements NodeView {
       this.dom.classList.add("is-missing");
       return;
     }
-    const key = JSON.stringify([doc, a.asset, a.orient, a.flip, a.crop]);
+    const key = JSON.stringify([doc, a.asset, a.orient, a.flip, a.crop, a.angle ?? 0, a.adjust ?? null]);
     const css = this.frame.clientWidth || this.dom.clientWidth || 640;
     const want = Math.min(css * (window.devicePixelRatio || 1), shownSize(a)[0] || Infinity);
     const changed = key !== this.srcKey;
     if (!changed && want <= this.requested) return;
     this.srcKey = key;
     this.requested = changed ? want : Math.max(want, this.requested);
-    this.img.src = imageUrl(doc, a.asset, { orient: a.orient, flip: a.flip, crop: a.crop }, want);
+    this.img.src = imageUrl(doc, a.asset, { orient: a.orient, flip: a.flip, crop: a.crop, angle: a.angle, adjust: a.adjust }, want);
   }
 
   private edit(change: (a: ImageAttrs) => Partial<ImageAttrs>) {

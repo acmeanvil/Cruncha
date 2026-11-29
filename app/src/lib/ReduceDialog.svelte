@@ -39,8 +39,8 @@
   let error = $state<string | null>(null);
   let busy = $state(false);
 
-  const view = $derived({ asset: attrs.asset, orient: attrs.orient, flip: attrs.flip, crop: attrs.crop });
-  const changes = $derived(!!attrs.crop || attrs.orient !== 0 || attrs.flip);
+  const view = $derived({ asset: attrs.asset, orient: attrs.orient, flip: attrs.flip, crop: attrs.crop, angle: attrs.angle, adjust: attrs.adjust });
+  const changes = $derived(!!attrs.crop || attrs.orient !== 0 || attrs.flip || !!attrs.angle || !!attrs.adjust);
 
   // The size it would store, recomputed (debounced) as the choices change.
   $effect(() => {
@@ -98,7 +98,7 @@
     {/if}
   </p>
   <p class="small muted">
-    {changes ? "The crop, turns and mirror are applied to the new file, so the cropped-away pixels are dropped. " : ""}
+    {changes ? "The crop, turns, mirror and adjustments are applied to the new file, so the cropped-away pixels are dropped. " : ""}
     The old file stays while any version you keep uses it; trimming history removes it after that.
   </p>
   {#snippet footer()}

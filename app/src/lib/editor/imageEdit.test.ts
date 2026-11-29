@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import {
   afterReduce, clampRect, cropFromRect, describe as describeImage, fitAspect, flip, hasEdits, printed, rectFromCrop, resetEdits, rotate,
-  shownSize, snapWidth, cropNeedsChoice, imageSummary, swapImage, type Crop, type ImageAttrs, type NewImage,
+  shownSize, snapWidth, cropNeedsChoice, imageSummary, swapImage, frameSize, rotatedSize, straightenCrop, type Crop, type ImageAttrs, type NewImage,
 } from "./imageEdit";
 
 const base: ImageAttrs = {
@@ -103,7 +103,7 @@ test("reset returns to the stored image's own orientation; reduce leaves nothing
   expect(hasEdits(reset, { orient: 1, flip: false })).toBe(false);
   expect(hasEdits(edited, { orient: 1, flip: false })).toBe(true);
   const v = { asset: "b".repeat(64), mime: "image/jpeg", px: [1200, 600] as [number, number], reduced: [3, 4] as [number, number] };
-  expect(afterReduce(edited, v)).toEqual({ asset: v.asset, mime: "image/jpeg", px: [1200, 600], orient: 0, flip: false, crop: null, reduced: [3, 4], overlay: [] });
+  expect(afterReduce(edited, v)).toEqual({ asset: v.asset, mime: "image/jpeg", px: [1200, 600], orient: 0, flip: false, crop: null, reduced: [3, 4], overlay: [], angle: 0, adjust: null });
   // A re-encode at the same size of an untouched image keeps what the import said.
   const imported = { ...base, reduced: [8000, 4000] as [number, number] };
   expect(afterReduce(imported, { ...v, px: [400, 200], reduced: [400, 200] }).reduced).toEqual([8000, 4000]);
@@ -132,4 +132,24 @@ test("a proposal card sums up an image's text, width and crop", () => {
     `Image “Stress” · alt “Contours” · 50 % wide · cropped to 100 × 300 at (10, 20) · file aaaaaaaa`,
   );
   expect(imageSummary({})).toBe("Image “no caption” · 100 % wide");
+});
+
+test("free rotation: the frame holds the turned image; straightening crops to no corners", () => {
+  // As images::rotated_size (its test: 200 × 100 at 10° is 214 × 133).
+  expect(rotatedSize(200, 100, 10)).toEqual([214, 133]);
+  expect(rotatedSize(200, 100, 0)).toEqual([200, 100]);
+  const a = { ...base, angle: 10 };
+  expect(frameSize(a)).toEqual([429, 266]);
+  expect(shownSize(a)).toEqual([429, 266]);
+  // The largest 2:1 crop inside the rotated 400 × 200, centred.
+  const c = straightenCrop(base, 10)!;
+  expect(c[2] / c[3]).toBeCloseTo(2, 1);
+  expect(Math.abs(c[0] + c[2] / 2 - 429 / 2)).toBeLessThanOrEqual(1);
+  expect(c[2]).toBeLessThan(400);
+  expect(straightenCrop(base, 0)).toBeNull();
+  // A mirror before the rotation: the angle turns the other way to look the same.
+  expect(flip(a)).toMatchObject({ flip: true, angle: -10 });
+  // Reset clears straightening and adjustments; they count as edits.
+  expect(resetEdits({ orient: 0, flip: false })).toMatchObject({ angle: 0, adjust: null });
+  expect(hasEdits({ ...base, adjust: { brightness: 0.1, contrast: 0 } }, null)).toBe(true);
 });

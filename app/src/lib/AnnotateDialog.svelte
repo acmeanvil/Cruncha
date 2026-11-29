@@ -53,7 +53,7 @@
     return [Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k))];
   });
   // svelte-ignore state_referenced_locally
-  const url = imageUrl(doc, attrs.asset, { orient: attrs.orient, flip: attrs.flip, crop: attrs.crop }, 760 * (window.devicePixelRatio || 1));
+  const url = imageUrl(doc, attrs.asset, { orient: attrs.orient, flip: attrs.flip, crop: attrs.crop, angle: attrs.angle, adjust: attrs.adjust }, 760 * (window.devicePixelRatio || 1));
   const drawing = $derived(overlaySvg(shapes, W, H));
   const current = $derived(shapes.find((s) => s.id === selected) ?? null);
   /** viewBox units per screen pixel: handles and hit lines keep their screen size. */

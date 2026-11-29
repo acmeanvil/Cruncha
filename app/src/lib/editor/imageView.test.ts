@@ -44,6 +44,7 @@ const host = {
   crop: vi.fn(),
   reduce: vi.fn(),
   annotate: vi.fn(),
+  adjust: vi.fn(),
 };
 
 function mount(cells: Cell[], origin = "document:DOC_A@v3") {
@@ -114,12 +115,12 @@ test("Reset edits goes back to the stored image's own orientation, uncropped, in
   const v = mount([cell("I", "a0", imageSource({ orient: 3, flip: true, crop: [0, 0, 100, 100], width: 0.5 }))]);
   v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, 0)));
   await new Promise((r) => setTimeout(r, 0));
-  expect(tool(v, "Reset edits: undo the crop, turns and mirror").disabled).toBe(false);
-  tool(v, "Reset edits: undo the crop, turns and mirror").click();
+  expect(tool(v, "Reset edits: undo the crop, turns, mirror, straightening and adjustments").disabled).toBe(false);
+  tool(v, "Reset edits: undo the crop, turns, mirror, straightening and adjustments").click();
   await new Promise((r) => setTimeout(r, 0));
   expect([attrs(v).orient, attrs(v).flip, attrs(v).crop, attrs(v).width]).toEqual([0, false, null, 0.5]);
   await new Promise((r) => setTimeout(r, 0));
-  expect(tool(v, "Reset edits: undo the crop, turns and mirror").disabled).toBe(true);
+  expect(tool(v, "Reset edits: undo the crop, turns, mirror, straightening and adjustments").disabled).toBe(true);
   undo(v.state, v.dispatch);
   expect([attrs(v).orient, attrs(v).flip, attrs(v).crop]).toEqual([3, true, [0, 0, 100, 100]]);
 });
