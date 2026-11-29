@@ -34,7 +34,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 
 - **Decimal places and separators are settings**, not part of a calc: Settings → New documents → Numbers for the app, and Document settings → Numbers for one document (the document's wins). Places are Automatic (up to 15 significant digits) or a fixed 0–8 (always shown: 2.50). Separators can be `1,234.56`, `1.234,56`, `1 234,56`, `1 234.56`, `1’234.56` or `12,34,567.89`.
 - **Always write numbers in a source with a dot and no thousands separators** (`F = 1234.56 kN`), whatever the document shows. A result such as `1.234,56 kN` in `read_doc` (its header says when) is one thousand two hundred thirty-four.
-- A `format = "f3"` calc changes the places for the calcs after it (Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
+- A `format = "f3"` calc changes the places for the cells after it, down to the next `format` calc (ADR-0036; Hurmet's codes: `fN` places, `rN` significant figures, `eN` scientific, `hN` automatic). Calcs above it keep the document's setting. A document may have several; `format` is the one name that can be assigned more than once. Values from Python and Rust cells, and names unpacked from one value (`a, b = v`), are shown in the format in force where they are defined, and an echo shows a value as it was defined. Prefer the document setting; propose a `format` calc only for a section that needs different precision, and never to make a check look like it passes.
 
 ## Units
 
