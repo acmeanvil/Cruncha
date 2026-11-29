@@ -27,12 +27,47 @@ use crate::engine::{CellResult, Engine, PyNames};
 /// The packages Python cells get.
 pub const LOCK: &str = include_str!("../../../python/requirements.lock");
 
-/// The environment's name (`env-9a9710dddbc2`): it identifies the lockfile Python ran with.
-pub fn env_label(base: &std::path::Path) -> String {
-    env::env_dir(base, LOCK)
+/// The environment's label (`env-9a9710dddbc2+worker-3f0c…`): the lockfile Python ran with
+/// (the environment's directory name) and the worker code that ran the cell
+/// ([`worker_hash`]). It is part of every Python cell's input hash, so a change to either
+/// stops old stored results being used as current ones (ADR-0032, ENG-7).
+pub fn env_label(base: &Path, worker_dir: &Path) -> String {
+    let env = env::env_dir(base, LOCK)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    format!("{env}+worker-{}", worker_hash(worker_dir))
+}
+
+/// SHA-256 (first 12 hex digits) over the worker's Python sources as they are on disk: every
+/// `.py` file of the `cruncha_worker` and `cruncha` packages under `worker_dir`, by path.
+/// `missing` when there are none (the worker can't start then either).
+pub fn worker_hash(worker_dir: &Path) -> String {
+    use sha2::{Digest, Sha256};
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    for pkg in ["cruncha_worker", "cruncha"] {
+        let Ok(dir) = std::fs::read_dir(worker_dir.join(pkg)) else { continue };
+        for entry in dir.flatten() {
+            let p = entry.path();
+            if p.extension().is_some_and(|e| e == "py")
+                && let Ok(bytes) = std::fs::read(&p)
+            {
+                files.push((format!("{pkg}/{}", entry.file_name().to_string_lossy()), bytes));
+            }
+        }
+    }
+    if files.is_empty() {
+        return "missing".into();
+    }
+    files.sort();
+    let mut h = Sha256::new();
+    for (name, bytes) in &files {
+        h.update((name.len() as u64).to_le_bytes());
+        h.update(name.as_bytes());
+        h.update((bytes.len() as u64).to_le_bytes());
+        h.update(bytes);
+    }
+    h.finalize()[..6].iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Called with fresh results of the latest version.
@@ -228,7 +263,9 @@ impl Python {
             if !current() {
                 return;
             }
-            let run = engine.lock().unwrap().evaluate(&cells);
+            // Refilling: a cell due to run whose Python inputs the worker doesn't hold from
+            // the runs the document shows makes those cells run first (ADR-0032, ENG-2).
+            let run = engine.lock().unwrap().evaluate_refilling(&cells);
             let Some(job) = run.jobs.into_iter().next() else {
                 notify(run.results);
                 return;

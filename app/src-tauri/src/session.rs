@@ -546,6 +546,9 @@ pub struct Session {
     pending_images: HashMap<String, PendingImage>,
     /// Where imported images came from (ADR-0031 §8), shared with commands off the lock.
     image_sources: crate::image_sources::Shared,
+    /// The stored results this installation computed (AGENT-3), shared by every document's
+    /// engine.
+    ran_here: crate::ran_here::Shared,
 }
 
 /// Where the template libraries are (Settings).
@@ -567,7 +570,8 @@ impl Session {
             .and_then(|p| fs::read(p).ok())
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
-        let sources_file = prefs_path.as_deref().and_then(Path::parent).map(|d| d.join("image-sources.json"));
+        let prefs_dir = prefs_path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
+        let sources_file = prefs_dir.as_ref().map(|d| d.join("image-sources.json"));
         Session {
             docs: Vec::new(),
             current: None,
@@ -586,6 +590,7 @@ impl Session {
             renditions: Arc::new(crate::images::Renditions::new(std::env::temp_dir().join("cruncha-renditions"), crate::images::ImagePrefs::default().cache_mb)),
             pending_images: HashMap::new(),
             image_sources: Arc::new(std::sync::Mutex::new(crate::image_sources::Sources::load(sources_file))),
+            ran_here: crate::ran_here::for_prefs(prefs_dir.as_deref()),
         }
     }
 
@@ -1060,6 +1065,12 @@ impl Session {
         self.python_base.clone()
     }
 
+    /// The open document's engine, for tests that set it up by hand.
+    #[cfg(test)]
+    pub fn engine_for_tests(&self) -> Arc<Mutex<Engine>> {
+        self.doc().expect("a document is open").engine.clone()
+    }
+
     fn doc(&self) -> Result<&OpenDoc> {
         let id = self.current.as_deref().ok_or("no document is open")?;
         self.docs
@@ -1290,8 +1301,10 @@ impl Session {
         engine.rust_available = rust.is_some();
         engine.rust_env = rust.as_ref().map(|r| r.env_label()).unwrap_or_default();
         python.set_rust(rust);
-        engine.env = crate::python::env_label(&self.python_base);
+        engine.env = crate::python::env_label(&self.python_base, &self.worker_dir);
         engine.computed_by = crate::stored::this_computer(&local_actor());
+        engine.here = self.ran_here.clone();
+        engine.doc_id = id.clone();
         if self.docs.iter().any(|d| d.id == id) {
             return Err(format!(
                 "a document with the same identity is already open ({}); is this a copy of it?",
@@ -2098,7 +2111,7 @@ impl Session {
         PythonEnv {
             available: interpreter.is_some(),
             interpreter: interpreter.map(|p| p.display().to_string()),
-            label: crate::python::env_label(&self.python_base),
+            label: crate::python::env_label(&self.python_base, &self.worker_dir),
             base: self.python_base.display().to_string(),
         }
     }
@@ -2150,7 +2163,7 @@ impl Session {
         envs.sort();
         envs.dedup();
         let python_env = has_python.then(|| {
-            let here = crate::python::env_label(&self.python_base);
+            let here = crate::python::env_label(&self.python_base, &self.worker_dir);
             let live = version == info.version
                 && results.values().any(|r| r.python.as_ref().is_some_and(|p| p.stored.is_none() && p.ms.is_some()));
             if live && !envs.contains(&here) {
