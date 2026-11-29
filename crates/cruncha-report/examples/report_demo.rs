@@ -55,6 +55,8 @@ fn main() {
             status,
             text: o.result,
             check,
+            math_error: None,
+            math_short: String::new(),
         });
     };
     calc("w_D = 0.45 kip/ft", "Dead load (slab and finishes)", &mut blocks);
@@ -140,6 +142,7 @@ fn main() {
             cruncha_version: "0.0.1".into(),
             python_env: Some("9a9710dddbc2".into()),
             snapshot: Some("B".into()),
+            number_display: "1,234.5 · h15 (this computer's settings; the document sets none)".into(),
         },
     };
     let files = vec![("/img/py1-0.svg".to_string(), svg.to_vec())];

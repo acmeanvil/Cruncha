@@ -87,6 +87,9 @@ fn lex(s: &str) -> Result<Vec<Tok>> {
             '_' => out.push(Tok::Sub),
             '&' => out.push(Tok::Amp),
             '%' => break, // a TeX comment; the engine escapes literal percent signs
+            // The engine's digit-group space (ADR-0034's `1 000 000` styles) is part of the
+            // number, not TeX's ignorable white space (REP-8).
+            GROUP_SPACE => out.push(Tok::Char(GROUP_SPACE)),
             c if c.is_whitespace() => {
                 if out.last() != Some(&Tok::Space) {
                     out.push(Tok::Space)
@@ -931,6 +934,9 @@ fn quote(s: &str) -> String {
 // ---------------------------------------------------------------------------------------
 // Emitter
 
+/// The thousands separator of the engine's space styles (`cruncha_lang`'s `formatted_integer`).
+const GROUP_SPACE: char = '\u{2008}';
+
 fn emit_list(nodes: &[Node], out: &mut String) -> Result<()> {
     let mut i = 0;
     while i < nodes.len() {
@@ -943,22 +949,63 @@ fn emit_list(nodes: &[Node], out: &mut String) -> Result<()> {
             while j < nodes.len() {
                 match &nodes[j] {
                     Node::Char(d) if d.is_ascii_digit() || *d == '.' => num.push(*d),
-                    Node::Char(',')
+                    Node::Char(c @ (',' | GROUP_SPACE))
                         if matches!(nodes.get(j + 1), Some(Node::Char(d)) if d.is_ascii_digit())
                             && !num.is_empty() =>
                     {
-                        num.push(',')
+                        num.push(*c)
                     }
                     _ => break,
                 }
                 j += 1;
             }
-            out.push(' ');
-            for part in num.split(',').enumerate() {
-                if part.0 > 0 {
-                    out.push_str("class(\"normal\", \\,)");
+            // Engineering and E notation (`1.23\text{e}4`, `1.23\text{e}-4`): the exponent is
+            // part of the number, set tight as the app shows it, not as a word (REP-14).
+            let mut exponent = String::new();
+            // The engine writes `\text{e}` and, for a negative exponent, `\text{e-}`.
+            if let Some(Node::Text(t)) = nodes.get(j)
+                && (t == "e" || t == "e-")
+                && !num.is_empty()
+            {
+                let mut k = j + 1;
+                let mut e = String::new();
+                if t == "e-" {
+                    e.push('-');
+                } else if let Some(Node::Char(s @ ('-' | '+'))) = nodes.get(k) {
+                    e.push(*s);
+                    k += 1;
                 }
-                out.push_str(part.1);
+                let start = e.len();
+                while let Some(Node::Char(d)) = nodes.get(k)
+                    && d.is_ascii_digit()
+                {
+                    e.push(*d);
+                    k += 1;
+                }
+                if e.len() > start {
+                    exponent = e;
+                    j = k;
+                }
+            }
+            out.push(' ');
+            for c in num.chars() {
+                match c {
+                    ',' => out.push_str("class(\"normal\", \\,)"),
+                    GROUP_SPACE => out.push_str(" thin "),
+                    c => out.push(c),
+                }
+            }
+            if !exponent.is_empty() {
+                // `upright(e)` is an ordinary atom (a quoted "e" is set as a word, with space
+                // around it); a minus sign here is a sign, not a binary operator.
+                out.push_str("upright(e)");
+                for c in exponent.chars() {
+                    match c {
+                        '-' => out.push_str("class(\"normal\", minus)"),
+                        '+' => out.push_str("class(\"normal\", +)"),
+                        c => out.push(c),
+                    }
+                }
             }
             out.push(' ');
             i = j;
@@ -1091,6 +1138,8 @@ fn emit_char(c: char, out: &mut String) {
                 out.push(c);
             }
         }
+        // A group space away from digits is still a thin space, never a missing glyph.
+        GROUP_SPACE => out.push_str("thin"),
         c => out.push(c),
     }
 }
@@ -1178,7 +1227,22 @@ mod tests {
         assert_eq!(to_typst("ab").unwrap(), "a b");
         assert_eq!(t(r"a/b, c;"), r"a\/b\,c\;");
         assert_eq!(t(r"1,605.33"), r#"1class("normal",\,)605.33"#);
+        // REP-8: the space styles' group separator (U+2008) stays, as a thin space.
+        assert_eq!(t("1\u{2008}234\u{2008}567,891"), r#"1thin234thin567class("normal",\,)891"#);
+        assert_eq!(t("a\u{2008}b"), "athinb");
         assert_eq!(t(r#"\text{a "b"}"#), r#""a\"b\"""#);
+    }
+
+    /// REP-14: E notation is one number, set tight (`1,23e4`), not `1,23 e 4`; the engine's
+    /// TeX is `\text{e}` or, for a negative exponent, `\text{e-}` (cruncha-lang `number.rs`).
+    #[test]
+    fn e_notation_is_one_number() {
+        assert_eq!(t(r"1.23\text{e}4"), "1.23upright(e)4");
+        assert_eq!(t(r"1,23\text{e}4"), r#"1class("normal",\,)23upright(e)4"#);
+        assert_eq!(t(r"1.23\text{e-}4"), r#"1.23upright(e)class("normal",minus)4"#);
+        // A word "e" that isn't an exponent stays a word.
+        assert_eq!(t(r"2\text{e}"), r#"2"e""#);
+        crate::check_math(&to_typst(r"1.23\text{e-}4").unwrap()).unwrap();
     }
 
     #[test]

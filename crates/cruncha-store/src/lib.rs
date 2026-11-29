@@ -9,6 +9,7 @@ mod archive;
 mod assets;
 mod blobs;
 mod cell;
+mod durable;
 mod error;
 mod logindex;
 mod proposals;

@@ -135,22 +135,54 @@
   } else {
     raw(b.text)
   }
+  let has-side = b.description != "" or b.status.state != "ok"
+  let side = {
+    if b.description != "" { text(size: 0.9em, style: "italic", fill: muted, b.description) }
+    if b.status.state != "ok" { h(6pt); status-badge(b.status) }
+  }
   block(
     breakable: false, width: 100%, above: 0.55em, below: 0.55em,
     inset: (left: if c != none { 6pt } else { 0pt }, y: 2pt),
     stroke: if c != none { (left: 2pt + c) } else { none },
   )[
-    #grid(
-      columns: (1fr, auto),
-      column-gutter: 12pt,
-      align: (left + horizon, right + horizon),
-      math-part,
-      {
-        if b.description != "" { text(size: 0.9em, style: "italic", fill: muted, b.description) }
-        if b.status.state != "ok" { h(6pt); status-badge(b.status) }
-      },
-    )
-    #if b.status.state == "notCalculated" { problem(b.status) }
+    // A line too long for the description beside it puts the description above it; a line
+    // wider than the text is scaled down to fit (REP-9): nothing runs off the page or under
+    // the description.
+    #layout(size => {
+      let w = measure(math-part).width
+      let s = if has-side { measure(side).width + 12pt } else { 0pt }
+      if w + s <= size.width {
+        grid(
+          columns: (1fr, auto),
+          column-gutter: 12pt,
+          align: (left + horizon, right + horizon),
+          math-part,
+          side,
+        )
+      } else {
+        if has-side { align(right, side) }
+        // Too wide even alone: the line without its substituted values, said so; then, if
+        // that is still too wide, scaled to the text width.
+        let short = b.at("mathShort", default: "")
+        let (part, note) = if w > size.width and short != "" {
+          (math.equation(block: true, eval(short, mode: "math")), true)
+        } else {
+          (math-part, false)
+        }
+        let w2 = measure(part).width
+        if w2 > size.width {
+          let k = size.width / w2 * 100%
+          scale(x: k, y: k, origin: top + left, reflow: true, part)
+        } else {
+          part
+        }
+        if note { text(size: 0.8em, fill: muted)[Substituted values not printed: the line is wider than the page.] }
+      }
+    })
+    #if b.status.state in ("notCalculated", "error") { problem(b.status) }
+    #if b.at("mathError", default: none) != none {
+      text(size: 0.8em, fill: warn-color)[Printed as plain text: the report couldn't typeset it (#b.mathError).]
+    }
     #label("cell-" + b.id)
   ]
 }
@@ -261,19 +293,21 @@
 #if r.options.checkSummary {
   let passed = checks.filter(b => b.status.state == "pass").len()
   let failed = checks.filter(b => b.status.state == "fail").len()
-  let open = checks.len() - passed - failed
+  let errored = checks.filter(b => b.status.state == "error").len()
+  let open = checks.len() - passed - failed - errored
   v(0.8cm)
   text(weight: "bold", fill: accent)[Summary]
   v(-0.3em)
   block[
     #badge(ok-color)[#passed of #checks.len() checks OK]
     #if failed > 0 { badge(fail-color)[#failed NOT OK] }
+    #if errored > 0 { badge(fail-color)[#errored #if errored == 1 [check] else [checks] in error] }
     #if open > 0 { badge(warn-color)[#open not calculated] }
     #if problems.len() > 0 { badge(warn-color)[#problems.len() cells with problems] }
     #if elsewhere.len() > 0 { badge(warn-color)[#elsewhere.len() code cells not reproduced here] }
   ]
   if elsewhere.len() > 0 {
-    text(size: 0.85em, fill: muted)[Output of #elsewhere.len() code #if elsewhere.len() == 1 [cell was] else [cells were] computed on another computer and read from the document's stored results; checks that use it were evaluated here.]
+    text(size: 0.85em, fill: muted)[Output of #elsewhere.len() code #if elsewhere.len() == 1 [cell was] else [cells were] not computed on this computer: #if elsewhere.len() == 1 [it is] else [they are] read from the document's stored results, as the document records #if elsewhere.len() == 1 [it] else [them]. Checks that use it were evaluated here.]
   }
   if checks.len() + problems.len() > 0 {
     set text(size: 0.85em)
@@ -295,10 +329,15 @@
   }
 }
 
-// Contents follow the summary on the cover, and flow onto the next sheet when long.
+// Contents follow the summary on the cover when they fit there; otherwise they start the next
+// sheet whole, never leaving a few lines on a page of their own (REP-11). Contents longer than
+// a sheet flow on from there.
 #if r.options.tableOfContents {
+  // Up to 40 entries fit a sheet (about 14 pt each), so they are kept together; more flow on.
+  // (Measuring the room left instead doesn't converge: the summary's sheet numbers move with it.)
+  let entries = r.blocks.filter(b => b.type == "heading" and b.level <= 3).len()
   v(0.8cm)
-  outline(title: text(size: 1em, fill: accent, weight: "bold")[Contents], indent: auto, depth: 3)
+  block(breakable: entries > 40, outline(title: text(size: 1em, fill: accent, weight: "bold")[Contents], indent: auto, depth: 3))
 }
 
 #pagebreak()
@@ -373,7 +412,7 @@
 
 #pagebreak(weak: true)
 #heading(numbering: none)[Provenance]
-#text(fill: muted, size: 0.9em)[This report was produced from one version of the document. The content hash covers every cell; a document with the same hash gives the same results.]
+#text(fill: muted, size: 0.9em)[This report was produced from one version of the document. The content hash covers every cell's source and settings; with the same number display, a document with the same hash gives the same results.]
 #v(0.4em)
 #table(
   columns: (auto, 1fr),
@@ -386,4 +425,5 @@
   [Content hash (SHA-256)], raw(p.contentHash),
   [Cruncha], p.crunchaVersion,
   [Python environment], if p.pythonEnv != none { raw(p.pythonEnv) } else { [—] },
+  [Number display], or-dash(p.at("numberDisplay", default: "")),
 )

@@ -16,16 +16,17 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0032 | Package 2. An open calc and a quit don't lose work (UI-4, 5) | **Partial** | Built and tested (84a993f); the owner's checks in the running app are listed in the ADR's Progress |
 | 0032 | Package 5. How numbers are read (EVAL-3, 4, 5, 9, 12, 14): ADR-0035 | Not started | Also: the stated unit isn't carried into user-function parameters (rounding a dimensioned argument inside a function is an error) |
 | 0036 | (left over) A live preview is shown in the format at the end of the document, not at the calc being typed | Not started | The page would send the cell's id with the preview |
-| 0037 | 5. The Windows build sandbox run on CI's `windows` job | Not started | Written, never run |
 | 0037 | 6. The Linux build sandbox (with ADR-0032 package 17) | Not started | |
 | 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
 | 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
-| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). The prelude's rebuild after an app update (77 to 140 s) shown as setup, not counted as a slow or timed-out cell |
-| 0032 | Package 11. Store hardening (STORE-1 to 9) | Not started | Also: opening a document straight after `close_all` failed once in eight runs of `code_cell_tests` (the lock or a background task still holding the store?) |
-| 0032 | Package 12. Reports, with a render-and-read pass (REP-1 to 7) | Not started | "Computed on ‹host›" prints the row's own field |
+| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). `login_path`'s test waits 4 s for the login shell and fails under load (reported by five agents): make it not depend on the machine's speed |
+| 0032 | Package 11 (left over). Confirm the reopen-after-close fix on Linux CI; the 1,000-step store model run (`CRUNCHA_STORE_MODEL_STEPS=250`); flush the checkpoint a prune writes | **Partial** | Built and tested (d07b1ed) |
+| 0041 | 5. The owner checks the CJK font download and a CJK report in the running app | Not started | Tests never fetch the real file |
+| 0041 | 6. A document or house-style language that picks the CJK face | Not started | Later |
+| 0032 | Package 12 (left over). An automated test that draws a real Plotly figure into a report | Not started | Needs the app's window; a manual check is in `0032/a5-reports.md` |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
-| 0032 | Package 15 (left over). The owner confirms UI-10 (a template or agent cell changed by hand is saved as `human`), and checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
+| 0032 | Package 15 (left over). The owner checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |
 | 0033 | 1–8, 10. Help documentation: `cruncha-help`, the command table and menus, generated references, the Help panel and F1, context menus, the Help menu, the PDF manual, the first pages, the static site | Not started | Accepted 2026-11-28; written after ADR-0032's packages 1 to 7. Item 9 (licence: GPL-3.0-or-later) done |

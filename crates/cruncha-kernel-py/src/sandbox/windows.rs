@@ -38,10 +38,16 @@ use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
 };
 use windows_sys::Win32::Security::{
-    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, EqualSid, FreeSid, GetAce, PSECURITY_DESCRIPTOR,
-    PSID, SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, EqualSid, FreeSid, GetAce,
+    InitializeSecurityDescriptor, NO_INHERITANCE, PSECURITY_DESCRIPTOR, PSID, SECURITY_CAPABILITIES, SECURITY_DESCRIPTOR,
+    SUB_CONTAINERS_AND_OBJECTS_INHERIT, SetFileSecurityW, SetSecurityDescriptorDacl,
 };
-use windows_sys::Win32::Storage::FileSystem::{FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_TRAVERSE,
+    SYNCHRONIZE,
+};
+/// `SECURITY_DESCRIPTOR_REVISION` (in `Win32_System_SystemServices`, not otherwise needed).
+const SECURITY_DESCRIPTOR_REVISION: u32 = 1;
 use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_ACTIVE_PROCESS,
@@ -52,7 +58,7 @@ use windows_sys::Win32::System::JobObjects::{
     JobObjectBasicUIRestrictions, JobObjectExtendedLimitInformation, SetInformationJobObject,
 };
 use windows_sys::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CREATE_SUSPENDED, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
+    CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
     GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
     PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, PROCESS_INFORMATION,
     ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess, UpdateProcThreadAttribute,
@@ -66,6 +72,9 @@ pub const CONTAINER: &str = "io.github.acmeanvil.cruncha.worker";
 
 /// `HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS)`.
 const ALREADY_EXISTS: i32 = 0x8007_00B7_u32 as i32;
+
+/// `HRESULT_FROM_WIN32(ERROR_KEY_DELETED)`: a profile being created at the same moment.
+const KEY_DELETED: i32 = 0x8007_03FA_u32 as i32;
 
 /// ALL APPLICATION PACKAGES: what every AppContainer may read (system files, Program Files).
 const ALL_APP_PACKAGES: &str = "S-1-15-2-1";
@@ -108,11 +117,24 @@ fn container_sid_of(container: &str, display: &str) -> Result<Sid, String> {
     let name = wide(OsStr::new(container));
     let display = wide(OsStr::new(display));
     let mut sid: PSID = null_mut();
-    // SAFETY: valid NUL-terminated strings; no capabilities; the SID is returned in `sid`.
-    let mut hr = unsafe { CreateAppContainerProfile(name.as_ptr(), display.as_ptr(), display.as_ptr(), null(), 0, &mut sid) };
-    if hr == ALREADY_EXISTS {
-        // SAFETY: as above.
-        hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+    // Creating the profile writes the user's registry; two at once (parallel builds, a build
+    // beside the worker) can fail with ERROR_KEY_DELETED (0x800703fa) while the other
+    // finishes. One at a time in this process, and a few tries for other processes.
+    static CREATING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = CREATING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut hr = 0;
+    for attempt in 0..6u64 {
+        sid = null_mut();
+        // SAFETY: valid NUL-terminated strings; no capabilities; the SID is returned in `sid`.
+        hr = unsafe { CreateAppContainerProfile(name.as_ptr(), display.as_ptr(), display.as_ptr(), null(), 0, &mut sid) };
+        if hr == ALREADY_EXISTS {
+            // SAFETY: as above.
+            hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+        }
+        if hr != KEY_DELETED {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50 * (attempt + 1)));
     }
     if hr < 0 || sid.is_null() {
         return Err(format!("couldn't create the AppContainer {container} (HRESULT {hr:#010x})"));
@@ -130,11 +152,12 @@ fn well_known(s: &str) -> Result<Sid, String> {
     Ok(Sid { ptr: sid, local: true })
 }
 
-/// Whether `dacl` already gives one of `sids` `mask`, inherited by everything below.
+/// Whether `dacl` already gives one of `sids` `mask` (`inherited`: by an entry everything
+/// below inherits too).
 ///
 /// # Safety
 /// `dacl` is null or a valid ACL.
-unsafe fn allows(dacl: *const ACL, sids: &[&Sid], mask: u32) -> bool {
+unsafe fn allows(dacl: *const ACL, sids: &[&Sid], mask: u32, inherited: bool) -> bool {
     if dacl.is_null() {
         return true; // no DACL: everyone has access
     }
@@ -147,7 +170,7 @@ unsafe fn allows(dacl: *const ACL, sids: &[&Sid], mask: u32) -> bool {
                 continue;
             }
             let header = &*(ace as *const ACE_HEADER);
-            if header.AceType != 0 || u32::from(header.AceFlags) & 3 != 3 {
+            if header.AceType != 0 || (inherited && u32::from(header.AceFlags) & 3 != 3) {
                 continue; // not ACCESS_ALLOWED, or not inherited by files and folders
             }
             let allowed = &*(ace as *const ACCESS_ALLOWED_ACE);
@@ -183,7 +206,7 @@ fn grant(path: &Path, sid: &Sid, already: &[&Sid], mask: u32) -> Result<(), Stri
         if e != 0 {
             return Err(why("reading permissions", e));
         }
-        if allows(dacl, already, mask) {
+        if allows(dacl, already, mask, true) {
             LocalFree(sd as HLOCAL);
             return Ok(());
         }
@@ -209,6 +232,72 @@ fn grant(path: &Path, sid: &Sid, already: &[&Sid], mask: u32) -> Result<(), Stri
         LocalFree(new as HLOCAL);
         if e != 0 {
             return Err(why("granting the worker access", e));
+        }
+    }
+    Ok(())
+}
+
+/// What looking a path up needs of each directory above it: listing it (Windows' long-name
+/// lookup, `GetLongPathNameW`, reads each component from its parent's listing; LLVM's tools,
+/// rust-lld among them, do that to their own path at start and fail with "permission denied"
+/// without it), its attributes, and passing through.
+const LOOKUP: u32 = FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | FILE_TRAVERSE | SYNCHRONIZE;
+
+/// Give `sid` [`LOOKUP`] on the directory `path` itself (inherited by nothing), unless it or
+/// one of `already` has it. Written with `SetFileSecurityW`, which, unlike
+/// `SetNamedSecurityInfoW`, doesn't walk the tree below re-applying inheritance: these are the
+/// user's profile folders.
+fn grant_lookup(path: &Path, sid: &Sid, already: &[&Sid]) -> Result<(), String> {
+    let w = wide(path.as_os_str());
+    let mut dacl: *mut ACL = null_mut();
+    let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+    let why = |what: &str, e: u32| format!("{what} on {}: error {e}", path.display());
+    // SAFETY: as in `grant`; the new descriptor lives on the stack for the call.
+    unsafe {
+        let e = GetNamedSecurityInfoW(
+            w.as_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            null_mut(),
+            null_mut(),
+            &mut dacl,
+            null_mut(),
+            &mut sd,
+        );
+        if e != 0 {
+            return Err(why("reading permissions", e));
+        }
+        if allows(dacl, already, LOOKUP, false) {
+            LocalFree(sd as HLOCAL);
+            return Ok(());
+        }
+        let entry = EXPLICIT_ACCESS_W {
+            grfAccessPermissions: LOOKUP,
+            grfAccessMode: GRANT_ACCESS,
+            grfInheritance: NO_INHERITANCE,
+            Trustee: TRUSTEE_W {
+                pMultipleTrustee: null_mut(),
+                MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
+                TrusteeForm: TRUSTEE_IS_SID,
+                TrusteeType: TRUSTEE_IS_WELL_KNOWN_GROUP,
+                ptstrName: sid.ptr as *mut u16,
+            },
+        };
+        let mut new: *mut ACL = null_mut();
+        let e = SetEntriesInAclW(1, &entry, dacl, &mut new);
+        LocalFree(sd as HLOCAL);
+        if e != 0 {
+            return Err(why("building permissions", e));
+        }
+        let mut desc: SECURITY_DESCRIPTOR = std::mem::zeroed();
+        let pdesc = &mut desc as *mut SECURITY_DESCRIPTOR as PSECURITY_DESCRIPTOR;
+        let ok = InitializeSecurityDescriptor(pdesc, SECURITY_DESCRIPTOR_REVISION) != 0
+            && SetSecurityDescriptorDacl(pdesc, 1, new, 0) != 0
+            && SetFileSecurityW(w.as_ptr(), DACL_SECURITY_INFORMATION, pdesc) != 0;
+        let e = GetLastError();
+        LocalFree(new as HLOCAL);
+        if !ok {
+            return Err(why("letting the build look its folders up", e));
         }
     }
     Ok(())
@@ -249,7 +338,7 @@ fn run(args: &[OsString]) -> Result<u32, String> {
     let sid = container_sid()?;
     // A venv's python.exe is a redirector with the real interpreter as its one child.
     let processes = if venv_home(&python).is_some() { 2 } else { 1 };
-    run_in(&sid, processes, args)
+    run_in(&sid, processes, args, None)
 }
 
 /// The build sandbox's AppContainer (ADR-0037): a Rust cell's compiler, apart from the worker's
@@ -261,6 +350,20 @@ pub const BUILD_PROCESSES: u32 = 8;
 
 fn build_sid() -> Result<Sid, String> {
     container_sid_of(BUILD_CONTAINER, "Cruncha Rust cell build")
+}
+
+/// The build container's SID without touching its profile: the launcher's, after
+/// [`prepare_build`] made sure the profile exists (so parallel builds don't all write the
+/// registry).
+fn derived_build_sid() -> Result<Sid, String> {
+    let name = wide(OsStr::new(BUILD_CONTAINER));
+    let mut sid: PSID = null_mut();
+    // SAFETY: a valid NUL-terminated name; the SID is returned in `sid`.
+    let hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+    if hr < 0 || sid.is_null() {
+        return Err(format!("no AppContainer {BUILD_CONTAINER} (HRESULT {hr:#010x})"));
+    }
+    Ok(Sid { ptr: sid, local: false })
 }
 
 /// Before a confined build: grant the build's AppContainer read and execute on the readable
@@ -279,6 +382,18 @@ pub fn prepare_build(rules: &super::Rules) -> Result<(), String> {
         std::fs::create_dir_all(p).map_err(|e| format!("{}: {e}", p.display()))?;
         grant(p, &sid, &[&sid], FILE_ALL_ACCESS)?;
     }
+    // Every directory above the trees, so their paths can be looked up (names only: nothing
+    // in them is readable).
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for p in rules.read.iter().chain(&rules.exec).chain(&rules.write) {
+        for a in p.ancestors().skip(1) {
+            if a.as_os_str().is_empty() || seen.iter().any(|s| s == a) {
+                continue;
+            }
+            seen.push(a.to_path_buf());
+            grant_lookup(a, &sid, &[&sid, &everyone_app])?;
+        }
+    }
     Ok(())
 }
 
@@ -286,11 +401,11 @@ pub fn prepare_build(rules: &super::Rules) -> Result<(), String> {
 /// are the program and its arguments, run in the build's AppContainer and Job Object. Returns
 /// the program's exit code, or 125 when the sandbox couldn't be set up (the reason on stderr).
 pub fn launch_build(args: Vec<OsString>) -> i32 {
-    let r = build_sid().and_then(|sid| {
+    let r = derived_build_sid().and_then(|sid| {
         if args.is_empty() {
             return Err("no program given".to_owned());
         }
-        run_in(&sid, BUILD_PROCESSES, &args)
+        run_in(&sid, BUILD_PROCESSES, &args, Some(&build_environment(std::env::vars_os())))
     });
     match r {
         Ok(code) => code as i32,
@@ -301,9 +416,48 @@ pub fn launch_build(args: Vec<OsString>) -> i32 {
     }
 }
 
+/// The variables a cell's build gets (ADR-0037), and nothing else of the launcher's:
+/// - the system's own location (`SystemRoot`, `windir`, `SystemDrive`), which Windows
+///   libraries need;
+/// - what the app set for the build: `PATH` (the system folder) and its temporary folder;
+/// - the profile variables (`USERPROFILE`, `LOCALAPPDATA`, `APPDATA`): `CreateProcessW`
+///   reads them from the new process's block to place an AppContainer's own folders
+///   (`…\Packages\<container>\AC`), and fails with error 203 (`ERROR_ENVVAR_NOT_FOUND`)
+///   without them. They name the user's profile folder, not anything in it.
+pub const BUILD_ENVIRONMENT: &[&str] =
+    &["SystemRoot", "windir", "SystemDrive", "PATH", "TEMP", "TMP", "TMPDIR", "USERPROFILE", "LOCALAPPDATA", "APPDATA"];
+
+/// The build's variables out of `vars` (names compared as Windows does, ignoring case).
+pub fn build_environment(vars: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
+    let mut out: Vec<(OsString, OsString)> = vars
+        .filter(|(k, _)| BUILD_ENVIRONMENT.iter().any(|n| k.to_string_lossy().eq_ignore_ascii_case(n)))
+        .collect();
+    // CreateProcessW wants the block sorted by name, case-insensitively.
+    out.sort_by_key(|(k, _)| k.to_string_lossy().to_uppercase());
+    out
+}
+
+/// A Unicode environment block: `K=V\0` each, then one more NUL (an empty block is two NULs).
+pub fn environment_block(vars: &[(OsString, OsString)]) -> Vec<u16> {
+    let mut b = Vec::new();
+    for (k, v) in vars {
+        b.extend(k.encode_wide());
+        b.push(b'=' as u16);
+        b.extend(v.encode_wide());
+        b.push(0);
+    }
+    if vars.is_empty() {
+        b.push(0);
+    }
+    b.push(0);
+    b
+}
+
 /// Run `args` (program first) in the AppContainer `sid`, inside a Job Object of at most
 /// `processes` active processes, with this process's standard handles; wait for its exit code.
-fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
+/// `env`: the child's whole environment, or `None` for this process's own.
+fn run_in(sid: &Sid, processes: u32, args: &[OsString], env: Option<&[(OsString, OsString)]>) -> Result<u32, String> {
+    let block = env.map(environment_block);
     let program = PathBuf::from(args.first().ok_or("no program given")?);
     let mut line = Vec::new();
     for a in args {
@@ -417,8 +571,8 @@ fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
             null(),
             null(),
             i32::from(!inherit.is_empty()),
-            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW,
-            null(),
+            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+            block.as_ref().map_or(null(), |b| b.as_ptr() as *const core::ffi::c_void),
             null(),
             &si.StartupInfo,
             &mut pi,
@@ -443,5 +597,28 @@ fn run_in(sid: &Sid, processes: u32, args: &[OsString]) -> Result<u32, String> {
         GetExitCodeProcess(pi.hProcess, &mut code);
         CloseHandle(pi.hProcess);
         Ok(code)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_build_gets_only_its_variables_in_a_valid_block() {
+        let vars = [
+            ("Path", "C:\\Windows\\System32"),
+            ("ANTHROPIC_API_KEY", "sk-x"),
+            ("SystemRoot", "C:\\Windows"),
+            ("HOMEPATH", "\\Users\\me"),
+            ("TEMP", "C:\\t"),
+        ]
+        .map(|(k, v)| (OsString::from(k), OsString::from(v)));
+        let env = build_environment(vars.into_iter());
+        let names: Vec<String> = env.iter().map(|(k, _)| k.to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["Path", "SystemRoot", "TEMP"]);
+        let block = environment_block(&env);
+        assert_eq!(String::from_utf16(&block).unwrap(), "Path=C:\\Windows\\System32\0SystemRoot=C:\\Windows\0TEMP=C:\\t\0\0");
+        assert_eq!(environment_block(&[]), [0, 0], "an empty block is two NULs");
     }
 }

@@ -41,6 +41,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0035](0035-how-numbers-are-read.md) | How a calc is read: no implied multiplication (a product is written `×`; `2h`, `w L`, `3 1/2` are errors that show the calc written out), `-2^2` is −4, two numbers in a row, a power after a quoted unit and a comma between digits are errors; a rewriter and "Make multiplication explicit" keep old values; `atan2` keeps (x, y) | Proposed |
 | [0036](0036-format-statements.md) | A `format = "…"` calc applies from where it stands to the next one; several are allowed; Python values and unpacked names follow the format in force (supersedes a sentence of 0034 §2) | Accepted |
 | [0037](0037-rust-cell-build-confined.md) | A Rust cell's build is confined: one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources; no precompiled code loaded from disk (amends 0006) | Accepted |
+| [0041](0041-report-fonts-for-more-scripts.md) | Report fonts for scripts the built-in fonts lack: Noto Sans Thai and Noto Emoji bundled, Noto Sans CJK downloaded on first need (pinned, asked); new fonts only for characters the old ones lack; SVG text with the same fonts; fonts under the SIL OFL 1.1 | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

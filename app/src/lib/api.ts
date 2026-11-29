@@ -368,7 +368,40 @@ export interface ExportView {
   figuresMissing: number;
   /** Image blocks printed as IMAGE MISSING. */
   imagesMissing: number;
+  /** Calcs printed as plain text (the report couldn't typeset their math). */
+  mathAsText: number;
+  /** Typesetting warnings, e.g. characters no font of the report has (printed as boxes). */
+  warnings: string[];
+  /** The report has Chinese, Japanese or Korean text and its font isn't downloaded (ADR-0041). */
+  fontNeeded: FontNeed | null;
 }
+
+/** A font a report needs and this computer doesn't have (ADR-0041). */
+export interface FontNeed {
+  name: string;
+  scripts: string;
+  bytes: number;
+}
+
+/** The report fonts that are downloaded on first need (Settings → Reports). */
+export interface FontStatus {
+  name: string;
+  installed: boolean;
+  bytes: number;
+}
+
+/** The characters a report's warnings say no font has, e.g. `'钢' (U+94A2)` → "钢". */
+export function missingCharacters(warnings: string[]): string[] {
+  const out: string[] = [];
+  for (const w of warnings) {
+    if (!w.startsWith("no font in the report has")) continue;
+    for (const m of w.matchAll(/'((?:[^'\\]|\\.)+)' \(U\+[0-9A-F]+\)/g)) out.push(m[1]);
+  }
+  return out;
+}
+
+/** Megabytes, for a download size. */
+export const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
 
 /** Editor type sizes in CSS pixels. Headings scale with `text` (H1 2×, H2 1.5×, …). */
 export interface TextSizes {
@@ -845,6 +878,10 @@ export const api = {
   setReportSettings: (settings: ReportSettings) => call<CommitView>("set_report_settings", { settings }),
   /** The latest version, or (with `at`) a past version or snapshot from its stored results. */
   exportReport: (path: string, at?: At) => call<ExportView>("export_report", { path, at: at ?? null }),
+  /** The report fonts that download on first need (ADR-0041). */
+  reportFontsStatus: () => call<FontStatus>("report_fonts_status"),
+  /** Download them (progress as `report-fonts` events, `[done, total]` bytes). */
+  downloadReportFonts: () => call<FontStatus>("download_report_fonts"),
   openPath: (path: string) => call<void>("open_path", { path }),
   /** Open an http, https or mailto link in the system's browser or mail app. */
   openUrl: (url: string) => call<void>("open_url", { url }),

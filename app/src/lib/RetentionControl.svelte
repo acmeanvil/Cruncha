@@ -63,7 +63,7 @@
   </div>
   <p class="help small muted">
     Time limits count back from your last edit; documents you aren't editing are never trimmed.
-    Named versions are always kept, and so are the newest {floor} versions. When several limits
+    Named versions are always kept, and so are the newest {floor} saves. When several limits
     are ticked, the strictest wins.
   </p>
 </fieldset>

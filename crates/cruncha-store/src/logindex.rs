@@ -13,6 +13,11 @@
 //!
 //! Anything that writes a log without going through this store (delta-rs functions that build
 //! their own storage from a URL) must be followed by [`LogIndexStore::forget`].
+//!
+//! Every file it writes is flushed (`durable::flush`) before the write returns, with its directory
+//! (ADR-0032 STORE-3): the object store only writes and renames, which survives a killed
+//! process but not a power cut. delta-rs writes a commit's data files before its log entry,
+//! so a log entry never reaches the disk before the files it adds.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -21,6 +26,7 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use bytes::Bytes;
+use deltalake::logstore::object_store::local::LocalFileSystem;
 use deltalake::logstore::object_store::path::Path;
 use deltalake::logstore::object_store::{
     CopyOptions, GetOptions, GetResult, ListResult, MultipartUpload, ObjectMeta, ObjectStore, ObjectStoreExt as _,
@@ -38,6 +44,8 @@ type Index = Arc<Mutex<HashMap<Path, BTreeMap<Path, Option<ObjectMeta>>>>>;
 #[derive(Debug, Clone)]
 pub struct LogIndexStore {
     inner: Arc<dyn ObjectStore>,
+    /// The local file system behind `inner`, to flush what it wrote (`None`: not flushed).
+    local: Option<Arc<LocalFileSystem>>,
     index: Index,
     /// Log directories the store registered, with their place on disk.
     dirs: Arc<Mutex<HashMap<Path, std::path::PathBuf>>>,
@@ -62,8 +70,40 @@ fn is_log_dir(p: &Path) -> bool {
 }
 
 impl LogIndexStore {
+    #[cfg(test)]
     pub fn new(inner: Arc<dyn ObjectStore>) -> LogIndexStore {
-        LogIndexStore { inner, index: Arc::default(), dirs: Arc::default() }
+        LogIndexStore { inner, local: None, index: Arc::default(), dirs: Arc::default() }
+    }
+
+    /// The local file system, every write flushed to the disk.
+    pub fn local(fs: Arc<LocalFileSystem>) -> LogIndexStore {
+        LogIndexStore { inner: fs.clone(), local: Some(fs), index: Arc::default(), dirs: Arc::default() }
+    }
+
+    /// Flush `location` (a file just written, or `None`) and the directories of `dirs` (the
+    /// names just made or removed in them) to the disk.
+    async fn flush(&self, file: Option<&Path>, dirs: &[&Path]) -> Result<()> {
+        let Some(fs) = &self.local else { return Ok(()) };
+        let file = file.map(|f| fs.path_to_filesystem(f)).transpose()?;
+        let mut dirs: Vec<std::path::PathBuf> = dirs
+            .iter()
+            .map(|d| fs.path_to_filesystem(d).map(|p| p.parent().map(|p| p.to_path_buf()).unwrap_or(p)))
+            .collect::<Result<_>>()?;
+        dirs.dedup();
+        let generic = |e: std::io::Error| deltalake::logstore::object_store::Error::Generic { store: "LogIndexStore", source: Box::new(e) };
+        tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+            if let Some(f) = file {
+                // Opened for writing: Windows flushes only a handle that may write.
+                crate::durable::flush(&std::fs::OpenOptions::new().write(true).open(f)?)?;
+            }
+            for d in dirs {
+                crate::durable::sync_dir(&d)?;
+            }
+            Ok(())
+        })
+        .await
+        .map_err(|e| generic(std::io::Error::other(e)))?
+        .map_err(generic)
     }
 
     /// Index the table at `table_dir` (its `_delta_log`). Unregistered logs are listed from
@@ -183,6 +223,7 @@ impl MultipartUpload for Recorded {
 
     async fn complete(&mut self) -> Result<PutResult> {
         let r = self.inner.complete().await?;
+        self.store.flush(Some(&self.location), &[&self.location]).await?;
         self.store.added(&self.location).await;
         Ok(r)
     }
@@ -196,15 +237,14 @@ impl MultipartUpload for Recorded {
 impl ObjectStore for LogIndexStore {
     async fn put_opts(&self, location: &Path, payload: PutPayload, opts: PutOptions) -> Result<PutResult> {
         let r = self.inner.put_opts(location, payload, opts).await?;
+        self.flush(Some(location), &[location]).await?;
         self.added(location).await;
         Ok(r)
     }
 
     async fn put_multipart_opts(&self, location: &Path, opts: PutMultipartOptions) -> Result<Box<dyn MultipartUpload>> {
         let inner = self.inner.put_multipart_opts(location, opts).await?;
-        if log_dir_of(location).is_none() {
-            return Ok(inner);
-        }
+        // Recorded in the index if it's in a log, and flushed when complete.
         Ok(Box::new(Recorded { inner, store: self.clone(), location: location.clone() }))
     }
 
@@ -263,12 +303,14 @@ impl ObjectStore for LogIndexStore {
 
     async fn copy_opts(&self, from: &Path, to: &Path, options: CopyOptions) -> Result<()> {
         self.inner.copy_opts(from, to, options).await?;
+        self.flush(Some(to), &[to]).await?;
         self.added(to).await;
         Ok(())
     }
 
     async fn rename_opts(&self, from: &Path, to: &Path, options: RenameOptions) -> Result<()> {
         self.inner.rename_opts(from, to, options).await?;
+        self.flush(None, &[from, to]).await?;
         LogIndexStore::removed(&self.index, from);
         self.added(to).await;
         Ok(())
@@ -278,7 +320,7 @@ impl ObjectStore for LogIndexStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use deltalake::logstore::object_store::local::LocalFileSystem;
+
 
     #[tokio::test]
     async fn listings_follow_writes_without_rereading() {

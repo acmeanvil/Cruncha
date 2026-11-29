@@ -85,7 +85,24 @@ pub struct CellResult {
     pub python: Option<PyView>,
     /// For `@test` calcs that evaluated: whether the check holds.
     pub check: Option<bool>,
+    /// Why a calc computed nothing although nothing in it is wrong: an input from a code
+    /// cell that hasn't run here, a calc that asks for several results, or an assignment
+    /// with no result selector. Reports print it as NOT CALCULATED with this reason (REP-1,
+    /// REP-2), never as an ordinary calc; the editor shows the same text as its error or warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub not_calculated: Option<String>,
 }
+
+/// A `@test` (or `@@test`) calc: its result is a check.
+pub fn is_test(source: &str) -> bool {
+    let s = source.trim_start();
+    s.starts_with("@test") || s.starts_with("@@test")
+}
+
+/// The error for a `@test` whose expression isn't a comparison (REP-7): it evaluated, but there
+/// is nothing to pass or fail.
+pub const TEST_NEEDS_COMPARISON: &str =
+    "a test needs a comparison that is true or false, e.g. @test M_u ≤ φ M_n";
 
 /// One variable's value, for the variable browser.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -267,6 +284,9 @@ fn value_views(values: &[(String, Value)]) -> Vec<ValueView> {
         })
         .collect()
 }
+
+/// What a Rust cell shows while the prelude is built before it (ADR-0037).
+pub const PREPARING_RUST: &str = "Preparing Rust cells (after an update, this takes a minute or two)…";
 
 /// Where a Python cell is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -564,6 +584,9 @@ pub struct Engine {
     approved: HashMap<String, String>,
     /// The job running now: cell id and key (a stale job of an edited cell isn't "running").
     running: Option<(String, String)>,
+    /// The running Rust job is waiting on the prelude's build (ADR-0037: setup, not the
+    /// cell's run); shown as a note on the running cell.
+    preparing: bool,
     /// Is there a Python environment? Is the document trusted to run code?
     pub python_available: bool,
     pub trusted: bool,
@@ -646,6 +669,7 @@ impl Engine {
             py_memo: HashMap::new(),
             approved: HashMap::new(),
             running: None,
+            preparing: false,
             python_available: false,
             trusted: false,
             env: String::new(),
@@ -773,6 +797,12 @@ impl Engine {
 
     pub fn set_running(&mut self, job: Option<&PyJob>) {
         self.running = job.map(|j| (j.id.clone(), j.key.clone()));
+        self.preparing = false;
+    }
+
+    /// The running Rust job waits while the prelude is built (ADR-0037).
+    pub fn set_preparing(&mut self, preparing: bool) {
+        self.preparing = preparing;
     }
 
     /// The plain values and summaries of what a run defined. The calc values are built from
@@ -1098,10 +1128,9 @@ impl Engine {
                     warnings.push(format!("{name} here is this document's value, not {what}"));
                 }
             }
-            if cell.kind == CellKind::Calc
-                && let Some(w) = several_statements(&cell.source)
-            {
-                warnings.push(w);
+            let several = (cell.kind == CellKind::Calc).then(|| several_statements(&cell.source)).flatten();
+            if let Some(w) = &several {
+                warnings.push(w.clone());
             }
             let mut defines = node.defines.clone();
             if format_cells.contains(id) {
@@ -1164,11 +1193,16 @@ impl Engine {
             }
             // Inputs from cells that haven't produced a usable value.
             if let Some(blocked) =
-                self.unavailable(node, &graph, &kind_of, &vars, &py_pending, &opaque)
+                self.unavailable(node, &graph, &kind_of, &vars, &py_pending, &opaque, &out)
             {
                 match blocked {
                     Blocked::Pending => result.pending = true,
                     Blocked::Because(e) => result.error = Some(e),
+                    // Shown as the calc's error in the editor; the report says NOT CALCULATED.
+                    Blocked::NotRun(e) => {
+                        result.not_calculated = Some(e.clone());
+                        result.error = Some(e);
+                    }
                 }
                 out.insert(id.clone(), result);
                 continue;
@@ -1181,7 +1215,14 @@ impl Engine {
                     continue;
                 }
             };
-            result.warnings.extend(cruncha_eval::lints(source, &stmt));
+            let lints = cruncha_eval::lints(source, &stmt);
+            // With no names and no selector, the only lint is "x isn't calculated, so it's not
+            // defined": the calc computed nothing (REP-1).
+            let no_selector = (stmt.defines.is_empty() && stmt.display == cruncha_eval::Display::None)
+                .then(|| lints.first().cloned())
+                .flatten();
+            result.warnings.extend(lints);
+            result.not_calculated = several.or(no_selector);
             let key = input_hash(source, &stmt, &vars);
             let outcome = match self.memo.get(id) {
                 Some((h, o)) if *h == key => o.clone(),
@@ -1200,6 +1241,9 @@ impl Engine {
             result.text = outcome.result;
             result.check = outcome.check;
             result.error = outcome.error.map(|e| clean_message(&e));
+            if is_test(source) && result.check.is_none() && result.error.is_none() {
+                result.error = Some(TEST_NEEDS_COMPARISON.into());
+            }
             out.insert(id.clone(), result);
         }
         self.memo.retain(|id, _| live.contains(id));
@@ -1210,7 +1254,10 @@ impl Engine {
         Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys, refill }
     }
 
-    /// Why a cell can't use its inputs yet, if it can't.
+    /// Why a cell can't use its inputs yet, if it can't. `done` holds the results of the cells
+    /// above, so an input from a code cell that failed says so, for a past version as for the
+    /// latest (REP-15).
+    #[allow(clippy::too_many_arguments)]
     fn unavailable(
         &self,
         node: &Node,
@@ -1219,6 +1266,7 @@ impl Engine {
         vars: &Vars,
         py_pending: &HashSet<String>,
         opaque: &HashMap<String, String>,
+        done: &HashMap<String, CellResult>,
     ) -> Option<Blocked> {
         for name in &node.reads {
             let Some(definer) = graph.definer(name) else {
@@ -1239,7 +1287,12 @@ impl Engine {
                         )));
                     }
                     let available = if *k == CellKind::Rust { self.rust_available } else { self.python_available };
-                    let why = if self.past {
+                    let upstream = done.get(definer).and_then(|r| r.python.as_ref()).map(|p| p.state);
+                    let why = if matches!(upstream, Some(PyState::Error | PyState::Blocked | PyState::Interrupted)) {
+                        // Its cell ran (or was stopped) and has no value: the same words for
+                        // a past version as for the latest.
+                        "it hasn't run successfully"
+                    } else if self.past {
                         "its cell has no stored result for this version"
                     } else if !available {
                         if *k == CellKind::Rust { "Rust isn't set up yet" } else { "Python isn't set up yet" }
@@ -1248,13 +1301,13 @@ impl Engine {
                     } else {
                         "it hasn't run successfully"
                     };
-                    return Some(Blocked::Because(format!(
+                    return Some(Blocked::NotRun(format!(
                         "{name} comes from a {lang} cell; {why}"
                     )));
                 }
                 Some(CellKind::Calc) | None => {}
                 Some(_) => {
-                    return Some(Blocked::Because(format!(
+                    return Some(Blocked::NotRun(format!(
                         "{name} comes from a cell that can't run yet"
                     )));
                 }
@@ -1433,7 +1486,8 @@ impl Engine {
         }
         if self.running.as_ref() == Some(&(id.to_owned(), key.clone())) {
             py_pending.insert(id.to_owned());
-            return set(result, PyState::Running, None);
+            let note = self.preparing.then(|| PREPARING_RUST.to_owned());
+            return set(result, PyState::Running, note);
         }
         // A cell that can't run here shows a run from another environment, if there is one
         // (ADR-0019); one that can run, runs.
@@ -1441,6 +1495,9 @@ impl Engine {
         if let Some(state) = cannot {
             return match foreign {
                 Some(o) => apply_outcome(o, vars, opaque, result),
+                // A past version's cell whose input never had a value: why, as for the latest,
+                // rather than "no stored result" (REP-15).
+                None if state == PyState::Past && blocked.is_some() => set(result, PyState::Blocked, blocked),
                 None => set(result, state, None),
             };
         }
@@ -1494,10 +1551,13 @@ impl Engine {
             }
         };
         let o = cruncha_eval::evaluate(&stmt, &self.vars, &self.opts);
+        let error = o.error.map(|e| clean_message(&e)).or_else(|| {
+            (is_test(source) && o.check.is_none()).then(|| TEST_NEEDS_COMPARISON.to_owned())
+        });
         CellResult {
             tex: o.tex,
             text: o.result,
-            error: o.error.map(|e| clean_message(&e)),
+            error,
             check: o.check,
             values: value_views(&o.values),
             defines: stmt.defines,
@@ -1534,7 +1594,10 @@ fn apply_outcome(o: &PyOutcome, vars: &mut Vars, opaque: &mut HashMap<String, St
 
 enum Blocked {
     Pending,
+    /// The input is there but calcs can't use it: an error.
     Because(String),
+    /// The input's cell hasn't produced it here: not calculated, not wrong (REP-2).
+    NotRun(String),
 }
 
 fn py_value_views(o: &PyOutcome) -> Vec<ValueView> {

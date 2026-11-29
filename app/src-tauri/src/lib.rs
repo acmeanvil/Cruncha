@@ -31,12 +31,15 @@ mod quit;
 mod ran_here;
 mod rename;
 mod report;
+mod report_fonts;
 mod scratch;
 mod secrets;
 mod session;
 mod stored;
 #[cfg(test)]
 mod code_cell_tests;
+#[cfg(test)]
+mod report_tests;
 
 use std::path::PathBuf;
 
@@ -1198,6 +1201,13 @@ struct ExportView {
     figures_missing: usize,
     /// Image blocks printed as IMAGE MISSING (ADR-0031 §6).
     images_missing: usize,
+    /// Calcs printed as plain text: their TeX couldn't be converted (REP-4; noted on the page).
+    math_as_text: usize,
+    /// Typst's warnings, e.g. characters no report font has (printed as boxes; REP-3).
+    warnings: Vec<String>,
+    /// The report has Chinese, Japanese or Korean text and the font isn't downloaded
+    /// (ADR-0041): the page offers the download, then exports again.
+    font_needed: Option<report_fonts::FontNeed>,
 }
 
 /// Typeset a version to a PDF at `path`: the latest (`at` absent), a past version or a
@@ -1224,39 +1234,18 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         }
     }
     let (report, files) = s.lock("export_report").await.on(doc.as_deref())?.report_at(&at).await?;
-    let problems = report
-        .blocks
-        .iter()
-        .filter(|b| match b {
-            cruncha_report::Block::Calc { status, .. } | cruncha_report::Block::Code { status, .. } => {
-                !matches!(status, cruncha_report::Status::Ok | cruncha_report::Status::Pass)
-            }
-            _ => false,
-        })
-        .count();
-    let figures_missing = report
-        .blocks
-        .iter()
-        .flat_map(|b| match b {
-            cruncha_report::Block::Code { outputs, .. } => outputs.as_slice(),
-            _ => &[],
-        })
-        .filter(|o| matches!(o, cruncha_report::Output::Figure { path: None, .. }))
-        .count();
-    let images_missing = report
-        .blocks
-        .iter()
-        .flat_map(|b| match b {
-            cruncha_report::Block::ImageRow { images, .. } => images.iter().collect::<Vec<_>>(),
-            b => vec![b],
-        })
-        .filter(|b| matches!(b, cruncha_report::Block::Image { path: None, .. }))
-        .count();
-    let rendered = tokio::task::spawn_blocking(move || cruncha_report::render(&report, files))
+    let report::Counts { problems, figures_missing, images_missing, math_as_text } = report::counts(&report);
+    let rendered = tokio::task::spawn_blocking(move || {
+        cruncha_report::render_in(cruncha_report::CALC_PACKAGE, &report, files, &report_fonts::extra())
+    })
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
     std::fs::write(&path, &rendered.pdf).map_err(|e| format!("couldn't write {}: {e}", path.display()))?;
+    if !rendered.warnings.is_empty() || math_as_text > 0 {
+        // Counts only: a warning can quote document text (a character no font has).
+        applog::warn("report", format!("export: {} typesetting warnings, {math_as_text} calcs printed as text", rendered.warnings.len()));
+    }
     Ok(ExportView {
         path: path.display().to_string(),
         pages: rendered.pages,
@@ -1266,7 +1255,36 @@ async fn export_report(path: PathBuf, at: Option<At>, doc: Option<String>, s: St
         timed_out,
         figures_missing,
         images_missing,
+        math_as_text,
+        font_needed: report_fonts::need(&rendered.missing, report_fonts::status().installed),
+        warnings: rendered.warnings,
     })
+}
+
+/// The fonts a report can download (ADR-0041): Settings → Reports shows them.
+#[tauri::command]
+async fn report_fonts_status(s: State<'_, Shared>) -> Result<report_fonts::FontStatus> {
+    let _s = s.lock("report_fonts_status").await;
+    Ok(report_fonts::status())
+}
+
+/// Download the pinned Noto Sans CJK fonts (only ever when the user asked), with progress as
+/// `report-fonts` events `[done, total]` in bytes. A file that doesn't match its pin isn't kept.
+#[tauri::command]
+async fn download_report_fonts(app: AppHandle) -> Result<report_fonts::FontStatus> {
+    let dir = report_fonts::dir().ok_or("the app's data folder isn't known")?;
+    let op = applog::Op::new("report", "download the CJK fonts");
+    let r = report_fonts::download(&dir, report_fonts::CJK_URL, &report_fonts::CJK, |done, total| {
+        let _ = app.emit("report-fonts", (done, total));
+    })
+    .await;
+    drop(op);
+    if let Err(e) = &r {
+        applog::warn("report", format!("the CJK fonts weren't downloaded: {e}"));
+    }
+    r?;
+    report_fonts::reload();
+    Ok(report_fonts::status())
 }
 
 /// The figures a report of `at` needs drawn first (ADR-0017 §4): the front end draws each in
@@ -1585,6 +1603,8 @@ pub fn run() {
             // A crash can leave the agents' connection file behind; its server is gone.
             if let Ok(data) = app.path().app_data_dir() {
                 connection::clean_stale(&connection::path(&data));
+                // Downloaded report fonts (ADR-0041) live beside the Python environment.
+                report_fonts::init(&data);
             }
             let prefs = app.path().app_config_dir()?.join("preferences.json");
             let python = app.path().app_data_dir()?.join("python");
@@ -1745,6 +1765,8 @@ pub fn run() {
             report_settings,
             set_report_settings,
             export_report,
+            report_fonts_status,
+            download_report_fonts,
             figures_to_render,
             put_figure,
             open_path,
