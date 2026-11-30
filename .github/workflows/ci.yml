@@ -64,6 +64,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # ADR-0040: with Cruncha's Python environment and Rust toolchain (about 1 GB, plus the
+      # prelude's build) the runner's disk ran out while linking (ld: bus error). Free the SDKs
+      # this job doesn't use.
+      - name: Disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
       - name: System libraries for Tauri and the keychain
         run: |
           sudo apt-get update
