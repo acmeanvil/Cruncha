@@ -1244,7 +1244,7 @@ impl Engine {
             }
             // Inputs from cells that haven't produced a usable value.
             if let Some(blocked) =
-                self.unavailable(node, &graph, &kind_of, &vars, &py_pending, &opaque)
+                self.unavailable(node, &graph, &kind_of, &vars, &py_pending, &opaque, &out)
             {
                 match blocked {
                     Blocked::Pending => result.pending = true,
@@ -1305,7 +1305,10 @@ impl Engine {
         Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys, refill }
     }
 
-    /// Why a cell can't use its inputs yet, if it can't.
+    /// Why a cell can't use its inputs yet, if it can't. `done` holds the results of the cells
+    /// above, so an input from a code cell that failed says so, for a past version as for the
+    /// latest (REP-15).
+    #[allow(clippy::too_many_arguments)]
     fn unavailable(
         &self,
         node: &Node,
@@ -1314,6 +1317,7 @@ impl Engine {
         vars: &Vars,
         py_pending: &HashSet<String>,
         opaque: &HashMap<String, String>,
+        done: &HashMap<String, CellResult>,
     ) -> Option<Blocked> {
         for name in &node.reads {
             let Some(definer) = graph.definer(name) else {
@@ -1334,7 +1338,12 @@ impl Engine {
                         )));
                     }
                     let available = if *k == CellKind::Rust { self.rust_available } else { self.python_available };
-                    let why = if self.past {
+                    let upstream = done.get(definer).and_then(|r| r.python.as_ref()).map(|p| p.state);
+                    let why = if matches!(upstream, Some(PyState::Error | PyState::Blocked | PyState::Interrupted)) {
+                        // Its cell ran (or was stopped) and has no value: the same words for
+                        // a past version as for the latest.
+                        "it hasn't run successfully"
+                    } else if self.past {
                         "its cell has no stored result for this version"
                     } else if !available {
                         if *k == CellKind::Rust { "Rust isn't set up yet" } else { "Python isn't set up yet" }
@@ -1540,6 +1549,9 @@ impl Engine {
                 .then(|| UNVETTED_NOTE.to_owned());
             return match foreign {
                 Some(o) => apply_outcome(o, vars, opaque, result),
+                // A past version's cell whose input never had a value: why, as for the latest,
+                // rather than "no stored result" (REP-15).
+                None if state == PyState::Past && blocked.is_some() => set(result, PyState::Blocked, blocked),
                 None => set(result, state, note),
             };
         }

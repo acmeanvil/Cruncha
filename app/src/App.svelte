@@ -7,6 +7,8 @@
   import { onMount, tick } from "svelte";
   import {
     api,
+    megabytes,
+    missingCharacters,
     setActiveDocument,
     type OpenDocView,
     DEFAULT_TEXT_SIZES,
@@ -571,6 +573,16 @@
         filters: [{ name: "PDF", extensions: ["pdf"] }],
       });
       if (!path) return;
+      await exportTo(path, at);
+    });
+
+  /** The export last made, so it can be made again once a font is downloaded (ADR-0041). */
+  let lastExport = $state<{ path: string; at: At | undefined } | null>(null);
+  /** Bytes of the font download so far, while it runs. */
+  let fontProgress = $state<[number, number] | null>(null);
+
+  async function exportTo(path: string, at: At | undefined) {
+      lastExport = { path, at };
       exported = null;
       exporting = true;
       try {
@@ -587,6 +599,22 @@
       } finally {
         exporting = false;
       }
+  }
+
+  /** The user agreed to download the font the report needs: download it, then export again. */
+  const downloadFontAndExport = () =>
+    attempt(async () => {
+      const again = lastExport;
+      logAction("Report: download the CJK fonts");
+      fontProgress = [0, exported?.fontNeeded?.bytes ?? 0];
+      const un = await listen<[number, number]>("report-fonts", (e) => (fontProgress = e.payload));
+      try {
+        await api.downloadReportFonts();
+      } finally {
+        un();
+        fontProgress = null;
+      }
+      if (again) await exportTo(again.path, again.at);
     });
 
   /** Snapshot the latest version (pending edits are saved first, so they're included). */
@@ -776,15 +804,26 @@
       {error} <button class="link" onclick={() => (error = null)}>Dismiss</button>
     </div>
   {/if}
-  {#if exporting}
+  {#if fontProgress}
+    <div class="notice" role="status"><span class="spinner" aria-hidden="true"></span> Downloading the font… {megabytes(fontProgress[0])} of {megabytes(fontProgress[1])}</div>
+  {:else if exporting}
     <div class="notice" role="status"><span class="spinner" aria-hidden="true"></span> Typesetting the report… (waiting for Python cells that are still running)</div>
   {:else if exported}
     {@const e = exported}
+    {@const missing = missingCharacters(e.warnings)}
     <div class="notice" role="status">
-      <span>Report saved: {e.pages} {e.pages === 1 ? "page" : "pages"}{#if e.problems} · <strong>{e.problems} {e.problems === 1 ? "cell needs" : "cells need"} attention</strong> (see its summary){/if}{#if e.timedOut} · Python was still running{/if}{#if e.figuresMissing} · {e.figuresMissing} {e.figuresMissing === 1 ? "figure" : "figures"} not rendered{/if}{#if e.imagesMissing} · <strong>{e.imagesMissing} {e.imagesMissing === 1 ? "image" : "images"} missing</strong>{/if}</span>
+      <span>Report saved: {e.pages} {e.pages === 1 ? "page" : "pages"}{#if e.problems} · <strong>{e.problems} {e.problems === 1 ? "cell needs" : "cells need"} attention</strong> (see its summary){/if}{#if e.timedOut} · Python was still running{/if}{#if e.figuresMissing} · {e.figuresMissing} {e.figuresMissing === 1 ? "figure" : "figures"} not rendered{/if}{#if e.imagesMissing} · <strong>{e.imagesMissing} {e.imagesMissing === 1 ? "image" : "images"} missing</strong>{/if}{#if e.mathAsText} · {e.mathAsText} {e.mathAsText === 1 ? "calc" : "calcs"} printed as text{/if}{#if missing.length} · characters the report's fonts lack (printed as boxes): {missing.slice(0, 12).join(" ")}{missing.length > 12 ? " …" : ""}{/if}</span>
       <button onclick={() => void attempt(() => api.openPath(e.path))}>Open</button>
       <button class="link" onclick={() => (exported = null)}>Dismiss</button>
     </div>
+    {#if e.fontNeeded}
+      {@const need = e.fontNeeded}
+      <div class="notice" role="status">
+        <span>This report has {need.scripts} text, printed as boxes. Download the font ({need.name}, {megabytes(need.bytes)}) and export again?</span>
+        <button onclick={downloadFontAndExport}>Download</button>
+        <button class="link" onclick={() => (exported = { ...e, fontNeeded: null })}>Not now</button>
+      </div>
+    {/if}
   {/if}
 
   {#if doc}

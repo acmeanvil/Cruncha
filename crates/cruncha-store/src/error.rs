@@ -18,8 +18,9 @@ pub enum Error {
     NotAContainer(PathBuf),
     #[error("{0} already exists")]
     AlreadyExists(PathBuf),
-    #[error("container is open for writing by another process ({0})")]
-    Locked(PathBuf),
+    /// The container's `.lock` is held; the second field says by whom, where that can be told.
+    #[error("container is open for writing by another process ({0}; {1})")]
+    Locked(PathBuf, String),
     #[error("unsupported container format version {0}")]
     UnsupportedFormat(u32),
     #[error("no such version: {0}")]

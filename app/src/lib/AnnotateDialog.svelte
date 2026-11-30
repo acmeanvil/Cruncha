@@ -11,7 +11,7 @@
   import { keys } from "./keys";
   import { imageUrl } from "./api";
   import { shownSize, type ImageAttrs } from "./editor/imageEdit";
-  import { COLORS, SIZES, WIDTHS, normalize, overlaySvg, shapesOf, type Shape, type ShapeType } from "./editor/overlay";
+  import { COLORS, SIZES, WIDTHS, labelsTooLarge, normalize, overlaySvg, shapesOf, type Shape, type ShapeType } from "./editor/overlay";
 
   let {
     doc,
@@ -56,6 +56,8 @@
   // svelte-ignore state_referenced_locally
   const url = imageUrl(doc, attrs.asset, { orient: attrs.orient, flip: attrs.flip, crop: attrs.crop, angle: attrs.angle, adjust: attrs.adjust }, 760 * (window.devicePixelRatio || 1));
   const drawing = $derived(overlaySvg(shapes, W, H));
+  /** Labels that can't fit the picture (REP-12): clipped, the same in the editor and in print. */
+  const tooLarge = $derived(labelsTooLarge(shapes, W, H));
   const current = $derived(shapes.find((s) => s.id === selected) ?? null);
   /** viewBox units per screen pixel: handles and hit lines keep their screen size. */
   const px = $derived(W / box[0]);
@@ -280,6 +282,9 @@
     {#if current}
       <button onclick={remove}>Delete</button>
     {/if}
+    {#if tooLarge.length}
+      <span class="small warn" role="status">Too large for the picture, so cut off at its edge (here and in print): {tooLarge.map((t) => `“${t}”`).join(", ")}. Make the text smaller or shorter.</span>
+    {/if}
     <span class="small muted grow">
       {shapes.length} annotation{shapes.length === 1 ? "" : "s"}. Drag to draw; click a shape to select it, drag it or its ends to move;
       Delete removes it; {keys("⌘Z")} undoes. They stay with the picture when it's cropped or turned, and print over it.
@@ -297,6 +302,7 @@
   .bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; }
   .bar button { font-size: 12px; padding: 2px 8px; }
   .bar button.on { background: var(--accent); color: var(--accent-fg, white); border-color: var(--accent); }
+  .warn { color: var(--warn); flex-basis: 100%; }
   .swatch { width: 20px; height: 20px; padding: 0 !important; border-radius: 50%; border: 1px solid var(--border); }
   .swatch.on { outline: 2px solid var(--accent); outline-offset: 2px; background-clip: padding-box; }
   .sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }

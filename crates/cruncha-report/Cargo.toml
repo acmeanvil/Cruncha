@@ -15,5 +15,6 @@ serde_json = "1"
 typst-render = "0.15.1"
 
 [dev-dependencies]
+sha2 = "0.10"
 cruncha-eval = { path = "../cruncha-eval" }
 cruncha-lang = { path = "../cruncha-lang" }

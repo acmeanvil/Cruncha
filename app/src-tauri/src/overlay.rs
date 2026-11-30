@@ -4,8 +4,6 @@
 //! `fixtures/overlay.json` holds both to it). Reports place the SVG over the picture as vector;
 //! `view_image` and Copy image get it drawn onto the pixels with `resvg`.
 
-use std::sync::{Arc, OnceLock};
-
 use serde_json::Value;
 
 const TYPES: [&str; 6] = ["arrow", "line", "rect", "ellipse", "text", "leader"];
@@ -84,10 +82,61 @@ fn head(fx: f64, fy: f64, x: f64, y: f64, sw: f64, frame_w: f64) -> (String, f64
     (pts.iter().map(|(a, b)| format!("{},{}", num(*a), num(*b))).collect::<Vec<_>>().join(" "), bx, by)
 }
 
-fn text(t: &str, x: f64, y: f64, size: f64, color: &str, anchor: &str) -> String {
+/// Inter's advance widths for U+0020 to U+007E, in ems (to 3 places); `overlay.ts` has the same.
+const ADVANCE: [f64; 95] = [
+    0.281, 0.288, 0.466, 0.633, 0.642, 0.982, 0.644, 0.3, 0.365, 0.365, 0.501, 0.662, 0.288, 0.46, 0.288, 0.36, 0.631, 0.407, 0.61,
+    0.618, 0.646, 0.593, 0.62, 0.566, 0.619, 0.62, 0.288, 0.302, 0.662, 0.662, 0.662, 0.511, 0.966, 0.69, 0.654, 0.73, 0.722, 0.601,
+    0.59, 0.746, 0.743, 0.269, 0.571, 0.672, 0.565, 0.903, 0.753, 0.765, 0.639, 0.765, 0.644, 0.642, 0.646, 0.744, 0.69, 0.985, 0.682,
+    0.679, 0.629, 0.365, 0.36, 0.365, 0.471, 0.456, 0.323, 0.562, 0.612, 0.571, 0.612, 0.583, 0.37, 0.613, 0.591, 0.242, 0.242, 0.549,
+    0.242, 0.876, 0.591, 0.6, 0.612, 0.612, 0.376, 0.528, 0.327, 0.591, 0.562, 0.818, 0.546, 0.562, 0.552, 0.426, 0.333, 0.426, 0.662,
+];
+
+/// A line's width in ems, estimated: Inter's advances for ASCII, 1 for wide (CJK, emoji)
+/// characters and 0.6 for the rest. The same arithmetic as `overlay.ts`, so both place a label
+/// in the same spot (REP-12).
+fn em_width(line: &str) -> f64 {
+    let mut w = 0.0;
+    for c in line.chars() {
+        let u = u32::from(c);
+        w += if (0x20..0x7f).contains(&u) {
+            ADVANCE[(u - 0x20) as usize]
+        } else if matches!(u, 0x1100..=0x115F | 0x2E80..=0xA4CF | 0xAC00..=0xD7A3 | 0xF900..=0xFAFF | 0xFE30..=0xFE4F | 0xFF00..=0xFF60 | 0xFFE0..=0xFFE6 | 0x1F300..=0x1FAFF | 0x20000..=0x3FFFD) {
+            1.0
+        } else {
+            0.6
+        };
+    }
+    w
+}
+
+/// How far to move `lo..hi` so it lies within `0..len` with `pad` to spare: not at all when it
+/// does; to the start when it can't fit (the rest is clipped, the same everywhere).
+fn into_frame(lo: f64, hi: f64, len: f64, pad: f64) -> f64 {
+    if hi - lo + 2.0 * pad > len || lo < pad {
+        pad - lo
+    } else if hi > len - pad {
+        len - pad - hi
+    } else {
+        0.0
+    }
+}
+
+/// A label's lines at (`x`, `y`), kept inside the `w` × `h` frame (REP-12): moved in from an
+/// edge it would run past, so the editor, the report, `view_image` and Copy image all show
+/// all of it; a label larger than the frame starts at its top left corner and is clipped.
+#[allow(clippy::too_many_arguments)]
+fn text(t: &str, x: f64, y: f64, size: f64, color: &str, anchor: &str, w: f64, h: f64) -> String {
     let lines: Vec<&str> = t.split('\n').collect();
     let lh = size * 1.2;
     let top = y - (lines.len() - 1) as f64 * lh / 2.0 + size * 0.35;
+    let pad = size * 0.2;
+    let mut width: f64 = 0.0;
+    for line in &lines {
+        width = width.max(em_width(line) * size);
+    }
+    let lo = if anchor == "end" { x - width } else { x };
+    let x = x + into_frame(lo, lo + width, w, pad);
+    let top = top + into_frame(top - size * 0.75, top + (lines.len() - 1) as f64 * lh + size * 0.25, h, pad);
     let halo = if color == "#ffffff" { "#000000" } else { "#ffffff" };
     let common = format!("font-family=\"Inter, Helvetica, Arial, sans-serif\" font-size=\"{}\" text-anchor=\"{anchor}\"", num(size));
     lines
@@ -144,7 +193,7 @@ pub fn svg(shapes: &[Shape], w: f64, h: f64) -> Option<String> {
                     num((x2 - x1).abs() / 2.0),
                     num((y2 - y1).abs() / 2.0)
                 ),
-                "text" => text(&s.text, x1, y1, s.size * w, &s.color, "start"),
+                "text" => text(&s.text, x1, y1, s.size * w, &s.color, "start", w, h),
                 "leader" => {
                     let (poly, bx, by) = head(x2, y2, x1, y1, sw, w);
                     let gap = s.size * w * 0.3;
@@ -156,7 +205,7 @@ pub fn svg(shapes: &[Shape], w: f64, h: f64) -> Option<String> {
                         num(bx),
                         num(by),
                         s.color,
-                        text(&s.text, if right { x2 + gap } else { x2 - gap }, y2, s.size * w, &s.color, if right { "start" } else { "end" })
+                        text(&s.text, if right { x2 + gap } else { x2 - gap }, y2, s.size * w, &s.color, if right { "start" } else { "end" }, w, h)
                     )
                 }
                 _ => String::new(),
@@ -170,27 +219,14 @@ pub fn svg(shapes: &[Shape], w: f64, h: f64) -> Option<String> {
     ))
 }
 
-/// The fonts annotations are drawn with: the report's Inter, loaded once.
-fn fontdb() -> Arc<resvg::usvg::fontdb::Database> {
-    static DB: OnceLock<Arc<resvg::usvg::fontdb::Database>> = OnceLock::new();
-    DB.get_or_init(|| {
-        let mut db = resvg::usvg::fontdb::Database::new();
-        for data in cruncha_report::BUNDLED_FONTS {
-            db.load_font_data(data.to_vec());
-        }
-        db.set_sans_serif_family("Inter");
-        Arc::new(db)
-    })
-    .clone()
-}
-
 /// The shown frame `img` (any size) with `overlay` drawn on it; `None` when there's nothing
 /// to draw.
 pub fn draw(img: &image::DynamicImage, overlay: &str) -> Result<Option<image::RgbaImage>, String> {
     let list = shapes(overlay);
     let (w, h) = (img.width(), img.height());
     let Some(markup) = svg(&list, f64::from(w), f64::from(h)) else { return Ok(None) };
-    let opts = resvg::usvg::Options { fontdb: fontdb(), ..Default::default() };
+    // The report's fonts (ADR-0041): Inter, Thai, emoji, and CJK once downloaded.
+    let opts = resvg::usvg::Options { fontdb: crate::report_fonts::svg_fontdb(), ..Default::default() };
     let tree = resvg::usvg::Tree::from_str(&markup, &opts).map_err(|e| format!("annotations: {e}"))?;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(w, h).ok_or("annotations: empty image")?;
     resvg::render(&tree, resvg::tiny_skia::Transform::identity(), &mut pixmap.as_mut());
@@ -243,9 +279,22 @@ mod tests {
     fn the_svg_is_the_editors() {
         let f = fixture();
         let list = shapes(&f["shapes"].to_string());
-        assert_eq!(list.len(), 6);
+        assert_eq!(list.len(), 7);
         let got = svg(&list, f["width"].as_f64().unwrap(), f["height"].as_f64().unwrap()).unwrap();
         assert_eq!(got, f["svg"].as_str().unwrap());
+    }
+
+    /// REP-12, by hand as in `overlay.test.ts`: "Peak 212 MPa" is 6.626 em, 198.78 px at 30 px,
+    /// so on a 1000 px frame with a 6 px pad the label starts at 795.22, not past the edge.
+    #[test]
+    fn a_label_is_kept_inside_the_frame() {
+        assert!((em_width("Peak 212 MPa") - 6.626).abs() < 1e-9);
+        let leader = r##"[{"type":"leader","x1":0.7,"y1":0.5,"x2":0.95,"y2":0.5,"color":"#d62728","width":0.004,"text":"Peak 212 MPa","size":0.03}]"##;
+        assert!(svg(&shapes(leader), 1000.0, 500.0).unwrap().contains(r#"<text x="795.22" y="260.5""#));
+        let top = r##"[{"type":"text","x1":0.1,"y1":0,"text":"Peak 212 MPa","size":0.03}]"##;
+        assert!(svg(&shapes(top), 1000.0, 500.0).unwrap().contains(r#"<text x="100" y="28.5""#));
+        let huge = r##"[{"type":"text","x1":0.1,"y1":0,"text":"A label far too long for this picture","size":0.2}]"##;
+        assert!(svg(&shapes(huge), 1000.0, 500.0).unwrap().contains(r#"<text x="40" y="190""#));
     }
 
     #[test]

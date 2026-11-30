@@ -58,6 +58,14 @@ async fn settle(session: &mut Session, ids: &[&str]) -> HashMap<String, CellResu
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     }
 }
+/// Open `path` again in `session`; on failure, say which processes hold its `.lock`.
+async fn reopen(session: &mut Session, path: &std::path::Path) {
+    if let Err(e) = session.open(path).await {
+        let holders = std::process::Command::new("lsof").arg(path.join(".lock")).output();
+        let holders = holders.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+        panic!("reopening {} failed: {e}\nholders of .lock: {holders:?}", path.display());
+    }
+}
 
 /// ENG-1: a Python cell that reads another Python cell's value computes with the value the
 /// document shows for it. Here A's shown outcome comes from the stored results (ADR-0018)
@@ -145,7 +153,7 @@ async fn a_downstream_python_cell_runs_after_reopening() {
     session.close_all().await;
 
     let mut session = Session::new(None).with_python(base, worker());
-    session.open(&path).await.unwrap();
+    reopen(&mut session, &path).await;
     session.trust_document(true).await.unwrap();
     let r = settle(&mut session, &["A", "B"]).await;
     assert!(stored(&r, "A") && stored(&r, "B"), "reopened: both from the stored results, nothing ran");
@@ -300,7 +308,7 @@ async fn a_stored_result_this_installation_did_not_store_is_not_run_here() {
         drop(store);
     }
     let mut session = Session::new(Some(prefs.clone()));
-    session.open(&path).await.unwrap();
+    reopen(&mut session, &path).await;
     session.engine_for_tests().lock().unwrap().set_py_names(
         "M_max = L * 3",
         crate::engine::PyNames { defines: vec!["M_max".into()], reads: vec!["L".into()], ..Default::default() },
@@ -314,7 +322,7 @@ async fn a_stored_result_this_installation_did_not_store_is_not_run_here() {
     // A row this installation stored (through the engine, as a run is) is run here, also
     // after a restart, which reads the list from beside the preferences.
     let mut session = Session::new(Some(prefs.clone()));
-    session.open(&path).await.unwrap();
+    reopen(&mut session, &path).await;
     {
         let doc = session.engine_for_tests();
         let mut e = doc.lock().unwrap();
@@ -324,7 +332,7 @@ async fn a_stored_result_this_installation_did_not_store_is_not_run_here() {
     assert_eq!(session.flush_results().await.unwrap(), 1);
     session.close_all().await;
     let mut session = Session::new(Some(prefs));
-    session.open(&path).await.unwrap();
+    reopen(&mut session, &path).await;
     session.engine_for_tests().lock().unwrap().set_py_names(
         "M_max = L * 3",
         crate::engine::PyNames { defines: vec!["M_max".into()], reads: vec!["L".into()], ..Default::default() },
@@ -364,4 +372,45 @@ fn the_environment_label_covers_the_worker_code() {
     std::fs::write(&unit_registry, "# another registry\n").unwrap();
     assert_ne!(before, crate::python::env_label(&base, &copy), "the `cruncha` module counts too");
     assert!(crate::python::env_label(&base, dir.path()).ends_with("+worker-missing"));
+}
+
+/// Closing a document releases it: a document closed while its Python cells ran (or just
+/// after) opens again at once, in a new session, every time (a user closing a tab and
+/// reopening the document). Many rounds, since the failure was intermittent.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_closed_document_opens_again_at_once() {
+    let Some(base) = python_base() else {
+        eprintln!("no Python environment; skipping");
+        return;
+    };
+    let rounds: usize = std::env::var("CRUNCHA_REOPEN_ROUNDS").ok().and_then(|s| s.parse().ok()).unwrap_or(30);
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("reopen-race.cruncha");
+    let mut session = Session::new(None).with_python(base.clone(), worker());
+    session.create(&path).await.unwrap();
+    for round in 0..rounds {
+        session
+            .commit(
+                vec![
+                    up(cell(CellKind::Calc, "X", "a0", &format!("x = {round}"))),
+                    up(cell(CellKind::Python, "A", "a1", "a = x * 2")),
+                ],
+                "round",
+            )
+            .await
+            .unwrap();
+        session.run_python(None).await.unwrap();
+        if round % 2 == 0 {
+            settle(&mut session, &["A"]).await;
+        }
+        session.close_all().await;
+        session = Session::new(None).with_python(base.clone(), worker());
+        if let Err(e) = session.open(&path).await {
+            let holders = std::process::Command::new("lsof").arg(path.join(".lock")).output();
+            let holders = holders.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+            panic!("round {round}: reopening failed: {e}\nholders of .lock: {holders:?}");
+        }
+        session.trust_document(true).await.unwrap();
+    }
+    session.close_all().await;
 }

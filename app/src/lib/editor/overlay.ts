@@ -92,10 +92,68 @@ function head(fx: number, fy: number, x: number, y: number, sw: number, frameW: 
   return { poly: pts.map(([a, b]) => `${num(a)},${num(b)}`).join(" "), bx, by };
 }
 
-function text(t: string, x: number, y: number, size: number, color: string, anchor: "start" | "end"): string {
+/** Inter's advance widths for U+0020 to U+007E, in ems (to 3 places); overlay.rs has the same. */
+const ADVANCE = [
+  0.281, 0.288, 0.466, 0.633, 0.642, 0.982, 0.644, 0.3, 0.365, 0.365, 0.501, 0.662, 0.288, 0.46, 0.288, 0.36, 0.631, 0.407, 0.61,
+  0.618, 0.646, 0.593, 0.62, 0.566, 0.619, 0.62, 0.288, 0.302, 0.662, 0.662, 0.662, 0.511, 0.966, 0.69, 0.654, 0.73, 0.722, 0.601,
+  0.59, 0.746, 0.743, 0.269, 0.571, 0.672, 0.565, 0.903, 0.753, 0.765, 0.639, 0.765, 0.644, 0.642, 0.646, 0.744, 0.69, 0.985, 0.682,
+  0.679, 0.629, 0.365, 0.36, 0.365, 0.471, 0.456, 0.323, 0.562, 0.612, 0.571, 0.612, 0.583, 0.37, 0.613, 0.591, 0.242, 0.242, 0.549,
+  0.242, 0.876, 0.591, 0.6, 0.612, 0.612, 0.376, 0.528, 0.327, 0.591, 0.562, 0.818, 0.546, 0.562, 0.552, 0.426, 0.333, 0.426, 0.662,
+];
+
+const wide = (u: number) =>
+  (u >= 0x1100 && u <= 0x115f) || (u >= 0x2e80 && u <= 0xa4cf) || (u >= 0xac00 && u <= 0xd7a3) || (u >= 0xf900 && u <= 0xfaff) ||
+  (u >= 0xfe30 && u <= 0xfe4f) || (u >= 0xff00 && u <= 0xff60) || (u >= 0xffe0 && u <= 0xffe6) || (u >= 0x1f300 && u <= 0x1faff) ||
+  (u >= 0x20000 && u <= 0x3fffd);
+
+/** A line's width in ems, estimated: Inter's advances for ASCII, 1 for wide (CJK, emoji)
+ *  characters and 0.6 for the rest. The same arithmetic as overlay.rs, so both place a label in
+ *  the same spot (REP-12). */
+export function emWidth(line: string): number {
+  let w = 0;
+  for (const ch of line) {
+    const u = ch.codePointAt(0)!;
+    w += u >= 0x20 && u < 0x7f ? ADVANCE[u - 0x20] : wide(u) ? 1 : 0.6;
+  }
+  return w;
+}
+
+/** How far to move `lo..hi` so it lies within `0..len` with `pad` to spare: not at all when it
+ *  does; to the start when it can't fit (the rest is clipped, the same everywhere). */
+function intoFrame(lo: number, hi: number, len: number, pad: number): number {
+  if (hi - lo + 2 * pad > len || lo < pad) return pad - lo;
+  if (hi > len - pad) return len - pad - hi;
+  return 0;
+}
+
+/** The labels in `shapes` too large for a `w` × `h` frame: they start at its top left corner
+ *  and are clipped (the annotate dialog says so). */
+export function labelsTooLarge(shapes: Shape[], w: number, h: number): string[] {
+  return shapes
+    .filter((s) => (s.type === "text" || s.type === "leader") && s.text.trim() !== "")
+    .filter((s) => {
+      const size = s.size * w;
+      const lines = s.text.split("\n");
+      const width = Math.max(...lines.map((l) => emWidth(l) * size));
+      const height = (lines.length - 1) * size * 1.2 + size;
+      return width + 0.4 * size > w || height + 0.4 * size > h;
+    })
+    .map((s) => s.text);
+}
+
+/** A label's lines at (`x`, `y`), kept inside the `w` × `h` frame (REP-12): moved in from an
+ *  edge it would run past, so the editor, the report, view_image and Copy image all show all
+ *  of it; a label larger than the frame starts at its top left corner and is clipped. */
+function text(t: string, x: number, y: number, size: number, color: string, anchor: "start" | "end", w: number, h: number): string {
   const lines = t.split("\n");
   const lh = size * 1.2;
-  const top = y - ((lines.length - 1) * lh) / 2 + size * 0.35;
+  let top = y - ((lines.length - 1) * lh) / 2 + size * 0.35;
+  const pad = size * 0.2;
+  let width = 0;
+  for (const line of lines) width = Math.max(width, emWidth(line) * size);
+  const lo = anchor === "end" ? x - width : x;
+  x = x + intoFrame(lo, lo + width, w, pad);
+  top = top + intoFrame(top - size * 0.75, top + (lines.length - 1) * lh + size * 0.25, h, pad);
   const halo = color === "#ffffff" ? "#000000" : "#ffffff";
   const common = `font-family="Inter, Helvetica, Arial, sans-serif" font-size="${num(size)}" text-anchor="${anchor}"`;
   return lines
@@ -132,14 +190,14 @@ export function overlaySvg(shapes: Shape[], w: number, h: number): string {
       case "ellipse":
         return `<ellipse cx="${num((x1 + x2) / 2)}" cy="${num((y1 + y2) / 2)}" rx="${num(Math.abs(x2 - x1) / 2)}" ry="${num(Math.abs(y2 - y1) / 2)}" ${stroke}/>`;
       case "text":
-        return text(s.text, x1, y1, s.size * w, s.color, "start");
+        return text(s.text, x1, y1, s.size * w, s.color, "start", w, h);
       case "leader": {
         const a = head(x2, y2, x1, y1, sw, w);
         const gap = s.size * w * 0.3;
         const right = x2 >= x1;
         return (
           `<line x1="${num(x2)}" y1="${num(y2)}" x2="${num(a.bx)}" y2="${num(a.by)}" ${stroke}/><polygon points="${a.poly}" fill="${s.color}"/>` +
-          text(s.text, x2 + (right ? gap : -gap), y2, s.size * w, s.color, right ? "start" : "end")
+          text(s.text, x2 + (right ? gap : -gap), y2, s.size * w, s.color, right ? "start" : "end", w, h)
         );
       }
       default:

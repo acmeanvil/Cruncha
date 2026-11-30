@@ -28,6 +28,19 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-npm-licenses.mjs
+      # ADR-0041: every bundled report font is the pinned upstream file, and each family ships
+      # with its copyright notice and the SIL OFL 1.1.
+      - name: Report fonts are pinned and licensed
+        working-directory: crates/cruncha-report/fonts
+        run: |
+          grep -v '^#' SHA256SUMS | sha256sum --check --strict
+          for f in *.ttf *.otf; do
+            [ -e "$f" ] || continue
+            grep -q "  $f\$" SHA256SUMS || { echo "$f isn't pinned in SHA256SUMS"; exit 1; }
+          done
+          for l in LICENSE-*-OFL.txt; do
+            grep -q "SIL OPEN FONT LICENSE Version 1.1" "$l" && grep -q "Copyright" "$l" || { echo "$l isn't an OFL 1.1 notice"; exit 1; }
+          done
 
   frontend:
     runs-on: ubuntu-24.04

@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::error::{Error, Result};
-use crate::schema::conform;
+use crate::schema::conform_filling;
 
 /// The column listing a row's blobs (space-separated hashes).
 pub(crate) const BLOBS_COLUMN: &str = "blobs";
@@ -290,7 +290,8 @@ fn col<'a, T: 'static>(b: &'a RecordBatch, name: &str) -> Result<&'a T> {
 pub(crate) fn batches_to_rows(batches: &[RecordBatch]) -> Result<Vec<Row>> {
     let mut out = Vec::new();
     for b in batches {
-        let b = conform(b, &RESULTS_SCHEMA)?;
+        // A table from before `base_hash` (ADR-0019) reads it as null until its first write adds it.
+        let b = conform_filling(b, &RESULTS_SCHEMA)?;
         let cell = col::<StringArray>(&b, "cell_id")?;
         let hash = col::<StringArray>(&b, "input_hash")?;
         let status = col::<StringArray>(&b, "status")?;

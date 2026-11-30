@@ -61,6 +61,10 @@ pub struct ProposedCell {
     pub source: String,
     #[serde(default)]
     pub attrs: Value,
+    /// The assets (ADR-0031) the cell's content uses, by hash; stored before the proposal is
+    /// made. They are kept through prunes while the proposal is open (ADR-0032 STORE-1).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<String>,
 }
 
 /// One change of a proposal. `base_rev` is the revision of the cell the agent looked at; if
@@ -78,6 +82,9 @@ pub enum ProposedChange {
         source: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Value>,
+        /// The assets the new source uses (as [`ProposedCell::assets`]).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        assets: Vec<String>,
     },
     Delete { id: String, base_rev: u64 },
 }
@@ -88,6 +95,15 @@ impl ProposedChange {
         match self {
             ProposedChange::Insert { cell, .. } => &cell.id,
             ProposedChange::Modify { id, .. } | ProposedChange::Delete { id, .. } => id,
+        }
+    }
+
+    /// The assets the change's new content uses.
+    pub fn assets(&self) -> &[String] {
+        match self {
+            ProposedChange::Insert { cell, .. } => &cell.assets,
+            ProposedChange::Modify { assets, .. } => assets,
+            ProposedChange::Delete { .. } => &[],
         }
     }
 }
