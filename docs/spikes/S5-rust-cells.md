@@ -2,6 +2,8 @@
 
 *Date: 2026-11-21. Code: `crates/cruncha-kernel-rs` (`wit/cell.wit`, `guest/cruncha-prelude`, `src/lib.rs`, `examples/rs_bench.rs`, `tests/cell.rs`). Machine: Intel i7-1068NG7 MacBook, macOS 26. Toolchain: rustc 1.99.1 with `wasm32-wasip2`, wasmtime 51 (Cranelift), wit-bindgen 0.57.*
 
+*Note, 2026-11-30: this is the record of the spike. Since then: "the sandbox holds" was true of the run, not of the build, which read host files and variables (ADR-0032 SBX-3); ADR-0037 confines the build (one sandboxed `rustc` per cell, the cache a `cell.wasm` compiled in memory). Cells are written with top-level `let`s, not `#[cruncha::export]` (ADR-0006 item 2). CLAUDE.md has the current state.*
+
 ADR-0006 asked: is compiling a Rust cell to WASM and running it in wasmtime fast enough for an interactive document, and does the sandbox hold?
 
 ## Toolchain on this machine
