@@ -42,6 +42,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0036](0036-format-statements.md) | A `format = "…"` calc applies from where it stands to the next one; several are allowed; Python values and unpacked names follow the format in force (supersedes a sentence of 0034 §2) | Accepted |
 | [0037](0037-rust-cell-build-confined.md) | A Rust cell's build is confined: one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources; no precompiled code loaded from disk (amends 0006) | Accepted |
 | [0038](0038-trust-and-stop.md) | Trust is bound to the code it was given for (per-cell code hashes on this computer); ■ Stop kills a cell that ignores it after 3 s, and Restart, Close and Quit never wait on a running cell | Proposed |
+| [0039](0039-adapter-agents.md) | What the agents in the panel may do: the built-in agent reaches only Cruncha's tools; adapter agents are programs on this computer, refused file, command and web actions by default, started without other keys (refines 0009, 0024) | Proposed |
 | [0041](0041-report-fonts-for-more-scripts.md) | Report fonts for scripts the built-in fonts lack: Noto Sans Thai and Noto Emoji bundled, Noto Sans CJK downloaded on first need (pinned, asked); new fonts only for characters the old ones lack; SVG text with the same fonts; fonts under the SIL OFL 1.1 | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.

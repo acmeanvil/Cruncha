@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Typed wrappers around the backend's Tauri commands (app/src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import { logWarn } from "./log";
+import { logWarn, textClass } from "./log";
 
 /** A history-retention policy (ADR-0011). No limits set means "keep everything". */
 export interface Retention {
@@ -210,9 +210,12 @@ export interface AgentSettings {
   defaultAgent: string | null;
   agents: Record<string, AgentPref>;
   connections: Connection[];
+  /** Let adapter agents act outside the document (files, commands, the web) when the user
+   *  allows each action; off, such requests are refused (ADR-0039). */
+  allowOutside?: boolean;
 }
 
-export const NO_AGENT_SETTINGS: AgentSettings = { defaultAgent: null, agents: {}, connections: [] };
+export const NO_AGENT_SETTINGS: AgentSettings = { defaultAgent: null, agents: {}, connections: [], allowOutside: false };
 export const NO_AGENT_PREF: AgentPref = { model: null, connection: null, knownModels: [] };
 
 export interface ProviderView {
@@ -284,6 +287,10 @@ export interface AgentDef {
   command: string;
   args: string[];
   note: string;
+  /** What it can reach (ADR-0039): only the document's tools, or this computer too. */
+  reach: "document" | "computer" | "";
+  /** Said before it starts: in the picker and in Settings → Agents. */
+  warning: string;
 }
 
 export type ToolOutput =
@@ -331,6 +338,8 @@ export interface PanelView {
   size: number;
   totals: { model: string | null; input_tokens: number; output_tokens: number; cache_read_tokens: number; requests: number } | null;
   conversationId: string | null;
+  /** Other open documents the agent asked to act on, waiting for the user (ADR-0039). */
+  docRequests?: { id: string; name: string }[];
   /** Bumped by every view and patch the backend hands out (ADR-0032 PERF-2; panelPatch.ts). */
   seq: number;
 }
@@ -771,8 +780,8 @@ const DOC_COMMANDS = new Set([
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
     (e: unknown) => {
-      // A rejected command goes in the debug log (ADR-0029), by name and message only.
-      if (!cmd.startsWith("log_")) logWarn("ui.cmd", `command ${cmd} failed: ${String(e).slice(0, 500)}`);
+      // A rejected command goes in the debug log (ADR-0029), by name and the class of its message (ADR-0032 AGENT-2: messages quote the document).
+      if (!cmd.startsWith("log_")) logWarn("ui.cmd", `command ${cmd} failed (${textClass(e)})`);
       throw e;
     },
   );
@@ -808,7 +817,7 @@ export const api = {
     if (d) headers["x-cruncha-doc"] = d;
     if (decision !== undefined) headers["x-cruncha-decision"] = decision ? "reduce" : "keep";
     return invoke<ImportOutcome[]>("import_image_bytes", bytes, { headers }).catch((e: unknown) => {
-      logWarn("ui.cmd", `command import_image_bytes failed: ${String(e).slice(0, 500)}`);
+      logWarn("ui.cmd", `command import_image_bytes failed (${textClass(e)})`);
       throw e;
     });
   },
@@ -929,6 +938,8 @@ export const api = {
   agentStop: () => call<PanelView>("agent_stop"),
   agentSetOption: (id: string, value: string) => call<void>("agent_set_option", { id, value }),
   agentPermission: (id: number, option: string | null) => call<PanelView>("agent_permission", { id, option }),
+  agentAllowDocument: (id: string, allow: boolean) => call<PanelView>("agent_allow_document", { id, allow }),
+  agentDeleteConversation: (id: string) => call<void>("agent_delete_conversation", { id }),
   agentConversations: () => call<ConversationSummary[]>("agent_conversations"),
   agentConversation: (id: string) => call<{ summary: ConversationSummary; entries: AgentEntry[] }>("agent_conversation", { id }),
   forgetRecent: (path: string) => call<void>("forget_recent", { path }),

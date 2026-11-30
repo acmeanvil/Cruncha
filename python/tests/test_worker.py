@@ -242,15 +242,21 @@ class Run(unittest.TestCase):
         # ADR-0038: a cell may set SIG_IGN or block SIGINT for itself; the next cell can be
         # interrupted again (otherwise only killing its worker would stop it).
         import signal
+        # Blocking a signal is Unix only (no `pthread_sigmask` on Windows, where a cell is
+        # interrupted by a message, ADR-0030); ignoring it exists everywhere.
+        mask = hasattr(signal, "pthread_sigmask")
+        block = "signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})\n" if mask else ""
         try:
             r = main.run({"cell": "A", "source": "import signal\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\n"
-                          "signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})\nx = 1", "defines": ["x"]}, [])
+                          + block + "x = 1", "defines": ["x"]}, [])
             self.assertEqual(r["status"], "done", r["error"])
             self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
-            self.assertNotIn(signal.SIGINT, signal.pthread_sigmask(signal.SIG_BLOCK, set()))
+            if mask:
+                self.assertNotIn(signal.SIGINT, signal.pthread_sigmask(signal.SIG_BLOCK, set()))
         finally:
             signal.signal(signal.SIGINT, signal.default_int_handler)
-            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})
+            if mask:
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})
 
     def test_errors_point_at_the_cell_line(self):
         r = main.run({"cell": "A", "source": "a = 1\nb = a / 0\n", "defines": ["a", "b"]}, [])

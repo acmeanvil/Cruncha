@@ -42,6 +42,8 @@ mod code_cell_tests;
 #[cfg(test)]
 mod report_tests;
 #[cfg(test)]
+mod agent_tests;
+#[cfg(test)]
 mod stop_tests;
 #[cfg(test)]
 mod trust_tests;
@@ -65,9 +67,15 @@ type Shared = std::sync::Arc<applog::SessionLock<Session>>;
 #[derive(Default)]
 struct AgentServer(Mutex<Option<cruncha_mcp::http::Server>>);
 
+/// The connection file's path (`connection::path`); empty without an app data folder.
+fn connection_file(app: &AppHandle) -> PathBuf {
+    app.path().app_data_dir().map(|d| connection::path(&d)).unwrap_or_default()
+}
+
 #[tauri::command]
-async fn agent_server_status(a: State<'_, AgentServer>) -> Result<Option<agents::AgentServerView>> {
-    Ok(a.0.lock().await.as_ref().map(Into::into))
+async fn agent_server_status(app: AppHandle, a: State<'_, AgentServer>) -> Result<Option<agents::AgentServerView>> {
+    let file = connection_file(&app);
+    Ok(a.0.lock().await.as_ref().map(|s| agents::AgentServerView::new(s, &file)))
 }
 
 /// Allow agents on this computer to use the open document (read, results, checks, history).
@@ -79,9 +87,9 @@ async fn agent_server_start(
 ) -> Result<agents::AgentServerView> {
     let mut slot = a.0.lock().await;
     if let Some(server) = slot.as_ref() {
-        return Ok(server.into());
+        return Ok(agents::AgentServerView::new(server, &connection_file(&app)));
     }
-    let server = cruncha_mcp::http::serve(agents::AppBackend(s.inner().clone(), "ai:external-agent".into(), None))
+    let server = cruncha_mcp::http::serve(agents::AppBackend(s.inner().clone(), agents::EXTERNAL_ACTOR.into(), None, None))
         .await
         .map_err(|e| format!("couldn't start the agent server: {e}"))?;
     // The connection file, so clients on this computer find the server without copy and paste.
@@ -94,7 +102,7 @@ async fn agent_server_start(
             applog::warn("app", format!("couldn't write the agent connection file: {e}"));
         }
     }
-    let view = (&server).into();
+    let view = agents::AgentServerView::new(&server, &connection_file(&app));
     *slot = Some(server);
     Ok(view)
 }
@@ -338,20 +346,29 @@ async fn agent_start(
         let info = s.info().await?;
         (info.id, info.version, s.prefs().agents.clone())
     };
+    let allow_outside = settings.allow_outside;
     // The agent's settings: provider and model for the built-in agent, an API key from the
     // Keychain for one set to run on a connection.
     let agent = tauri::async_runtime::spawn_blocking(move || agent_panel::launch_def(agent, &settings))
         .await
         .map_err(|e| e.to_string())?;
-    let server = cruncha_mcp::http::serve(agents::AppBackend(s.inner().clone(), format!("ai:{}", agent.id), Some(doc_id.clone())))
-        .await
-        .map_err(|e| format!("couldn't start the agent server: {e}"))?;
+    // The conversation acts on another open document only with the user's grant (ADR-0039).
+    let grants = std::sync::Arc::new(agents::DocGrants::new(&doc_id));
+    let server = cruncha_mcp::http::serve(agents::AppBackend(
+        s.inner().clone(),
+        format!("ai:{}", agent.id),
+        Some(doc_id.clone()),
+        Some(grants.clone()),
+    ))
+    .await
+    .map_err(|e| format!("couldn't start the agent server: {e}"))?;
     let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let panel = p.inner().clone();
+    let outside = if allow_outside { cruncha_acp::OutsidePolicy::Ask } else { cruncha_acp::OutsidePolicy::Refuse };
     let (generation, events) = panel
         .lock()
         .await
-        .start(&agent, &doc_id, version, &data, &skills_dir(&app), server)?;
+        .start(&agent, &doc_id, version, &data, &skills_dir(&app), server, grants, outside)?;
     let handle = app.clone();
     tauri::async_runtime::spawn(agent_panel::pump(panel.clone(), generation, events, move |view| {
         let _ = handle.emit("agent-panel", view);
@@ -396,6 +413,22 @@ async fn agent_permission(
     let mut p = p.lock().await;
     p.answer(id, option);
     Ok(p.view())
+}
+
+/// Answer an agent's request to act on another open document, for this conversation.
+#[tauri::command]
+async fn agent_allow_document(id: String, allow: bool, p: State<'_, PanelState>) -> Result<agent_panel::PanelView> {
+    let mut p = p.lock().await;
+    p.answer_document(&id, allow);
+    Ok(p.view())
+}
+
+/// Delete one of the active document's saved conversations.
+#[tauri::command]
+async fn agent_delete_conversation(id: String, app: AppHandle, s: State<'_, Shared>) -> Result<()> {
+    let doc_id = s.lock("agent_delete_conversation").await.on(None)?.info().await?.id;
+    let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    agent_panel::delete_conversation(&data, &doc_id, &id)
 }
 
 #[tauri::command]
@@ -1814,6 +1847,8 @@ pub fn run() {
             agent_permission,
             agent_conversations,
             agent_conversation,
+            agent_allow_document,
+            agent_delete_conversation,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Cruncha")

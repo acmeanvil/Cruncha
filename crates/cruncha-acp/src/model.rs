@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ported from looking_glass (crates/lg-acp/src/model.rs), Copyright (c) 2026 acmeanvil, MIT License;
-// see LICENSE-LOOKING-GLASS. Changes: no client terminals.
+// see LICENSE-LOOKING-GLASS. Changes: no client terminals; refused permission requests (ADR-0039).
 
 //! Protocol-neutral types the UI consumes. They serialize to JSON for the web UI.
 
@@ -42,6 +42,12 @@ pub enum Event {
         totals: Option<UsageTotals>,
     },
     Permission(PermissionPrompt),
+    /// A permission request for an action outside the document, refused without asking the
+    /// user (`OutsidePolicy::Refuse`, ADR-0039).
+    Refused {
+        title: String,
+        kind: ToolKind,
+    },
     TurnEnded(StopReason),
     Error(String),
     /// The agent's settings for this session (model, mode, …), replacing

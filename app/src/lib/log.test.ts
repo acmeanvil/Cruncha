@@ -7,7 +7,9 @@ import {
   lastLoggedAction,
   logAction,
   logError,
+  logFailure,
   logWarn,
+  textClass,
   setLogSender,
   startStallWatch,
   type PageRecord,
@@ -115,5 +117,22 @@ describe("stall watch", () => {
     const stalls = sent.flat().filter((r) => r.category === "ui.stall");
     expect(stalls.map((r) => r.message)).toEqual(["the window was held 4900 ms"]);
     stop();
+  });
+});
+
+describe("messages that may quote the document (ADR-0032 AGENT-2)", () => {
+  it("are logged by class: length and fingerprint, never the text", () => {
+    const msg = "M: unit mismatch in fee_per_hour = 187.50 USD";
+    logFailure("shown to the user", msg);
+    flushLog();
+    const line = sent.flat()[0].message;
+    expect(line).toBe(`shown to the user (${msg.length} chars, #${textClass(msg).split("#")[1]})`);
+    expect(line).not.toContain("fee_per_hour");
+    expect(line).not.toContain("187.50");
+    // The same message, the same class; another, another.
+    expect(textClass(msg)).toBe(textClass(msg));
+    expect(textClass(msg)).not.toBe(textClass(msg + " "));
+    // FNV-1a of the empty string.
+    expect(textClass("")).toBe("0 chars, #811c9dc5");
   });
 });

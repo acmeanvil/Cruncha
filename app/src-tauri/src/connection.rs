@@ -61,8 +61,16 @@ pub fn write(file: &Path, c: &Connection) -> std::io::Result<()> {
     let dir = file.parent().ok_or_else(|| std::io::Error::other("no parent directory"))?;
     std::fs::create_dir_all(dir)?;
     let tmp = dir.join(format!(".server.{}.json", std::process::id()));
+    // A file of that name left over (an earlier process with this pid, or another program)
+    // would keep its own mode through a truncate (ADR-0032 AGENT-10): the token goes only
+    // into a file this call creates.
+    match std::fs::remove_file(&tmp) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
     let mut opts = std::fs::OpenOptions::new();
-    opts.write(true).create(true).truncate(true);
+    opts.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -70,6 +78,12 @@ pub fn write(file: &Path, c: &Connection) -> std::io::Result<()> {
     }
     let written = (|| {
         let mut f = opts.open(&tmp)?;
+        // The mode given at creation is narrowed by the umask only; set it outright.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
         // Windows (ADR-0030 item 6, ADR-0032 PLAT-4): owner-only before the token is written.
         #[cfg(windows)]
         owner_only(&tmp)?;
@@ -207,6 +221,25 @@ mod tests {
         assert!(!file.exists());
         // No temporary files left behind.
         assert_eq!(std::fs::read_dir(file.parent().unwrap()).unwrap().count(), 0);
+    }
+
+    /// ADR-0032 AGENT-10: a leftover temporary file with a wider mode doesn't carry the token.
+    #[cfg(unix)]
+    #[test]
+    fn a_leftover_temporary_file_keeps_no_mode_of_its_own() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = path(dir.path());
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let tmp = file.parent().unwrap().join(format!(".server.{}.json", std::process::id()));
+        std::fs::write(&tmp, "old").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+        // Another program's hard link to it would see the token if the file were reused.
+        let watcher = dir.path().join("watcher");
+        std::fs::hard_link(&tmp, &watcher).unwrap();
+        write(&file, &Connection::new("http://127.0.0.1:4242/mcp", "secret", "2026-11-29T00:00:00Z".into())).unwrap();
+        assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::read_to_string(&watcher).unwrap(), "old", "the token went into the old file");
     }
 
     #[test]

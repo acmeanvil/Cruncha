@@ -364,9 +364,25 @@
             </div>
           {/each}
         </div>
+        <label class="outside">
+          <input
+            type="checkbox"
+            checked={agents.allowOutside ?? false}
+            onchange={(e) => setAgents({ ...agents, allowOutside: (e.currentTarget as HTMLInputElement).checked })}
+          />
+          Let adapter agents act outside the document
+        </label>
+        <p class="hint">
+          Claude Code, Codex, Gemini CLI and Qwen Code are programs on this computer with tools of their own. Off, Cruncha
+          refuses every request they make to change files, run commands or fetch web pages, and says so in the panel.
+          On, each request is shown for you to allow or reject, once each (never "always"). Either way they can read
+          your files without asking, and anything their own settings pre-approve never reaches Cruncha. The built-in
+          agent has no such tools. Applies to agents started after the change.
+        </p>
         {#if editingDef}
           <div class="card">
             <h3>{editingDef.name}</h3>
+            {#if editingDef.warning}<p class="hint reach" class:computer={editingDef.reach === "computer"}>{editingDef.warning}</p>{/if}
             <div class="fields">
               <label for="agent-conn">Runs on</label>
               <div>
@@ -382,7 +398,7 @@
                 </select>
                 <p class="hint">
                   {#if editing === BUILTIN}
-                    The built-in agent runs on a connection's provider and key. It can't use Cruncha's tools yet.
+                    The built-in agent runs on a connection's provider and key, with the document's tools only.
                   {:else if (COMPATIBLE[editing] ?? []).length}
                     Or an API key: add a {COMPATIBLE[editing]!.map((p) => providerOf(p)?.label ?? p).join(" or ")} connection below.
                   {:else}
@@ -686,6 +702,9 @@
   .card h3 { margin-top: 0; }
   .note, .hint { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
   .hint { margin: 4px 0 0; font-size: 12px; }
+  label.outside { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+  .reach { padding: 4px 6px; border-radius: 4px; background: var(--sunken); color: var(--text); margin-bottom: 8px; }
+  .reach.computer { background: var(--warn-bg); }
   .list { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
   .row { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-top: 1px solid var(--border); }
   .row:first-child { border-top: none; }

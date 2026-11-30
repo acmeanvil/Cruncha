@@ -66,6 +66,22 @@ pub struct CommitView {
     pub notes: Vec<String>,
 }
 
+/// A commit for the debug log: how many changes of each kind (`3 change(s): 2 calc, 1 deleted`),
+/// never what they say (ADR-0029's privacy rule; ADR-0032 AGENT-2).
+fn change_kinds(changes: &[ChangeView]) -> String {
+    let mut kinds: std::collections::BTreeMap<&str, usize> = Default::default();
+    for c in changes {
+        *kinds
+            .entry(match c {
+                ChangeView::Upsert { cell } => cell.kind.as_str(),
+                ChangeView::Delete { .. } => "deleted",
+            })
+            .or_default() += 1;
+    }
+    let parts: Vec<String> = kinds.iter().map(|(k, n)| format!("{n} {k}")).collect();
+    format!("{} change(s): {}", changes.len(), parts.join(", "))
+}
+
 /// A note for each saved prose cell that shows an image this document has no file for (with
 /// [`Session::with_assets`], a hash it doesn't hold and no open document had): the block shows
 /// a missing image, and the user is told why (ADR-0032 UI-11).
@@ -1884,7 +1900,9 @@ impl Session {
     /// A calc cell's `defines` and `reads` are recomputed from its source, so the stored names
     /// are always the evaluator's.
     pub async fn commit(&mut self, changes: Vec<ChangeView>, message: &str) -> Result<CommitView> {
-        let _op = crate::applog::Op::new("store", format!("commit {} change(s): {}", changes.len(), message.lines().next().unwrap_or_default()));
+        // Counts and kinds only: the message quotes the cell it changed (ADR-0032 AGENT-2), and
+        // stays in the history, where it belongs.
+        let _op = crate::applog::Op::new("store", format!("commit {}", change_kinds(&changes)));
         let changes: Vec<Change> = changes
             .into_iter()
             .map(|c| match c {

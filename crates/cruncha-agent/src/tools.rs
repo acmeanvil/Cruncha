@@ -105,13 +105,21 @@ fn kind_of(name: &str) -> ToolKind {
 
 fn title_of(name: &str, args: &Value) -> String {
     let arg = |k: &str| args[k].as_str().map(str::to_owned);
-    match name {
+    let title = match name {
         "explain" => format!("Explain {}", arg("cell_id").unwrap_or_default()),
         "propose_edit" => format!("Propose: {}", arg("message").unwrap_or_else(|| "an edit".into())),
         LOAD_SKILL => format!("Load skill {}", arg("name").unwrap_or_default()),
         other => other.replace('_', " "),
+    };
+    // The tool card names another document the call acts on (ADR-0039, AGENT-4).
+    let from = args["from"]["document"].as_str().map(|d| format!("from {d}"));
+    let on = arg("document").map(|d| format!("in {d}"));
+    match [from, on].into_iter().flatten().collect::<Vec<_>>() {
+        w if w.is_empty() => title,
+        w => format!("{title} ({})", w.join(", ")),
     }
 }
+
 
 /// Run one tool call and return the text the model sees (`error: …` when it failed).
 pub async fn run(ctx: &Ctx<'_>, name: &str, args: &str, id: &str) -> agent_client_protocol::Result<String> {
@@ -192,4 +200,18 @@ pub async fn run_with_images(
             (format!("error: {e}"), vec![])
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_tool_card_names_the_other_document() {
+        let t = |name: &str, args: serde_json::Value| super::title_of(name, &args);
+        assert_eq!(t("read_doc", serde_json::json!({})), "read doc");
+        assert_eq!(t("read_doc", serde_json::json!({"document": "beam"})), "read doc (in beam)");
+        assert_eq!(
+            t("propose_copy", serde_json::json!({"from": {"document": "a", "cell_ids": []}, "document": "b"})),
+            "propose copy (from a, in b)"
+        );
+    }
 }

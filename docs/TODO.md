@@ -26,7 +26,10 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0041 | 6. A document or house-style language that picks the CJK face | Not started | Later |
 | 0032 | Package 12 (left over). An automated test that draws a real Plotly figure into a report | Not started | Needs the app's window; a manual check is in `0032/a5-reports.md` |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
-| 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
+| 0039 | The owner accepts ADR-0039 (adapter agents: built, aeaa797) and checks the list in ADR-0032's Progress | **Partial** | |
+| 0039 | 6. Confine adapter agents with the OS sandbox, per platform | Not started | Later |
+| 0039 | 7. A grant for the external server's access to other open documents | Not started | |
+| 0032 | Package 14 (left over). An "accepted from AI, not yet run" label on a cell; remove a document's agent folder when its trust is forgotten; mark a document private; uncaught page errors log their message and stack | Not started | |
 | 0032 | Package 15 (left over). The owner checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
 | 0032 | Package 16. Docs follow the code (every DOC finding), last | Not started | |
 | 0032 | Package 17. The Linux sandbox (PLAT-1): ADR-0040 | Not started | |

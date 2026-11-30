@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ported from looking_glass (crates/lg-acp/src/lib.rs), Copyright (c) 2026 acmeanvil, MIT License;
 // see LICENSE-LOOKING-GLASS. Changes for Cruncha: sessions get MCP servers (`mcpServers`), and the
-// client offers agents no file system or terminal (no remote agents either): an agent touches a
-// Cruncha document only through cruncha-mcp (ADR-0009).
+// client offers agents no file system or terminal (no remote agents either) and refuses every such
+// request; permission requests for actions outside the document are refused by default; agents
+// start without the variables the app removes (ADR-0009, ADR-0039).
 
 //! ACP client for Cruncha's agent panel.
 //!
@@ -13,18 +14,19 @@
 
 pub mod model;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::v1::ConnectionTo;
 use agent_client_protocol::v1::schema::{
-    self as acp, CancelNotification, ClientCapabilities, ContentBlock, Implementation, InitializeRequest,
-    LoadSessionRequest, NewSessionRequest, PromptRequest, RequestPermissionOutcome, RequestPermissionRequest,
-    RequestPermissionResponse, SelectedPermissionOutcome, SessionNotification, SessionUpdate,
-    SetSessionConfigOptionRequest, TextContent,
+    self as acp, CancelNotification, ClientCapabilities, ContentBlock, CreateTerminalRequest, Implementation,
+    InitializeRequest, KillTerminalRequest, LoadSessionRequest, NewSessionRequest, PromptRequest, ReadTextFileRequest,
+    ReleaseTerminalRequest, RequestPermissionOutcome, RequestPermissionRequest, RequestPermissionResponse,
+    SelectedPermissionOutcome, SessionNotification, SessionUpdate, SetSessionConfigOptionRequest, TerminalOutputRequest,
+    TextContent, WaitForTerminalExitRequest, WriteTextFileRequest,
 };
 use agent_client_protocol::{AcpAgent, AcpAgentConfig, Agent, Client, LineDirection};
 use futures::channel::{mpsc, oneshot};
@@ -44,8 +46,25 @@ pub struct McpServerSpec {
     pub bridge: Option<PathBuf>,
 }
 
+/// What the client does with a permission request for an action outside the document (a tool
+/// of kind edit, delete, move, execute or fetch; ADR-0039).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OutsidePolicy {
+    /// Answer it at once with the agent's reject option (or `cancelled`), and report
+    /// [`Event::Refused`]; the user never sees a prompt.
+    #[default]
+    Refuse,
+    /// Show the prompt, without its "always" answers: each action is decided once.
+    Ask,
+}
+
+/// Whether a tool of this kind acts outside the document: files, commands or the web.
+pub fn acts_outside(kind: ToolKind) -> bool {
+    matches!(kind, ToolKind::Edit | ToolKind::Delete | ToolKind::Move | ToolKind::Execute | ToolKind::Fetch)
+}
+
 /// How to launch an agent.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct AgentSpec {
     /// Human-readable name shown in the UI.
     pub name: String,
@@ -58,6 +77,12 @@ pub struct AgentSpec {
     pub resume: Option<String>,
     /// MCP servers for the session (Cruncha's own, over HTTP).
     pub mcp_servers: Vec<McpServerSpec>,
+    /// Permission requests for actions outside the document.
+    pub outside: OutsidePolicy,
+    /// Variables of the app's environment the agent doesn't get (API keys of other providers;
+    /// ADR-0039), unless `env` sets them. Removed on Unix; set empty on Windows, where the
+    /// launcher can't remove one.
+    pub env_remove: Vec<String>,
 }
 
 /// Commands from the UI to the agent connection.
@@ -124,15 +149,56 @@ fn mcp_servers(spec: &AgentSpec) -> Vec<acp::McpServer> {
         .collect()
 }
 
+/// The program, arguments and variables to start `spec` with. On Unix the variables to remove
+/// go through `/usr/bin/env -u …`, since the launcher can only add variables.
+fn launch(spec: &AgentSpec) -> AcpAgentConfig {
+    let remove: Vec<&String> = spec.env_remove.iter().filter(|v| !spec.env.contains_key(*v)).collect();
+    let mut config = if cfg!(unix) && !remove.is_empty() {
+        let mut args: Vec<String> = Vec::new();
+        for v in &remove {
+            args.extend(["-u".to_owned(), (*v).clone()]);
+        }
+        args.push("--".into());
+        args.push(spec.command.display().to_string());
+        args.extend(spec.args.iter().cloned());
+        AcpAgentConfig::new("/usr/bin/env").args(args)
+    } else {
+        let mut c = AcpAgentConfig::new(resolve_program(&spec.command)).args(spec.args.clone());
+        for v in &remove {
+            c = c.env(v.as_str(), "");
+        }
+        c
+    };
+    for (k, v) in &spec.env {
+        config = config.env(k, v);
+    }
+    config
+}
+
+/// Cruncha offers agents no file system or terminal (ADR-0039): every such request is refused,
+/// whether or not the agent was told.
+fn no_fs_or_terminal(what: &str) -> agent_client_protocol::Error {
+    agent_client_protocol::Error::new(
+        agent_client_protocol::ErrorCode::METHOD_NOT_FOUND,
+        format!("Cruncha gives agents no {what}: the document is reached through the cruncha MCP tools"),
+    )
+}
+
+/// The answer to `req` without asking the user: its reject option, or `cancelled`.
+fn refusal(req: &RequestPermissionRequest) -> RequestPermissionOutcome {
+    let pick = |k: acp::PermissionOptionKind| req.options.iter().find(|o| o.kind == k);
+    match pick(acp::PermissionOptionKind::RejectOnce).or_else(|| pick(acp::PermissionOptionKind::RejectAlways)) {
+        Some(o) => RequestPermissionOutcome::Selected(SelectedPermissionOutcome::new(o.option_id.clone())),
+        None => RequestPermissionOutcome::Cancelled,
+    }
+}
+
 async fn run(
     spec: AgentSpec,
     mut commands: mpsc::UnboundedReceiver<Command>,
     events: mpsc::UnboundedSender<Event>,
 ) -> Result<(), agent_client_protocol::Error> {
-    let mut config = AcpAgentConfig::new(resolve_program(&spec.command)).args(spec.args.clone());
-    for (k, v) in &spec.env {
-        config = config.env(k, v);
-    }
+    let config = launch(&spec);
     let stderr_events = events.clone();
     let agent = AcpAgent::new(config).with_debug(move |line, direction| {
         if matches!(direction, LineDirection::Stderr) {
@@ -143,12 +209,24 @@ async fn run(
     let notif_events = events.clone();
     let perm_events = events.clone();
     let next_permission = Arc::new(AtomicU64::new(1));
+    // Each tool call's kind, as the agent gave it (a permission request may leave it out).
+    let kinds: Arc<Mutex<HashMap<String, ToolKind>>> = Arc::default();
+    let kinds_seen = kinds.clone();
+    let outside = spec.outside;
 
     Client
         .v1()
         .name("cruncha")
         .on_receive_notification(
             async move |n: SessionNotification, _cx| {
+                let seen = match &n.update {
+                    SessionUpdate::ToolCall(t) => Some((t.tool_call_id.to_string(), t.kind)),
+                    SessionUpdate::ToolCallUpdate(u) => u.fields.kind.map(|k| (u.tool_call_id.to_string(), k)),
+                    _ => None,
+                };
+                if let Some((id, k)) = seen {
+                    kinds_seen.lock().unwrap().insert(id, k.into());
+                }
                 for ev in translate_update(n.update) {
                     let _ = notif_events.unbounded_send(ev);
                 }
@@ -158,17 +236,32 @@ async fn run(
         )
         .on_receive_request(
             async move |req: RequestPermissionRequest, responder, cx: ConnectionTo<Agent>| {
+                let tool_call_id = req.tool_call.tool_call_id.to_string();
+                let kind = req
+                    .tool_call
+                    .fields
+                    .kind
+                    .map(ToolKind::from)
+                    .or_else(|| kinds.lock().unwrap().get(&tool_call_id).copied());
+                let title = req.tool_call.fields.title.clone().unwrap_or_else(|| "Permission requested".into());
+                let out = kind.is_some_and(acts_outside);
+                if out && outside == OutsidePolicy::Refuse {
+                    let _ = perm_events.unbounded_send(Event::Refused { title, kind: kind.unwrap_or(ToolKind::Other) });
+                    return responder.respond(RequestPermissionResponse::new(refusal(&req)));
+                }
                 // Waiting for the user must not hold the dispatch loop, so the wait happens in
                 // a spawned task.
                 let (reply_tx, reply_rx) = oneshot::channel();
                 let prompt = PermissionPrompt {
                     id: next_permission.fetch_add(1, Ordering::Relaxed),
-                    tool_call_id: req.tool_call.tool_call_id.to_string(),
-                    title: req.tool_call.fields.title.clone().unwrap_or_else(|| "Permission requested".into()),
+                    tool_call_id,
+                    title,
                     options: req
                         .options
                         .iter()
                         .map(|o| PermissionChoice { id: o.option_id.to_string(), label: o.name.clone(), kind: o.kind.into() })
+                        // An action outside the document is decided each time (ADR-0039).
+                        .filter(|o| !(out && matches!(o.kind, PermissionKind::AllowAlways | PermissionKind::RejectAlways)))
                         .collect(),
                     reply: PermissionReply(Some(reply_tx)),
                 };
@@ -182,6 +275,36 @@ async fn run(
                     responder.respond(RequestPermissionResponse::new(outcome))
                 })
             },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: ReadTextFileRequest, responder, _cx| responder.respond_with_error(no_fs_or_terminal("file system")),
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: WriteTextFileRequest, responder, _cx| responder.respond_with_error(no_fs_or_terminal("file system")),
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: CreateTerminalRequest, responder, _cx| responder.respond_with_error(no_fs_or_terminal("terminal")),
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: TerminalOutputRequest, responder, _cx| responder.respond_with_error(no_fs_or_terminal("terminal")),
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: ReleaseTerminalRequest, responder, _cx| responder.respond_with_error(no_fs_or_terminal("terminal")),
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: WaitForTerminalExitRequest, responder, _cx| {
+                responder.respond_with_error(no_fs_or_terminal("terminal"))
+            },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_: KillTerminalRequest, responder, _cx| responder.respond_with_error(no_fs_or_terminal("terminal")),
             agent_client_protocol::on_receive_request!(),
         )
         .connect_with(agent, async move |cx: ConnectionTo<Agent>| {
