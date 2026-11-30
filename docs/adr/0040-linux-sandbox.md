@@ -185,6 +185,42 @@ The Linux versions of the existing sandbox tests run on CI's `rust` job (ubuntu-
 
 **`CRUNCHA_TEST_REQUIRE_CELLS=1`** (set by CI's Linux job) turns every "no Python environment / no Rust toolchain / no sandbox; skipping" into a failure. A skip elsewhere is printed, as before.
 
+### 7. The linker is named by its path on Linux
+
+A cell's `rustc` gets `-C linker=<toolchain>/lib/rustlib/<host>/bin/wasm-component-ld` on Linux.
+
+Named only by its file name, rustc searched `PATH` for it itself, before starting anything. The search failed with `EACCES` at the first folder the sandbox hides (`/usr/bin`), so the build reported "could not exec the linker".
+
+How it was found: the linker started fine in the sandbox, both by itself and from `sh` (`tests/build_sandbox.rs` `the_linker_starts_in_the_build_sandbox`). `strace` on CI then showed that rustc never got as far as a `clone` for it.
+
+`wasm-component-ld` then starts `rust-lld` by its own path search, which works because it uses `execvp`. macOS and Windows are unchanged.
+
+## Measured (2026-11-30, CI)
+
+**Run 46491538729**, on the `ubuntu-24.04` runner (kernel 7.0.0-1020-azure, Landlock ABI 8). The sandbox step passed with `CRUNCHA_TEST_REQUIRE_CELLS=1`, so nothing skipped:
+- `cruncha-kernel-py`:
+  - unit tests: 15, among them `sandbox::linux::tests` and the Linux runs of `a_confined_program_sees_only_its_trees_and_environment` and `a_confined_program_starts_programs_from_its_trees_only`;
+  - `escape.rs`: 5, every probe as expected, including the 18 Linux ones;
+  - `kernel.rs`: 6, including `the_sandboxed_worker_computes_but_reaches_nothing`;
+  - `limits.rs`: 6.
+- `cruncha-kernel-rs`:
+  - unit tests: 17;
+  - `build_sandbox.rs`: 5;
+  - `cell.rs`: 1;
+  - `rust_cells.rs`: 2;
+  - `stop.rs`: 1.
+
+The escape probe's metadata lines on Linux read `stat a user file: ALLOWED 'size 6 mtime …'` and `exists a user file: ALLOWED`, as §2 says. Every file, network, process and other-process probe was refused:
+- `EACCES` from Landlock or from the `socket` refusal;
+- `EPERM` from the filter;
+- `ENOSYS` for `clone3` and `io_uring`.
+
+A NumPy, SciPy, Polars and matplotlib cell ran in the sandbox.
+
+**The workspace tests could not finish in that run.** The runner ran out of disk while linking (`ld` bus error), so the job now frees the SDKs it doesn't use first.
+
+**Run 46507037559: every job green** (`rust`, `windows`, `python`, `frontend`, `licenses`). The sandbox step passed as above, and the app's 172 backend tests passed on Linux with Python and Rust cells confined (`code_cell_tests`, `stop_tests` and `limits_tests` among them). No test skipped.
+
 ## Options Considered
 
 ### Option A: Landlock + seccomp + `no_new_privs`, applied in `pre_exec` (chosen)
@@ -256,8 +292,8 @@ Applying the rules in the child after `fork` keeps one process and no launcher. 
 
 ## Action Items
 
-1. [ ] `sandbox::linux`: support check, Landlock ruleset, seccomp filter, the `pre_exec` hook; `Sandbox::command` and `Rules::command` use it; `sandbox::available()`.
-2. [ ] The page: `PythonStatus.sandboxError`; the trust banner says the truth on every platform.
-3. [ ] The Linux tests: `sandbox::tests`, the escape probe with the Linux probes, limits, the Rust build sandbox, the app's code-cell, stop and limits tests; `CRUNCHA_TEST_REQUIRE_CELLS`.
-4. [ ] CI: the `rust` job sets up the Python environment and the Rust toolchain and runs every one of them.
+1. [x] `sandbox::linux`: support check, Landlock ruleset, seccomp filter, the `pre_exec` hook; `Sandbox::command` and `Rules::command` use it; `sandbox::available()`. *(2026-11-30, branch `linux-sandbox`; the linker by path, §7.)*
+2. [x] The page: `PythonStatus.sandboxError`; the trust banner says the truth on every platform. *(`App.trust.test.ts`.)*
+3. [x] The Linux tests: `sandbox::tests`, the escape probe with the Linux probes, limits, the Rust build sandbox, the app's code-cell, stop and limits tests; `CRUNCHA_TEST_REQUIRE_CELLS`. *(Kernel tests green on CI run 46491538729; the app's on the run after it, see Measured.)*
+4. [x] CI: the `rust` job sets up the Python environment and the Rust toolchain and runs every one of them.
 5. [ ] Later: a metadata right, if a Landlock ABI adds one; pathname Unix sockets (ABI 9) as a second line behind the `socket` refusal.
