@@ -18,9 +18,9 @@ locator = "Secs. 4.14-4.15 (pp. 166-173), Figs. 4.42e and 4.44"
 
 [[tests]]
 name = "Juvinall Fig. 4.44: 25 × 50 mm steel beam, Sy 300 MPa, yielded 10 mm deep"
-source = "Juvinall 5th Sec. 4.15, Fig. 4.44 (pp. 171-173), Lacewing Lab residual_stress_test: M = 4125 N·m; residual −96 MPa at the surface, 62 MPa at the core edge; 1083 N·m holds it straight; 2125 N·m the other way stays elastic"
+source = "Juvinall 5th Sec. 4.15, Fig. 4.44 (pp. 171-173), Lacewing Lab residual_stress_test: M = 4125 N·m; residual −96 MPa at the surface, 62 MPa at the core edge; 1083 N·m holds it straight; 2125 N·m the other way stays elastic, and 4125 N·m the same way (Fig. 4.44d); the elastic core is 2 × 15 mm deep"
 inputs = { b = "25 mm", h = "50 mm", S_y = "300 MPa", E = "200 GPa", M = "4125 N·m", M_r = "2000 N·m" }
-expect = { M_e = "3125 N·m", M_p = "4687.5 N·m", a_y = "10 mm", "σ_(r,s)" = "-96 MPa", "σ_(r,c)" = "62.4 MPa", M_s = "1083.33 N·m", "M_rev" = "2125 N·m" }
+expect = { M_e = "3125 N·m", M_p = "4687.5 N·m", y_e = "15 mm", a_y = "10 mm", "σ_(r,s)" = "-96 MPa", "σ_(r,c)" = "62.4 MPa", M_s = "1083.33 N·m", M_fwd = "4125 N·m", "M_rev" = "2125 N·m" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -34,9 +34,9 @@ checks = "pass"
 
 [[tests]]
 name = "Below the yield moment: nothing is left behind"
-source = "By hand: Me = 250 MPa × 20 × 40²/6 mm³ = 1333 N·m > 1000 N·m, so the beam stays elastic"
+source = "By hand: Me = 250 MPa × 20 × 40²/6 mm³ = 1333 N·m > 1000 N·m, so the beam stays elastic: the core is the whole half-depth, 20 mm, and the elastic capacity is still Me"
 inputs = { b = "20 mm", h = "40 mm", S_y = "250 MPa", E = "200 GPa", M = "1000 N·m", M_r = "1000 N·m" }
-expect = { a_y = "0 mm", "σ_(r,s)" = "0 MPa", "κ_r" = "0 m^-1" }
+expect = { y_e = "20 mm", a_y = "0 mm", "σ_(r,s)" = "0 MPa", M_fwd = "1333.333333333 N·m", "κ_r" = "0 m^-1" }
 tolerance = "1e-9"
 checks = "pass"
 

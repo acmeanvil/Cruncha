@@ -30,7 +30,7 @@ locator = "ANSI B4.1 Tables 3 to 9, pp. 631-641 (inch classes, Example 1 p. 632)
 name = "Shigley Ex. 7-7: 34 mm H11/c11 loose running fit"
 source = "Lacewing Lab iso_fits_test, after Shigley 10th Example 7-7: H11 0/+0.160, c11 −0.120/−0.280 mm (IT11 0.160, c's fundamental deviation −0.120): hole 34.000 to 34.160, shaft 33.720 to 33.880; clearance 0.120 to 0.440 mm"
 inputs = { D = "34 mm", ES = "160 µm", EI = "0 µm", es = "-120 µm", ei = "-280 µm" }
-expect = { "D_(h,max)" = "34.160 mm", "D_(h,min)" = "34.000 mm", d_max = "33.880 mm", d_min = "33.720 mm", T_h = "0.160 mm", T_s = "0.160 mm", C_max = "0.440 mm", C_min = "0.120 mm" }
+expect = { "D_(h,max)" = "34.160 mm", "D_(h,min)" = "34.000 mm", d_max = "33.880 mm", d_min = "33.720 mm", T_h = "0.160 mm", T_s = "0.160 mm", C_max = "0.440 mm", C_min = "0.120 mm", fit = "\"clearance\"" }
 tolerance = "1e-9"
 checks = "pass"
 
@@ -38,7 +38,7 @@ checks = "pass"
 name = "40 mm H7/s6 medium drive fit"
 source = "Lacewing Lab iso_fits_test (Machinery's 26th Table 13 at 40 mm): H7 0/+25 µm, s6 +43/+59 µm, interference 0.018 to 0.059 mm"
 inputs = { D = "40 mm", ES = "25 µm", EI = "0 µm", es = "59 µm", ei = "43 µm" }
-expect = { C_max = "-0.018 mm", C_min = "-0.059 mm", d_max = "40.059 mm", "D_(h,max)" = "40.025 mm" }
+expect = { C_max = "-0.018 mm", C_min = "-0.059 mm", d_max = "40.059 mm", "D_(h,max)" = "40.025 mm", fit = "\"interference\"" }
 tolerance = "1e-9"
 checks = "pass"
 
@@ -54,7 +54,7 @@ checks = "pass"
 name = "40 mm H7/k6 locational transition fit"
 source = "Lacewing Lab iso_fits (Machinery's 26th Tables 22 and 23, row 30-50 mm): H7 0/+25 µm, k6 +2/+18 µm; clearance 0.023 to interference 0.018 mm"
 inputs = { D = "40 mm", ES = "25 µm", EI = "0 µm", es = "18 µm", ei = "2 µm" }
-expect = { C_max = "0.023 mm", C_min = "-0.018 mm" }
+expect = { C_max = "0.023 mm", C_min = "-0.018 mm", fit = "\"transition\"" }
 tolerance = "1e-9"
 checks = "pass"
 

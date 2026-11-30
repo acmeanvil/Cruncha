@@ -36,9 +36,9 @@ checks = "pass"
 
 [[tests]]
 name = "The same shoulder: the fits' own values"
-source = "By hand: t = 3 mm, t/r = 1, 2t/D = 0.157 89; Chart 3.10 C1..C4 = 2.022, −2.468, 2.091, −0.648 give Kt = 1.6819; Chart 3.4 C = 1.984, −2.063, 1.931, −0.855 give 1.7030; Chart 3.12 C = 1.613, −1.853, 2.052, −0.804 give Kts = 1.3684. √a = 0.062 235 √in (bending), 0.047 254 √in (torsion) at 100.08 kpsi; √r = 0.343 68 √in; q = 0.846 68, qs = 0.879 12. σb = 32 × 150 N·m/(π 32³ mm³) = 46.627 MPa; Kf = 1 + 0.846 68 × 0.681 90 = 1.577 35."
-inputs = { D = "38 mm", d = "32 mm", r = "3 mm", S_ut = "690 MPa", M = "150 N·m" }
-expect = { K_tb = "1.68190", K_ta = "1.70304", K_ts = "1.36841", q = "0.846677", q_s = "0.879124", K_fb = "1.577345", "σ_b" = "46.6274 MPa" }
+source = "By hand: t = 3 mm, t/r = 1, 2t/D = 0.157 89; Chart 3.10 C1..C4 = 2.022, −2.468, 2.091, −0.648 give Kt = 1.6819; Chart 3.4 C = 1.984, −2.063, 1.931, −0.855 give 1.7030; Chart 3.12 C = 1.613, −1.853, 2.052, −0.804 give Kts = 1.3684. √a = 0.062 235 √in (bending), 0.047 254 √in (torsion) at 100.08 kpsi; √r = 0.343 68 √in; q = 0.846 68, qs = 0.879 12. σb = 32 × 150 N·m/(π 32³ mm³) = 46.627 MPa; Kf = 1 + 0.846 68 × 0.681 90 = 1.577 35. With 10 kN and 100 N·m as well: σa = 4P/(πd²) = 12.434 MPa, Kfa = 1 + 0.846 68 × 0.703 04 = 1.595 25; σb,max = 78.422, σb,f = 73.548 MPa; τ = 16T/(πd³) = 15.542 MPa, τmax = 21.269, τf = 20.576 MPa."
+inputs = { D = "38 mm", d = "32 mm", r = "3 mm", S_ut = "690 MPa", P = "10 kN", M = "150 N·m", T = "100 N·m" }
+expect = { K_tb = "1.68190", K_ta = "1.70304", K_ts = "1.36841", q = "0.846677", q_s = "0.879124", K_fb = "1.577345", "σ_b" = "46.6274 MPa", K_fa = "1.595247", "σ_a" = "12.43398 MPa", "σ_(b,max)" = "78.42244 MPa", "σ_(b,f)" = "73.54755 MPa", "τ_max" = "21.26854 MPa", "τ_f" = "20.57640 MPa" }
 tolerance = "1e-4"
 checks = "pass"
 

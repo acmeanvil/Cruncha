@@ -173,3 +173,50 @@ fn the_shape_tables_insert_values_as_their_sources_print_them() {
     assert!((si(&vars, "I_w") / 0.01f64.powi(6) - 12980.0).abs() < 1e-6);
     assert!((si(&vars, "I_y") / 0.01f64.powi(4) - 1943.0).abs() < 1e-9);
 }
+
+/// The EN I, H and channel tables compute their radii from the row's I and A (ADR-0032 TPL-1:
+/// the V2026-1 programme prints them to one decimal, cut short for I and H sections). Expected:
+/// √(I/A) worked from the programme's printed I and A (pp. 56-57, 62-63, 108-109); for IPE 200
+/// and HE 200 B it agrees with the three-figure radii of earlier ArcelorMittal catalogues.
+#[test]
+fn the_en_tables_compute_their_radii_of_gyration() {
+    let cm = |rel: &str, size: &str, name: &str| si(&evaluate(&table_cells(&built_in(rel), size, None).unwrap()), name) / 0.01;
+    let (ipe, heb, upn) = (
+        "structural/shapes/en/structural.tables.en.ipe.cruncha.md",
+        "structural/shapes/en/structural.tables.en.heB.cruncha.md",
+        "structural/shapes/en/structural.tables.en.upn.cruncha.md",
+    );
+    for (t, size, name, want) in [
+        (ipe, "IPE 80", "i_z", (8.489f64 / 7.6).sqrt()),     // 1.057; printed 1.0
+        (ipe, "IPE 200", "i_y", (1943f64 / 28.5).sqrt()),    // 8.257; printed 8.2; earlier catalogues 8.26
+        (ipe, "IPE 200", "i_z", (142.3f64 / 28.5).sqrt()),   // 2.234; printed 2.2; earlier catalogues about 2.24
+        (heb, "HE 200 B", "i_y", (5696f64 / 78.1).sqrt()),   // 8.540; printed 8.5; earlier catalogues 8.54
+        (heb, "HE 200 B", "i_z", (2003f64 / 78.1).sqrt()),   // 5.064; printed 5.0; earlier catalogues 5.07
+        (heb, "HE 300 B", "i_y", (25160f64 / 149.1).sqrt()), // 12.99; printed 12.9
+        (upn, "UPN 65", "i_z", (14.1f64 / 9.0).sqrt()),      // 1.252; printed (rounded up) 1.3
+    ] {
+        let got = cm(t, size, name);
+        assert!((got - want).abs() < 1e-9 * want, "{size} {name}: {got} cm, want {want}");
+    }
+    // The tables carry no radius column of their own: a row inserts i_y and i_z only once.
+    let cells = table_cells(&built_in(ipe), "IPE 200", None).unwrap();
+    assert_eq!(calcs(&cells).iter().filter(|(s, _)| s.starts_with("i_z =")).count(), 1);
+}
+
+/// ADM 2015 Part V Tables 5 and 11 (taper flanges) print the average flange thickness as `t`
+/// and the tip thickness as `tf` (pp. V-8, V-15; C 6 × 3.63: t 0.343 in, tf 0.200 in). The
+/// columns say which is which, since this table's `t_f` is the average (ADR-0032 TPL-4).
+#[test]
+fn the_adm_taper_flange_tables_say_which_thickness_is_which() {
+    for rel in ["structural/shapes/aluminum/structural.tables.adm.table5.cruncha.md", "structural/shapes/aluminum/structural.tables.adm.table11.cruncha.md"] {
+        let t = built_in(rel);
+        let table = t.manifest.table.as_ref().unwrap();
+        let name = |var: &str| table.columns.iter().find(|c| c.var == var).unwrap().name.clone();
+        assert_eq!(name("t_f"), "Average flange thickness (the ADM's t)", "{rel}");
+        assert_eq!(name("t_1"), "Flange tip thickness (the ADM's tf)", "{rel}");
+    }
+    let vars = evaluate(&table_cells(&built_in("structural/shapes/aluminum/structural.tables.adm.table5.cruncha.md"), "C 6 × 3.63", None).unwrap());
+    let inch = 0.0254;
+    assert!((si(&vars, "t_f") / inch - 0.343).abs() < 1e-9);
+    assert!((si(&vars, &cruncha_lang::hurmet::check_for_numeric_subscript("t_1")) / inch - 0.200).abs() < 1e-9);
+}

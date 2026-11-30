@@ -30,7 +30,7 @@ locator = "BS 4500 Tables 22 and 23 (standard tolerances, shaft fundamental devi
 name = "Hand check: 40 mm H7/g6 sliding fit, unrounded"
 source = "By hand: D = √(30 × 50) = 38.72983 mm, i = 0.45 × 38.72983^(1/3) + 0.001 × 38.72983 = 1.561243 µm, IT7 = 16i = 24.97989, IT6 = 10i = 15.61243, es = −2.5 × 38.72983^0.34 = −8.667134, ei = −24.27956 µm; clearance 8.667 to 49.259 µm"
 inputs = { D_1 = "30 mm", D_2 = "50 mm", n_h = "7", n_s = "6", pos = "4" }
-expect = { D = "38.72983346 mm", i = "1.5612430 µm", IT_h = "24.979888 µm", IT_s = "15.612430 µm", es = "-8.6671342 µm", ei = "-24.279564 µm", C_min = "8.6671342 µm", C_max = "49.259452 µm" }
+expect = { D = "38.72983346 mm", i = "1.5612430 µm", IT_h = "24.979888 µm", IT_s = "15.612430 µm", es = "-8.6671342 µm", ei = "-24.279564 µm", C_min = "8.6671342 µm", C_max = "49.259452 µm", "D_(h,max)" = "38.75481335 mm", "D_(h,min)" = "38.72983346 mm", d_max = "38.72116633 mm", d_min = "38.70555390 mm" }
 tolerance = "1e-6"
 checks = "pass"
 

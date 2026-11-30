@@ -22,6 +22,13 @@ source = "Lacewing Lab's opening case, Den Hartog §61a's example in SI. By hand
 inputs = { I = "2.064512 kg·m^2", "Ω" = "10000 rpm", a = "0.2032 m", "φ_0" = "45°", T = "10 s" }
 expect = { "ω" = "0.49348022 rad/s", M = "1066.8805 N·m", F = "5250.3962 N" }
 tolerance = "1e-7"
+[[tests]]
+name = "Den Hartog §61a as published: a rotor of unit mass (1 lb·in⁻¹·s²), k = 8 in"
+source = "Den Hartog, Mechanics (1948), §61, p. 327: Laval turbine disk athwartships in a destroyer, 10 000 rpm, radius of gyration 8 in (I = 64m lb·in·s²), bearings 8 in apart, rolling 45° each way in 10 s; the book gives ω = 0.5 rad/s, M = 33 500m lb·in and a bearing force of 4 200m lb. Taken with m = 1; the book rounds ω to 0.5 and Ω to 1 050 rad/s, so the exact results are 1.3 to 1.6 % lower"
+basis = "published"
+inputs = { I = "64 lbf·in·s^2", "Ω" = "10000 rpm", a = "8 in", "φ_0" = "45°", T = "10 s" }
+expect = { "ω" = "0.5 rad/s", M = "33500 lbf·in", F = "4200 lbf" }
+tolerance = "2%"
 +++
 
 ## Gyroscopic couple in a rolling vessel

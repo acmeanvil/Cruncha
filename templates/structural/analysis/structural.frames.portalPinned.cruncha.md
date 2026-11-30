@@ -44,6 +44,15 @@ inputs = { L = "8 m", h = "4 m", I_b = "2e8 mm^4", I_c = "1e8 mm^4", E = "200 GP
 expect = { H_A = "8 kN", H_D = "-8 kN", V_A = "40 kN", M_B = "-32 kN·m", M_C = "-32 kN·m", M_mid = "48 kN·m", "Δ" = "0 mm" }
 tolerance = "1e-9"
 checks = "pass"
+
+[[tests]]
+name = "10 m × 5 m frame, k = 1.25, 12 kN/m and 30 kN, by a stiffness solution"
+source = "Other method: a plane-frame direct stiffness solution written for this check (four Euler-Bernoulli elements, the beam split at mid-span, the uniform load as fixed-end forces, members made axially rigid exactly by constraining the joints to one sway), giving reactions, member-end moments and the sway with no closed form: HA −4.0909091, HD −25.909091, VA 45, VD 75 kN; MB 20.454545, MC −129.54545, mid-span 95.454545 kN·m; Δ 36.458333 mm; gravity alone gives a thrust of 10.909091 kN"
+basis = "other-method"
+inputs = { L = "10 m", h = "5 m", I_b = "3e8 mm^4", I_c = "1.2e8 mm^4", E = "200 GPa", w = "12 kN/m", P = "30 kN" }
+expect = { k = "1.25", H_g = "10.90909091 kN", H_A = "-4.090909091 kN", H_D = "-25.90909091 kN", V_A = "45 kN", V_D = "75 kN", M_B = "20.45454545 kN·m", M_C = "-129.5454545 kN·m", M_mid = "95.45454545 kN·m", "Δ" = "36.45833333 mm" }
+tolerance = "1e-8"
+checks = "pass"
 +++
 
 ## Portal frame, pinned bases

@@ -43,9 +43,9 @@ checks = "pass"
 
 [[tests]]
 name = "DIN 2092 friction: three Ex. 1 springs nested in parallel, series A upper factors"
-source = "Lacewing Lab disc_spring_test, after Schnorr's Handbook p. 63: with wM = 0.03 and wR = 0.05, three in parallel load 12.36 % above the frictionless force (Formula 26: 1/(1 − 0.11)); 3 × 3712.442 N at s = 1 mm gives 12 513.85 N"
+source = "Lacewing Lab disc_spring_test, after Schnorr's Handbook p. 63: with wM = 0.03 and wR = 0.05, three in parallel load 12.36 % above the frictionless force (Formula 26: 1/(1 − 0.11)); 3 × 3712.442 N at s = 1 mm gives 12 513.85 N. By hand at s1 = 0.3 mm: 3 × 1420.620 = 4261.861 N, 4788.608 N loading (/0.89), 3839.514 N unloading (/1.11)"
 inputs = { D_e = "45 mm", D_i = "22.4 mm", t = "1.75 mm", l_0 = "3.05 mm", "t′" = "1.75 mm", i = "1", n = "3", s_1 = "0.3 mm", s_2 = "1.0 mm", w_M = "0.03", w_R = "0.05" }
-expect = { f_R = "0.11", F_2 = "11137.33 N", "F_(2,load)" = "12513.85 N" }
+expect = { f_R = "0.11", F_1 = "4261.8609 N", "F_(1,load)" = "4788.6078 N", "F_(1,unload)" = "3839.5144 N", F_2 = "11137.33 N", "F_(2,load)" = "12513.85 N" }
 tolerance = "1e-5"
 
 [[tests]]
@@ -57,9 +57,9 @@ tolerance = "1e-6"
 
 [[tests]]
 name = "Hand check: four sets in series of two Ex. 1 springs, between 1.2 and 2.0 mm"
-source = "By hand, Formulas 17 to 25: L0 = 4(3.05 + 1.75) = 19.2 mm, smax = 5.2 mm, Lc = 14 mm; each spring at 0.3 and 0.5 mm: F1 = 2 × 1420.620 = 2841.241 N, F2 = 2 × 2193.460 = 4386.920 N, R2 = 2 × 3571.926 / 4 = 1785.963 N/mm, W2 = 8 × 585.251 = 4682.005 N·mm, W12 = 2907.452 N·mm; σIII = 401.772 and 644.993 MPa"
+source = "By hand, Formulas 17 to 25: L0 = 4(3.05 + 1.75) = 19.2 mm, smax = 5.2 mm, Lc = 14 mm; each spring at 0.3 and 0.5 mm: F1 = 2 × 1420.620 = 2841.241 N, F2 = 2 × 2193.460 = 4386.920 N, R2 = 2 × 3571.926 / 4 = 1785.963 N/mm, W2 = 8 × 585.251 = 4682.005 N·mm, W12 = 2907.452 N·mm; σIII = 401.772 and 644.993 MPa; K1 = 0.6961166, K2 = 1.2218091, K3 = 1.3810976, h0 = 1.3 mm, Fc = 2 × 4475.446 = 8950.892 N, L1 = 18.0 mm, σII at s1 = 194.990 MPa"
 inputs = { D_e = "45 mm", D_i = "22.4 mm", t = "1.75 mm", l_0 = "3.05 mm", "t′" = "1.75 mm", i = "4", n = "2", s_1 = "1.2 mm", s_2 = "2.0 mm", w_M = "0", w_R = "0" }
-expect = { L_0 = "19.2 mm", s_max = "5.2 mm", L_c = "14 mm", L_2 = "17.2 mm", F_1 = "2841.2406 N", F_2 = "4386.9205 N", R_2 = "1785.9628 N/mm", W_2 = "4682.0048 N·mm", W_12 = "2907.4519 N·mm", "σ_u" = "401.77237 MPa", "σ_o" = "644.99348 MPa", "σ_(II,2)" = "364.22520 MPa", "F_(2,load)" = "4386.9205 N" }
+expect = { K_1 = "0.69611660", K_2 = "1.2218091", K_3 = "1.3810976", K_4 = "1", h_0 = "1.3 mm", L_0 = "19.2 mm", s_max = "5.2 mm", L_c = "14 mm", F_c = "8950.8916 N", L_1 = "18.0 mm", L_2 = "17.2 mm", F_1 = "2841.2406 N", F_2 = "4386.9205 N", R_2 = "1785.9628 N/mm", W_2 = "4682.0048 N·mm", W_12 = "2907.4519 N·mm", "σ_(II,1)" = "194.98987 MPa", "σ_(III,1)" = "401.77237 MPa", "σ_u" = "401.77237 MPa", "σ_o" = "644.99348 MPa", "σ_(II,2)" = "364.22520 MPa", "F_(2,load)" = "4386.9205 N" }
 tolerance = "1e-6"
 checks = "pass"
 

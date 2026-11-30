@@ -42,9 +42,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Example B2's joint, concentric, n = 0.3"
-source = "By hand from the B2 resiliences: ΦK = δP/(δS + δP) = 0.781065/(2.248361 + 0.781065) = 0.257826 (through-bolted, δPZu = 0); Φ = n ΦK = 0.3 × 0.257826 = 0.0773478"
+source = "By hand from the B2 resiliences: with d3 = 16 − 1.22687 × 2 = 13.54626 mm (DIN 13), AN = 201.0619 mm², Ad3 = 144.1201 mm², ES = 205 000 N/mm²: head 0.5 × 16/(ES AN) = 0.1940914, shank 42/(ES AN) = 1.0189798, free thread 18/(ES Ad3) = 0.6092422, engaged thread 0.5 × 16/(ES Ad3) = 0.2707743 µm/kN; ΦK = δP/(δS + δP) = 0.781065/(2.248361 + 0.781065) = 0.257826 (through-bolted, δPZu = 0); Φ = n ΦK = 0.3 × 0.257826 = 0.0773478"
 inputs = { d = "16 mm", P = "2 mm", E_S = "205 GPa", l_K = "60 mm", l_1 = "42 mm", c_SK = "0.5", c_M = "0.4", E_M = "205 GPa", w = "1", d_W = "22.5 mm", d_h = "17 mm", D_A = "99 mm", "D_A′" = "99 mm", E_P = "110 GPa", n = "0.3", s_sym = "0 mm", f_Z = "11 µm" }
-expect = { "δ_S" = "2.248361 µm/kN", "δ_P" = "0.781065 µm/kN", "Φ_K" = "0.257826", "Φ" = "0.0773478" }
+expect = { "δ_SK" = "0.1940914 µm/kN", "δ₁" = "1.0189798 µm/kN", "δ_Gew" = "0.6092422 µm/kN", "δ_G" = "0.2707743 µm/kN", "δ_S" = "2.248361 µm/kN", "δ_P" = "0.781065 µm/kN", "Φ_K" = "0.257826", "Φ" = "0.0773478" }
 tolerance = "1e-5"
 checks = "pass"
 

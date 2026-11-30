@@ -25,7 +25,15 @@ locator = "Sec. 13-13, Eq. 13-32; Example 13-6"
 name = "Shigley Ex. 13-6: sun 20, planets 30, ring 80 held, sun at 100 rev/min clockwise"
 source = "Shigley 10th Example 13-6 (also Lacewing Lab gear_trains_test): e = −20/80 = −0.25; the arm turns at 20 rev/min clockwise and the planets at 33⅓ rev/min counterclockwise (clockwise negative here). Four planets are taken: (20 + 80)/4 = 25 assembles"
 inputs = { S = "20", R = "80", n = "4", e_x = "0", solve = "3", n_S = "-100 rpm", n_R = "0 rpm", n_A = "0 rpm", inp = "1", out = "3", T_in = "0 N·m" }
-expect = { e = "-0.25", P = "30", "ω_A" = "-20 rpm", "ω_P" = "33.333333 rpm", r_io = "5" }
+expect = { e = "-0.25", P = "30", "ω_S" = "-100 rpm", "ω_A" = "-20 rpm", "ω_P" = "33.333333 rpm", "ω_(P,rel)" = "53.333333 rpm", r_io = "5" }
+tolerance = "1e-7"
+checks = "pass"
+
+[[tests]]
+name = "Shigley Ex. 13-6 worked backwards: ring held, arm at 20 rev/min clockwise, solve for the sun"
+source = "By hand from Ex. 13-6's numbers: relative to the arm the ring turns 0 − (−20) = 20 rev/min, so the sun turns 20/e = −80 rev/min relative to the arm, −80 − 20 = −100 rev/min absolute; the planet relative to the arm turns −(−80) × 20/30 = 53.333333 rev/min"
+inputs = { S = "20", R = "80", n = "4", e_x = "0", solve = "1", n_S = "0 rpm", n_R = "0 rpm", n_A = "-20 rpm", inp = "3", out = "1", T_in = "0 N·m" }
+expect = { "ω_S" = "-100 rpm", "ω_(P,rel)" = "53.333333 rpm", r_io = "0.2" }
 tolerance = "1e-7"
 checks = "pass"
 

@@ -51,9 +51,9 @@ checks = "pass"
 
 [[tests]]
 name = "Schnorr Ex. 3: 200 × 82 × 12, flat bearings t′ 11.5 mm, l0 16.6 mm at s = 0.75 h0"
-source = "Lacewing Lab disc_spring_test, after Schnorr's Handbook Example 3: K4 = 1.0537, F = 182 737 N, σII = 1421, σIII = 1072 MPa at s/h0 = 0.75; Fc = 235 503 N, σOM = −1595 MPa (with t′) at flat"
+source = "Lacewing Lab disc_spring_test, after Schnorr's Handbook Example 3: K4 = 1.0537, F = 182 737 N, σII = 1421, σIII = 1072 MPa at s/h0 = 0.75; Fc = 235 503 N, σOM = −1595 MPa (with t′) at flat. By hand: h0′ = l0 − t′ = 16.6 − 11.5 = 5.1 mm"
 inputs = { D_e = "200 mm", D_i = "82 mm", t = "12 mm", l_0 = "16.6 mm", "t′" = "11.5 mm", s = "3.45 mm" }
-expect = { K_1 = "0.755", K_2 = "1.315", K_3 = "1.541", K_4 = "1.0537", F = "182737 N", "σ_II" = "1421 MPa", "σ_III" = "1072 MPa", F_c = "235503 N", "σ_(OM,c)" = "-1595 MPa" }
+expect = { K_1 = "0.755", K_2 = "1.315", K_3 = "1.541", K_4 = "1.0537", "h_0′" = "5.1 mm", F = "182737 N", "σ_II" = "1421 MPa", "σ_III" = "1072 MPa", F_c = "235503 N", "σ_(OM,c)" = "-1595 MPa" }
 tolerance = "0.1%"
 checks = "pass"
 

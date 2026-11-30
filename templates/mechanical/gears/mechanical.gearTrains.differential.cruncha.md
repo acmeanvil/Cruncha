@@ -18,17 +18,27 @@ locator = "Sec. 16.9, Figs. 16.17 and 16.18; Sec. 15.13, Eq. 15.28 (Willis' equa
 
 [[tests]]
 name = "Juvinall Sec. 16.9: one axle held, the other at twice the carrier speed"
-source = "Juvinall 5th Sec. 16.9 (also Lacewing Lab gear_trains_test)"
+source = "Juvinall & Marshek 5th Sec. 16.9, p. 694: with one axle held the other turns at 200 % of arm speed, and frictionless planets give the two axles equal torque (also Lacewing Lab gear_trains_test)"
+basis = "published"
 inputs = { "ω_A" = "100 rpm", "ω_L" = "0 rpm", T_A = "500 N·m" }
 expect = { "ω_R" = "200 rpm", T_axle = "250 N·m" }
 tolerance = "1e-12"
 
 [[tests]]
 name = "Juvinall Sec. 16.9: one wheel at 101 % of the carrier, the other at 99 %"
-source = "Juvinall 5th Sec. 16.9 (also Lacewing Lab gear_trains_test)"
+source = "Juvinall & Marshek 5th Sec. 16.9, p. 694: outer wheel at 101 % of arm speed, inner at 99 % (also Lacewing Lab gear_trains_test)"
+basis = "published"
 inputs = { "ω_A" = "100 rpm", "ω_L" = "101 rpm", T_A = "500 N·m" }
 expect = { "ω_R" = "99 rpm" }
 tolerance = "1e-12"
+
+[[tests]]
+name = "Juvinall Problem 16.34 set-up: sharp left turn, inner wheel on a 20 m radius, track 1.5 m"
+source = "Rolling kinematics instead of Willis' equation (geometry of Juvinall & Marshek 5th Problem 16.34, p. 714): the car turns about one point, so each wheel's speed is proportional to its path radius, 20 m (left) and 21.5 m (right), and the carrier (the car's centreline, 20.75 m) turns at the mean. Carrier 100 rpm: left 100 × 20/20.75 = 96.385542 rpm, right 100 × 21.5/20.75 = 103.614458 rpm."
+basis = "other-method"
+inputs = { "ω_A" = "100 rpm", "ω_L" = "96.3855421686747 rpm", T_A = "500 N·m" }
+expect = { "ω_R" = "103.614457831325 rpm", T_axle = "250 N·m" }
+tolerance = "1e-9"
 +++
 
 ## Bevel gear differential

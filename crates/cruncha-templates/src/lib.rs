@@ -59,6 +59,11 @@ pub struct Manifest {
     /// Names the template promises.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outputs: Vec<String>,
+    /// Why no worked example can check the template against something other than its own
+    /// formula (no published example, table value, closed form or second method exists): a
+    /// built-in template has a case with a [`TestCase::basis`] or says why not (ADR-0032 TPL-2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_independent_case: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<Reference>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -150,6 +155,11 @@ pub struct TestCase {
     /// Where the numbers come from.
     #[serde(default)]
     pub source: Option<String>,
+    /// How the expected values were found without the template's own formula (one of
+    /// [`BASES`]); `source` then cites the work or shows the arithmetic. None: a hand check of
+    /// the template's own formula.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub basis: Option<String>,
     /// Input values as calc literals (`"0.75 in"`), replacing the placeholders.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub inputs: BTreeMap<String, String>,
@@ -166,6 +176,15 @@ pub struct TestCase {
     #[serde(default)]
     pub figures: Option<usize>,
 }
+
+/// A worked example's [`TestCase::basis`]: where its expected values come from, outside the
+/// template's own formula (ADR-0032 pattern 7).
+pub const BASES: &[(&str, &str)] = &[
+    ("published", "a worked example, problem or design example in a cited work"),
+    ("table", "a value tabulated or charted in a cited work"),
+    ("closed-form", "a limiting case with a known exact answer"),
+    ("other-method", "a hand calculation by a different method from the template's"),
+];
 
 /// Runs a template's code cells for its worked examples. The library test gives it a real
 /// Python worker; without one, templates with code cells are skipped.
@@ -466,6 +485,23 @@ pub fn validate(t: &Template) -> Vec<String> {
         {
             problems.push(format!("{label}: checks is \"pass\" or \"fail\", not {c:?}"));
         }
+        if let Some(b) = &case.basis {
+            if !BASES.iter().any(|(k, _)| k == b) {
+                let kinds: Vec<&str> = BASES.iter().map(|(k, _)| *k).collect();
+                problems.push(format!("{label}: basis is one of {}, not {b:?}", kinds.join(", ")));
+            }
+            if case.source.as_deref().is_none_or(|s| s.trim().is_empty()) {
+                problems.push(format!("{label}: a case with a basis says in its source where the numbers come from"));
+            }
+        }
+    }
+    if let Some(why) = &m.no_independent_case {
+        if why.trim().is_empty() {
+            problems.push("no_independent_case says why; it is empty".into());
+        }
+        if m.tests.iter().any(|c| c.basis.is_some()) {
+            problems.push("no_independent_case is set, but a worked example has a basis: remove it".into());
+        }
     }
     // Images (ADR-0031 item 13): every one the prose shows is in the file, intact; none extra.
     let used = image_assets(&t.cells);
@@ -488,6 +524,52 @@ pub fn validate(t: &Template) -> Vec<String> {
         problems.push(format!("its images are {} MB; a template carries up to {} MB", total >> 20, MAX_ASSET_BYTES >> 20));
     }
     problems
+}
+
+/// What a built-in calculation template needs beyond being valid (ADR-0014 §6, ADR-0032
+/// TPL-2 and TPL-3; the library test and the check example ask it):
+///
+/// - a worked example whose expected values come from outside the template's own formula: a
+///   case with a [`TestCase::basis`], or one whose `source` names a published example,
+///   problem, table, figure or equation (the cases written before `basis` existed); or else
+///   [`Manifest::no_independent_case`] saying why there is none;
+/// - every output expected by at least one case.
+///
+/// Table templates and snippets (no outputs, no cases) have nothing to answer here.
+pub fn library_problems(t: &Template) -> Vec<String> {
+    let m = &t.manifest;
+    let mut problems = Vec::new();
+    if m.table.is_some() || (m.tests.is_empty() && m.outputs.is_empty()) {
+        return problems;
+    }
+    let independent = m.tests.iter().any(|c| c.basis.is_some() || c.source.as_deref().is_some_and(cites_published_case));
+    if !independent && m.no_independent_case.is_none() {
+        problems.push(
+            "every worked example checks the template against its own formula: add a case with a basis (published, table, \
+             closed-form or other-method), or say in no_independent_case why there can't be one"
+                .into(),
+        );
+    }
+    let name = |n: &String| cruncha_lang::hurmet::check_for_numeric_subscript(n);
+    for out in &m.outputs {
+        let o = name(out);
+        if !m.tests.iter().any(|c| c.expect.keys().any(|k| name(k) == o)) {
+            problems.push(format!("output {out} isn't expected by any worked example"));
+        }
+    }
+    problems
+}
+
+/// Whether a case's source names a published example, problem, table, figure or equation
+/// (`Shigley 10th Ex. 8-1`, `Table 3-23`, `after Den Hartog §20i`), not only "By hand".
+fn cites_published_case(source: &str) -> bool {
+    const MARKS: &[&str] = &["Example", "Ex.", "Problem", "Prob.", "Table", "Fig.", "Figure", "Eq.", "Sample"];
+    if MARKS.iter().any(|w| source.contains(w)) {
+        return true;
+    }
+    // "Case 3" of a cited work; "after Marks 10th Sec. 3.3": a number quoted from a named work.
+    let followed = |pat: &str, f: fn(char) -> bool| source.match_indices(pat).any(|(i, _)| source[i + pat.len()..].chars().next().is_some_and(f));
+    followed("Case ", |c| c.is_ascii_digit()) || followed("after ", char::is_uppercase)
 }
 
 fn parse_tolerance(s: &str) -> Option<f64> {
@@ -523,6 +605,25 @@ fn si(v: &cruncha_eval::Value) -> Option<(f64, Vec<f64>)> {
             })
         }
         _ => None,
+    }
+}
+
+/// A value as a worked example compares it.
+enum Measured {
+    Scalar,
+    /// A vector or matrix, row-major, in SI, with its dimensions.
+    Array(Vec<f64>, Vec<f64>),
+    Text(String),
+}
+
+fn measured(v: &cruncha_eval::Value) -> Option<Measured> {
+    match v.to_plain() {
+        Plain::Array { values, unit, .. } => Some(match unit {
+            Some(u) => Measured::Array(values.iter().map(|x| (x + u.gauge) * u.factor).collect(), u.dims.to_vec()),
+            None => Measured::Array(values, vec![0.0; 8]),
+        }),
+        Plain::Text { value } => Some(Measured::Text(value)),
+        _ => si(v).map(|_| Measured::Scalar),
     }
 }
 
@@ -625,10 +726,27 @@ pub fn run_tests_with(t: &Template, mut runner: Option<&mut dyn CodeRunner>) -> 
             }
             let tol = case.tolerance.as_deref().and_then(parse_tolerance).unwrap_or(1e-9);
             for (name, want) in &case.expect {
-                let got = vars.get(name).and_then(si);
                 let mut scratch = Vars::new();
                 cruncha_eval::calculate(&format!("expected = {want}"), &mut scratch, &o);
-                let expected = scratch.get("expected").and_then(si);
+                let expected = scratch.get("expected");
+                // A vector or matrix, element by element; text exactly.
+                if let Some(e) = expected.and_then(|e| measured(e).filter(|m| !matches!(m, Measured::Scalar))) {
+                    let (ok, got) = match (vars.get(name).and_then(measured), &e) {
+                        (Some(Measured::Text(g)), Measured::Text(w)) => (g == *w, format!("{g:?}")),
+                        (Some(Measured::Array(g, gd)), Measured::Array(w, wd)) => {
+                            let close = |a: f64, b: f64| if b == 0.0 { a.abs() <= tol } else { ((a - b) / b).abs() <= tol };
+                            let ok = gd == *wd && g.len() == w.len() && g.iter().zip(w).all(|(a, b)| close(*a, *b));
+                            (ok, format!("{} values in SI {g:?}{}", g.len(), if gd != *wd { " (different dimensions)" } else { "" }))
+                        }
+                        (Some(_), _) => (false, "a value of another kind".into()),
+                        (None, _) => (false, "nothing (not defined)".into()),
+                    };
+                    passed &= ok;
+                    lines.push(format!("{} {name}: expected {want}, got {got}", if ok { "ok" } else { "FAIL" }));
+                    continue;
+                }
+                let got = vars.get(name).and_then(si);
+                let expected = expected.and_then(si);
                 match (got, expected) {
                     (Some((g, gd)), Some((e, ed))) => {
                         let rel = if e == 0.0 { g.abs() } else { ((g - e) / e).abs() };

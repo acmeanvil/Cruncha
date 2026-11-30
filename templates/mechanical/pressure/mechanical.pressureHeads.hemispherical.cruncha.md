@@ -16,6 +16,29 @@ work = "ASME Boiler and Pressure Vessel Code, Section VIII, Division 1"
 edition = "2010 with 2011a addenda"
 locator = "UG-16(e) (corroded dimensions), UG-32(c) (joint efficiency of a hemispherical head), UG-32(f) eq. (3) (P ≤ 0.665SE, t ≤ 0.356L), Mandatory Appendix 1-3 eqs. (1) and (2) (thick spherical shells)"
 
+[[references]]
+work = "Farr, J. R. and Jawad, M. H., Guidebook for the Design of ASME Section VIII Pressure Vessels"
+edition = "2nd (ASME Press, 2001)"
+locator = "Sec. 3.2.1, Examples 3.1 and 3.2, pp. 59-60 (hemispherical heads, VIII-1)"
+
+[[tests]]
+name = "Farr & Jawad Example 3.1: 8 ft hemispherical head, 100 psi, E 0.85, 1/8 in corrosion"
+source = "Farr & Jawad, Guidebook for the Design of ASME Section VIII Pressure Vessels, 2nd ed., Example 3.1, pp. 59-60: SA 516-70, 96 in inside diameter, 100 psi, S 20 000 psi, E 0.85, c 0.125 in: corroded R 48.125 in, t = 0.142 in, with the allowance 0.142 + 0.125 (printed as 0.27 in). Taken here in 5/16 in plate, leaving 0.1875 in"
+basis = "published"
+inputs = { D = "96 in", P = "100 psi", S = "20000 psi", E = "0.85", c = "0.125 in", t_n = "0.3125 in", h_1 = "0 in" }
+expect = { L = "48.125 in", t = "0.142 in", t_c = "0.267 in", t_a = "0.1875 in" }
+tolerance = "0.5%"
+checks = "pass"
+
+[[tests]]
+name = "Farr & Jawad Example 3.2: 120 in head, 1 in thick, S 20 ksi, E 0.85"
+source = "Farr & Jawad, Guidebook for the Design of ASME Section VIII Pressure Vessels, 2nd ed., Example 3.2, p. 60: maximum pressure 565 psi"
+basis = "published"
+inputs = { D = "120 in", P = "100 psi", S = "20000 psi", E = "0.85", c = "0 in", t_n = "1 in", h_1 = "0 in" }
+expect = { t_a = "1 in", MAWP = "565 psi" }
+tolerance = "0.1%"
+checks = "pass"
+
 [[tests]]
 name = "Hand check: D 60 in, 200 psi, S 13 750 psi, 1/4 in plate"
 source = "By hand, UG-32(f), as Lacewing Lab's pressure_heads_test: t = 200 × 30/(27 500 − 40) = 0.21849964 in; at 1/4 in MAWP = 2 × 13 750 × 0.25/(30 + 0.05) = 228.78536 psi; capacity πD³/12 = 56 548.668 in³"

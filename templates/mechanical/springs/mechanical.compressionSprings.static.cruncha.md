@@ -41,9 +41,9 @@ tolerance = "1e-6"
 checks = "fail"
 [[tests]]
 name = "Hand check: a music-wire spring inside every recommended range"
-source = "By hand: d = 0.105 in music wire (Sut = 201/0.105^0.145 = 278.69143 kpsi, Ssy = 125.41114 kpsi), OD 0.9 in, D = 0.795 in, C = 7.5714286, KB = 1.1832461, 8 active coils squared and ground, L0 = 2.0 in, F = 20 lbf: k = 0.105⁴ × 11.75e6/(8 × 0.795³ × 8) = 44.413367 lbf/in, Ls = 1.05 in, Fs = 42.192699 lbf, τs = 87.307535 kpsi, ns = 1.4364298, ξ = 1.1096350, τ = 41.385139 kpsi, n = 3.0303424, p = 0.22375 in, L0cr = 4.0092924 in, mass 0.049135322 lb, fn = 295.37479 Hz"
+source = "By hand: d = 0.105 in music wire (Sut = 201/0.105^0.145 = 278.69143 kpsi, Ssy = 125.41114 kpsi), OD 0.9 in, D = 0.795 in, C = 7.5714286, KB = 1.1832461, 8 active coils squared and ground, L0 = 2.0 in, F = 20 lbf: k = 0.105⁴ × 11.75e6/(8 × 0.795³ × 8) = 44.413367 lbf/in, y = 20/k = 0.45031487 in, Ls = 1.05 in, Fs = 42.192699 lbf, τs = 87.307535 kpsi, ns = 1.4364298, ξ = 1.1096350, τ = 41.385139 kpsi, n = 3.0303424, p = 0.22375 in, L0cr = 4.0092924 in, mass 0.049135322 lb, fn = 295.37479 Hz"
 inputs = { d = "0.105 in", OD = "0.9 in", N_a = "8", ends = "4", L_0 = "2.0 in", A = "201 kpsi", m = "0.145", d_A = "1 in", f_sy = "0.45", G = "11.75 Mpsi", E = "28.5 Mpsi", "ρ" = "0.284 lb/in³", "α" = "0.5", F = "20 lbf" }
-expect = { S_ut = "278.69143 kpsi", C = "7.5714286", K_B = "1.1832461", k = "44.413367 lbf/in", L_s = "1.05 in", F_s = "42.192699 lbf", "τ_s" = "87.307535 kpsi", n_s = "1.4364298", "ξ" = "1.1096350", "τ" = "41.385139 kpsi", n = "3.0303424", p = "0.22375 in", "L_(0,cr)" = "4.0092924 in", m_a = "0.049135322 lb", f_n = "295.37479 Hz" }
+expect = { S_ut = "278.69143 kpsi", C = "7.5714286", K_B = "1.1832461", k = "44.413367 lbf/in", y = "0.45031487 in", L_s = "1.05 in", F_s = "42.192699 lbf", "τ_s" = "87.307535 kpsi", n_s = "1.4364298", "ξ" = "1.1096350", "τ" = "41.385139 kpsi", n = "3.0303424", p = "0.22375 in", "L_(0,cr)" = "4.0092924 in", m_a = "0.049135322 lb", f_n = "295.37479 Hz" }
 tolerance = "1e-6"
 checks = "pass"
 +++

@@ -10,6 +10,7 @@ from = "lacewing:dynamics.balancing"
 license = "GPL-3.0-or-later"
 inputs = ["G", "m", "n", "L_A", "L_B", "U_A", "U_B"]
 outputs = ["e_per", "U_per", "U_(per,A)", "U_(per,B)"]
+no_independent_case = "The grade G is defined as the product of the permissible eccentricity and the angular speed, so e_per = G/Ω and U_per = e_per m are definitions, and the 30 % to 70 % allocation to the bearing planes is a rule of the standard, not a result another method can check. No worked example or chart of ISO 21940-11 or ISO 1940-1 is in the reference library (searched Machinery's 26th, Marks 10th, Blevins 2015, Den Hartog 4th and Shigley 10th)."
 
 [[references]]
 work = "ISO 21940-11, Mechanical vibration — Rotor balancing — Part 11: Procedures and tolerances for rotors with rigid behaviour (replaces ISO 1940-1)"

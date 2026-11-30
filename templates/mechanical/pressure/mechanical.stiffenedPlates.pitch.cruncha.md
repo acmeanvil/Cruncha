@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: the Lacewing Lab opening tank wall, 6 mm plate, 1.2 m span, 300 mm pitch, 0.5 bar"
 source = "By hand: basic pitch 0.006√(138 × 2.1/0.05) = 456.78879 mm, β = 2.6270347, J = 2.4 − 0.3 × 0.6270347 = 2.2118896 (Table 13-8(d), linear between 2.0 and 3.0), eq. (1a) p max = 0.006√(138 × 2.2118896/0.05) = 468.79990 mm; panel 300 × 1200 mm clamped (Case 24 at b/a = 4: 0.0281, 0.0831): σ = 6 × 0.0831 × 0.05 × 300²/6² = 62.325 MPa, w = 0.0281 × 0.05 × 300⁴/(200 000 × 6³) = 0.2634375 mm"
 inputs = { P = "0.05 MPa", L = "1200 mm", p = "300 mm", t_n = "6 mm", c = "0 mm", S = "138 MPa", E = "1", J = "2.2118896", "α_p" = "0.0281", "β_p" = "0.0831", E_2 = "200 GPa" }
-expect = { p_b = "456.78879 mm", "β" = "2.6270347", p_max = "468.79990 mm", "σ_p" = "62.325 MPa", w_p = "0.2634375 mm" }
+expect = { t = "6 mm", p_b = "456.78879 mm", "β" = "2.6270347", p_max = "468.79990 mm", "σ_p" = "62.325 MPa", w_p = "0.2634375 mm" }
 tolerance = "1e-6"
 checks = "pass"
 

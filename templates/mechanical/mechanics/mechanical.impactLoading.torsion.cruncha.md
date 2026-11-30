@@ -26,9 +26,9 @@ checks = "pass"
 
 [[tests]]
 name = "Juvinall Sample Problem 7.4, comment: a 2024-T4 aluminum shaft"
-source = "Lacewing Lab impact_loading_test, after Juvinall 5th Sample Problem 7.4 (comment 3): with G = 27 GPa the stress is 188 MPa and the twist 0.174 rad. By hand: K = π 0.02⁴ × 27e9/(32 × 0.25) = 1 696.4600 N·m, T_e = √(2 × 25.717846 × 1696.46) = 295.39566 N·m"
+source = "Lacewing Lab impact_loading_test, after Juvinall 5th Sample Problem 7.4 (comment 3): with G = 27 GPa the stress is 188 MPa and the twist 0.174 rad. By hand: I = ½(π 0.06² × 0.02 × 2000) 0.06² = 8.1430082e-4 kg·m², K = π 0.02⁴ × 27e9/(32 × 0.25) = 1 696.4600 N·m, T_e = √(2 × 25.717846 × 1696.46) = 295.39566 N·m"
 inputs = { r = "60 mm", t = "20 mm", "ρ" = "2000 kg/m^3", n = "2400 rpm", d = "20 mm", L_s = "250 mm", G = "27 GPa", S_sy = "400 MPa" }
-expect = { "τ" = "188.05472 MPa", "θ" = "0.17412474", K = "1696.4600 N·m", T_e = "295.39566 N·m" }
+expect = { I = "8.1430082e-4 kg·m^2", "τ" = "188.05472 MPa", "θ" = "0.17412474", K = "1696.4600 N·m", T_e = "295.39566 N·m" }
 tolerance = "1e-7"
 checks = "pass"
 

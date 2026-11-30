@@ -42,9 +42,9 @@ checks = "fail"
 
 [[tests]]
 name = "Hand check: bearing B carries the thrust"
-source = "By hand: FrA = 4000 N, FrB = 2000 N, Fae = 200 N, K = 1.5 both: FiA = 0.47 × 4000/1.5 = 1253.3333 N exceeds FiB + Fae = 826.66667 N, so FeA = FrA = 4000 N and FeB = 0.4 × 2000 + 1.5 × (1253.3333 − 200) = 2380 N; 20 000 h at 1200 rev/min, xD = 16: C10 needed 16892.054 N (A) and 10050.772 N (B); with 30 and 20 kN, R = 0.99955462"
+source = "By hand: FrA = 4000 N, FrB = 2000 N, Fae = 200 N, K = 1.5 both: FiA = 0.47 × 4000/1.5 = 1253.3333 N exceeds FiB + Fae = 826.66667 N, so FeA = FrA = 4000 N and FeB = 0.4 × 2000 + 1.5 × (1253.3333 − 200) = 2380 N; 20 000 h at 1200 rev/min, xD = 16; each bearing sized for √0.99 = 0.994987437: C10 needed 16892.054 N (A) and 10050.772 N (B); with 30 and 20 kN, R = 0.99955462"
 inputs = { F_rA = "4000 N", F_rB = "2000 N", F_ae = "200 N", K_A = "1.5", K_B = "1.5", C_10A = "30000 N", C_10B = "20000 N", n = "1200 rpm", L_D = "20000 h", R_D = "0.99" }
-expect = { F_iA = "1253.3333 N", F_eA = "4000 N", F_eB = "2380 N", x_D = "16", "C_(req,A)" = "16892.054 N", "C_(req,B)" = "10050.772 N", R = "0.99955462" }
+expect = { F_iA = "1253.3333 N", F_eA = "4000 N", F_eB = "2380 N", x_D = "16", R_i = "0.994987437", "C_(req,A)" = "16892.054 N", "C_(req,B)" = "10050.772 N", R = "0.99955462" }
 tolerance = "1e-6"
 checks = "pass"
 +++

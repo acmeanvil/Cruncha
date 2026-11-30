@@ -47,9 +47,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: L outline (top and side), twist, bending and a pull together"
-source = "By hand: b = 5, d = 10 in, top and left side; Lw = 15 in, centroid 0.8333 in from the side and 3.3333 in below the top; Iw = 166.667 in³, Zw = Iw/6.6667 = 25 in² (Schaum's d²(4b + d)/6(2b + d)), Jw = 197.917 in³ (Schaum's [(b + d)⁴ − 6b²d²]/12(b + d)); V = 8000 lbf at e = 10 in, a = 3 in, P = 1000 lbf: at the bottom of the side, T·Y/Jw = 2694.7, V/Lw + T·X/Jw = 870.2 and P/Lw + M·Y/Iw = 1026.7 lb/in, f = 3012.118 lb/in"
+source = "By hand: b = 5, d = 10 in, top and left side; Lw = 15 in, centroid 0.8333 in from the side and 3.3333 in below the top; Iw = 166.667 in³, Zw = Iw/6.6667 = 25 in² (Schaum's d²(4b + d)/6(2b + d)), Jw = 197.917 in³ (Schaum's [(b + d)⁴ − 6b²d²]/12(b + d)); V = 8000 lbf at e = 10 in, a = 3 in, P = 1000 lbf: T = 8000 × 10 = 80 000 lbf·in, M = 8000 × 3 = 24 000 lbf·in; at the bottom of the side, T·Y/Jw = 2694.7, V/Lw + T·X/Jw = 870.2 and P/Lw + M·Y/Iw = 1026.7 lb/in, f = 3012.118 lb/in"
 inputs = { n_t = "1", n_b = "0", n_l = "1", n_r = "0", b = "5 in", d = "10 in", V = "8000 lbf", e_V = "10 in", a_V = "3 in", P = "1000 lbf", "τ_all" = "21 ksi", w = "0.25 in" }
-expect = { L_w = "15 in", x_c = "0.833333333 in", y_c = "6.666666667 in", I_w = "166.6666667 in³", Z_w = "25 in²", J_w = "197.9166667 in³", f = "3012.118256 lbf/in" }
+expect = { L_w = "15 in", x_c = "0.833333333 in", y_c = "6.666666667 in", I_w = "166.6666667 in³", Z_w = "25 in²", J_w = "197.9166667 in³", T = "80000 lbf·in", M = "24000 lbf·in", f = "3012.118256 lbf/in" }
 tolerance = "1e-6"
 checks = "pass"
 

@@ -41,7 +41,7 @@ checks = "pass"
 name = "Hand check: Ex. 16-2 unrounded"
 source = "By hand from Shigley Eqs. 16-2 to 16-6 with Ex. 16-2's data: Mf = 304.14903 N·m, MN = 787.62890 N·m, T = 365.82572 N·m, F = 2280.5654 N, f locking = 0.32 × 787.6289/304.14903 = 0.82867681"
 inputs = { kind = "1", r = "150 mm", a = "122.7 mm", c = "212 mm", "θ_1" = "0°", "θ_2" = "126°", b = "32 mm", f = "0.32", p_a = "1000 kPa", "φ" = "24°", n = "100 rpm", pV_lim = "2.1 MPa·m/s" }
-expect = { M_f = "304.14903 N·m", M_N = "787.62890 N·m", T = "365.82572 N·m", F = "2280.5654 N", f_lock = "0.82867681" }
+expect = { M_f = "304.14903 N·m", M_N = "787.62890 N·m", T = "365.82572 N·m", F = "2280.5654 N", f_lock = "0.82867681", V = "1.57079633 m/s", "θ_a" = "90°", pV = "1.57079633 MPa·m/s" }
 tolerance = "1e-7"
 checks = "pass"
 

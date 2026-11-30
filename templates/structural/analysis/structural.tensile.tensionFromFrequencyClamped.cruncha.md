@@ -36,6 +36,14 @@ inputs = { "ρ" = "7850 kg/m^3", A = "490.87385 mm^2", E = "199.95 GPa", I = "19
 expect = { T_c = "12.457554 kN", T_p = "38.670604 kN" }
 tolerance = "1e-5"
 checks = "pass"
+[[tests]]
+name = "16 mm rod clamped over 2.5 m at 40 Hz: a finite-element eigenvalue solution"
+source = "Other method: a beam finite-element model written for this check (100 and 200 Hermite cubic elements, consistent mass, geometric stiffness of the tension, both ends fixed in position and slope; scipy eigh), with the tension bisected until mode 1 is at 40 Hz: Tc = 51 305.40 N (the two meshes agree to 4e-7); the first six modes at it 40, 82.29565, 128.91193, 181.46112, 241.1414, 308.8096 Hz. σ = 51 305.40/201.06193 = 255.17218 MPa, ru = 0.63793046. No frequency equation is used"
+basis = "other-method"
+inputs = { "ρ" = "7850 kg/m^3", A = "201.06193 mm^2", E = "200 GPa", I = "3216.9909 mm^4", "σ_u" = "400 MPa", L = "2.5 m", f = "40 Hz", n = "1" }
+expect = { T_c = "51.30540 kN", f_c = "[40; 82.29565; 128.91193; 181.46112; 241.1414; 308.8096] Hz", "σ" = "255.17218 MPa", r_u = "0.63793046", T_s = "63.133446 kN", T_p = "62.117432 kN" }
+tolerance = "1e-5"
+checks = "pass"
 +++
 
 ## Tension from a measured frequency (clamped ends)

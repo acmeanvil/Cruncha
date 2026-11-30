@@ -33,7 +33,7 @@ checks = "pass"
 name = "DG27 Example 2, exactly"
 source = "By hand, as above"
 inputs = { F_y = "77 ksi", E = "29000 ksi", A_g = "3.91 in^2", t = "0.171 in", "λ_b" = "32.1", "λ_h" = "32.1", L_cx = "11 ft", r_x = "2.37 in", L_cy = "11 ft", r_y = "2.37 in", "α" = "0.69", "β_0" = "1.195", "β_1" = "0.501", "β_2" = "0.820", P_u = "150 kips", P_a = "100 kips" }
-expect = { F_cr = "50.20291 ksi", b_e = "5.173922 in", A_e = "3.694418 in^2", P_n = "185.4705 kips", "ϕP_n" = "166.9235 kips", "P_(n,ASD)" = "111.0602 kips" }
+expect = { F_cr = "50.20291 ksi", b_e = "5.173922 in", h_e = "5.173922 in", A_e = "3.694418 in^2", P_n = "185.4705 kips", "ϕP_n" = "166.9235 kips", "P_(n,ASD)" = "111.0602 kips" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -41,7 +41,7 @@ checks = "pass"
 name = "Stockier walls are fully effective; too much load"
 source = "By hand: λ = 20 below λr√(Fy/Fcr) = 29.80 for both pairs, so Ae = Ag = 3.91 in²; Pn = 50.20291 × 3.91 = 196.2934 kips; ϕPn = 176.664 < 180; Pn/Ω = 117.54 ≥ 110"
 inputs = { F_y = "77 ksi", E = "29000 ksi", A_g = "3.91 in^2", t = "0.171 in", "λ_b" = "20", "λ_h" = "20", L_cx = "11 ft", r_x = "2.37 in", L_cy = "11 ft", r_y = "2.37 in", "α" = "0.69", "β_0" = "1.195", "β_1" = "0.501", "β_2" = "0.820", P_u = "180 kips", P_a = "110 kips" }
-expect = { A_e = "3.91 in^2", P_n = "196.2934 kips" }
+expect = { A_e = "3.91 in^2", P_n = "196.2934 kips", h_e = "3.42 in" }
 tolerance = "1e-6"
 checks = "fail"
 

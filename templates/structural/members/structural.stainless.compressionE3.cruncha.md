@@ -33,7 +33,7 @@ checks = "pass"
 name = "DG27 Example 1, exactly"
 source = "By hand: Fe = π² × 28 000/(132/2.13)² = 71.95635 ksi; Fy/Fe 0.41692; Fcr = 1.2 × 0.455^(0.41692^0.58) × 30 = 22.40832 ksi; Pn = 100.83746 kips; ϕPn 90.75371 kips; Pn/Ω 60.38171 kips (the book rounds Fcr and Pn first: 90.9 and 60.5)"
 inputs = { F_y = "30 ksi", E = "28000 ksi", A_g = "4.50 in^2", L_cx = "11 ft", r_x = "2.13 in", "α_x" = "0.58", "β_0x" = "0.891", "β_1x" = "0.455", "β_2x" = "0.820", L_cy = "11 ft", r_y = "2.13 in", "α_y" = "0.58", "β_0y" = "0.891", "β_1y" = "0.455", "β_2y" = "0.820", P_u = "90 kips", P_a = "60 kips" }
-expect = { "F_(e,y)" = "71.95635 ksi", "F_(cr,y)" = "22.40832 ksi", P_n = "100.83746 kips", "ϕP_n" = "90.75371 kips", "P_(n,ASD)" = "60.38171 kips" }
+expect = { "F_(e,y)" = "71.95635 ksi", "F_(cr,y)" = "22.40832 ksi", P_n = "100.83746 kips", "ϕP_n" = "90.75371 kips", "P_(n,ASD)" = "60.38171 kips", "F_(e,x)" = "71.95635 ksi", "F_(cr,x)" = "22.40832 ksi" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -49,7 +49,7 @@ checks = "fail"
 name = "W-shape: curve B about x, curve A about y (Eq. E3-3); overloaded by LRFD"
 source = "By hand, coefficients of AISC 370 Table E3.1 (checked against the PDF): about y, Fe = π² × 28 000/(240/1.5)² = 10.79488 ksi; Fy/Fe = 2.7791 ≤ 3.20; Fcr = 1.2 × 0.409^(2.7791^0.56) × 30 = 7.38045 ksi; about x the curve-B stress is higher; Pn = 7.38045 × 10 = 73.8045 kips; ϕPn 66.42 < 80; Pn/Ω 44.19 ≥ 40"
 inputs = { F_y = "30 ksi", E = "28000 ksi", A_g = "10 in^2", L_cx = "20 ft", r_x = "4 in", "α_x" = "0.58", "β_0x" = "0.891", "β_1x" = "0.455", "β_2x" = "0.820", L_cy = "20 ft", r_y = "1.5 in", "α_y" = "0.56", "β_0y" = "0.759", "β_1y" = "0.409", "β_2y" = "0.690", P_u = "80 kips", P_a = "40 kips" }
-expect = { "F_(e,y)" = "10.79488 ksi", "F_(cr,y)" = "7.38045 ksi", P_n = "73.8045 kips" }
+expect = { "F_(e,y)" = "10.79488 ksi", "F_(cr,y)" = "7.38045 ksi", P_n = "73.8045 kips", "F_(e,x)" = "76.76359 ksi", "F_(cr,x)" = "22.80285 ksi" }
 tolerance = "1e-5"
 checks = "fail"
 +++

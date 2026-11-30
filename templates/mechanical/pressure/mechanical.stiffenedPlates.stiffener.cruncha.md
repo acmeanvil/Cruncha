@@ -38,6 +38,15 @@ tolerance = "1e-6"
 checks = "pass"
 
 [[tests]]
+name = "Other method: 100 × 12 mm flat bars with fixed ends on 10 mm plate, 1 mm corrosion, E 0.7"
+source = "By other methods: composite sections from first and second moments about the plate's inside face less A·X² (not the parallel-axis sum about the centroid): w = 9 × 6000 √psi/√250 MPa = 283.58499 mm, X = 21.929473 mm, I = 3 441 640.3 mm⁴; whole pitch X = 18.125 mm, I = 3 697 525 mm⁴. The end couple found by Simpson integration of the condition of zero end slope (∫(M₀ − M_e)dx = 0, M₀ the simply supported moment) = 5333.3333 N·m, mid-span −2666.6667 N·m; mid-span deflection by virtual work (∫M·m dx/EI with a unit load at mid-span, Simpson) = 0.96853043 mm. q = 0.04 × 400 = 16 N/mm, V = 16 kN, τ = 13.333333 MPa; stresses M·c/I: −16.991489 and 67.464364 MPa at mid-span, 26.143614 and −131.07867 MPa at the ends; limit min(1.5 × 138 × 0.7, 250 × 2/3) = 144.9 MPa; weld shear flow V·(p t)(X − t/2)/I = 212.25009 N/mm"
+basis = "other-method"
+inputs = { P = "0.04 MPa", L = "2000 mm", p = "400 mm", t_n = "10 mm", c = "1 mm", ends = "2", S = "138 MPa", S_y = "250 MPa", E = "0.7", S_st = "138 MPa", S_yst = "250 MPa", "r_E" = "1", E_2 = "200 GPa", A_s = "1200 mm²", I_s = "1000000 mm^4", X_s = "50 mm", d = "100 mm", A_w = "1200 mm²" }
+expect = { t = "9 mm", w = "283.58499 mm", X_w = "21.929473 mm", I_w = "3441640.3 mm^4", c_ow = "-87.070527 mm", X_p = "18.125 mm", I_p = "3697525 mm^4", c_op = "-90.875 mm", q = "16 N/mm", M_mid = "-2666.6667 N·m", M_end = "5333.3333 N·m", "S_(i,mid)" = "-16.991489 MPa", "S_(o,mid)" = "67.464364 MPa", "S_(i,end)" = "26.143614 MPa", "S_(o,end)" = "-131.07867 MPa", S_ai = "144.9 MPa", S_ao = "144.9 MPa", "δ" = "0.96853043 mm", V = "16000 N", "τ_w" = "13.333333 MPa", q_w = "212.25009 N/mm", Z_o = "39527.041 mm³" }
+tolerance = "1e-6"
+checks = "pass"
+
+[[tests]]
 name = "Simply supported over 1.5 m: the stiffener is overstressed"
 source = "By hand: M = −15 × 1500²/8 = −4218.75 N·m, So = 135.70935 × (1.5/1.2)² = 212.04586 MPa, over 166.67 MPa"
 inputs = { P = "0.05 MPa", L = "1500 mm", p = "300 mm", t_n = "6 mm", c = "0 mm", ends = "1", S = "138 MPa", S_y = "250 MPa", E = "1", S_st = "138 MPa", S_yst = "250 MPa", "r_E" = "1", E_2 = "200 GPa", A_s = "800 mm²", I_s = "426666.6667 mm^4", X_s = "40 mm", d = "80 mm", A_w = "800 mm²" }

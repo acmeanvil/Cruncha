@@ -33,7 +33,7 @@ checks = "pass"
 name = "Example 15, exactly"
 source = "By hand (script): Mnp = min(6.14 × 35, 1.5 × 5.58 × 35) = 214.9 kip-in; flanges 5.2 < λ1 6.659, Fc 35 ksi; web 22.9 below B.5.5.1's λ1, Fb = 1.5 Fcy = 52.5 ksi; h = 4.36 in., Iw = 1.31229 in⁴, Mnlb = 35 × 12.5877/2.34 + 52.5 × 1.31229/2.18 = 219.881 kip-in; λ = 48/1.0236 = 46.893 < Cc 65.673, Mnmb = 214.9 (1 − 46.893/65.673) + π² × 10 100 × 46.893 × 5.58/65.673³ = 153.5405 kip-in; Mn/Ω = 93.0549 kip-in; rupture Z Ftu = 233.32 kip-in, over Ω 1.95 = 119.651 kip-in; shear: web 22.9 < λ1 35.29, Fs = 0.6 Fty = 21 ksi, Vn = 21 × 5 × 0.19 = 19.95 kips, Vn/Ω 12.0909 kips"
 inputs = { F_ty = "35 ksi", F_tu = "38 ksi", k_t = "1", E = "10100 ksi", Z_x = "6.14 in^3", S_x = "5.58 in^3", I_x = "13.9 in^4", d = "5 in", t_f = "0.32 in", t_w = "0.19 in", "λ_f" = "5.2", "λ_w" = "22.9", k_1 = "0.35", k_2 = "2.27", k_1b = "0.50", k_2b = "2.04", r_ye = "1.0236 in", L_b = "48 in", C_b = "1", M_u = "100 kip·in", M_a = "90 kip·in", V_u = "10 kips", V_a = "12 kips" }
-expect = { M_np = "214.9 kip·in", "M_(n,lb)" = "219.8811 kip·in", "M_(n,mb)" = "153.5405 kip·in", "M_(n,ASD)" = "93.05485 kip·in", "M_(n,rup)" = "233.32 kip·in", F_s = "21 ksi", V_n = "19.95 kips", "V_(n,ASD)" = "12.09091 kips" }
+expect = { M_np = "214.9 kip·in", "M_(n,lb)" = "219.8811 kip·in", "M_(n,mb)" = "153.5405 kip·in", "M_(n,ASD)" = "93.05485 kip·in", "M_(n,rup)" = "233.32 kip·in", F_s = "21 ksi", V_n = "19.95 kips", "V_(n,ASD)" = "12.09091 kips", "λ_b" = "46.89332", M_n = "153.5405 kip·in", "ϕM_n" = "138.1865 kip·in", "ϕV_n" = "17.955 kips" }
 tolerance = "1e-5"
 checks = "pass"
 

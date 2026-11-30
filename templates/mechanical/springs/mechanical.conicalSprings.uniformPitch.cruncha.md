@@ -28,7 +28,8 @@ locator = "p. 327 (conical springs: the rate rises as the coils bottom)"
 
 [[tests]]
 name = "Equal ends: a cylindrical spring, d⁴G/(8D³Na)"
-source = "Lacewing Lab coil_springs_test: d = 2 mm, D1 = D2 = 16 mm, Na = 6, G = 79 GPa gives the helical spring's rate 2⁴ × 79 000 / (8 × 16³ × 6) = 6.429036 N/mm; by hand C = 8, KB = 34/29 = 1.172414, τ = 1.172414 × 8 × 10 × 16 / (π × 8) = 59.7105 MPa"
+source = "Closed-form limit: with equal end diameters the cone is a cylindrical helical spring, whose rate is Shigley 10th Eq. 10-9, d⁴G/(8D³Na), not the conical formula. Lacewing Lab coil_springs_test: d = 2 mm, D1 = D2 = 16 mm, Na = 6, G = 79 GPa gives the helical spring's rate 2⁴ × 79 000 / (8 × 16³ × 6) = 6.429036 N/mm; by hand C = 8, KB = 34/29 = 1.172414, τ = 1.172414 × 8 × 10 × 16 / (π × 8) = 59.7105 MPa"
+basis = "closed-form"
 inputs = { d = "2 mm", D_1 = "16 mm", D_2 = "16 mm", N_a = "6", G = "79 GPa", F = "10 N", S_sy = "500 MPa" }
 expect = { k = "6.429036 N/mm", k_J = "6.429036 N/mm", y = "1.555443 mm", C = "8", K_B = "1.172414", "τ" = "59.71054 MPa", n = "8.37373", L_s = "12 mm" }
 tolerance = "1e-5"

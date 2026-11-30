@@ -38,7 +38,7 @@ checks = "pass"
 name = "Equal 20° angles with the yokes 90° out of phase: the fluctuations add"
 source = "Lacewing Lab fits_couplings_test (phased yokes add the fluctuations). By hand: at a = 0 the first joint gives sec 20° and drives the second at 90° from its plane, which adds another sec 20°: greatest ratio sec²20° = 1.1324743, least cos²20° = 0.8830222, twice the single joint's range (0.2494521)"
 inputs = { u_1 = "20°", u_2 = "20°", "φ" = "90°", "ω_1" = "1000 rpm" }
-expect = { r_max = "1.1324743", r_min = "0.8830222", "Δ_r" = "0.2494521", "ω_(3,max)" = "1132.4743 rpm" }
+expect = { r_max = "1.1324743", r_min = "0.8830222", "Δ_r" = "0.2494521", "ω_(3,max)" = "1132.4743 rpm", "ω_(3,min)" = "883.0222 rpm" }
 tolerance = "1e-7"
 checks = "fail"
 

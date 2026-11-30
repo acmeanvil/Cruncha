@@ -317,7 +317,7 @@ def scaled(v, k):
     return int(x) if x == x.to_integral_value() else float(x)
 
 
-def shape_table(path, head, fields, rows, part, source, notes):
+def shape_table(path, head, fields, rows, part, source, notes, body=""):
     """fields: (symbol, label, unit, scale exponent); rows: (designation, values by symbol)."""
     used = [f for f in fields if any(f[0] in v for _, v in rows)]
     cols = [{"symbol": sym, "name": label, "kind": "number", "unit": unit, "var": shape_var(sym)} for sym, label, unit, _ in used]
@@ -328,7 +328,34 @@ def shape_table(path, head, fields, rows, part, source, notes):
             x = v.get(sym)
             r.append(None if x is None else (scaled(x, k) if k else x))
         out.append(r)
-    write(path, head, cols, out, {}, notes, "in" if "in" in {c["unit"] for c in cols} else "mm", "Shape", part, source)
+    write(path, head, cols, out, {}, notes, "in" if "in" in {c["unit"] for c in cols} else "mm", "Shape", part, source, body)
+
+
+# ArcelorMittal's V2026-1 programme prints the radii of gyration of its I, H and channel sections
+# to one decimal in cm, and for the I and H sections cut short rather than rounded (IPE 80: i_z
+# printed 1.0 cm, √(I_z/A) of the same row 1.057 cm; HE 300 B: i_y 12.9 cm, √(I_y/A) 12.99 cm),
+# up to 5.4 % low (ADR-0032 TPL-1). Those families carry no radius column: the radius is computed
+# from the row's own I and A, which the programme prints to four figures. Angles print two
+# decimals that agree with √(I/A) within 0.5 %, so their columns stay as printed.
+EN_RADII = {"iy": ("Iy", "strong axis (EN iy)"), "iz": ("Iz", "weak axis (EN iz)")}
+EN_ANGLES = {"L", "LU"}
+EN_VERSION = "1.1.0"  # 1.1.0: the I, H and channel radii computed (TPL-1)
+
+
+# The ADM's taper-flange tables (5, American standard channels; 11, American standard I-beams)
+# print the average flange thickness as "t" and the flange tip thickness as "tf" (ADM 2015
+# Part V pp. V-8, V-15): the opposite of what this table's symbols suggest (ADR-0032 TPL-4).
+ADM_TAPER = {"5", "11"}
+ADM_TAPER_LABELS = {"tf": "Average flange thickness (the ADM's t)", "t1": "Flange tip thickness (the ADM's tf)"}
+ADM_TAPER_VERSION = "1.0.1"  # 1.0.1: the flange thickness columns say which ADM symbol they are
+
+
+def en_radius_body():
+    cells = []
+    for i, (big, axis) in EN_RADII.items():
+        cells.append(f'```calc {{description="Radius of gyration, {axis}: √({big}/A), as the programme prints it only to one decimal"}}\n'
+                     f"{shape_var(i)} = sqrt({shape_var(big)} / A) = ?? cm\n```")
+    return "\n\n".join(cells)
 
 
 def shape_head(tid, title, sub, calc, tags, work, locator, n, cols_hint):
@@ -405,8 +432,15 @@ def shape_tables(dump):
                  "Iw is tabulated in 10³ cm⁶; here it is in cm⁶ (the tabulated value × 1000).",
                  "Classes are numbers (1 to 4) for bending about the strong axis and for compression, in S355 and S460.",
                  "Columns the family doesn't tabulate are left out."]
+        fam_fields, body = fields, ""
+        if fam not in EN_ANGLES:
+            fam_fields = [f for f in fields if f[0] not in EN_RADII]
+            body = en_radius_body()
+            notes.append("The radii of gyration i_y and i_z are computed from the row's I and A: the programme prints them to "
+                         "one decimal only, cut short for the I and H sections (up to 5 % low).")
+            head["version"] = EN_VERSION
         path = SHAPES / "en" / f"{tid}.cruncha.md"
-        shape_table(path, head, fields, rows, "EN section", f"{e['source']}, {title}, {pages}", notes)
+        shape_table(path, head, fam_fields, rows, "EN section", f"{e['source']}, {title}, {pages}", notes, body)
         written.append(path)
     # SFIA cold-formed steel framing: one table per group.
     c = sh["sfia"]
@@ -454,8 +488,14 @@ def shape_tables(dump):
         notes = ["As the Aluminum Design Manual 2015 Part V tabulates them, in US units; W is the weight of 6061 in lbf/ft."]
         if n == "22":
             notes.append("Each pipe is named by its NPS and wall: the schedules in Lacewing's data were misread, so they are left out.")
+        tbl_fields = fields
+        if any("t1" in v for _, v in rows) and any("tf" in v for _, v in rows) and n in ADM_TAPER:
+            # The taper-flange tables head the average flange thickness "t" and the tip thickness
+            # "tf": say so, since this table's tf (t_f) is the average (TPL-4).
+            tbl_fields = [(s, ADM_TAPER_LABELS.get(s, lbl), u, k) for s, lbl, u, k in fields]
+            head["version"] = ADM_TAPER_VERSION
         path = SHAPES / "aluminum" / f"{tid}.cruncha.md"
-        shape_table(path, head, fields, rows, "Aluminum", f"{m['source']}, Table {n} ({title})", notes)
+        shape_table(path, head, tbl_fields, rows, "Aluminum", f"{m['source']}, Table {n} ({title})", notes)
         written.append(path)
     return written
 

@@ -16,11 +16,16 @@ work = "ANSI/AISC 360-22 Specification for Structural Steel Buildings"
 edition = "2022"
 locator = "Sec. F11 (Eq. F11-1 yielding, FyZ ≤ 1.5 Fy Sx for rectangular bars; F11.2 lateral-torsional buckling, Eqs. F11-3 to F11-5); Sec. F1 (ϕb 0.90, Ωb 1.67)"
 
+[[references]]
+work = "Roark's Formulas for Stress and Strain (Young and Budynas)"
+edition = "7th"
+locator = "Table 15.1, case 11 (narrow rectangular beam under pure bending, ends held vertical), p. 728"
+
 [[tests]]
 name = "6 × 3/4 in. A36 bar, Lb 12 in.: inelastic LTB"
 source = "By hand: Sx = 0.75 × 6²/6 = 4.5 in³, Z = 6.75 in³, Mp = min(36 × 6.75, 1.5 × 36 × 4.5) = 243 kip-in; Lb d/t² = 12 × 6/0.5625 = 128, between 0.08E/Fy = 64.44 and 1.9E/Fy = 1530.6; Mn = (1.52 − 0.274 × 128 × 36/29 000) × 162 = 239.1869 kip-in; ϕMn 215.268, Mn/Ω 143.226 kip-in. Equations F11-1 and F11-3 checked against AISC 360-22"
 inputs = { F_y = "36 ksi", E = "29000 ksi", d = "6 in", t = "0.75 in", L_b = "12 in", C_b = "1", M_u = "200 kip·in", M_a = "140 kip·in" }
-expect = { M_p = "243 kip·in", "ψ" = "128", M_n = "239.1869 kip·in", "ϕM_n" = "215.2682 kip·in", "M_(n,ASD)" = "143.2257 kip·in" }
+expect = { M_p = "243 kip·in", "ψ" = "128", M_n = "239.1869 kip·in", "ϕM_n" = "215.2682 kip·in", "M_(n,ASD)" = "143.2257 kip·in", S_x = "4.5 in³", Z_x = "6.75 in³" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -39,6 +44,15 @@ inputs = { F_y = "36 ksi", E = "29000 ksi", d = "6 in", t = "0.75 in", L_b = "18
 expect = { M_n = "129.140625 kip·in" }
 tolerance = "1e-9"
 checks = "fail"
+
+[[tests]]
+name = "The same bar over 15 ft against the elastic theory of a narrow rectangular beam"
+source = "Roark's Formulas for Stress and Strain, 7th ed., Table 15.1 case 11, p. 728: under uniform moment with the ends held against twist, M′ = π b³ d / (6 l) × √(E G (1 − 0.63 b/d)); with b 0.75 in., d 6 in., l 180 in., E 29 000 ksi and G 11 200 ksi, M′ = 127.37 kip-in. F11's elastic range (Fcr = 1.9 E Cb / (Lb d/t²)) rounds this theory's constant: it gives 129.14 kip-in, 1.4% above, hence the 1.5% tolerance"
+basis = "table"
+inputs = { F_y = "36 ksi", E = "29000 ksi", d = "6 in", t = "0.75 in", L_b = "180 in", C_b = "1", M_u = "100 kip·in", M_a = "60 kip·in" }
+expect = { M_n = "127.37 kip·in" }
+tolerance = "1.5%"
+checks = "pass"
 
 [[tests]]
 name = "Over 15 ft with Cb 1.3"

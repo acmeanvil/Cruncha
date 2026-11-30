@@ -25,7 +25,7 @@ locator = "Sec. 18.3 (caliper disk brakes sized with the plate-clutch equations)
 name = "Shigley Ex. 16-3: two annular pads, 13 000 lbf·in, 1.5 in cylinders"
 source = "Lacewing Lab brakes_test, after Shigley 10th Example 16-3: ro 5.5, ri 3.875 in, 108° pads, f 0.37: pa 315.8 psi, F 3748 lbf, re 4.688 in, r̄ 4.024 in, hydraulic pressure 2121 psi"
 inputs = { r_o = "5.5 in", r_i = "3.875 in", "θ_p" = "108°", f = "0.37", T = "13000 lbf·in", n_p = "2", d_c = "1.5 in", p_allow = "400 psi" }
-expect = { p_a = "315.8 psi", F = "3748 lbf", r_e = "4.688 in", "r̄" = "4.024 in", p_h = "2121 psi" }
+expect = { p_a = "315.8 psi", F = "3748 lbf", r_e = "4.688 in", "r̄" = "4.024 in", p_h = "2121 psi", T_pad = "6500 lbf·in" }
 tolerance = "0.05%"
 checks = "pass"
 

@@ -35,7 +35,7 @@ locator = "Sec. 4 (tooth thickness at the base circle, Eq. 4.11)"
 name = "Shigley Ex. 14-5: helical 17/52, Pn 10, φn 20°, ψ 30°, 1.5 in face"
 source = "Shigley 10th Example 14-5 (also Lacewing Lab geometry_test): φt = 22.80°, dP = 1.963 in, Z = 0.4501 in, mN = 0.6903"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "30°", N_P = "17", N_G = "52", F = "1.5 in" }
-expect = { "φ_t" = "22.796°", d_P = "1.963 in", Z = "0.4501 in", m_N = "0.6903" }
+expect = { "φ_t" = "22.796°", d_P = "1.963 in", Z = "0.4501 in", m_N = "0.6903", m_t = "0.1154700538 in", p_b = "0.3344250739 in", "ψ_b" = "28.02432067°", m_G = "3.058823529", d_G = "6.0044428 in", "d_(b,P)" = "1.809663723 in", "d_(b,G)" = "5.535441975 in", "d_(f,P)" = "1.712990915 in", "d_(f,G)" = "5.7544428 in", "a₀" = "3.983716857 in", m_F = "2.387324146" }
 tolerance = "0.05%"
 checks = "pass"
 

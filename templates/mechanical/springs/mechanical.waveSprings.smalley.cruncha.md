@@ -12,9 +12,23 @@ inputs = ["mode", "D_o", "D_i", "t", "N", "Z", "E", "P", "H", "S_ut"]
 outputs = ["b", "D_m", "K", "f", "k", "S", "H_w", "r_S"]
 
 [[references]]
+work = "Smalley Steel Ring Co., Spirawave wave springs and retaining rings catalogue, CC2012"
+edition = "2012"
+locator = "Spring Design, pp. 110-111: nomenclature, Table 1 (multiple wave factor), single turn, crest-to-crest and nested formulas; example for part SSR-0200"
+
+[[references]]
 work = "Smalley Steel Ring Co., wave spring design formulas (smalley.com)"
 edition = "online, retrieved 2025"
 locator = "Single Turn, Multiple Turn (crest to crest) and Nested wave spring formulas; multiple wave factor K by waves per turn; operating stress limits"
+
+[[tests]]
+name = "Smalley's example: part SSR-0200, single turn gap type, 34 lb"
+source = "Smalley Steel Ring Co., catalogue CC2012, Spring Design, p. 111 (example for part SSR-0200, carbon spring-temper steel): OD 1.985 in, ID 1.685 in, t = 0.024 in, 4 waves, E = 30 Mpsi, 34 lb at a work height of 0.093 in; the catalogue gives b = 0.150 in, Dm = 1.835 in, K = 3.88, f = 0.043 in (rounded; 0.0434 unrounded), free height 0.136 in and S = 106 339 psi. The tensile strength is chosen for the check"
+basis = "published"
+inputs = { mode = "1", D_o = "1.985 in", D_i = "1.685 in", t = "0.024 in", N = "4", Z = "1", E = "30 Mpsi", P = "34 lbf", H = "0.136 in", S_ut = "220 ksi" }
+expect = { b = "0.150 in", D_m = "1.835 in", K = "3.88", f = "0.043 in", S = "106339 psi", H_w = "0.093 in" }
+tolerance = "1.5%"
+checks = "pass"
 
 [[tests]]
 name = "Single turn: 50 × 40 mm ring, 0.5 mm strip, 3.5 waves, 100 N"

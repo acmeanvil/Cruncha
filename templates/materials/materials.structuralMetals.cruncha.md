@@ -34,9 +34,9 @@ locator = "Specification Tables A.3.3 and A.3.4 (6061-T6 extrusions; E, ν, dens
 
 [[tests]]
 name = "A992"
-source = "ASTM A992 Table 2 minimums; AISC 360 E and G"
+source = "ASTM A992 Table 2 minimums; AISC 360 E and G; ν = 0.3 for steel (AISC 360 Sec. A3.1)"
 inputs = { grade = '"A992"' }
-expect = { F_y = "50 ksi", F_u = "65 ksi", E = "29000 ksi", G = "11154 ksi" }
+expect = { F_y = "50 ksi", F_u = "65 ksi", E = "29000 ksi", "ν" = "0.3", G = "11154 ksi" }
 tolerance = "0.01%"
 
 [[tests]]
@@ -50,7 +50,7 @@ tolerance = "0.1%"
 name = "6061-T6"
 source = "Aluminum Design Manual, 6061-T6 extrusions: Ftu 38 ksi, Fty 35 ksi, E 10 100 ksi, ν 0.33"
 inputs = { grade = '"6061-T6"' }
-expect = { F_y = "35 ksi", F_u = "38 ksi", E = "10100 ksi", G = "3797 ksi", "ρ" = "0.098 lb/in^3" }
+expect = { F_y = "35 ksi", F_u = "38 ksi", E = "10100 ksi", "ν" = "0.33", G = "3797 ksi", "ρ" = "0.098 lb/in^3" }
 tolerance = "0.02%"
 +++
 

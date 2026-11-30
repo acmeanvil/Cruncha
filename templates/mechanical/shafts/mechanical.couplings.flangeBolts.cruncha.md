@@ -10,6 +10,7 @@ from = "lacewing:mechanical.couplings"
 license = "GPL-3.0-or-later"
 inputs = ["n_b", "d_b", "D_c", "t_f", "S_(sy,b)", "S_(y,f)", "T", "n_d"]
 outputs = ["F_b", "τ_b", "σ_br", "T_s", "T_br", "n_s", "n_br"]
+no_independent_case = "The template is only the statics of bolts sharing a torque on their circle (F = 2T/(n D_c)) and the definitions of average shear and bearing stress; any second method is the same moment sum. No worked example with its result was found in Marks 10th, Machinery's 26th, Shigley 9th/10th, Juvinall 5th or the Mechanics of Materials text in the library (the one coupling problem there has no answer)."
 
 [[references]]
 work = "Juvinall, Marshek: Fundamentals of Machine Component Design"

@@ -39,9 +39,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: 13-17(d) short sides exactly"
-source = "By hand (Python, the same equations): I11 = 43.595199, I21 = 103.382497 in⁴, α1 = 70.375/90.375 = 0.77870, K = 1.8466, f = 0.74465185; Sm = 991.04120 psi; mid-span −291.74516 inner, 959.64757 outer; corners 3106.8132 inner, −10 219.350 outer; δ = −0.0031672539 in (the corners bend it inward), weld shear flow 1012.0234 lbf/in, Z needed 4.6632434 in³"
+source = "By hand (Python, the equations of 13-8(e) written out again): I11 = 43.595199, I21 = 103.382497 in⁴, α1 = 70.375/90.375 = 0.77870, K = 1.8466, f = 0.74465185; Sm = 991.04120 psi; mid-span −291.74516 inner, 959.64757 outer; corners 3106.8132 inner, −10 219.350 outer; δ = −0.0031672539 in (the corners bend it inward), weld shear flow 1012.0234 lbf/in, Z needed 4.6632434 in³"
 inputs = { P = "15 psi", L = "61.625 in", p = "14 in", t_n = "0.375 in", c = "0 in", L_1 = "70.375 in", L_o = "83.625 in", L_o1 = "90.375 in", I_o = "103.382497 in^4", S = "13800 psi", S_y = "25700 psi", E = "1", S_st = "14500 psi", S_yst = "30800 psi", "r_E" = "1", E_2 = "27.7 Mpsi", A_s = "3.61 in²", I_s = "21.8 in^4", X_s = "3 in", d = "6 in" }
-expect = { I_w = "43.595199 in^4", f = "0.74465185", S_m = "991.04120 psi", "S_(i,mid)" = "-291.74516 psi", "S_(o,mid)" = "959.64757 psi", "S_(i,end)" = "3106.8132 psi", "S_(o,end)" = "-10219.350 psi", "δ" = "-0.0031672539 in", q_w = "1012.0234 lbf/in", Z_req = "4.6632434 in³" }
+expect = { t = "0.375 in", I_w = "43.595199 in^4", X_p = "1.4862444 in", I_p = "43.595199 in^4", c_op = "-4.8887556 in", "α_1" = "0.77869986", K = "1.8466239", f = "0.74465185", q = "210 lbf/in", M_mid = "-8557.6023 lbf*in", M_end = "91130.464 lbf*in", "σ_(i,mid)" = "699.29604 psi", "σ_(o,mid)" = "1950.6888 psi", "σ_(i,end)" = "4097.8544 psi", "σ_(o,end)" = "-9228.3083 psi", V = "6470.625 lbf", Z_o = "8.9174427 in³", S_m = "991.04120 psi", "S_(i,mid)" = "-291.74516 psi", "S_(o,mid)" = "959.64757 psi", "S_(i,end)" = "3106.8132 psi", "S_(o,end)" = "-10219.350 psi", "δ" = "-0.0031672539 in", q_w = "1012.0234 lbf/in", Z_req = "4.6632434 in³" }
 tolerance = "2e-6"
 checks = "pass"
 

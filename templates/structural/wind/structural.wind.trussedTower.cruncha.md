@@ -48,8 +48,16 @@ tolerance = "1e-7"
 name = "Segment force: 100 ft square tower, 115 mph, exposure C"
 source = "By hand: qz from velocityPressure at the segment's mid-height, 50 ft (Kd 0.85): Kz = 2.01 (50/900)^(2/9.5) = 1.09378, qz = 0.00256 × 1.09378 × 0.85 × 115² = 31.476 psf; Cf 2.98 (ε 0.2, flat, normal); Af 120 ft²: F = 31.476 × 0.85 × 2.98 × 120 = 9567.5 lb"
 inputs = { q_z = "31.47623 psf", h = "100 ft", z_b = "0 ft", section = '"square"', members = '"flat"', direction = '"normal"', "ε" = "0.2", A_f = "120 ft^2" }
-expect = { z_m = "50 ft", F_tower = "9567.5 lbf" }
+expect = { z_m = "50 ft", F_tower = "9567.5 lbf", "F_(tower,d)" = "9567.5 lbf" }
 tolerance = "1e-4"
+checks = "pass"
+
+[[tests]]
+name = "Low wind pressure: the 16 psf minimum on Af governs"
+source = "By hand, Sec. 29.8: qz = 5 psf on the same segment: F = 5 × 0.85 × 2.98 × 120 = 1519.8 lb, less than 16 × 120 = 1920 lb"
+inputs = { q_z = "5 psf", h = "100 ft", z_b = "0 ft", section = '"square"', members = '"flat"', direction = '"normal"', "ε" = "0.2", A_f = "120 ft^2" }
+expect = { F_tower = "1519.8 lbf", "F_(tower,d)" = "1920 lbf" }
+tolerance = "1e-6"
 checks = "pass"
 +++
 

@@ -25,7 +25,7 @@ locator = "Part VI Table 1-1 (buckling constants); Part VII Example 14 (round tu
 name = "ADM Part VII Example 14: 6061-T6 tube 6 OD × 0.188, 18 in."
 source = "Aluminum Design Manual 2015 Part VII Example 14, p. VII-27 (checked against the PDF): A 3.43 in², r 2.06 in., kL/r 8.7 < λ1 17.8, Fc/Ω 21.2 ksi, Rb/t 15.5 < λ1 27.6, allowable 72.7 kips ≥ 40 kips. E 10 100 ksi. By hand: kL/r 8.74 < λ1, Fc = Fcy = 35 ksi; Rb/t 15.5 < λ1 = ((Bt − Fcy)/Dt)² = 27.62, Fc = 35 ksi; Pn = 120.05 kips, Pn/Ω = 72.76 kips"
 inputs = { F_ty = "35 ksi", F_cy = "35 ksi", E = "10100 ksi", A_g = "3.43 in^2", R_bt = "15.5", L_cx = "18 in", r_x = "2.06 in", L_cy = "18 in", r_y = "2.06 in", P_u = "100 kips", P_a = "40 kips" }
-expect = { "P_(n,ASD)" = "72.7 kips", P_n = "120.05 kips" }
+expect = { "P_(n,ASD)" = "72.7 kips", P_n = "120.05 kips", "ϕP_n" = "108.045 kips" }
 tolerance = "0.1%"
 checks = "pass"
 
@@ -41,7 +41,7 @@ checks = "pass"
 name = "A 6063-T6 tube, 12 ft: inelastic member buckling governs; overloaded"
 source = "By hand (script, the same equations): Fcy 25 ksi gives Bc 27.635 ksi, Dc 0.144555 ksi, Cc 78.381, λ1 18.230; kL/r = 144/2 = 72 < Cc, Fc = (27.635 − 0.144555 × 72)(0.85 + 0.15 × 6.381/60.151) = 14.9173 ksi. Wall: Bt 30.4668 ksi, Dt 0.97825 ksi, λ1 31.23 < Rb/t 60 < Ct 188.68, Fcl = 30.4668 − 0.97825 √60 = 22.8893 ksi; wall Fe 69.61 ksi > Fc, no interaction; Pn = 1.5 × 14.9173 = 22.376 kips, ϕPn 20.14 < 25"
 inputs = { F_ty = "25 ksi", F_cy = "25 ksi", E = "10100 ksi", A_g = "1.5 in^2", R_bt = "60", L_cx = "12 ft", r_x = "2.0 in", L_cy = "12 ft", r_y = "2.0 in", P_u = "25 kips", P_a = "10 kips" }
-expect = { "λ" = "72", F_c = "14.91731 ksi", F_cl = "22.88932 ksi", C_t = "188.684", P_n = "22.37596 kips" }
+expect = { "λ" = "72", F_c = "14.91731 ksi", F_cl = "22.88932 ksi", C_t = "188.684", P_n = "22.37596 kips", "ϕP_n" = "20.13836 kips" }
 tolerance = "1e-5"
 checks = "fail"
 
