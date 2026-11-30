@@ -1,6 +1,6 @@
 # ADR-0038: Trust is bound to the code it was given for; Stop always stops, and nothing waits on a running cell under the session lock
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-30, by the owner, as written)
 **Date:** 2026-11-29
 **Deciders:** acmeanvil
 

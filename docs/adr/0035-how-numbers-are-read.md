@@ -1,6 +1,6 @@
 # ADR-0035: How a calc is read: no implied multiplication, and numbers as an engineer writes them
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-30, by the owner, as written)
 **Date:** 2026-11-29
 **Deciders:** acmeanvil
 
