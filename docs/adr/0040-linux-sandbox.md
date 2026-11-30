@@ -1,6 +1,6 @@
 # ADR-0040: The Linux sandbox: Landlock and a seccomp filter, applied between fork and exec; a kernel without them is an error, never an unconfined run
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-30, by the owner, as written)
 **Date:** 2026-11-30
 **Deciders:** acmeanvil
 
