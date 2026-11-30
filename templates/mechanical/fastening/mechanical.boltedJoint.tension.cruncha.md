@@ -42,9 +42,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 8-4 bolt stiffness, preload and torque"
-source = "By hand: Ad = π(0.625)²/4 = 0.306796 in², ld = lt = 0.75 in, kb = 0.306796 × 0.226 × 30e6 / (0.306796 × 0.75 + 0.226 × 0.75) = 5.205438e6 lbf/in; Fp = 0.226 × 85 = 19.21 kip, Fi = 14.4075 kip, T = 0.2 × 14.4075 × 0.625 = 1.80094 kip·in"
+source = "By hand: Ad = π(0.625)²/4 = 0.306796 in², ld = lt = 0.75 in, kb = 0.306796 × 0.226 × 30e6 / (0.306796 × 0.75 + 0.226 × 0.75) = 5.205438e6 lbf/in; Fp = 0.226 × 85 = 19.21 kip, Fi = 14.4075 kip, T = 0.2 × 14.4075 × 0.625 = 1.80094 kip·in; km by Shigley Eq. 8-22 (one material, α = 30°, dw = 1.5d) = 0.5774π(14e6)(0.625)/(2 ln(5(0.5774 × 1.5 + 0.3125)/(0.5774 × 1.5 + 1.5625))) = 8.952182e6 lbf/in, C = 0.3676775, Fb = 14.4075 + 0.3676775 × 6 = 16.613565 kip, σb = 73.51135 ksi"
 inputs = { d = "0.625 in", A_t = "0.226 in²", L = "2.25 in", L_T = "1.5 in", E_b = "30 Mpsi", d_w = "0.9375 in", t_m = "[1.5] in", E_m = "[14] Mpsi", t_tap = "0 in", S_p = "85 ksi", f_p = "0.75", K = "0.2", P = "6 kip" }
-expect = { l_d = "0.75 in", l_t = "0.75 in", k_b = "5205.438 kip/in", F_p = "19.21 kip", F_i = "14.4075 kip", T = "1.800938 kip·in", "σ_i" = "63.75 ksi" }
+expect = { l_d = "0.75 in", l_t = "0.75 in", k_b = "5205.438 kip/in", F_p = "19.21 kip", F_i = "14.4075 kip", T = "1.800938 kip·in", "σ_i" = "63.75 ksi", F_b = "16.613565 kip", "σ_b" = "73.511349 ksi" }
 tolerance = "1e-5"
 checks = "pass"
 

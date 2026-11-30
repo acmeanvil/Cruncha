@@ -23,9 +23,9 @@ locator = "Figure 3-2 (extrusion limits, applied to the Quad-Ring as for an O-ri
 
 [[tests]]
 name = "Q4214 in a static rod gland at Minnesota Rubber's depth 0.122 in and width 0.155 in"
-source = "Lacewing Lab o_rings_test (Quad-Ring case): ring 0.984 ± 0.010 × 0.139 ± 0.004 in, rod 1.000 in, housing groove 1.244 in, groove 0.155 in (Minnesota Rubber p. 6-11): squeeze (0.139 − 0.122)/0.139 = 12.23 %, fill 0.8215 × 0.139²/(0.122 × 0.155) = 83.94 %, no warnings. The throat, 1.0045 in for Parker's mid-range clearance, and 1000 psi against 1416 psi (Parker Fig. 3-2, 70 Shore A at 0.0045 in, as the Lacewing engine reads it) are added here"
+source = "Lacewing Lab o_rings_test (Quad-Ring case): ring 0.984 ± 0.010 × 0.139 ± 0.004 in, rod 1.000 in, housing groove 1.244 in, groove 0.155 in (Minnesota Rubber p. 6-11): squeeze 0.139 − 0.122 = 0.017 in, (0.139 − 0.122)/0.139 = 12.23 %, fill 0.8215 × 0.139²/(0.122 × 0.155) = 83.94 %, no warnings. The throat, 1.0045 in for Parker's mid-range clearance, and 1000 psi against 1416 psi (Parker Fig. 3-2, 70 Shore A at 0.0045 in, as the Lacewing engine reads it) are added here; with no gland tolerances the largest clearance is the nominal 1.0045 − 1.000 = 0.0045 in"
 inputs = { side = "2", ID = "0.984 in", t_ID = "0.010 in", W = "0.139 in", t_W = "0.004 in", D_o = "1.244 in", t_o = "0 in", D_i = "1.000 in", t_i = "0 in", D_m = "1.0045 in", t_m = "0 in", G = "0.155 in", t_G = "0 in", p = "1000 psi", p_x = "1416 psi" }
-expect = { s = "1.62601626", s_max = "2.66940452", L = "0.122 in", "δ_p" = "12.2302158", "δ_min" = "0.013 in", "φ_g" = "83.9354918", "φ_(g,max)" = "88.8358197", E = "0.0045 in" }
+expect = { s = "1.62601626", s_max = "2.66940452", L = "0.122 in", "δ_p" = "12.2302158", "δ_min" = "0.013 in", "φ_g" = "83.9354918", "φ_(g,max)" = "88.8358197", "δ" = "0.017 in", E = "0.0045 in", E_max = "0.0045 in" }
 tolerance = "1e-6"
 checks = "pass"
 

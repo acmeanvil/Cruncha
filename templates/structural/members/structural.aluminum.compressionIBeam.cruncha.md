@@ -33,7 +33,7 @@ checks = "pass"
 name = "Example 9, exactly, with the local buckling weighted average"
 source = "By hand (script): Fe = (π² × 10 100 × 107/48² + 3800 × 0.188)/(59.7 + 7.3) = 79.758 ksi; λt = π √(10 100/79.758) = 35.353; Fc = 28.9875 ksi; Pn 152.4745 kips. Local: flanges b/t 6.8 (B.5.4.1, λ1 6.659 < 6.8 < λ2 10.487) Fc = 45.0014 − 5 × 0.300385 × 6.8 = 34.788 ksi; web 31.7 (B.5.4.2, λ1 20.81 < 31.7 < λ2 32.77) Fc = 45.0014 − 1.6 × 0.300385 × 31.7 = 29.766 ksi; Pn = 34.788 × 3.332 + 29.766 × 1.67693 + 35 × 0.25107 = 174.617 kips (the book counts only the flange-web cores, 2 × 0.23 × 0.35 in², at Fcy, and gets 104.3 kips allowable, 172.1 kips nominal; this template puts all of Ag − Af − Aw at Fcy)"
 inputs = { F_cy = "35 ksi", E = "10100 ksi", G = "3800 ksi", A_g = "5.26 in^2", I_x = "59.7 in^4", I_y = "7.3 in^4", J = "0.188 in^4", C_w = "107 in^6", r_x = "3.37 in", r_y = "1.178 in", t_f = "0.35 in", t_w = "0.23 in", "λ_f" = "6.8", "λ_w" = "31.7", k_1 = "0.35", k_2 = "2.27", L_cx = "96 in", L_cy = "0 in", L_cz = "48 in", P_u = "120 kips", P_a = "90 kips" }
-expect = { "λ_t" = "35.35280", F_c = "28.98755 ksi", F_cf = "34.78830 ksi", F_cw = "29.76586 ksi", "P_(n,lb)" = "174.6173 kips", P_n = "152.4745 kips" }
+expect = { "λ_t" = "35.35280", F_c = "28.98755 ksi", F_cf = "34.78830 ksi", F_cw = "29.76586 ksi", "P_(n,lb)" = "174.6173 kips", P_n = "152.4745 kips", "P_(n,mb)" = "152.4745 kips", "ϕP_n" = "137.2271 kips" }
 tolerance = "1e-5"
 checks = "pass"
 
@@ -41,7 +41,7 @@ checks = "pass"
 name = "The same column unbraced over 16 ft about y: flexural buckling, overloaded"
 source = "By hand: L/ry = 192/1.178 = 162.99 > Cc 65.67, Fc = 0.85π² × 10 100/162.99² = 3.18954 ksi; the web's Fe = π² × 10 100/(1.6 × 31.7)² = 38.75 ksi > Fc, no interaction; Pn = 3.18954 × 5.26 = 16.7770 kips, ϕPn 15.10 < 20"
 inputs = { F_cy = "35 ksi", E = "10100 ksi", G = "3800 ksi", A_g = "5.26 in^2", I_x = "59.7 in^4", I_y = "7.3 in^4", J = "0.188 in^4", C_w = "107 in^6", r_x = "3.37 in", r_y = "1.178 in", t_f = "0.35 in", t_w = "0.23 in", "λ_f" = "6.8", "λ_w" = "31.7", k_1 = "0.35", k_2 = "2.27", L_cx = "192 in", L_cy = "192 in", L_cz = "192 in", P_u = "20 kips", P_a = "10 kips" }
-expect = { "λ" = "162.988", F_c = "3.18954 ksi", P_n = "16.7770 kips" }
+expect = { "λ" = "162.988", F_c = "3.18954 ksi", P_n = "16.7770 kips", "P_(n,mb)" = "16.7770 kips", "ϕP_n" = "15.0993 kips" }
 tolerance = "1e-5"
 checks = "fail"
 

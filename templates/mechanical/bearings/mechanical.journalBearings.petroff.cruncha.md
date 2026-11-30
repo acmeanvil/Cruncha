@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: Shigley's Ex. 12-1 bearing by Petroff"
 source = "By hand: d = l = 1.5 in, c 0.0015 in, 1800 rpm, 500 lbf, 4 μreyn: P = 222.222 psi, μN/P = 4e-6 × 30/222.222 = 5.4e-7, S = 500² × 5.4e-7 = 0.135, f = 2π² × 0.135/500 = 0.00532959, T = 4π² × 0.75³ × 1.5 × 4e-6 × 30/0.0015 = 1.9985949 lbf·in, H = 2π × 1.9985949 × 30 lbf·in/s = 0.0570797 hp"
 inputs = { d = "1.5 in", l = "1.5 in", c = "0.0015 in", N = "1800 rpm", W = "500 lbf", "μ" = "4e-6 lbf·s/in²" }
-expect = { P = "222.222222 psi", "μNP" = "5.4e-7", S = "0.135", f_P = "0.00532958638", T_q = "1.99859489 lbf·in", H = "0.0570797366 hp" }
+expect = { r = "0.75 in", P = "222.222222 psi", "μNP" = "5.4e-7", S = "0.135", f_P = "0.00532958638", T_q = "1.99859489 lbf·in", H = "0.0570797366 hp" }
 tolerance = "1e-6"
 checks = "pass"
 +++

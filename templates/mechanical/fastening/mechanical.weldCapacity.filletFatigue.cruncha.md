@@ -39,9 +39,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 9-6 exactly"
-source = "By hand: A = 0.375 × 4/√2 = 1.06066 in², τa = τm = 2 × 1000/1.06066 = 1885.618 psi; ka = 39.9 × 58^−0.995 = 0.702040, Sse = 0.702040 × 0.59 × 29 = 12.01191 kpsi; Ssu = 38.86 kpsi; Gerber 5.85593, Goodman 1/(1885.618/12011.91 + 1885.618/38860) = 4.86612; length for nf = 8: 4 × 8/5.85593 = 5.46454 in"
+source = "By hand: A = 0.375 × 4/√2 = 1.06066 in², τa = τm = 2 × 1000/1.06066 = 1885.618 psi; S′e = 0.5 × 58 = 29 kpsi (Eq. 6-8), ka = 39.9 × 58^−0.995 = 0.702040, Sse = 0.702040 × 0.59 × 29 = 12.01191 kpsi; Ssu = 38.86 kpsi; Gerber 5.85593, Goodman 1/(1885.618/12011.91 + 1885.618/38860) = 4.86612; length for nf = 8: 4 × 8/5.85593 = 5.46454 in"
 inputs = { w = "0.375 in", L = "4 in", K_fs = "2", F_a = "1000 lbf", F_m = "1000 lbf", S_ut = "58 kpsi", a_f = "39.9", b_f = "-0.995", n_d = "8" }
-expect = { A = "1.06066017 in²", "τ_a" = "1885.61808 psi", k_a = "0.70204030", S_se = "12.0119095 kpsi", S_su = "38.86 kpsi", n_Gerber = "5.85593429", n_Goodman = "4.86612291", L_req = "5.46454 in" }
+expect = { A = "1.06066017 in²", "τ_a" = "1885.61808 psi", "S_e′" = "29 kpsi", k_a = "0.70204030", S_se = "12.0119095 kpsi", S_su = "38.86 kpsi", n_Gerber = "5.85593429", n_Goodman = "4.86612291", L_req = "5.46454 in" }
 tolerance = "1e-6"
 checks = "fail"
 +++

@@ -31,6 +31,14 @@ inputs = { q = "20 N/m", l = "100 m", d = "15 m", s_c = "5.0721969 m" }
 expect = { H = "5000 N", V_A = "257.82058 N", V_B = "1777.7674 N", T_B = "5306.6427 N", S = "101.7794 m" }
 tolerance = "1e-6"
 checks = "pass"
+[[tests]]
+name = "2 m of sag over 60 m with B 8 m below A, 15 N/m: the low point beyond B"
+source = "Other method (scipy): a found by root-finding the sag, where the sag of each trial is the numerically maximised depth under the chord, and x₀ by root-finding the height relation a(cosh((l − x₀)/a) − cosh(x₀/a)) = d; the length from S² − d² = (2a sinh(l/2a))²: a = 227.31128 m, H = 3409.6693 N, x₀ = 60.132041 m (beyond B, so the low point isn't in the span and B is lowest), VA = 912.5375 N, VB = −1.9806225 N (B is pulled down), S = 60.703792 m"
+basis = "other-method"
+inputs = { q = "15 N/m", l = "60 m", d = "-8 m", s_c = "2 m" }
+expect = { H = "3409.669253 N", a = "227.3112835 m", x_0 = "60.13204149 m", V_A = "912.537496 N", V_B = "-1.980622511 N", T_A = "3529.669828 N", T_B = "3409.669828 N", "θ_A" = "14.98305631°", "θ_B" = "-0.03328220116°", S = "60.70379157 m", s = "2 m", s_low = "0 m", s_par = "1.979664155 m" }
+tolerance = "1e-6"
+checks = "pass"
 +++
 
 ## Catenary from its sag

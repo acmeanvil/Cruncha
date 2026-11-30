@@ -23,9 +23,9 @@ locator = "Sec. 3-14 (p. 128), Eqs. 3-53 and 3-54 (thin-walled vessels); Sec. 5-
 
 [[tests]]
 name = "Ashby and Jones Ex. 34: 7.5 m vessel, 40 mm wall at 5.1 MN/m², 3000 cycles: proof test 8.97 MN/m²"
-source = "Ashby and Jones, Engineering Materials 1, 2nd ed., Appendix 1, Example 34 (p. 285), Lacewing Lab fracture_ashby_test: Kc 200 MPa·√m, A = 2.44 × 10⁻¹⁴ m/cycle per (MPa·√m)⁴; proof pressure 8.97 MN/m². Sy 1000 MPa is Fig. 16.6's pressure-vessel steel (the example gives none). By hand: σ = 5.1 × 3750/40 = 478.1 MPa; σ_LBB = 200/√(π·0.04) = 564.2 MPa; a* = (200/1000)²/π = 12.73 mm; plastic zone 200²/(2π·1000²) = 6.37 mm"
+source = "Ashby and Jones, Engineering Materials 1, 2nd ed., Appendix 1, Example 34 (p. 285), Lacewing Lab fracture_ashby_test: Kc 200 MPa·√m, A = 2.44 × 10⁻¹⁴ m/cycle per (MPa·√m)⁴; proof pressure 8.97 MN/m². Sy 1000 MPa is Fig. 16.6's pressure-vessel steel (the example gives none). By hand: σ = 5.1 × 3750/40 = 478.1 MPa; σ_LBB = 200/√(π·0.04) = 564.2 MPa; a* = (200/1000)²/π = 12.73 mm; plastic zone 200²/(2π·1000²) = 6.37 mm; general yield at 1000 × 40/3750 = 10.667 MN/m²; integrating da/dN = A(σ√(πa))⁴ from a₀ to a_c = 55.70 mm gives 1/a₀ = 1/a_c + N A π² σ⁴, a₀ = 17.950 mm, so σ_proof = 200/√(π a₀) = 842.21 MPa"
 inputs = { p = "5.1 MPa", r = "3.75 m", t = "40 mm", c_v = "1", K_Ic = "200 MPa·√m", S_y = "1000 MPa", Y = "1", S = "1", N_p = "3000", r_o = "2.44e-14 m", "ΔK_o" = "1 MPa·√m", m = "4" }
-expect = { "σ" = "478.125 MPa", "σ_LBB" = "564.19 MPa", a_y = "12.732 mm", r_p = "6.3662 mm", p_proof = "8.97 MPa", t_LBB = "28.727 mm" }
+expect = { "σ" = "478.125 MPa", "σ_LBB" = "564.19 MPa", a_y = "12.732 mm", r_p = "6.3662 mm", p_proof = "8.97 MPa", t_LBB = "28.727 mm", p_y = "10.6667 MPa", a_0 = "17.9502 mm", "σ_proof" = "842.21 MPa" }
 tolerance = "0.2%"
 checks = "pass"
 

@@ -20,7 +20,7 @@ locator = "Sec. 29.4.1 Eq. 29.4-1; Fig. 29.4-1 (Cf, Cases A, B and C, notes 2, 3
 name = "Sign at ground level, 10 × 10 ft, 115 mph, exposure C"
 source = "ASCE 7-10 Fig. 29.4-1 (verified in the PDF): Cf 1.45 at s/h = 1, B/s = 1, as Lacewing Lab's solidSignCf test. By hand: qh from velocityPressure at h = 10 ft (Kh held at its 15 ft value, 0.84888) = 24.429 psf; F = 24.429 × 0.85 × 1.45 × 100 = 3010.9 lb; resultant 0.05h above the centre: y = 5.5 ft; Case B offset 0.2 × 10 = 2 ft"
 inputs = { q_h = "24.42885 psf", h = "10 ft", s = "10 ft", B = "10 ft", "ε" = "1", C_f = "1.45" }
-expect = { F_sign = "3010.85 lbf", e_B = "2 ft", y_F = "5.5 ft" }
+expect = { A_s = "100 ft^2", F_sign = "3010.85 lbf", e_B = "2 ft", y_F = "5.5 ft" }
 tolerance = "1e-4"
 checks = "pass"
 

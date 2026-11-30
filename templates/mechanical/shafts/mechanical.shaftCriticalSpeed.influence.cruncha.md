@@ -33,7 +33,7 @@ checks = "pass"
 name = "Shigley Ex. 7-5 by its printed influence coefficients"
 source = "Shigley 10th Example 7-5: δ11 = 2.061, δ22 = 3.534, δ12 = δ21 = 2.224 (10⁻⁴ in/lbf), 35 and 55 lbf: y 0.01945 and 0.02722 in, Rayleigh 124.8, Dunkerley 120.3 rad/s; exact 124.674 rad/s by hand (NumPy). At 1200 rev/min the first critical speed is under twice the operating speed"
 inputs = { W = "[35; 55] lbf", "δ" = "[0.0002061, 0.0002224; 0.0002224, 0.0003534] in/lbf", n_op = "1200 rpm" }
-expect = { y_max = "0.02722 in", "ω_R" = "124.8 rad/s", "ω_D" = "120.3 rad/s", "ω_1" = "124.674 rad/s" }
+expect = { y = "[0.01945; 0.02722] in", y_max = "0.02722 in", "ω_R" = "124.8 rad/s", "ω_D" = "120.3 rad/s", "ω_1" = "124.674 rad/s", n_1 = "1190.55 rpm", r_cr = "0.95781" }
 tolerance = "0.1%"
 checks = "fail"
 +++

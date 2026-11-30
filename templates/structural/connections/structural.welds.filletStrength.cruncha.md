@@ -25,7 +25,7 @@ locator = "Part 8, p. 8-8: Eq. 8-1, Eqs. 8-2a and 8-2b (E70 fillet strength per 
 name = "1/4 in. E70 fillet, 10 in., longitudinal load, LRFD"
 source = "AISC Manual 15th, p. 8-8, Eq. 8-2a (verified): ϕR_n = 1.392 kip/in × D × l = 1.392 × 4 × 10 = 55.68 kips; also Lacewing Lab connections_test. Eqs. J2-4 and J2-5 and Table J2.5 checked in AISC 360-22 (pp. 16.1-130, 16.1-132)"
 inputs = { LRFD = "1", w = "0.25 in", l = "10 in", F_EXX = "70 ksi", "θ" = "0 deg", endLoaded = "0", w_min = "0.1875 in", t_edge = "0.5 in", P_r = "40 kips" }
-expect = { t_e = "0.176777 in", r_a = "5.568 kips/in", R_a = "55.68 kips", w_max = "0.4375 in" }
+expect = { t_e = "0.176777 in", r_a = "5.568 kips/in", R_a = "55.68 kips", w_max = "0.4375 in", A_we = "1.76776695 in²", R_n = "74.2462120 kips" }
 tolerance = "0.05%"
 checks = "pass"
 

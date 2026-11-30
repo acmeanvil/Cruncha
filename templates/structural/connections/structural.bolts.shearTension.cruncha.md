@@ -33,7 +33,7 @@ checks = "pass"
 name = "3/4 in. Group 120-N, ASD"
 source = "AISC Manual 15th Tables 7-1 and 7-2, 3/4 in. Group A (verified): r_n/Ω 11.9 kips single shear N, 19.9 kips tension; by hand, Eq. J3-1 with Ω = 2.00: 54 × 0.44179 / 2 = 11.93 kips, 90 × 0.44179 / 2 = 19.88 kips"
 inputs = { LRFD = "0", d_b = "0.75 in", n_s = "1", F_nv = "54 ksi", F_nt = "90 ksi", V_u = "3 kips", T_u = "6 kips" }
-expect = { "R_(a,nv)" = "11.928 kips", "R_(a,nt)" = "19.880 kips" }
+expect = { "R_(a,nv)" = "11.928 kips", "R_(a,nt)" = "19.880 kips", A_b = "0.441786467 in²" }
 tolerance = "0.01%"
 checks = "pass"
 

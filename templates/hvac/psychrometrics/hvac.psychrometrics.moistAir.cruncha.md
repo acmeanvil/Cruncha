@@ -37,14 +37,14 @@ tolerance = "0.05%"
 name = "25 °C, 50 % at sea level"
 source = "By hand with the Handbook's equations; the psychrometric chart reads W ≈ 0.0099, h ≈ 50.3 kJ/kg, dew point ≈ 13.9 °C"
 inputs = { T_db = "25 °C", "φ" = "0.5", p = "101.325 kPa" }
-expect = { W = "0.0098810", h = "50.322 kJ/kg", v = "0.85804 m^3/kg", T_dp = "13.893 °C" }
+expect = { p_w = "1.584608 kPa", W = "0.0098810", h = "50.322 kJ/kg", v = "0.85804 m^3/kg", T_dp = "13.893 °C" }
 tolerance = "0.01%"
 
 [[tests]]
 name = "20 °C, 60 % at 84 kPa (about 1600 m)"
 source = "By hand with the Handbook's equations: lower pressure raises W for the same relative humidity"
 inputs = { T_db = "20 °C", "φ" = "0.6", p = "84 kPa" }
-expect = { W = "0.010567", h = "46.940 kJ/kg", v = "1.01876 m^3/kg" }
+expect = { p_w = "1.403282 kPa", W = "0.010567", h = "46.940 kJ/kg", v = "1.01876 m^3/kg" }
 tolerance = "0.01%"
 +++
 

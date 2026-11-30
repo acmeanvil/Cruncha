@@ -30,7 +30,7 @@ locator = "Example 2 (LRFD), p. 6: W10×100 on a 14 × 17 in. plate"
 name = "DG1 Example 2: W10×100 on a 14 × 17 in. plate, A2 = 4 A1, 728 kips (LRFD)"
 source = "AISC Design Guide 1, 1st ed., Example 2, p. 6 (verified): Pu = 1.2(180) + 1.6(320) = 728 kips, m = 3.23 in, n = 2.86 in, tp = 1.40 in (1 1/2 in. used), A2 = 952 in². The example's bearing used the 1986 ϕc = 0.60; ϕP_p here is AISC 360-22 by hand: 0.65 × 0.85 × 3 × 238 × 2 = 789.0 kips; X = 0.922, so λ = 1"
 inputs = { LRFD = "1", P_r = "728 kips", B = "14 in", N = "17 in", d = "11.1 in", b_f = "10.34 in", "f_c′" = "3 ksi", A_2 = "952 in²", F_y = "36 ksi", t_p = "1.5 in" }
-expect = { m = "3.23 in", n = "2.86 in", t_min = "1.40 in", "P_(p,a)" = "788.97 kips", "λ" = "1" }
+expect = { m = "3.23 in", n = "2.86 in", t_min = "1.40 in", "P_(p,a)" = "788.97 kips", "λ" = "1", A_1 = "238 in²", P_p = "1213.8 kips" }
 tolerance = "0.3%"
 checks = "pass"
 

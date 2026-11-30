@@ -47,9 +47,9 @@ checks = "pass"
 
 [[tests]]
 name = "Plate 100 × 10 mm, 10-mm hole, Sut = 500 MPa, 20 kN and 50 N·m"
-source = "By hand: d/H = 0.1, h/d = 1: Chart 4.1 Kt = 2.731 88; Chart 4.92 C1 = 2.193 51, C2 = −2.373 68, C3 = 2.693 76 give Kt = 1.983 08. r = 5 mm caps at 0.16 in; at 72.52 kpsi √a = 0.091 870 √in, q = 0.813 22; Kfa = 2.408 41, Kfb = 1.799 46. σa = 20 kN/(90 × 10 mm²) = 22.222 MPa, σb = 6 × 50 N·m/(90 × 10² mm³) = 33.333 MPa."
+source = "By hand: d/H = 0.1, h/d = 1: Chart 4.1 Kt = 2.731 88; Chart 4.92 C1 = 2.193 51, C2 = −2.373 68, C3 = 2.693 76 give Kt = 1.983 08. r = 5 mm caps at 0.16 in; at 72.52 kpsi √a = 0.091 870 √in, q = 0.813 22; Kfa = 2.408 41, Kfb = 1.799 46. σa = 20 kN/(90 × 10 mm²) = 22.222 MPa, σb = 6 × 50 N·m/(90 × 10² mm³) = 33.333 MPa; peaks Kt σ = 60.708 and 66.103 MPa, fatigue stresses Kf σ = 53.520 and 59.982 MPa."
 inputs = { H = "100 mm", d = "10 mm", h = "10 mm", S_ut = "500 MPa", P = "20 kN", M = "50 N·m" }
-expect = { K_ta = "2.73188", K_tb = "1.98308", q = "0.813223", K_fa = "2.408405", K_fb = "1.799463", "σ_a" = "22.2222 MPa", "σ_b" = "33.3333 MPa" }
+expect = { K_ta = "2.73188", K_tb = "1.98308", q = "0.813223", K_fa = "2.408405", K_fb = "1.799463", "σ_a" = "22.2222 MPa", "σ_b" = "33.3333 MPa", "σ_(a,max)" = "60.70844 MPa", "σ_(b,max)" = "66.10265 MPa", "σ_(a,f)" = "53.52011 MPa", "σ_(b,f)" = "59.98211 MPa" }
 tolerance = "1e-5"
 checks = "pass"
 +++

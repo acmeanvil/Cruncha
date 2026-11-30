@@ -20,7 +20,7 @@ locator = "Sec. 15.2; Table 15.2, cases 4a (all edges simply supported) and 4b (
 name = "Case 4a, 500 × 250 × 6 mm steel panel: K 5.43"
 source = "Roark 7th ed. Table 15.2 case 4a, K 5.43 at a/b 2 (Roark 7th ed. p. 732, checked against the PDF). By hand: τ′ = 5.43 × 200 000 / 0.91 × (6/250)² = 687.40 MPa; τy = 250/√3 = 144.34 MPa; ρ = 4.7625"
 inputs = { a = "500 mm", b = "250 mm", t = "6 mm", K = "5.43", E = "200 GPa", "ν" = "0.3", F_y = "250 MPa" }
-expect = { b_s = "250 mm", "τ_cr" = "687.402 MPa", "ρ_y" = "4.76246" }
+expect = { b_s = "250 mm", "τ_cr" = "687.402 MPa", "ρ_y" = "4.76246", "τ_y" = "144.337567 MPa" }
 tolerance = "1e-5"
 checks = "pass"
 

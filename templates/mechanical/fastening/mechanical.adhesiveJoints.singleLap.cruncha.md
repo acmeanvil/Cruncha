@@ -28,9 +28,9 @@ locator = "Sec. 11.8 (adhesives: design guidance, average lap shear)"
 
 [[tests]]
 name = "ASTM D1002 coupon: 0.064 in aluminium, 1/2 in overlap, 1000 lbf, epoxy"
-source = "Lacewing Lab adhesive_joints_test coupon (after Shigley 10th Fig. 9-28: E 10 Mpsi, ν 0.33, t 0.064 in, epoxy Ea 500 ksi with G = Ea/2.7, b 1 in, l 0.5 in, 1000 lbf; a 0.005 in bond line taken); by hand from Hart-Smith's equations: D = 245.1502 lbf·in, ξc = 0.504922, k = 0.646240 (Goland-Reissner 0.666833), M0 = 22.29528 lbf·in/in, τmax = 8476.105 psi = 4.238053 τav (Eq. 40), Volkersen 5428.988 psi, χc = 5.312812, σmax = 10069.81 psi (Eq. 113: 10068.90 psi)"
+source = "Lacewing Lab adhesive_joints_test coupon (after Shigley 10th Fig. 9-28: E 10 Mpsi, ν 0.33, t 0.064 in, epoxy Ea 500 ksi with G = Ea/2.7, b 1 in, l 0.5 in, 1000 lbf; a 0.005 in bond line taken); by hand from Hart-Smith's equations: D = 245.1502 lbf·in, ξc = 0.504922, λ = √(2G/(E t η)) = 10.758287 in⁻¹ (Eq. 26), λ′ = λ √((1 + 3(1 − ν²))/4) = 10.309589 in⁻¹ (Eq. 27), k = 0.646240 (Goland-Reissner 0.666833), M0 = 22.29528 lbf·in/in, τmax = 8476.105 psi = 4.238053 τav (Eq. 40), Volkersen 5428.988 psi, χc = 5.312812, σmax = 10069.81 psi (Eq. 113: 10068.90 psi)"
 inputs = { E = "10 Mpsi", "ν" = "0.33", t = "0.064 in", G = "185185.185185 psi", E_a = "500 ksi", "η" = "0.005 in", b = "1 in", l = "0.5 in", P = "1000 lbf", S_s = "4500 psi", n_d = "2" }
-expect = { "τ_av" = "2000 psi", D = "245.1501889 lbf·in", "ξc" = "0.5049215335", k = "0.6462400974", k_GR = "0.6668332039", M_0 = "22.29528336 lbf", "τ_max" = "8476.105373 psi", r_40 = "4.238052687", "τ_V" = "5428.988154 psi", "χc" = "5.312812043", "σ_max" = "10069.80862 psi", "σ_long" = "10068.89663 psi" }
+expect = { "τ_av" = "2000 psi", D = "245.1501889 lbf·in", "ξc" = "0.5049215335", k = "0.6462400974", k_GR = "0.6668332039", M_0 = "22.29528336 lbf", "λ" = "10.75828707 in^-1", "λ′" = "10.30958853 in^-1", "τ_max" = "8476.105373 psi", r_40 = "4.238052687", "τ_V" = "5428.988154 psi", "χc" = "5.312812043", "σ_max" = "10069.80862 psi", "σ_long" = "10068.89663 psi" }
 tolerance = "1e-6"
 checks = "pass"
 

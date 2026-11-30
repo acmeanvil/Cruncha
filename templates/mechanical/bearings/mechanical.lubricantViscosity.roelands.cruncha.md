@@ -39,7 +39,7 @@ tolerance = "3%"
 name = "Hand check: Klaman's paraffinic oil at 150 °C"
 source = "By hand: F = log(log η + 1.2) is 0.4169099 at 25.8 cP and 0.2637505 at 4.32 cP; x = log(1 + t/135) is 0.1127043 and 0.2407341; S0 = 1.1962791, log G0 = 0.5517357; at 150 °C, η = 10^(10^(0.5517357 − 1.1962791 log(1 + 150/135)) − 1.2) = 1.8081561 cP (RP-1255 measured 1.83)"
 inputs = { T_1 = "40 °C", "η_1" = "25.8 mPa·s", T_2 = "100 °C", "η_2" = "4.32 mPa·s", T = "150 °C" }
-expect = { S_0 = "1.19627913", "η" = "1.80815612 mPa·s" }
+expect = { S_0 = "1.19627913", G_0 = "3.56234285", "η" = "1.80815612 mPa·s" }
 tolerance = "1e-6"
 +++
 

@@ -416,6 +416,7 @@ impl Library {
             license: None,
             inputs: cruncha_templates::placeholder_inputs(cells),
             outputs: Vec::new(),
+            no_independent_case: None,
             references: Vec::new(),
             tests: Vec::new(),
             table: None,

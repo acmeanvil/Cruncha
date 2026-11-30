@@ -25,7 +25,7 @@ locator = "Sec. 16-9: Eq. 16-55 (temperature rise); Table 16-3"
 name = "Hand check: 1000 kg from 20 m/s in 4 s, dropping 5 m, half the energy in this brake"
 source = "Lacewing Lab brakes_test (a moving mass): KE = ½ × 1000 × 20² = 200 kJ, PE = 1000 × 9.80665 × 5 = 49033.25 J, E = 0.5 × 249033.25 = 124516.625 J, a = 5 m/s², d = 40 m; by hand P avg = 31129.156 W, P peak = 124516.625/40 × 20 = 62258.313 W; 50 kg at 460 J/(kg·K) rises 5.4137663 K"
 inputs = { M = "1000 kg", v_0 = "20 m/s", v_f = "0 m/s", h = "5 m", s_b = "0.5", t = "4 s", m = "50 kg", c_p = "460 J/(kg·K)", T_amb = "20 °C", T_lim = "260 °C" }
-expect = { KE = "200000 J", PE = "49033.25 J", E = "124516.625 J", a = "5 m/s²", d = "40 m", P_avg = "31129.156 W", P_peak = "62258.313 W", "ΔT" = "5.4137663 ΔK" }
+expect = { KE = "200000 J", PE = "49033.25 J", E = "124516.625 J", a = "5 m/s²", d = "40 m", P_avg = "31129.156 W", P_peak = "62258.313 W", "ΔT" = "5.4137663 ΔK", a_g = "0.50985811", T_end = "25.4137663 °C" }
 tolerance = "1e-7"
 checks = "pass"
 
@@ -33,9 +33,18 @@ checks = "pass"
 name = "Hand check: the same stop into 2 kg of brake parts"
 source = "By hand: ΔT = 124516.625/(2 × 460) = 135.34416 K, so 155.34 °C at the end, over a 150 °C limit"
 inputs = { M = "1000 kg", v_0 = "20 m/s", v_f = "0 m/s", h = "5 m", s_b = "0.5", t = "4 s", m = "2 kg", c_p = "460 J/(kg·K)", T_amb = "20 °C", T_lim = "150 °C" }
-expect = { "ΔT" = "135.34416 ΔK" }
+expect = { "ΔT" = "135.34416 ΔK", T_end = "155.34416 °C" }
 tolerance = "1e-7"
 checks = "fail"
+
+[[tests]]
+name = "Juvinall Prob. 18.17: panic stop of a 3000 lb car from 80 to 70 mph at 0.8 g"
+source = "Juvinall & Marshek 5th Prob. 18.17, p. 776 (answer 515 hp): the car of Sample Problem 2.2 (3000 lb, its rotating parts taken as 7 % more weight, so 3210 lb) brakes at the 0.8 g a friction coefficient of 0.8 allows, so t = 4.4704 m/s / (0.8 × 9.80665 m/s²) = 0.56981742 s; all the energy in the brakes, level road. Without the 7 % the average power is 480 hp; with it 513.6 hp, the book's 515 hp to 0.3 %"
+basis = "published"
+inputs = { M = "3210 lb", v_0 = "80 mph", v_f = "70 mph", h = "0 m", s_b = "1", t = "0.56981742 s", m = "50 kg", c_p = "460 J/(kg·K)", T_amb = "20 °C", T_lim = "260 °C" }
+expect = { P_avg = "515 hp", a_g = "0.8" }
+tolerance = "0.5%"
+checks = "pass"
 +++
 
 ## Stopping a moving mass

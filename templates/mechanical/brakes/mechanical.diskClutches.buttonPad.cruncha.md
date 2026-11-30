@@ -25,7 +25,7 @@ locator = "Sec. 18.3; Prob. 18.14"
 name = "Shigley Ex. 16-4: one button pad, R 0.5 in at 2 in, 175 psi"
 source = "Lacewing Lab brakes_test, after Shigley 10th Example 16-4: R/e = 0.25, δ = 0.963 and pmax/pav = 1.290 from Table 16-1, f 0.31: F 106.6 lbf, T 63.65 lbf·in"
 inputs = { R = "0.5 in", e_p = "2 in", f = "0.31", p_max = "175 psi", n_p = "1", "δ" = "0.963", k_p = "1.290" }
-expect = { R_e = "0.25", p_av = "135.7 psi", F = "106.6 lbf", T = "63.65 lbf·in" }
+expect = { R_e = "0.25", p_av = "135.7 psi", F = "106.6 lbf", T = "63.65 lbf·in", r_e = "1.926 in", T_pad = "63.6145 lbf·in" }
 tolerance = "0.1%"
 checks = "pass"
 

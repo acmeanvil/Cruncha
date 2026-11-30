@@ -39,6 +39,15 @@ inputs = { G_A = "0.1", G_B = "0.1" }
 expect = { K_b = "0.548698", K_s = "1.033305" }
 tolerance = "1e-5"
 checks = "pass"
+
+[[tests]]
+name = "Unequal ends (G_A 0.5, G_B 3), by a finite-element buckling analysis"
+source = "Other method: the charts' idealised column (L and EI of 1) as 200 cubic beam elements with consistent geometric stiffness, end rotational springs from the Commentary's assumptions (girders in single curvature when braced, k = 2 EI/(L G); in double curvature in a moment frame, k = 6 EI/(L G)), lateral restraint at both ends when braced and at the base only in sway, the least eigenvalue P_cr giving K = π √(EI/P_cr) / L: braced 0.780414, sway 1.464953 (the same analysis reproduces the three cases above to 1e-6)"
+basis = "other-method"
+inputs = { G_A = "0.5", G_B = "3" }
+expect = { K_b = "0.780414", K_s = "1.464953" }
+tolerance = "1e-5"
+checks = "pass"
 +++
 
 ## Effective length factor from the alignment charts

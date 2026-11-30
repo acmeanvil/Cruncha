@@ -41,7 +41,7 @@ checks = "pass"
 name = "Flare-V both sides by SMAW, R = 1 in., 4 in., 50 ksi steel, E70, tension (LRFD)"
 source = "Throat: Table J2.2 (verified: flare-V by SMAW 5/8 R), 2 × 5/8 × 1 = 1.25 in, as Lacewing Lab groove_welds_test. By hand, Table J2.5: A_we = 5 in²; weld 0.80 × 0.60 × 70 × 5 = 168 kips; fusion zone 0.75 × 65 × 5 = 243.75 kips"
 inputs = { LRFD = "1", R = "1 in", k_f = "0.625", bevel = "0", n_f = "2", u = "0 in", l = "4 in", F_y = "50 ksi", F_u = "65 ksi", F_EXX = "70 ksi", "F_(EXX,m)" = "70 ksi", load = "1", P_r = "150 kips" }
-expect = { E = "1.25 in", R_a = "168 kips" }
+expect = { E = "1.25 in", R_a = "168 kips", E_f = "0.625 in" }
 tolerance = "1e-9"
 checks = "pass"
 

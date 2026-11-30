@@ -33,7 +33,7 @@ checks = "pass"
 name = "W14×159, fully braced, ASD"
 source = "By hand, AISC 360-22 F1 and F2-1 (verified: Ωb = 1.67): Mp = 50 × 287 / 12 = 1195.8 kip·ft; Mp / Ωb = 716.1 kip·ft; AISC Manual 15th Table 3-2, p. 3-23 (verified): Mpx/Ωb 716 kip·ft"
 inputs = { LRFD = "0", F_y = "50 ksi", E = "29000 ksi", Z_x = "287 in^3", S_x = "254 in^3", r_y = "4.00 in", r_ts = "4.51 in", J = "19.7 in^4", h_o = "13.8 in", "λ_f" = "6.54", "λ_w" = "15.3", L_b = "0 ft", C_b = "1", M_r = "600 kip·ft" }
-expect = { M_a = "716.07 kip·ft" }
+expect = { M_p = "1195.8333 kip·ft", M_a = "716.07 kip·ft" }
 tolerance = "0.05%"
 checks = "pass"
 

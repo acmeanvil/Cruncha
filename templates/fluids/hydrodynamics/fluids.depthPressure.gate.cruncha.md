@@ -20,7 +20,7 @@ locator = "Sec. 3.3, Fluid Statics: liquid forces on plane surfaces and the cent
 name = "Marks Sec. 3.3: 3 × 5 ft vertical gate, bottom edge 12 ft under water"
 source = "Lacewing Lab fluids_test, after Marks 10th Sec. 3.3: water 1.937 slug/ft³, h_c = 9.5 ft, F = 8 880 lbf by the book's own arithmetic (Marks prints 8 800), centre of pressure 9.719 ft deep"
 inputs = { "ρ" = "1.937 slug/ft^3", shape = "1", b = "3 ft", L = "5 ft", H = "12 ft", "θ" = "90°" }
-expect = { h_c = "9.5 ft", F = "8880 lbf", h_F = "9.719 ft" }
+expect = { h_c = "9.5 ft", F = "8880 lbf", h_F = "9.719 ft", I_G = "31.25 ft^4" }
 tolerance = "0.05%"
 checks = "pass"
 
@@ -36,7 +36,7 @@ checks = "pass"
 name = "Hand check: 1 m circular hatch in a vertical wall, bottom 3 m under fresh water"
 source = "By hand: A = π/4 = 0.7853982 m², h_c = 2.5 m, F = 1000 × 9.80665 × 2.5 × 0.7853982 = 19 255.312 N, h_F = 2.5 + (π/64)/(2.5 × π/4) = 2.525 m, p at the bottom 29.41995 kPa"
 inputs = { "ρ" = "1000 kg/m^3", shape = "2", d = "1 m", H = "3 m", "θ" = "90°" }
-expect = { A = "0.78539816 m^2", h_c = "2.5 m", F = "19255.312 N", h_F = "2.525 m", e = "0.025 m", p_bot = "29.41995 kPa" }
+expect = { A = "0.78539816 m^2", I_G = "0.049087385 m^4", h_c = "2.5 m", F = "19255.312 N", h_F = "2.525 m", e = "0.025 m", p_bot = "29.41995 kPa" }
 tolerance = "1e-6"
 checks = "pass"
 

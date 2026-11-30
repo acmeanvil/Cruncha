@@ -49,6 +49,15 @@ tolerance = "1e-6"
 checks = "pass"
 
 [[tests]]
+name = "Three bolts of different sizes: statically determinate, so equilibrium alone gives the loads"
+source = "By statics, not the template's centroid method: three fasteners not on one line are statically determinate under an out-of-plane load, so their tensions follow from the three equilibrium equations whatever their areas. Bolts at (0, 0), (120, 0), (0, 80) mm, diameters 10, 12, 16 mm; P = 5 kN at (30, 20) mm, Mx = 200 N·m, My = −100 N·m. Moments about the axes through the first bolt: 120 F₂ = −My + P px = 100 000 + 150 000 N·mm, F₂ = 2083.3333 N; 80 F₃ = Mx + P py = 200 000 + 100 000 N·mm, F₃ = 3750 N; F₁ = 5000 − F₂ − F₃ = −833.3333 N (unloaded). By definition the area centroid is (34.56, 40.96) mm and Σ A Δx² = 1 159 564.36 mm⁴"
+basis = "other-method"
+inputs = { x_b = "[0; 120; 0] mm", y_b = "[0; 0; 80] mm", d_b = "[10; 12; 16] mm", P_g = "5 kN", p_x = "30 mm", p_y = "20 mm", M_x = "200 N·m", M_y = "-100 N·m", "F_(t,all)" = "5 kN" }
+expect = { F_t = "[-833.3333333; 2083.333333; 3750] N", "F_(t,max)" = "3750 N", x_c = "34.56 mm", y_c = "40.96 mm", I_yy = "1159564.362 mm^4" }
+tolerance = "1e-8"
+checks = "pass"
+
+[[tests]]
 name = "One row of three bolts along x, 3 kN and 300 N·m about y: the end bolt exceeds its allowable"
 source = "By hand: a single row along x has Ixx = 0, so the one-axis form carries My: Iyy = 2A(0.1 m)², and the bolts at x = −100, 0, 100 mm carry 1000 + 300 × 0.1/(2 × 0.01) = 2500, 1000 and −500 N, over the 2 kN allowable"
 inputs = { x_b = "[-100; 0; 100] mm", y_b = "[0; 0; 0] mm", d_b = "12 mm", P_g = "3 kN", p_x = "0 mm", p_y = "0 mm", M_x = "0 N·m", M_y = "300 N·m", "F_(t,all)" = "2 kN" }

@@ -47,9 +47,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: lap joint, three 12 mm rivets in 13 mm holes"
-source = "Lacewing Lab riveted_joints_test (lap joint), by hand: w = 100 mm, plates 6 and 8 mm, Sy 300 (rivet) and 250 MPa (plate), nd = 2: shear 3 × 113.097 × 0.577 × 150 = 29 365.72 N; member bearing 3 × 12 × 6 × 125 = 27 000 N governs; tearing (100 − 39) × 6 × 125 = 45 750 N; efficiency 27 000/75 000 = 0.36"
+source = "Lacewing Lab riveted_joints_test (lap joint), by hand: w = 100 mm, plates 6 and 8 mm, Sy 300 (rivet) and 250 MPa (plate), nd = 2: allowables 0.577 × 300/2 = 86.55 (rivet shear), 150 (rivet bearing), 125 (plate bearing and tension) and 0.577 × 125 = 72.125 MPa (plate shear); the rivets bear on the 6 mm plate, Av = π12²/4 = 113.097 mm²; shear 3 × 113.097 × 0.577 × 150 = 29 365.72 N; member bearing 3 × 12 × 6 × 125 = 27 000 N governs; tearing (100 − 39) × 6 × 125 = 45 750 N; solid plate 100 × 6 × 125 = 75 000 N, efficiency 27 000/75 000 = 0.36"
 inputs = { n_st = "1", w = "100 mm", t = "6 mm", t_s = "8 mm", d = "12 mm", d_h = "13 mm", A_r = "0 mm²", n_r = "3", n_row = "3", n_e = "3", l_e = "20 mm", "S_(y,r)" = "300 MPa", "S_(y,m)" = "250 MPa", n_d = "2", F = "20 kN" }
-expect = { F_s = "29365.72317 N", "F_(br,m)" = "27000 N", "F_(t,p)" = "45750 N", F_cap = "27000 N", "η" = "0.36" }
+expect = { A_v = "113.0973355 mm²", t_b = "6 mm", "τ_r" = "86.55 MPa", "σ_(br,r)" = "150 MPa", "σ_(br,m)" = "125 MPa", "σ_t" = "125 MPa", "τ_m" = "72.125 MPa", F_s = "29365.72317 N", "F_(br,m)" = "27000 N", "F_(t,p)" = "45750 N", F_cap = "27000 N", F_solid = "75000 N", "η" = "0.36" }
 tolerance = "1e-8"
 checks = "pass"
 

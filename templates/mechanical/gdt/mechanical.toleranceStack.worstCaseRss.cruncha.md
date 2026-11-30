@@ -23,9 +23,9 @@ locator = "3.60 and 5.18 (statistical tolerancing), 3.62 (tolerance as the diffe
 
 [[tests]]
 name = "Shigley Ex. 1-7(a): shoulder screw and three sleeves"
-source = "Lacewing Lab stack_up_test, after Shigley 10th Example 1-7: a = 1.750 ± 0.003, b = 0.750 ± 0.001, c = 0.120 ± 0.005, d = 0.875 ± 0.001 in give w = 0.005 ± 0.010 in, −0.005 to 0.015 in; RSS √(9 + 1 + 25 + 1) thousandths = 0.006 in"
+source = "Lacewing Lab stack_up_test, after Shigley 10th Example 1-7: a = 1.750 ± 0.003, b = 0.750 ± 0.001, c = 0.120 ± 0.005, d = 0.875 ± 0.001 in give w = 0.005 ± 0.010 in, −0.005 to 0.015 in; RSS √(9 + 1 + 25 + 1) thousandths = 0.006 in; by hand: shares 3, 1, 5, 1 of 10 (worst case) and 9, 1, 25, 1 of 36 (RSS variance)"
 inputs = { L = "[1.750; 0.750; 0.120; 0.875] in", s = "[1; -1; -1; -1]", t_u = "[0.003; 0.001; 0.005; 0.001] in", t_l = "[0.003; 0.001; 0.005; 0.001] in", w_min = "-0.01 in", w_max = "0.02 in" }
-expect = { w = "0.005 in", w_0 = "0.005 in", t_wc = "0.010 in", "w_(wc,lo)" = "-0.005 in", "w_(wc,hi)" = "0.015 in", t_rss = "0.006 in", "w_(rss,lo)" = "-0.001 in", "w_(rss,hi)" = "0.011 in" }
+expect = { w = "0.005 in", w_0 = "0.005 in", t_wc = "0.010 in", "w_(wc,lo)" = "-0.005 in", "w_(wc,hi)" = "0.015 in", t_rss = "0.006 in", "w_(rss,lo)" = "-0.001 in", "w_(rss,hi)" = "0.011 in", f_wc = "[0.3; 0.1; 0.5; 0.1]", f_rss = "[0.25; 0.0277777777778; 0.694444444444; 0.0277777777778]" }
 tolerance = "1e-9"
 checks = "pass"
 
@@ -55,9 +55,9 @@ checks = "fail"
 
 [[tests]]
 name = "Unequal tolerance: 30 ± 0.1 less 10 +0.2/0 mm"
-source = "Lacewing Lab stack_up_test: nominal result 20, mean 30 − 10.1 = 19.9, worst case ± 0.2 gives 19.7 to 20.1 mm; RSS √(0.1² + 0.1²) = 0.141421 mm"
+source = "Lacewing Lab stack_up_test: nominal result 20, mean 30 − 10.1 = 19.9, worst case ± 0.2 gives 19.7 to 20.1 mm; RSS √(0.1² + 0.1²) = 0.141421 mm; by hand: means 30 and 10 + (0.2 − 0)/2 = 10.1, equal tolerances 0.1 and (0.2 + 0)/2 = 0.1"
 inputs = { L = "[30; 10] mm", s = "[1; -1]", t_u = "[0.1; 0.2] mm", t_l = "[0.1; 0] mm", w_min = "19.5 mm", w_max = "20.5 mm" }
-expect = { w_0 = "20 mm", w = "19.9 mm", t_wc = "0.2 mm", "w_(wc,lo)" = "19.7 mm", "w_(wc,hi)" = "20.1 mm", t_rss = "0.1414214 mm" }
+expect = { w_0 = "20 mm", w = "19.9 mm", t_wc = "0.2 mm", "w_(wc,lo)" = "19.7 mm", "w_(wc,hi)" = "20.1 mm", t_rss = "0.1414214 mm", L_m = "[30; 10.1] mm", t = "[0.1; 0.1] mm" }
 tolerance = "1e-6"
 checks = "pass"
 +++

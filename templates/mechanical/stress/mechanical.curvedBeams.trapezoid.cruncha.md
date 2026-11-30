@@ -30,9 +30,9 @@ tolerance = "0.1%"
 
 [[tests]]
 name = "Trapezoid 30 to 10 mm wide, 40 deep, at ri = 30 mm, 500 N·m and 2 kN"
-source = "By hand: A = 800 mm², rc = 30 + 40 × 50/120 = 46.6667 mm; rn = 800/(10 − 30 + ((30 × 70 − 10 × 30)/40) ln(70/30)) = 44.1296 mm (a numerical integration of dA/r agrees); e = 2.537 02 mm; σi = 2000/800 + 500 000 × 14.129 64/(800 × 2.537 02 × 30) = 118.529 MPa, σo = 2.5 − 500 000 × 25.870 36/(800 × 2.537 02 × 70) = −88.546 MPa; I = 40³(30² + 4 × 30 × 10 + 10²)/(36 × 40) = 97 777.8 mm⁴, Ki = 1.361 40, Ko = 0.763 05."
+source = "By hand: A = 800 mm², rc = 30 + 40 × 50/120 = 46.6667 mm; rn = 800/(10 − 30 + ((30 × 70 − 10 × 30)/40) ln(70/30)) = 44.1296 mm (a numerical integration of dA/r agrees); e = 2.537 02 mm; σi = 2000/800 + 500 000 × 14.129 64/(800 × 2.537 02 × 30) = 118.529 MPa, σo = 2.5 − 500 000 × 25.870 36/(800 × 2.537 02 × 70) = −88.546 MPa; I = 40³(30² + 4 × 30 × 10 + 10²)/(36 × 40) = 97 777.8 mm⁴, Ki = 1.361 40, Ko = 0.763 05; ci = 14.129 64 mm, co = 25.870 36 mm, e ≈ I/(rc A) = 2.619 05 mm (A, rc, rn and I also by numerical integration over the depth)."
 inputs = { h = "40 mm", b_i = "30 mm", b_o = "10 mm", r_i = "30 mm", M = "500 N·m", F = "2 kN" }
-expect = { A = "800 mm^2", r_c = "46.66667 mm", r_n = "44.129644 mm", e = "2.537023 mm", "σ_i" = "118.5287 MPa", "σ_o" = "-88.5458 MPa", K_i = "1.361404", K_o = "0.763051" }
+expect = { A = "800 mm^2", r_c = "46.66667 mm", r_n = "44.129644 mm", e = "2.537023 mm", c_i = "14.129644 mm", c_o = "25.870356 mm", e_approx = "2.6190476 mm", "σ_i" = "118.5287 MPa", "σ_o" = "-88.5458 MPa", K_i = "1.361404", K_o = "0.763051" }
 tolerance = "1e-5"
 +++
 

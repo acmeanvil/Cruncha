@@ -130,7 +130,7 @@ f = brentq(lambda x: …, 1e-4, 1.0)
 
 - **Required:** `cruncha-template = 1`, `id`, `version` and `title`. A snippet needs nothing more.
 - **Optional:** `summary`, `category` (a path), `tags`, `from` (where it was converted from, e.g. `lacewing:structural.bolts`), and `license`.
-- **For templates:** `inputs`, `outputs`, `[[references]]` and `[[tests]]`.
+- **For templates:** `inputs`, `outputs`, `no_independent_case` (only where no worked example can be independent), `[[references]]` and `[[tests]]`.
 - **For table templates:** a `[table]` with `unit`, `row_label`, `part`, `source`, `notes`, `rows`, `[[table.columns]]` and `[table.row_notes]` (see Table templates above). It has no `inputs` or `[[tests]]`; validation checks every row instead. The built-in ones are generated (`scripts/gen-table-templates.py`), so don't edit them by hand.
 - **Images** (ADR-0031): an image in the prose is `![caption](cruncha-asset:<sha256>){…}`, and its bytes are in the file, last in the front matter, as `[[asset]]` tables with `sha256`, `mime` and base64 `data` (at most 10 MB in all). Validation checks every image has one, intact, and none is unused. The app writes these when a snippet is saved from cells with images; inserting the template puts the images in the document. An agent can't insert a template with images (`propose_template` refuses it): ask the engineer to insert it from the Templates tab.
 - **Unknown keys are errors.**
@@ -157,14 +157,15 @@ Each case has the following keys:
 | --- | --- |
 | `name` | The case's name |
 | `source` | Where the numbers come from: a work, edition and example, or "By hand: …" with the arithmetic |
+| `basis` | How the expected values were found without the template's own formula: `"published"` (a worked example or problem in a cited work), `"table"` (a tabulated or charted value), `"closed-form"` (a limiting case with a known exact answer) or `"other-method"` (a hand calculation by a different method, shown in `source`). Leave it out for a hand check of the template's own formula. |
 | `inputs` | Values that replace the placeholders, as calc literals (`"0.75 in"`). Inputs left out keep their defaults. |
-| `expect` | Outputs, as calc literals. They are compared in SI within `tolerance`: `"0.5%"`, or a relative number such as `"1e-9"` (the default). |
+| `expect` | Outputs, as calc literals. They are compared in SI within `tolerance`: `"0.5%"`, or a relative number such as `"1e-9"` (the default). A vector or matrix is compared element by element (`"[1; 2; 3] kN"`), text exactly (`"\"D\""`). |
 | `checks` | `"pass"` (every `@test` holds) or `"fail"` (at least one doesn't) |
 | `figures` | How many figures the code cells must show |
 
 Cruncha runs every case with its own engine. Calcs always run. Python cells run where the Python environment exists.
 
-A converted or published template carries at least one case from a cited source, as well as hand checks.
+A converted or published template carries at least one case whose expected values come from outside its own formula (a `basis`), as well as hand checks. A hand check that only works the template's formula again can't catch a formula copied wrongly. Where no such case can exist (a definition, or a method no published example works), the front matter says why in `no_independent_case = "…"`. Every name in `outputs` is expected by at least one case. The built-in library's test enforces both.
 
 ### Sources and copyright
 
