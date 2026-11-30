@@ -213,3 +213,29 @@ impl Guest for C {
 
 cruncha_prelude::bindings::export_cell!(C with_types_in cruncha_prelude::bindings);
 "#;
+
+/// Linux (ADR-0040): the toolchain's linker starts inside the build sandbox, as rustc starts it.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_linker_starts_in_the_build_sandbox() {
+    use cruncha_kernel_py::sandbox::{Rules, linux::elf_interpreter};
+    let Some(tc) = support::toolchain() else { return };
+    let sysroot = tc.toolchain_dir().unwrap();
+    let bin = sysroot.join("lib/rustlib/x86_64-unknown-linux-gnu/bin");
+    let linker = bin.join("wasm-component-ld");
+    let rustc = sysroot.join("bin/rustc");
+    println!("rustc {:?} loader {:?}", std::fs::canonicalize(&rustc), elf_interpreter(&rustc));
+    println!("linker {:?} loader {:?}", std::fs::canonicalize(&linker), elf_interpreter(&linker));
+    for e in std::fs::read_dir(&bin).unwrap().flatten() {
+        println!("  {:?} {:?}", e.path(), e.metadata().map(|m| std::os::unix::fs::PermissionsExt::mode(&m.permissions())));
+    }
+    let out = tempfile::tempdir().unwrap();
+    let rules = Rules { read: vec![], exec: vec![sysroot.clone(), "/bin".into(), "/usr/bin".into()], write: vec![out.path().join("w")] };
+    // First hop: the linker is the program.
+    let o = rules.command(&linker, None, &[]).unwrap().arg("--version").output().await.unwrap();
+    println!("first hop: {o:?}");
+    // Second hop: started by a program in the sandbox, as rustc starts it.
+    let o = rules.command(std::path::Path::new("/bin/sh"), None, &[]).unwrap().arg("-c").arg(format!("{} --version; echo rc=$?", linker.display())).output().await.unwrap();
+    println!("second hop: {o:?}");
+    assert!(String::from_utf8_lossy(&o.stdout).contains("rc=0"), "{o:?}");
+}

@@ -414,6 +414,28 @@ mod tests {
         assert!(!o.status.success(), "no network: {o:?}");
     }
 
+    /// A confined program may start programs from its trees (a build's rustc starts the
+    /// linker), and nothing else (ADR-0037, ADR-0040).
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[tokio::test]
+    async fn a_confined_program_starts_programs_from_its_trees_only() {
+        let d = tempfile::tempdir().unwrap();
+        let (tools, other) = (d.path().join("tools"), d.path().join("other"));
+        for dir in [&tools, &other] {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("say"), "#!/bin/sh\necho \"$@\"\n").unwrap();
+            std::fs::set_permissions(dir.join("say"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        }
+        let rules = Rules { read: vec![], exec: vec!["/bin".into(), "/usr/bin".into(), tools.clone()], write: vec![d.path().join("out")] };
+        let script = format!("{}/say from-tools; {}/say from-other; echo done", tools.display(), other.display());
+        let mut c = rules.command(Path::new("/bin/sh"), None, &[]).unwrap();
+        let o = c.args(["-c", &script]).output().await.unwrap();
+        let out = String::from_utf8_lossy(&o.stdout);
+        println!("{out}{}", String::from_utf8_lossy(&o.stderr));
+        assert!(out.contains("from-tools") && out.contains("done"), "{o:?}");
+        assert!(!out.contains("from-other"), "{o:?}");
+    }
+
     #[test]
     fn a_venvs_base_interpreter_is_found_from_pyvenv_cfg() {
         let d = tempfile::tempdir().unwrap();
