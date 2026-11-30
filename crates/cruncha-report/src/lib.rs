@@ -19,6 +19,10 @@ use std::time::Instant;
 pub use model::*;
 /// Inter in four styles (SIL OFL 1.1): the report's own fonts, also what image annotations are drawn with.
 pub use world::BUNDLED_FONTS;
+/// Noto Sans Thai and Noto Emoji (SIL OFL 1.1; ADR-0041): fallbacks for characters Inter and
+/// Typst's fonts lack. SVG images are drawn with these too.
+pub use world::SCRIPT_FONTS;
+pub use world::ExtraFonts;
 use typst::diag::SourceDiagnostic;
 use typst::foundations::{Datetime, Smart};
 use typst_layout::PagedDocument;
@@ -41,6 +45,8 @@ pub struct Rendered {
     pub compile_ms: f64,
     pub pdf_ms: f64,
     pub warnings: Vec<String>,
+    /// The characters no font of the report has (printed as boxes; also in `warnings`).
+    pub missing: Vec<char>,
 }
 
 #[derive(Debug)]
@@ -80,11 +86,16 @@ fn ymd(iso: &str) -> Option<(i32, u8, u8)> {
 /// Typeset `report` with `template` (normally [`CALC_PACKAGE`]). `files` are images and the
 /// logo, at the paths the report refers to.
 pub fn render_with(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>) -> Result<Rendered, Error> {
+    render_in(template, report, files, &ExtraFonts::none())
+}
+
+/// [`render_with`], with fonts loaded from files besides the built-in ones (ADR-0041).
+pub fn render_in(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>, extra: &ExtraFonts) -> Result<Rendered, Error> {
     let json = serde_json::to_vec(report).map_err(|e| Error(vec![e.to_string()]))?;
     let mut all = files;
     all.push(("/report.json".into(), json));
     let date = ymd(&report.provenance.committed_at);
-    let world = world::ReportWorld::new(template, all, date, &report.style.fonts);
+    let world = world::ReportWorld::new(template, all, date, &report.style.fonts, extra);
 
     let t = Instant::now();
     let result = typst::compile::<PagedDocument>(&world);
@@ -95,6 +106,7 @@ pub fn render_with(template: &str, report: &Report, files: Vec<(String, Vec<u8>)
     // style names) prints as a blank box: said, never silent.
     let missing = missing_glyphs(&doc);
     if !missing.is_empty() {
+        // The only warning that quotes document text; callers that log warnings count them.
         warnings.push(format!("no font in the report has {}", missing.iter().map(|c| format!("{c:?} (U+{:04X})", u32::from(*c))).collect::<Vec<_>>().join(", ")));
     }
 
@@ -113,16 +125,22 @@ pub fn render_with(template: &str, report: &Report, files: Vec<(String, Vec<u8>)
         compile_ms,
         pdf_ms: t.elapsed().as_secs_f64() * 1e3,
         warnings,
+        missing,
     })
 }
 
 /// Typeset `report` and draw each page as a PNG at `ppi` pixels per inch (previews, and
 /// looking at the output in tests).
 pub fn render_png(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>, ppi: f32) -> Result<Vec<Vec<u8>>, Error> {
+    render_png_in(template, report, files, ppi, &ExtraFonts::none())
+}
+
+/// [`render_png`] with fonts loaded from files (ADR-0041).
+pub fn render_png_in(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>, ppi: f32, extra: &ExtraFonts) -> Result<Vec<Vec<u8>>, Error> {
     let json = serde_json::to_vec(report).map_err(|e| Error(vec![e.to_string()]))?;
     let mut all = files;
     all.push(("/report.json".into(), json));
-    let world = world::ReportWorld::new(template, all, ymd(&report.provenance.committed_at), &report.style.fonts);
+    let world = world::ReportWorld::new(template, all, ymd(&report.provenance.committed_at), &report.style.fonts, extra);
     let doc = typst::compile::<PagedDocument>(&world).output.map_err(|e| Error(messages(&e)))?;
     let opts = typst_render::RenderOptions { pixel_per_pt: (f64::from(ppi) / 72.0).into(), ..Default::default() };
     doc.pages()
@@ -138,10 +156,15 @@ pub fn render_png(template: &str, report: &Report, files: Vec<(String, Vec<u8>)>
 /// Each page's text, top to bottom and left to right, one line per baseline: what a reader
 /// of the PDF sees (tests check every block's text and status by it).
 pub fn text_layer(report: &Report, files: Vec<(String, Vec<u8>)>) -> Result<Vec<String>, Error> {
+    text_layer_in(report, files, &ExtraFonts::none())
+}
+
+/// [`text_layer`] with fonts loaded from files (ADR-0041).
+pub fn text_layer_in(report: &Report, files: Vec<(String, Vec<u8>)>, extra: &ExtraFonts) -> Result<Vec<String>, Error> {
     let json = serde_json::to_vec(report).map_err(|e| Error(vec![e.to_string()]))?;
     let mut all = files;
     all.push(("/report.json".into(), json));
-    let world = world::ReportWorld::new(CALC_PACKAGE, all, ymd(&report.provenance.committed_at), &report.style.fonts);
+    let world = world::ReportWorld::new(CALC_PACKAGE, all, ymd(&report.provenance.committed_at), &report.style.fonts, extra);
     let doc = typst::compile::<PagedDocument>(&world).output.map_err(|e| Error(messages(&e)))?;
     Ok(doc.pages().iter().map(|p| page_text(&p.frame)).collect())
 }
@@ -230,7 +253,7 @@ pub fn check_math(math: &str) -> Result<(), Error> {
         "#set page(width: auto, height: auto, margin: 2pt)\n#eval({}, mode: \"math\")\n",
         typst_string(math)
     );
-    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)), &[]);
+    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)), &[], &ExtraFonts::none());
     typst::compile::<PagedDocument>(&world)
         .output
         .map(|_| ())
@@ -243,7 +266,7 @@ pub fn check_math_batch(maths: &[String]) -> Result<(), Error> {
     for m in maths {
         src.push_str(&format!("#eval({}, mode: \"math\")\n\n", typst_string(m)));
     }
-    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)), &[]);
+    let world = world::ReportWorld::new(&src, vec![], Some((2026, 1, 1)), &[], &ExtraFonts::none());
     typst::compile::<PagedDocument>(&world)
         .output
         .map(|_| ())

@@ -238,6 +238,20 @@ class Run(unittest.TestCase):
         self.assertEqual(r["status"], "error")
         self.assertEqual(r["error"]["type"], "NameError")
 
+    def test_a_cell_that_ignores_interrupts_does_not_make_the_next_one_unstoppable(self):
+        # ADR-0038: a cell may set SIG_IGN or block SIGINT for itself; the next cell can be
+        # interrupted again (otherwise only killing its worker would stop it).
+        import signal
+        try:
+            r = main.run({"cell": "A", "source": "import signal\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\n"
+                          "signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})\nx = 1", "defines": ["x"]}, [])
+            self.assertEqual(r["status"], "done", r["error"])
+            self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
+            self.assertNotIn(signal.SIGINT, signal.pthread_sigmask(signal.SIG_BLOCK, set()))
+        finally:
+            signal.signal(signal.SIGINT, signal.default_int_handler)
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})
+
     def test_errors_point_at_the_cell_line(self):
         r = main.run({"cell": "A", "source": "a = 1\nb = a / 0\n", "defines": ["a", "b"]}, [])
         self.assertEqual(r["status"], "error")

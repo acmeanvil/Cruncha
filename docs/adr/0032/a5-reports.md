@@ -201,3 +201,69 @@ A report now uses the built-in fonts (Inter, Libertinus Serif, New Computer Mode
 |---|---|
 | Latin with accents, Greek, Cyrillic, Hebrew, Arabic, Devanagari, math and unit symbols, arrows and box shapes | Covered |
 | Chinese, Japanese, Korean, Thai, emoji | Boxes |
+
+## Third pass: fonts (ADR-0041) and package 12's leftovers
+
+Added by the fonts fix agent, 2026-11-29.
+
+### Fonts
+
+ADR-0041 (Proposed) bundles Noto Sans Thai and the monochrome Noto Emoji and downloads Noto Sans
+CJK on first need, asked. `which_scripts_the_report_fonts_cover` now says:
+
+| Script | Result |
+|---|---|
+| Latin with accents, Greek, Cyrillic, Hebrew, Arabic, Devanagari, math and unit symbols, arrows and box shapes | Covered (unchanged, byte for byte) |
+| Thai, emoji | Covered (bundled) |
+| Chinese, Japanese, Korean | Covered with the downloaded font (a fixture font in tests); without it boxes, a warning and `fontNeeded` |
+
+### The leftovers
+
+- **REP-11 (fixed).** The contents now measure themselves against the room left on the cover
+  (`calc-package.typ`, a `context` block): if they don't fit there but fit a sheet, they start the
+  next sheet whole. Contents that fit are laid out exactly as before (the PDF bytes of
+  `a_report_without_new_scripts_is_unchanged`, which has contents, didn't change); contents longer
+  than a sheet still flow. Chosen over "contents always on their own page", which adds a page to
+  every short report.
+- **REP-12 (fixed).** The editor clipped too (`overflow="hidden"`), so the report was faithful;
+  the fix is in both `overlay.ts` and `overlay.rs`. A label is moved in from any edge it would
+  run past, using an estimate of its width that both sides compute the same way (Inter's
+  advance widths for ASCII, 1 em for wide characters, 0.6 em for the rest), so editor, report,
+  `view_image` and Copy image stay identical (the shared fixture gained a leader at the right
+  edge). A label larger than the picture starts at its top left and is clipped everywhere; the
+  annotate dialog says which. Tests: `overlay.test.ts` "a label that would run past an edge is
+  moved inside the frame", `overlay.rs` `a_label_is_kept_inside_the_frame` (hand-computed
+  positions).
+- **REP-14 (fixed).** The cause was the converter (`tex.rs`): the engine's `\text{e}` became a
+  quoted `"e"`, which Typst sets as a word with space around it. A number followed by
+  `\text{e}` (or `\text{e-}`) and digits is now one number, `1,23upright(e)4`, printed
+  `1,23e4` as the app shows it. Test: `tex::tests::e_notation_is_one_number`, and the
+  every-block test.
+- **REP-15 (fixed).** Two places in `engine.rs`: a calc reading a code cell that ran and failed
+  now says "it hasn't run successfully" for a past version too (the upstream cell's state is
+  known, it is printed above), and a past version's code cell whose input never had a value
+  says why (`Blocked`) instead of "no stored result for this version". Test: the every-block
+  test asserts the past version's reasons for `P_BLOCKED` and `FROMBAD` equal the latest's.
+- **The export's fields (done).** After an export the page says "N calcs printed as text" and
+  "characters the report's fonts lack (printed as boxes): …", and offers the CJK download when
+  the report needs it.
+- **The Plotly figure (not covered by a test; manual check below).** Drawing a figure needs
+  Plotly in a browser engine: `drawForReport` (`editor/figures.ts`) draws it in a sandboxed
+  `cruncha-figure` frame and hands the SVG to `put_figure`. jsdom can't lay out SVG text
+  (`getBBox`), and the S7 harness (`docs/spikes/s7/`) needs WKWebView and a window, so no test
+  here can produce a real rendering. Covered: the spec → `figures_to_render` → `put_figure` →
+  report path with a real Plotly SVG export (`tests/fixtures/plotly-line.svg`, from S7) standing
+  in for the frame's output; FIGURE NOT RENDERED for a figure not drawn. **Uncovered:** the
+  frame's drawing itself (sanitizer → Plotly in the frame → `toSvg` → `put_figure` from the page)
+  and whether the SVG it returns typesets.
+
+### Manual check for the owner
+
+1. Open a document with a Python cell `show(go.Figure(go.Scatter(x=[0,1,2], y=[0,1,4])))`, run it,
+   Export report. The figure prints as a line chart (not FIGURE NOT RENDERED), with the axes'
+   text in the report's font.
+2. In a document, write a paragraph `钢结构 鉄骨かな 강구조`, Export report: the page offers "Download
+   the font (Noto Sans CJK, 40 MB)". Download: progress shows, the report is exported again and
+   the characters print. Settings → Reports now says the font is on this computer.
+3. Annotate an image with a leader whose label runs past the right edge: the label sits inside
+   the picture in the dialog, the editor and the report alike.

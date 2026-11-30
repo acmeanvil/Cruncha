@@ -6,7 +6,7 @@
 //! `Store` and its lock. The editor's edits arrive as batched change sets through
 //! [`Session::commit`]: one commit per submitted calc or per idle pause in prose.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -121,7 +121,10 @@ pub struct Prefs {
     /// Recently opened documents, most recent first.
     #[serde(default)]
     pub recent: Vec<String>,
-    /// Ids of documents trusted to run their Python cells (documents created here are).
+    /// Ids of documents trusted to run their code (documents created here are). Trust is
+    /// bound to the code it was given for (ADR-0038): the approved code of each is in
+    /// `trusted-code.json` beside this file ([`crate::trusted_code`]); other code in a
+    /// trusted document waits for Run.
     #[serde(default)]
     pub trusted: Vec<String>,
     /// Where each trusted document was last opened (id → path), for the Settings page.
@@ -351,6 +354,11 @@ pub struct PythonStatus {
     pub interpreter: Option<String>,
     /// The open document may run code.
     pub trusted: bool,
+    /// Code cells whose code this computer hadn't approved for the document when it was
+    /// opened, restored or took a proposal, and still hasn't (ADR-0038): they wait for Run.
+    pub unvetted: Vec<String>,
+    /// Python cells run in a sandbox here (no files, network or other programs).
+    pub sandboxed: bool,
     /// The open document has Python cells.
     pub has_python: bool,
     /// Rust is set up (ADR-0006), and the document has Rust cells.
@@ -602,6 +610,8 @@ pub struct Session {
     /// The stored results this installation computed (AGENT-3), shared by every document's
     /// engine.
     ran_here: crate::ran_here::Shared,
+    /// The code this computer approved, by trusted document (ADR-0038).
+    trusted_code: crate::trusted_code::TrustedCode,
 }
 
 /// Where the template libraries are (Settings).
@@ -645,6 +655,7 @@ impl Session {
             pending_images: HashMap::new(),
             image_sources: Arc::new(std::sync::Mutex::new(crate::image_sources::Sources::load(sources_file))),
             ran_here: crate::ran_here::for_prefs(prefs_dir.as_deref()),
+            trusted_code: crate::trusted_code::TrustedCode::load(prefs_dir.as_ref().map(|d| d.join("trusted-code.json"))),
         }
     }
 
@@ -1433,11 +1444,25 @@ impl Session {
         let trusted = self.prefs.trusted.contains(&id);
         let cells = self.cells(None).await?;
         self.scan_python(&cells).await?;
-        {
+        let created_code = {
             let mut e = self.doc()?.engine.lock().unwrap();
             e.trusted = trusted;
-            // What the document holds when it's opened may run (if it's trusted).
-            e.approve(&cells);
+            // Code runs at open only if this computer approved it for this document: the id
+            // alone travels with every copy (ADR-0038, SBX-1). Made here: its code is ours.
+            if trusted {
+                e.approve_codes(self.trusted_code.of(&id));
+            }
+            if created {
+                e.approve(&cells)
+            } else {
+                if trusted {
+                    e.mark_unvetted(&cells);
+                }
+                Vec::new()
+            }
+        };
+        if !created_code.is_empty() {
+            self.trusted_code.add(&id, created_code);
         }
         self.info().await
     }
@@ -1525,6 +1550,9 @@ impl Session {
             available: interpreter.is_some(),
             interpreter: interpreter.map(|p| p.display().to_string()),
             trusted,
+            unvetted: Vec::new(),
+            // Linux has no worker sandbox yet (ADR-0040, package 17).
+            sandboxed: cfg!(any(target_os = "macos", windows)),
             has_python: false,
             rust_available: doc.python.rust().is_some(),
             has_rust: false,
@@ -1537,6 +1565,7 @@ impl Session {
         let cells = self.cells(None).await?;
         st.has_python = cells.iter().any(|c| c.kind == CellKind::Python);
         st.has_rust = cells.iter().any(|c| c.kind == CellKind::Rust);
+        st.unvetted = self.doc()?.engine.lock().unwrap().unvetted(&cells);
         Ok(st)
     }
 
@@ -1560,21 +1589,27 @@ impl Session {
         self.latest_results().await
     }
 
-    /// Trust the open document to run its Python cells (remembered on this computer).
-    pub async fn trust_document(&mut self) -> Result<HashMap<String, CellResult>> {
+    /// Let the open document run its code as it is now. `remember`: "Always trust this
+    /// document": its code now is approved on this computer (ADR-0038), and code approved
+    /// later in it (Run) is remembered too; otherwise "Run this time": only this session.
+    pub async fn trust_document(&mut self, remember: bool) -> Result<HashMap<String, CellResult>> {
         let id = self.doc()?.store.manifest().id.clone();
-        let mut prefs = self.prefs.clone();
-        if !prefs.trusted.contains(&id) {
+        if remember && !self.prefs.trusted.contains(&id) {
+            let mut prefs = self.prefs.clone();
             prefs.trusted.push(id.clone());
-            prefs.trusted_paths.insert(id, self.doc()?.store.root().display().to_string());
+            prefs.trusted_paths.insert(id.clone(), self.doc()?.store.root().display().to_string());
             self.set_prefs(prefs)?;
         }
         let cells = self.cells(None).await?;
-        {
+        let approved = {
             let mut e = self.doc()?.engine.lock().unwrap();
             e.trusted = true;
-            e.approve(&cells);
+            e.approve(&cells)
+        };
+        if remember {
+            self.trusted_code.add(&id, approved);
         }
+        crate::applog::info("python", format!("trusted {id} ({})", if remember { "always" } else { "this time" }));
         self.latest_results().await
     }
 
@@ -1591,15 +1626,36 @@ impl Session {
                 matches!(c.kind, CellKind::Python | CellKind::Rust) && ids.as_ref().is_none_or(|ids| ids.contains(&c.id))
             })
             .collect();
-        {
+        let approved = {
             let mut e = self.doc()?.engine.lock().unwrap();
-            e.approve(chosen.iter().copied());
+            let approved = e.approve(chosen.iter().copied());
             e.rerun(&chosen.iter().map(|c| c.id.clone()).collect::<Vec<_>>());
+            // Run in an untrusted document approves nothing: nothing runs there.
+            if e.trusted { approved } else { Vec::new() }
+        };
+        // Run is the approval of that code; remembered in a document this computer trusts.
+        let id = self.doc()?.id.clone();
+        if self.prefs.trusted.contains(&id) {
+            self.trusted_code.add(&id, approved);
         }
         self.latest_results().await
     }
 
     /// Stop the running Python cell, and anything queued.
+    /// Wait until a cell of the selected document is running in its worker (tests: "running"
+    /// is shown before a starting worker has the cell). Returns whether one did in time.
+    #[cfg(test)]
+    pub fn wait_in_worker(&self, within: std::time::Duration) -> bool {
+        let deadline = std::time::Instant::now() + within;
+        while std::time::Instant::now() < deadline {
+            if self.doc().is_ok_and(|d| d.python.in_worker()) {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        false
+    }
+
     pub fn stop_python(&self) -> Result<()> {
         self.doc()?.python.stop();
         Ok(())
@@ -1619,6 +1675,7 @@ impl Session {
         prefs.trusted.retain(|t| t != id);
         prefs.trusted_paths.remove(id);
         self.set_prefs(prefs)?;
+        self.trusted_code.forget(id);
         for doc in self.docs.iter().filter(|d| d.id == id) {
             doc.engine.lock().unwrap().trusted = false;
         }
@@ -2097,6 +2154,10 @@ impl Session {
         doc.store.accept(id, &changes, &actor, &message).await.map_err(err)?;
         doc.edited = true;
         doc.content_version = doc.store.version();
+        // Code an agent wrote waits for Run, and is listed until it's approved (ADR-0038).
+        let changed: HashSet<&str> = changes.iter().map(|c| c.id()).collect();
+        let cells = self.cells(None).await?;
+        self.doc()?.engine.lock().unwrap().mark_unvetted(cells.iter().filter(|c| changed.contains(c.id.as_str())));
         self.proposals_changed();
         let results = self.results(&At::default()).await?;
         Ok(CommitView { info: self.info().await?, results, notes: Vec::new() })
@@ -2168,9 +2229,11 @@ impl Session {
             doc.edited = true;
             doc.content_version = doc.store.version();
         }
-        // Restoring was the user's choice, so the restored Python sources may run.
+        // The restored code runs on its own only if this computer approved it before: an
+        // older version may hold code that came from elsewhere (ADR-0038). The rest waits
+        // for Run and is listed.
         let cells = self.cells(None).await?;
-        self.doc()?.engine.lock().unwrap().approve(&cells);
+        self.doc()?.engine.lock().unwrap().mark_unvetted(&cells);
         let results = self.results(&At::default()).await?;
         Ok(CommitView {
             info: self.info().await?,

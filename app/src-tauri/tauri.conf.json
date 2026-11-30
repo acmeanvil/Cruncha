@@ -40,7 +40,8 @@
       "../../python/cruncha_worker/*.py": "python/cruncha_worker/",
       "../../python/cruncha/*.py": "python/cruncha/",
       "../../skills/": "skills/",
-      "../../templates/": "templates/"
+      "../../templates/": "templates/",
+      "../../crates/cruncha-report/fonts/LICENSE-*-OFL.txt": "licenses/fonts/"
     }
   }
 }

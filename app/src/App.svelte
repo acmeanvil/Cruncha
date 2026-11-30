@@ -7,6 +7,8 @@
   import { onMount, tick } from "svelte";
   import {
     api,
+    megabytes,
+    missingCharacters,
     setActiveDocument,
     type OpenDocView,
     DEFAULT_TEXT_SIZES,
@@ -207,11 +209,51 @@
       }
     });
 
-  const trustDocument = () =>
+  /** "Run this time" (`remember` false) or "Always trust this document" (ADR-0038). */
+  const trustDocument = (remember: boolean) =>
     attempt(async () => {
-      editor?.applyResults(await api.trustDocument());
+      editor?.applyResults(await api.trustDocument(remember));
       await refreshPython();
     });
+
+  /** Run the code a trusted document has that this computer hasn't approved (ADR-0038). */
+  const runUnvetted = () =>
+    attempt(async () => {
+      await editor?.runPython(python?.unvetted ?? []);
+      await refreshPython();
+    });
+
+  /** The code cells the banner lists: every one in an untrusted document, else the new or
+   *  changed ones (ADR-0038, UX-4). */
+  const listedCode = $derived(
+    python && !python.trusted
+      ? cells.filter((c) => c.kind === "python" || c.kind === "rust")
+      : cells.filter((c) => python?.unvetted.includes(c.id)),
+  );
+  const codeLabel = (c: Cell) => {
+    const first = c.source.split("\n").find((l) => l.trim() !== "")?.trim() ?? "(empty)";
+    return `${c.kind === "rust" ? "Rust" : "Python"}: ${first.length > 60 ? first.slice(0, 59) + "…" : first}`;
+  };
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  /** What the sandbox does here, said truly per platform (UX-4). */
+  const sandboxNote = $derived(
+    python?.sandboxed
+      ? "Python and Rust cells run in a sandbox: they can't read your files, use the network or start other programs. They can still produce wrong numbers and use your computer's time."
+      : python?.hasPython
+        ? "Python cells run with your permissions, like any program."
+        : "Rust cells run sandboxed, but they can still use your computer's time.",
+  );
+
+  /** ■ Stop was pressed and a cell may still be running: a cell that ignores it is killed
+   *  after 3 s (ADR-0038, UX-5). */
+  let stopping = $state(false);
+  let stoppingTimer: ReturnType<typeof setTimeout> | undefined;
+  const stopCode = () => {
+    stopping = true;
+    clearTimeout(stoppingTimer);
+    stoppingTimer = setTimeout(() => (stopping = false), 6000);
+    return api.stopPython().catch(() => {});
+  };
 
   const restartPython = () => attempt(async () => editor?.applyResults(await api.restartPython()));
 
@@ -450,6 +492,9 @@
       const ev = e.payload;
       if (!doc || ev.docId !== doc.id || selected.kind !== "latest" || ev.version < doc.version) return;
       editor?.applyResults(ev.results);
+      if (stopping && !Object.values(ev.results).some((r) => r.python?.state === "running")) stopping = false;
+      // A cell Run approved leaves the banner's list.
+      if (python?.unvetted.length) void refreshPython();
     });
     const unProposals = listen<string>("proposals", (e) => {
       if (doc && e.payload === doc.id) void refreshProposals();
@@ -528,6 +573,16 @@
         filters: [{ name: "PDF", extensions: ["pdf"] }],
       });
       if (!path) return;
+      await exportTo(path, at);
+    });
+
+  /** The export last made, so it can be made again once a font is downloaded (ADR-0041). */
+  let lastExport = $state<{ path: string; at: At | undefined } | null>(null);
+  /** Bytes of the font download so far, while it runs. */
+  let fontProgress = $state<[number, number] | null>(null);
+
+  async function exportTo(path: string, at: At | undefined) {
+      lastExport = { path, at };
       exported = null;
       exporting = true;
       try {
@@ -544,6 +599,22 @@
       } finally {
         exporting = false;
       }
+  }
+
+  /** The user agreed to download the font the report needs: download it, then export again. */
+  const downloadFontAndExport = () =>
+    attempt(async () => {
+      const again = lastExport;
+      logAction("Report: download the CJK fonts");
+      fontProgress = [0, exported?.fontNeeded?.bytes ?? 0];
+      const un = await listen<[number, number]>("report-fonts", (e) => (fontProgress = e.payload));
+      try {
+        await api.downloadReportFonts();
+      } finally {
+        un();
+        fontProgress = null;
+      }
+      if (again) await exportTo(again.path, again.at);
     });
 
   /** Snapshot the latest version (pending edits are saved first, so they're included). */
@@ -733,15 +804,26 @@
       {error} <button class="link" onclick={() => (error = null)}>Dismiss</button>
     </div>
   {/if}
-  {#if exporting}
+  {#if fontProgress}
+    <div class="notice" role="status"><span class="spinner" aria-hidden="true"></span> Downloading the font… {megabytes(fontProgress[0])} of {megabytes(fontProgress[1])}</div>
+  {:else if exporting}
     <div class="notice" role="status"><span class="spinner" aria-hidden="true"></span> Typesetting the report… (waiting for Python cells that are still running)</div>
   {:else if exported}
     {@const e = exported}
+    {@const missing = missingCharacters(e.warnings)}
     <div class="notice" role="status">
-      <span>Report saved: {e.pages} {e.pages === 1 ? "page" : "pages"}{#if e.problems} · <strong>{e.problems} {e.problems === 1 ? "cell needs" : "cells need"} attention</strong> (see its summary){/if}{#if e.timedOut} · Python was still running{/if}{#if e.figuresMissing} · {e.figuresMissing} {e.figuresMissing === 1 ? "figure" : "figures"} not rendered{/if}{#if e.imagesMissing} · <strong>{e.imagesMissing} {e.imagesMissing === 1 ? "image" : "images"} missing</strong>{/if}</span>
+      <span>Report saved: {e.pages} {e.pages === 1 ? "page" : "pages"}{#if e.problems} · <strong>{e.problems} {e.problems === 1 ? "cell needs" : "cells need"} attention</strong> (see its summary){/if}{#if e.timedOut} · Python was still running{/if}{#if e.figuresMissing} · {e.figuresMissing} {e.figuresMissing === 1 ? "figure" : "figures"} not rendered{/if}{#if e.imagesMissing} · <strong>{e.imagesMissing} {e.imagesMissing === 1 ? "image" : "images"} missing</strong>{/if}{#if e.mathAsText} · {e.mathAsText} {e.mathAsText === 1 ? "calc" : "calcs"} printed as text{/if}{#if missing.length} · characters the report's fonts lack (printed as boxes): {missing.slice(0, 12).join(" ")}{missing.length > 12 ? " …" : ""}{/if}</span>
       <button onclick={() => void attempt(() => api.openPath(e.path))}>Open</button>
       <button class="link" onclick={() => (exported = null)}>Dismiss</button>
     </div>
+    {#if e.fontNeeded}
+      {@const need = e.fontNeeded}
+      <div class="notice" role="status">
+        <span>This report has {need.scripts} text, printed as boxes. Download the font ({need.name}, {megabytes(need.bytes)}) and export again?</span>
+        <button onclick={downloadFontAndExport}>Download</button>
+        <button class="link" onclick={() => (exported = { ...e, fontNeeded: null })}>Not now</button>
+      </div>
+    {/if}
   {/if}
 
   {#if doc}
@@ -783,13 +865,20 @@
             <span class="spacer"></span>
             {#if (python?.hasPython && python.available || python?.hasRust && python.rustAvailable) && python?.trusted}
               <button onclick={act("Run code", () => editor?.runPython())} title="Run every code cell again">▶ Run code</button>
-              <button onclick={act("Stop code", () => api.stopPython().catch(() => {}))} title="Stop the running cell">■ Stop</button>
+              <button onclick={act("Stop code", stopCode)} disabled={stopping} title="Stop the running cell (one that doesn't stop within 3 s has its Python worker restarted)">{stopping ? "Stopping…" : "■ Stop"}</button>
               <button onclick={act("Restart code", restartPython)} title="Restart the Python worker and recompute every Python value">↻ Restart</button>
             {/if}
             <button class="snap" onclick={act("Take snapshot", () => (modal = "snapshot"))} title="Mark this version as a known-good point">Take snapshot…</button>
           {/if}
         </div>
-        {#if python && (python.hasPython || python.hasRust) && selected.kind === "latest" && (setup || !python.trusted || (python.hasPython && !python.available) || (python.hasRust && !python.rustAvailable) || notRunHere > 0)}
+        {#if python && (python.hasPython || python.hasRust) && selected.kind === "latest" && (setup || !python.trusted || python.unvetted.length > 0 || (python.hasPython && !python.available) || (python.hasRust && !python.rustAvailable) || notRunHere > 0)}
+          {#snippet codeList()}
+            <ul class="code-list" aria-label="The code that would run">
+              {#each listedCode as c (c.id)}
+                <li><button class="link" onclick={() => editor?.jumpToCell(c.id)} title="Show this cell">{codeLabel(c)}</button></li>
+              {/each}
+            </ul>
+          {/snippet}
           <div class="python-bar" role="status">
             {#if setup}
               <span class="spinner" aria-hidden="true"></span> {setup}
@@ -800,13 +889,19 @@
             {:else if python.hasPython && !python.available}
               <span><strong>Python cells need a Python environment.</strong> Cruncha installs its own Python 3.13 with NumPy, SciPy, Polars, pint, SymPy and matplotlib (about 500 MB, once for all documents).</span>
               <button class="primary" onclick={act("Set up Python", setUpPython)}>Set up Python</button>
-            {:else if python.trusted}
+            {:else if !python.trusted}
+              <span><strong>This document has {plural(listedCode.length, "code cell that hasn't", "code cells that haven't")} run on this computer.</strong> {sandboxNote} Run {listedCode.length === 1 ? "it" : "them"} only if you trust where the document came from.</span>
+              <button onclick={act("Run this time", () => trustDocument(false))} title="Run the code now; the next time the document opens, it asks again">Run this time</button>
+              <button class="primary" onclick={act("Always trust this document", () => trustDocument(true))} title="Run its code now and when it opens; code that changes later asks first">Always trust this document</button>
+              {@render codeList()}
+            {:else if python.unvetted.length === 0}
               <!-- ADR-0032 AGENT-3: results stored in the document that this installation didn't compute. -->
               <span><strong>{notRunHere === 1 ? "One code cell shows a result" : `${notRunHere} code cells show results`} not computed on this computer.</strong> They were stored with the document; running them here checks them.</span>
               <button class="primary" onclick={act("Run all here", () => editor?.runPython())}>Run all here</button>
             {:else}
-              <span><strong>This document has code that hasn't run on this computer.</strong> {python.hasPython ? "Python cells run with your permissions, like any program." : "Rust cells run sandboxed, but they can still use your computer's time."} Run them only if you trust where the document came from.</span>
-              <button class="primary" onclick={act("Trust and run", trustDocument)}>Trust and run</button>
+              <span><strong>{plural(listedCode.length, "code cell is", "code cells are")} new or changed since this document last ran on this computer.</strong> {listedCode.length === 1 ? "It waits" : "They wait"} for Run: read {listedCode.length === 1 ? "it" : "them"} first. The rest of the document runs as before.</span>
+              <button class="primary" onclick={act("Run new code", runUnvetted)}>Run {listedCode.length === 1 ? "it" : "them"}</button>
+              {@render codeList()}
             {/if}
           </div>
         {/if}
@@ -1030,6 +1125,8 @@
     background: var(--warn-bg); color: var(--text); border-bottom: 1px solid var(--border); font-size: 13.5px;
   }
   .python-bar span { flex: 1 1 320px; }
+  .code-list { flex: 1 0 100%; margin: 0; padding: 0 0 0 18px; font-size: 13px; }
+  .code-list button { font-family: var(--mono, ui-monospace, monospace); text-align: left; }
   .spinner {
     flex: none !important; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border);
     border-top-color: var(--accent); animation: spin 0.9s linear infinite;

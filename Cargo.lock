@@ -1977,6 +1977,7 @@ dependencies = [
  "cruncha-lang",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "typst",
  "typst-kit",
  "typst-layout",

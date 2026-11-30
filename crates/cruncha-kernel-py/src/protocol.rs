@@ -13,8 +13,13 @@ async fn read_frame<R: AsyncRead + Unpin>(r: &mut R) -> std::io::Result<Vec<u8>>
     if n >= MAX_FRAME {
         return Err(std::io::Error::other(format!("frame too large: {n}")));
     }
-    let mut buf = vec![0; n as usize];
-    r.read_exact(&mut buf).await?;
+    // Read as the bytes arrive rather than allocating what the header announces: a worker
+    // that announces 2 GiB and stops costs nothing until Stop kills it (ADR-0038).
+    let mut buf = Vec::with_capacity((n as usize).min(1 << 20));
+    let got = (&mut *r).take(u64::from(n)).read_to_end(&mut buf).await?;
+    if got != n as usize {
+        return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, format!("frame cut short: {got} of {n} bytes")));
+    }
     Ok(buf)
 }
 
@@ -74,5 +79,15 @@ mod tests {
         assert_eq!(h["op"], "x");
         assert_eq!(h["blobs"], 2);
         assert_eq!(blobs, vec![b"abc".to_vec(), vec![]]);
+    }
+
+    /// ADR-0038: a frame that announces 2 GiB and ends is an error, read as it arrives
+    /// (nothing of the announced size is allocated up front).
+    #[tokio::test]
+    async fn a_frame_cut_short_is_an_error() {
+        let mut buf = ((1u32 << 31) - 1).to_be_bytes().to_vec();
+        buf.extend_from_slice(b"{\"op\":");
+        let e = read_message(&mut buf.as_slice()).await.unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::UnexpectedEof, "{e}");
     }
 }

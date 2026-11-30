@@ -18,10 +18,13 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0036 | (left over) A live preview is shown in the format at the end of the document, not at the calc being typed | Not started | The page would send the cell's id with the preview |
 | 0037 | 6. The Linux build sandbox (with ADR-0032 package 17) | Not started | |
 | 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
-| 0032 | Package 9. Trust and Stop (SBX-1, 2; PLAT-2): ADR-0038 | Not started | |
-| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). `login_path`'s test waits 4 s for the login shell and fails under load (reported by five agents): make it not depend on the machine's speed |
+| 0038 | The owner accepts ADR-0038 (trust and Stop: built, 4170075), and checks the list in ADR-0032's Progress; decides whether the toolbar's "Run code" may approve unread new code | **Partial** | |
+| 0038 | 8. The Windows run of Stop and trust on CI | Not started | |
+| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). `login_path`'s test waits 4 s for the login shell and fails under load (reported by five agents): make it not depend on the machine's speed. `build_sandbox::sessions_build_the_same_cell_at_once` failed once on a cold prelude; a per-kind frame cap and read deadline for the worker protocol; a "starting Python" state |
 | 0032 | Package 11 (left over). Confirm the reopen-after-close fix on Linux CI; the 1,000-step store model run (`CRUNCHA_STORE_MODEL_STEPS=250`); flush the checkpoint a prune writes | **Partial** | Built and tested (d07b1ed) |
-| 0032 | Package 12 (left over). REP-11, REP-12, REP-14, REP-15; the page shows the export's `mathAsText` and `warnings`; SVG image text with report fonts; a test of the real figure-to-report path | Not started | With ADR-0041 (report fonts) |
+| 0041 | 5. The owner checks the CJK font download and a CJK report in the running app | Not started | Tests never fetch the real file |
+| 0041 | 6. A document or house-style language that picks the CJK face | Not started | Later |
+| 0032 | Package 12 (left over). An automated test that draws a real Plotly figure into a report | Not started | Needs the app's window; a manual check is in `0032/a5-reports.md` |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
 | 0032 | Package 14. Agents (AGENT-1, 2, 4 to 10; UI-13): ADR-0039 | Not started | |
 | 0032 | Package 15 (left over). The owner checks the list in the ADR's Progress; a macOS logout is cancelled, not deferred; a prose block's attrs are lost on copy and paste | **Partial** | Built and tested (2a395e3) |
