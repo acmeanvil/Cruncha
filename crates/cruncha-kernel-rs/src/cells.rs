@@ -143,6 +143,9 @@ pub struct Cells {
     work: PathBuf,
     loaded: Mutex<HashMap<String, Component>>,
     building: tokio::sync::Mutex<()>,
+    /// How many times [`Cells::stop`] was called: a run that sees it change while it builds
+    /// doesn't start the cell (the epoch it advanced came before the cell's deadline).
+    stops: std::sync::atomic::AtomicU64,
 }
 
 impl Cells {
@@ -155,6 +158,7 @@ impl Cells {
             work,
             loaded: Mutex::default(),
             building: tokio::sync::Mutex::new(()),
+            stops: Default::default(),
         })
     }
 
@@ -175,6 +179,19 @@ impl Cells {
     /// Stops the running cell (it traps at its next check).
     pub fn interrupter(&self) -> wasmtime::Engine {
         self.runtime.engine.clone()
+    }
+
+    /// ■ Stop (ADR-0038): the running cell traps at its next epoch check, and a cell still
+    /// being built doesn't start when its build ends.
+    pub fn stop(&self) {
+        self.stops.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.runtime.stop();
+    }
+
+    /// How many times [`Cells::stop`] was called: read it before deciding to run a cell and
+    /// pass it to [`Cells::run_since`], so a Stop in between is never lost.
+    pub fn stops(&self) -> u64 {
+        self.stops.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     /// A label for what Rust results depend on: the toolchain and the cell format (part of a
@@ -245,6 +262,13 @@ impl Cells {
 
     /// Compile and run a cell, stopping it after `timeout`.
     pub async fn run(&self, req: &Request, timeout: Option<Duration>) -> Outcome {
+        self.run_since(req, timeout, self.stops()).await
+    }
+
+    /// [`Cells::run`], unless [`Cells::stop`] was called since [`Cells::stops`] read `since`
+    /// (ADR-0038): then the cell doesn't start, whether the Stop came before its build, during
+    /// it, or just before its first instruction.
+    pub async fn run_since(&self, req: &Request, timeout: Option<Duration>, since: u64) -> Outcome {
         let mut out = Outcome {
             ok: false,
             defines: vec![],
@@ -268,6 +292,15 @@ impl Cells {
             out.error = Some(CellError { kind: "CompileError".into(), message, line, detail: String::new() });
             return out;
         }
+        let stopped = || self.stops() != since;
+        let interrupted = |mut out: Outcome| {
+            out.interrupted = true;
+            out.error = Some(CellError { kind: "interrupted".into(), message: "stopped".into(), line: None, detail: String::new() });
+            out
+        };
+        if stopped() {
+            return interrupted(out);
+        }
         let (component, compile_ms) = match self.component(&code, start).await {
             Ok(c) => c,
             Err(e) => {
@@ -276,12 +309,15 @@ impl Cells {
             }
         };
         out.compile_ms = compile_ms;
+        if stopped() {
+            return interrupted(out);
+        }
         let inputs = Value::Object(req.inputs.clone()).to_string();
         let runtime = &self.runtime;
         let t = Instant::now();
         let result = tokio::task::block_in_place(|| {
             let mut cell = runtime.instantiate(&component)?;
-            let r = cell.run_with_timeout(&inputs, timeout.unwrap_or(Duration::from_secs(3600)));
+            let r = cell.run_unless(&inputs, timeout.unwrap_or(Duration::from_secs(3600)), &stopped);
             Ok::<_, wasmtime::Error>((r, cell.stdout(), cell.stderr()))
         });
         out.run_ms = t.elapsed().as_secs_f64() * 1e3;

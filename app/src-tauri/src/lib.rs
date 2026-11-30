@@ -36,10 +36,15 @@ mod scratch;
 mod secrets;
 mod session;
 mod stored;
+mod trusted_code;
 #[cfg(test)]
 mod code_cell_tests;
 #[cfg(test)]
 mod report_tests;
+#[cfg(test)]
+mod stop_tests;
+#[cfg(test)]
+mod trust_tests;
 
 use std::path::PathBuf;
 
@@ -1135,8 +1140,9 @@ async fn setup_rust(app: AppHandle, doc: Option<String>, s: State<'_, Shared>) -
 }
 
 #[tauri::command]
-async fn trust_document(doc: Option<String>, s: State<'_, Shared>) -> Result<HashMap<String, CellResult>> {
-    s.lock("trust_document").await.on(doc.as_deref())?.trust_document().await
+async fn trust_document(doc: Option<String>, remember: Option<bool>, s: State<'_, Shared>) -> Result<HashMap<String, CellResult>> {
+    // `remember`: "Always trust this document" (the default); false: "Run this time" (ADR-0038).
+    s.lock("trust_document").await.on(doc.as_deref())?.trust_document(remember.unwrap_or(true)).await
 }
 
 #[tauri::command]

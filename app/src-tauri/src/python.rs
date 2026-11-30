@@ -73,15 +73,79 @@ pub fn worker_hash(worker_dir: &Path) -> String {
 /// Called with fresh results of the latest version.
 pub type Notify = Arc<dyn Fn(HashMap<String, CellResult>) + Send + Sync>;
 
+/// How long a cell has to stop after ■ Stop before its worker is killed (ADR-0038). Python
+/// raises `KeyboardInterrupt` at the next bytecode, so a cell that can be interrupted ends
+/// in well under a second (the review measured 0.8 s with cleanup); 3 s leaves room for
+/// `finally` blocks and for a library call that checks for signals between chunks, and is
+/// short enough that the user sees Stop work before reaching for Force Quit. It is the
+/// kernel's own grace period for timeouts and shutdowns (`Config::kill_after`).
+pub const STOP_GRACE: Duration = Duration::from_secs(3);
+
+/// How long ↻ Restart and closing a document wait for the run loop to let go of a worker
+/// after killing it. A killed worker's run ends at once (its pipe closes); what can hold the
+/// loop longer is a Rust cell's build, which then finishes on its own, off the session lock.
+pub const RELEASE_WAIT: Duration = Duration::from_secs(2);
+
+/// What a cell killed by Stop shows (ADR-0038).
+pub const KILLED_BY_STOP: &str = "the cell didn't respond to Stop within 3 s, so Python was restarted; values from other Python cells are recomputed when a cell needs them";
+/// What a cell Stop, Restart or Close caught before it began shows.
+pub const STOPPED_BEFORE_START: &str = "stopped before it started";
+/// What a cell killed by Restart (or by closing its document) shows.
+pub const KILLED_BY_RESTART: &str = "stopped by Restart; every Python value is recomputed";
+
+/// One worker process and a way to kill it without its lock.
+struct Worker {
+    kernel: AsyncMutex<Option<Kernel>>,
+    /// Kills the process in `kernel` while someone else holds that lock (Stop, Restart or
+    /// Close during a run). Set while `kernel` holds a process that hasn't been reaped, and
+    /// cleared under this lock before that process is dropped or reaped
+    /// ([`Worker::release`], [`Python::ensure`]), so a kill never reaches a recycled process
+    /// id.
+    killer: Mutex<Option<Interrupter>>,
+}
+
+impl Worker {
+    fn new() -> Worker {
+        Worker { kernel: AsyncMutex::new(None), killer: Mutex::new(None) }
+    }
+
+    /// Take the kernel out of its slot (the caller shuts it down or drops it).
+    fn release(&self, slot: &mut Option<Kernel>) -> Option<Kernel> {
+        let mut killer = self.killer.lock().unwrap();
+        *killer = None;
+        slot.take()
+    }
+
+    /// Kill the process now, whoever holds the slot. Returns whether there was one.
+    fn kill(&self) -> bool {
+        match &*self.killer.lock().unwrap() {
+            Some(i) => {
+                i.kill();
+                true
+            }
+            None => false,
+        }
+    }
+}
+
 pub struct Python {
     base: PathBuf,
     worker_dir: PathBuf,
-    runner: AsyncMutex<Option<Kernel>>,
-    scanner: AsyncMutex<Option<Kernel>>,
-    interrupter: Mutex<Option<Interrupter>>,
+    runner: Worker,
+    scanner: Worker,
+    /// The run in progress in the runner: its number and its interrupter.
+    current: Mutex<Option<(u64, Interrupter)>>,
+    runs: AtomicU64,
+    /// The run Stop, Restart or Close killed, and what its cell shows.
+    killed: Mutex<Option<(u64, &'static str)>>,
     generation: AtomicU64,
+    /// How many times Stop, Restart or Close was used (a job they caught before it began
+    /// shows as stopped; one a newer loop replaced just runs there).
+    stops: AtomicU64,
     /// A cell is interrupted after this long (none: never).
     pub timeout: Option<Duration>,
+    /// Between ■ Stop's interrupt and the kill ([`STOP_GRACE`]).
+    pub stop_grace: Duration,
     /// Rust cells, once Rust is set up.
     rust: Mutex<Option<Arc<cruncha_kernel_rs::cells::Cells>>>,
     /// When the workers were last used (a scan or a run), for stopping idle ones (ADR-0024).
@@ -98,11 +162,15 @@ impl Python {
         Arc::new(Python {
             base: base.to_owned(),
             worker_dir: worker_dir.to_owned(),
-            runner: AsyncMutex::new(None),
-            scanner: AsyncMutex::new(None),
-            interrupter: Mutex::new(None),
+            runner: Worker::new(),
+            scanner: Worker::new(),
+            current: Mutex::new(None),
+            runs: AtomicU64::new(0),
+            killed: Mutex::new(None),
             generation: AtomicU64::new(0),
+            stops: AtomicU64::new(0),
             timeout: None,
+            stop_grace: STOP_GRACE,
             rust: Mutex::new(None),
             last_used: Mutex::new(std::time::Instant::now()),
             scratch: crate::scratch::Scratch::new(&std::env::temp_dir()),
@@ -136,8 +204,14 @@ impl Python {
     /// Is a worker process running (a runner or a scanner)?
     #[cfg(test)]
     pub fn has_workers(&self) -> bool {
-        let live = |m: &AsyncMutex<Option<Kernel>>| m.try_lock().map_or(true, |s| s.is_some());
+        let live = |w: &Worker| w.kernel.try_lock().map_or(true, |s| s.is_some());
         live(&self.runner) || live(&self.scanner)
+    }
+
+    /// Is a cell running in the worker now (not just shown as running while it starts)?
+    #[cfg(test)]
+    pub fn in_worker(&self) -> bool {
+        self.current.lock().unwrap().is_some()
     }
 
     /// Stop the workers if they have been idle for `idle` and nothing is running (ADR-0024: a
@@ -148,16 +222,16 @@ impl Python {
             return false;
         }
         // A run in progress holds the runner; a scan, the scanner. Never wait for either.
-        let (Ok(mut runner), Ok(mut scanner)) = (self.runner.try_lock(), self.scanner.try_lock()) else {
+        let (Ok(mut runner), Ok(mut scanner)) = (self.runner.kernel.try_lock(), self.scanner.kernel.try_lock()) else {
             return false;
         };
         if runner.is_none() && scanner.is_none() {
             return false;
         }
-        if let Some(k) = runner.take() {
+        if let Some(k) = self.runner.release(&mut runner) {
             k.shutdown().await;
         }
-        if let Some(k) = scanner.take() {
+        if let Some(k) = self.scanner.release(&mut scanner) {
             k.shutdown().await;
         }
         true
@@ -165,11 +239,17 @@ impl Python {
 
     async fn ensure<'a>(
         &self,
+        worker: &Worker,
         slot: &'a mut Option<Kernel>,
     ) -> Result<&'a mut Kernel, KernelError> {
         self.touch();
-        if slot.as_mut().is_some_and(|k| !k.is_alive()) {
-            *slot = None;
+        {
+            // `is_alive` reaps a dead process: under the killer's lock, so no kill races it.
+            let mut killer = worker.killer.lock().unwrap();
+            if slot.as_mut().is_some_and(|k| !k.is_alive()) {
+                *killer = None;
+                *slot = None;
+            }
         }
         if slot.is_none() {
             let python = self
@@ -188,7 +268,9 @@ impl Python {
                     args: vec!["--py-sandbox".into()],
                 }),
             });
-            *slot = Some(Kernel::start(config).await?);
+            let k = Kernel::start(config).await?;
+            *worker.killer.lock().unwrap() = Some(k.interrupter());
+            *slot = Some(k);
         }
         Ok(slot.as_mut().expect("just started"))
     }
@@ -198,8 +280,8 @@ impl Python {
         if self.interpreter().is_none() {
             return Err("renaming in a Python cell needs Python set up".into());
         }
-        let mut slot = self.scanner.lock().await;
-        let k = self.ensure(&mut slot).await.map_err(|e| e.to_string())?;
+        let mut slot = self.scanner.kernel.lock().await;
+        let k = self.ensure(&self.scanner, &mut slot).await.map_err(|e| e.to_string())?;
         k.rename(source, names).await.map_err(|e| e.to_string())
     }
 
@@ -208,10 +290,10 @@ impl Python {
         if sources.is_empty() || self.interpreter().is_none() {
             return Vec::new();
         }
-        let mut slot = self.scanner.lock().await;
+        let mut slot = self.scanner.kernel.lock().await;
         let mut out = Vec::new();
         for s in sources {
-            let k = match self.ensure(&mut slot).await {
+            let k = match self.ensure(&self.scanner, &mut slot).await {
                 Ok(k) => k,
                 Err(e) => {
                     crate::applog::warn("python", format!("Python scan unavailable: {e}"));
@@ -230,22 +312,47 @@ impl Python {
                 )),
                 Err(e) => {
                     crate::applog::warn("python", format!("Python scan failed: {e}"));
-                    *slot = None;
+                    drop(self.scanner.release(&mut slot));
                 }
             }
         }
         out
     }
 
-    /// Stop: interrupt the running cell, and end the run loop.
-    pub fn stop(&self) {
+    /// ■ Stop: end the run loop and interrupt the running cell. A Python cell that hasn't
+    /// stopped after [`Python::stop_grace`] has its worker killed (ADR-0038): it ignored the
+    /// interrupt, or it is inside a call that never checks for one. A Rust cell traps at its
+    /// next epoch check.
+    pub fn stop(self: &Arc<Self>) {
+        self.stops.fetch_add(1, Ordering::SeqCst);
         self.generation.fetch_add(1, Ordering::SeqCst);
-        if let Some(i) = self.interrupter.lock().unwrap().clone() {
-            i.interrupt();
-        }
         if let Some(r) = self.rust() {
-            r.interrupter().increment_epoch();
+            r.stop();
         }
+        let Some((run, interrupter)) = self.current.lock().unwrap().clone() else { return };
+        interrupter.interrupt();
+        let py = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(py.stop_grace).await;
+            if py.kill_run(Some(run), KILLED_BY_STOP) {
+                crate::applog::warn("python", format!("a cell didn't respond to Stop within {:?}: its worker was killed", py.stop_grace));
+            }
+        });
+    }
+
+    /// Kill the runner's process if run `run` is still the one in progress (`None`: whatever
+    /// runs, or the idle worker), recording why for the cell. Returns whether it killed.
+    fn kill_run(&self, run: Option<u64>, why: &'static str) -> bool {
+        let current = self.current.lock().unwrap();
+        if let Some(r) = run
+            && current.as_ref().is_none_or(|(now, _)| *now != r)
+        {
+            return false;
+        }
+        if let Some((n, _)) = &*current {
+            *self.killed.lock().unwrap() = Some((*n, why));
+        }
+        self.runner.kill()
     }
 
     /// Start a run loop over `cells` (the latest version), replacing any older one.
@@ -269,10 +376,14 @@ impl Python {
     ) {
         let current = || self.generation.load(Ordering::SeqCst) == generation;
         loop {
-            let mut slot = self.runner.lock().await;
+            let mut slot = self.runner.kernel.lock().await;
+            // Read before the generation check: Stop bumps the generation before it stops
+            // Rust cells, so a Stop after the check is seen by `run_since` (ADR-0038).
+            let rust_since = self.rust().map(|r| r.stops());
             if !current() {
                 return;
             }
+            let stops = self.stops.load(Ordering::SeqCst);
             // Refilling: a cell due to run whose Python inputs the worker doesn't hold from
             // the runs the document shows makes those cells run first (ADR-0032, ENG-2).
             let run = engine.lock().unwrap().evaluate_refilling(&cells);
@@ -312,7 +423,10 @@ impl Python {
                             r
                         };
                         match prepared {
-                            Ok(()) => Ok(rust_result(rust.run(&rust_request(&job.request), self.timeout).await)),
+                            Ok(()) => {
+                                let since = rust_since.unwrap_or_else(|| rust.stops());
+                                Ok(rust_result(rust.run_since(&rust_request(&job.request), self.timeout, since).await))
+                            }
                             Err(e) => Err(format!("Rust cells couldn't be prepared: {e}")),
                         }
                     }
@@ -329,22 +443,56 @@ impl Python {
                 }
                 continue;
             }
-            let outcome = match self.ensure(&mut slot).await {
+            let (outcome, killed) = match self.ensure(&self.runner, &mut slot).await {
                 Ok(k) => {
-                    *self.interrupter.lock().unwrap() = Some(k.interrupter());
-                    k.run(&job.request, self.timeout).await
+                    // Begun under `current`'s lock after checking the generation: Stop,
+                    // Restart and Close bump it before they look, so either they see this
+                    // run (and can kill it) or it sees them (and doesn't start).
+                    let begun = {
+                        let mut now = self.current.lock().unwrap();
+                        current().then(|| {
+                            let run = self.runs.fetch_add(1, Ordering::SeqCst) + 1;
+                            *now = Some((run, k.interrupter()));
+                            run
+                        })
+                    };
+                    let Some(run) = begun else {
+                        // Stopped (or replaced by a newer loop) before it began: it didn't run.
+                        let results = {
+                            let mut e = engine.lock().unwrap();
+                            e.set_running(None);
+                            if self.stops.load(Ordering::SeqCst) != stops {
+                                e.record(&job, Ok(stopped(STOPPED_BEFORE_START)));
+                            }
+                            e.run(&cells)
+                        };
+                        notify(results);
+                        return;
+                    };
+                    let outcome = k.run(&job.request, self.timeout).await;
+                    *self.current.lock().unwrap() = None;
+                    let killed = self.killed.lock().unwrap().take().filter(|(n, _)| *n == run).map(|(_, why)| why);
+                    (outcome, killed)
                 }
-                Err(e) => Err(e),
+                Err(e) => (Err(e), None),
             };
-            *self.interrupter.lock().unwrap() = None;
-            let outcome = outcome.map_err(|e| {
-                if !matches!(e, KernelError::Worker(_)) {
-                    // The worker is gone, and the values it held with it.
-                    *slot = None;
-                    engine.lock().unwrap().python_restarted();
+            let outcome = match (outcome, killed) {
+                // Killed by Stop, Restart or Close: the worker is gone and holds nothing; the
+                // cell shows why (ADR-0038). What other cells show stays.
+                (Err(e), Some(why)) if !matches!(e, KernelError::Worker(_)) => {
+                    drop(self.runner.release(&mut slot));
+                    engine.lock().unwrap().python_lost();
+                    Ok(stopped(why))
                 }
-                e.to_string()
-            });
+                (r, _) => r.map_err(|e| {
+                    if !matches!(e, KernelError::Worker(_)) {
+                        // The worker is gone, and the values it held with it.
+                        drop(self.runner.release(&mut slot));
+                        engine.lock().unwrap().python_restarted();
+                    }
+                    e.to_string()
+                }),
+            };
             let results = {
                 let mut e = engine.lock().unwrap();
                 e.record(&job, outcome);
@@ -359,23 +507,71 @@ impl Python {
         }
     }
 
-    /// Restart the worker: every Python value is recomputed.
-    pub async fn restart(&self, engine: &Mutex<Engine>) {
-        self.stop();
-        if let Some(k) = self.runner.lock().await.take() {
-            k.shutdown().await;
+    /// End a worker without waiting on its cell: politely when it is idle; killed when it is
+    /// busy (a running cell holds its lock), then taken once the run loop lets go, waiting at
+    /// most [`RELEASE_WAIT`]. Returns whether it was taken (otherwise the loop drops it when
+    /// it ends).
+    async fn end(&self, worker: &Worker, why: &'static str) -> bool {
+        if let Ok(mut slot) = worker.kernel.try_lock() {
+            if let Some(k) = worker.release(&mut slot) {
+                k.shutdown().await;
+            }
+            return true;
         }
+        if std::ptr::eq(worker, &self.runner) {
+            self.kill_run(None, why);
+        } else {
+            worker.kill();
+        }
+        match tokio::time::timeout(RELEASE_WAIT, worker.kernel.lock()).await {
+            Ok(mut slot) => {
+                if let Some(k) = worker.release(&mut slot) {
+                    k.shutdown().await;
+                }
+                true
+            }
+            Err(_) => {
+                crate::applog::warn("python", format!("the run loop didn't let go of the worker within {RELEASE_WAIT:?}; it ends when the loop does"));
+                false
+            }
+        }
+    }
+
+    /// ↻ Restart: a fresh worker, every Python value recomputed. A running cell is killed at
+    /// once (the user asked for a new worker); nothing waits on it (ADR-0038).
+    pub async fn restart(&self, engine: &Mutex<Engine>) {
+        self.stops.fetch_add(1, Ordering::SeqCst);
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        if let Some(r) = self.rust() {
+            r.stop();
+        }
+        self.end(&self.runner, KILLED_BY_RESTART).await;
         engine.lock().unwrap().python_restarted();
     }
 
+    /// The document is closing: end both workers, a running cell killed at once.
     pub async fn shutdown(&self) {
-        self.stop();
-        if let Some(k) = self.runner.lock().await.take() {
-            k.shutdown().await;
+        self.stops.fetch_add(1, Ordering::SeqCst);
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        if let Some(r) = self.rust() {
+            r.stop();
         }
-        if let Some(k) = self.scanner.lock().await.take() {
-            k.shutdown().await;
-        }
+        self.end(&self.runner, KILLED_BY_RESTART).await;
+        self.end(&self.scanner, KILLED_BY_RESTART).await;
+    }
+}
+
+/// The outcome of a cell whose worker was killed (ADR-0038): stopped, with why.
+fn stopped(why: &str) -> cruncha_kernel_py::RunResult {
+    use cruncha_kernel_py::{PyError, RunResult, Status};
+    RunResult {
+        status: Status::Interrupted,
+        defines: vec![],
+        stdout: String::new(),
+        stderr: String::new(),
+        outputs: vec![],
+        error: Some(PyError { kind: "Stopped".into(), message: why.to_owned(), line: None, traceback: String::new() }),
+        ms: 0.0,
     }
 }
 

@@ -42,8 +42,8 @@ plt.plot(x.magnitude, moment.magnitude)
 
 **When cells run**
 - A cell runs on its own when its inputs change, but only after it has been run once with its current source. **An edited cell waits for Run** (Shift+Enter or ▶ Run), so half-written code never executes.
-- A document runs Python only on a computer that trusts it. Documents opened from elsewhere ask first.
-- Cells run one at a time, in dependency order, in one worker process per document. A long cell can be stopped (■ Stop raises `KeyboardInterrupt`); code that ignores that gets the worker restarted, and every Python value is recomputed.
+- A document runs code only on a computer that trusts it, and only **code that computer approved** (ADR-0038): trust is bound to each code cell's source, not to the document. Documents opened from elsewhere ask first ("Run this time" or "Always trust this document"). In a trusted document, a code cell that is new or changed since this computer last ran it (a copy that came back changed, a restored version, an accepted proposal, an agent's edit) waits for Run and is listed in a banner; pressing Run approves it. So code you add or change through a proposal **never runs until the engineer presses Run**: say so.
+- Cells run one at a time, in dependency order, in one worker process per document. A long cell can be stopped (■ Stop raises `KeyboardInterrupt`); a cell that hasn't stopped 3 s later (it ignores the interrupt, or is inside a C call such as a large NumPy solve) has its worker killed and shows "stopped" with the reason; other cells' values are recomputed when a cell needs them. Restart and closing the document never wait on a running cell.
 - **Finished runs are stored with the document** (ADR-0018), keyed by a hash of exactly what produced them: the cell's source, the values of everything it reads, and the Python environment (lockfile). A cell whose inputs nobody changed **doesn't run again** when the document is reopened; its stored output and values are used, and calcs read them as usual. Change a source or an input, or upgrade the environment or Cruncha's Python worker, and the hash changes, so it runs again (when trusted and Python is set up).
 - **▶ Run always runs the cell**, even when a stored result matches its inputs (a cell that reads the clock or a random number gives a new result).
 - A Python cell reading another Python cell's value gets exactly the value the document shows for that cell. When that value came from the stored results (after a reopen, or after an input went back to an earlier value), the cell it comes from runs again first, in the worker, and the reading cell waits for it.
@@ -143,7 +143,7 @@ Any other type is kept by name only: calcs and other cells can't use it.
 - The same trust rule as Python applies: a document runs Rust cells only where it is trusted, and an edited cell waits for Run.
 - The first build after setting up Rust (Settings, or the banner) already happened during setup. A changed cell compiles in about a second; an unchanged one loads in under a millisecond.
 - Compile errors and panics show at the cell's line.
-- A cell that runs too long can be stopped.
+- A cell that runs too long can be stopped: ■ Stop traps it at once (a loop, an allocation, a sleep), and a cell still being built doesn't start.
 - Runs are stored with the document like Python's, keyed by the toolchain version.
 - Crates beyond the prelude (`std`, `Quantity`) aren't available yet.
 

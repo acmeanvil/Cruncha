@@ -154,7 +154,7 @@ async fn a_downstream_python_cell_runs_after_reopening() {
 
     let mut session = Session::new(None).with_python(base, worker());
     reopen(&mut session, &path).await;
-    session.trust_document().await.unwrap();
+    session.trust_document(true).await.unwrap();
     let r = settle(&mut session, &["A", "B"]).await;
     assert!(stored(&r, "A") && stored(&r, "B"), "reopened: both from the stored results, nothing ran");
     session.commit(vec![up(cell(CellKind::Python, "B", "a2", "b = a + 10"))], "edit B").await.unwrap();
@@ -410,7 +410,7 @@ async fn a_closed_document_opens_again_at_once() {
             let holders = holders.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
             panic!("round {round}: reopening failed: {e}\nholders of .lock: {holders:?}");
         }
-        session.trust_document().await.unwrap();
+        session.trust_document(true).await.unwrap();
     }
     session.close_all().await;
 }

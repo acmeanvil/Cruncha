@@ -590,6 +590,11 @@ export interface PythonStatus {
   available: boolean;
   interpreter: string | null;
   trusted: boolean;
+  /** Code cells whose code this computer hadn't approved for the document when it was
+   *  opened, restored or took a proposal (ADR-0038): they wait for Run. */
+  unvetted: string[];
+  /** Python cells run in a sandbox here (macOS, Windows). */
+  sandboxed: boolean;
   hasPython: boolean;
   /** Rust is set up (ADR-0006); the document has Rust cells. */
   rustAvailable: boolean;
@@ -849,7 +854,9 @@ export const api = {
   setupRust: () => call<Record<string, CellResult>>("setup_rust"),
   functionReference: () => call<FunctionReference>("function_reference"),
   unitCatalog: () => call<UnitCatalog>("unit_catalog"),
-  trustDocument: () => call<Record<string, CellResult>>("trust_document"),
+  /** Let the document run its code as it is now: `remember` ("Always trust this document")
+   *  or only this session ("Run this time"; ADR-0038). */
+  trustDocument: (remember: boolean) => call<Record<string, CellResult>>("trust_document", { remember }),
   /** Run these Python cells (all if omitted), even if nothing changed. */
   runPython: (ids?: string[], doc?: string) =>
     call<Record<string, CellResult>>("run_python", { ids: ids ?? null, ...(doc ? { doc } : {}) }),
