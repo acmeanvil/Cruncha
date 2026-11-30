@@ -73,9 +73,9 @@ C_D = 1.11_
 
 ```calc
 > Dynamic pressure, the stagnation pressure rise
-q = ρ V^2 / 2 = ?? Pa
+q = ρ × V^2 / 2 = ?? Pa
 > Reynolds number
-Re = ρ V ℓ / μ = ??
+Re = ρ × V × ℓ / μ = ??
 > Drag force
-F_D = C_D q A = ?? N
+F_D = C_D × q × A = ?? N
 ```

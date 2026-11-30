@@ -256,7 +256,9 @@ pub enum Piece {
 /// A calc fence's statements: one per line, except that a data frame literal (` `` `… ` `` `)
 /// keeps its lines (tab-separated rows) until it closes, and `function …` keeps its lines to
 /// its matching `end`. A `>` line (a description) is returned as it is.
-fn calc_statements(text: &str) -> Vec<String> {
+/// The statements of a `calc` fence, one per cell: lines, a function to its `end`, a data
+/// frame literal to its closing backticks; `>` lines are descriptions.
+pub fn calc_statements(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut open: Option<String> = None;
     let mut depth = 0usize;

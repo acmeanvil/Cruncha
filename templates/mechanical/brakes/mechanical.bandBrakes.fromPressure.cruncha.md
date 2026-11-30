@@ -90,15 +90,15 @@ p_a = 0.5 MPa_
 
 ```calc
 > Tension ratio, Eq. 18.26 (Shigley 16-19)
-k = exp(f φ) = ??
+k = exp(f × φ) = ??
 > Tight-side tension at the largest pressure, Eq. 18.27 (Shigley 16-22)
-P_1 = p_a w r = ?? N
+P_1 = p_a × w × r = ?? N
 > Slack-side tension
 P_2 = P_1 / k = ?? N
 > Braking torque, Eq. 18.24 (Shigley 16-20)
-T = (P_1 - P_2) r = ?? N·m
+T = (P_1 - P_2) × r = ?? N·m
 > Applying force on the lever, Eqs. 18.25 and 18.28
-F = (P_2 a - P_1 s) / c = ?? N
+F = (P_2 × a - P_1 × s) / c = ?? N
 > Tight-end arm at which the band self-locks
 s_lock = a / k = ?? mm
 ```

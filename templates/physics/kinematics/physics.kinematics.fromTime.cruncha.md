@@ -53,11 +53,11 @@ t = 40 s_
 ### Results
 
 ```calc {description="Final velocity"}
-v = u + a t = ?? m/s
+v = u + a × t = ?? m/s
 ```
 
 ```calc {description="Displacement after the time t"}
-s = u t + a t^2 / 2 = ?? m
+s = u × t + a × t^2 / 2 = ?? m
 ```
 
 The average velocity is the mean of the two ends only because the acceleration is constant.

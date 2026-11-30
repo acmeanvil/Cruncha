@@ -28,7 +28,8 @@ locator = "p. 327 (conical springs: the rate rises as the coils bottom)"
 
 [[tests]]
 name = "Equal ends: a cylindrical spring, d⁴G/(8D³Na)"
-source = "Lacewing Lab coil_springs_test: d = 2 mm, D1 = D2 = 16 mm, Na = 6, G = 79 GPa gives the helical spring's rate 2⁴ × 79 000 / (8 × 16³ × 6) = 6.429036 N/mm; by hand C = 8, KB = 34/29 = 1.172414, τ = 1.172414 × 8 × 10 × 16 / (π × 8) = 59.7105 MPa"
+source = "Closed-form limit: with equal end diameters the cone is a cylindrical helical spring, whose rate is Shigley 10th Eq. 10-9, d⁴G/(8D³Na), not the conical formula. Lacewing Lab coil_springs_test: d = 2 mm, D1 = D2 = 16 mm, Na = 6, G = 79 GPa gives the helical spring's rate 2⁴ × 79 000 / (8 × 16³ × 6) = 6.429036 N/mm; by hand C = 8, KB = 34/29 = 1.172414, τ = 1.172414 × 8 × 10 × 16 / (π × 8) = 59.7105 MPa"
+basis = "closed-form"
 inputs = { d = "2 mm", D_1 = "16 mm", D_2 = "16 mm", N_a = "6", G = "79 GPa", F = "10 N", S_sy = "500 MPa" }
 expect = { k = "6.429036 N/mm", k_J = "6.429036 N/mm", y = "1.555443 mm", C = "8", K_B = "1.172414", "τ" = "59.71054 MPa", n = "8.37373", L_s = "12 mm" }
 tolerance = "1e-5"
@@ -98,9 +99,9 @@ Juvinall & Marshek approximate the cone as a helical spring at the average mean 
 R_1 = D_1 / 2 = ?? mm
 R_2 = D_2 / 2 = ?? mm
 > Rate before any coil bottoms, Shigley Prob. 10-29
-k = d^4 G / (16 N_a (R_1 + R_2) (R_1^2 + R_2^2)) = ?? N/mm
+k = d^4 × G / (16 × N_a × (R_1 + R_2) × (R_1^2 + R_2^2)) = ?? N/mm
 > Juvinall's approximation at the average mean diameter
-k_J = d^4 G / (8 (R_1 + R_2)^3 N_a) = ?? N/mm
+k_J = d^4 × G / (8 × (R_1 + R_2)^3 × N_a) = ?? N/mm
 > Deflection under the load
 y = F / k = ?? mm
 ```
@@ -113,9 +114,9 @@ D_max = max(D_1, D_2) = ?? mm
 > Spring index at the largest coil
 C = D_max / d = ??
 > Bergsträsser curvature factor, Shigley Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Shear stress at the largest coil, Shigley Eq. 10-7
-τ = K_B 8 F D_max / (π d^3) = ?? MPa
+τ = K_B × 8 × F × D_max / (π × d^3) = ?? MPa
 > Factor of safety on torsional yield
 n = S_sy / τ = ??
 ```
@@ -125,7 +126,7 @@ n = S_sy / τ = ??
 If each coil nests inside the next (telescopes), the spring closes to about one wire diameter; if not, it closes to about N_a d, given here.
 
 ```calc {description="Solid height of the active coils, coils not telescoping"}
-L_s = N_a d = ?? mm
+L_s = N_a × d = ?? mm
 ```
 
 ### Check

@@ -126,24 +126,24 @@ n_d = 2_
 
 ```calc
 > Average shear on the two bond lines, P/(2bl)
-τ_av = P / (2 b l) = ?? psi
+τ_av = P / (2 × b × l) = ?? psi
 > Shear-lag parameter
-ω = sqrt(G / h (1 / (E_o t_o) + 2 / (E_i t_i))) = ?? in^-1
+ω = sqrt(G / h × (1 / (E_o × t_o) + 2 / (E_i × t_i))) = ?? in^-1
 > Half the overlap in shear-lag lengths: under about 1 the shear is nearly uniform
-β_l = ω l / 2 = ??
+β_l = ω × l / 2 = ??
 > Stiffness imbalance: zero for a balanced joint (2Eo·to = Ei·ti)
-r_s = (2 E_o t_o - E_i t_i) / (2 E_o t_o + E_i t_i) = ??
+r_s = (2 × E_o × t_o - E_i × t_i) / (2 × E_o × t_o + E_i × t_i) = ??
 ```
 
 ```calc
 > Load shear in the middle of the overlap
-τ_P0 = P ω / (4 b sinh(β_l)) = ?? psi
+τ_P0 = P × ω / (4 × b × sinh(β_l)) = ?? psi
 > Load shear at the end x = +l/2
-τ_Pl = P ω / (4 b) (coth(β_l) + r_s tanh(β_l)) = ?? psi
+τ_Pl = P × ω / (4 × b) × (coth(β_l) + r_s × tanh(β_l)) = ?? psi
 > Load shear at the end x = −l/2
-τ_Pf = P ω / (4 b) (coth(β_l) - r_s tanh(β_l)) = ?? psi
+τ_Pf = P × ω / (4 × b) × (coth(β_l) - r_s × tanh(β_l)) = ?? psi
 > Thermal-mismatch shear at x = +l/2 (the negative of it at −l/2)
-τ_th = (α_i - α_o) ΔT ω tanh(β_l) / (1 / (E_o t_o) + 2 / (E_i t_i)) = ?? psi
+τ_th = (α_i - α_o) × ΔT × ω × tanh(β_l) / (1 / (E_o × t_o) + 2 / (E_i × t_i)) = ?? psi
 ```
 
 ```calc

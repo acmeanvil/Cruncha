@@ -33,6 +33,15 @@ tolerance = "1e-7"
 checks = "pass"
 
 [[tests]]
+name = "Other method: GM from the heeled section's centre of buoyancy"
+source = "By a different method (no I/V): a 30 × 8 × 3 m box of 150 t in sea water (V = 146.34146 m³) heeled by 1e-4 rad; the waterline is found by bisection so the clipped underwater section keeps area V/L, its centroid is computed as a polygon, and GZ (horizontal distance from G at KG 2.6 m to that centroid) divided by sin φ gives GM = 6.451545 m (the wall-sided term BM tan²φ/2 is below 1e-8 m)"
+basis = "other-method"
+inputs = { "ρ_f" = "1025 kg/m^3", L = "30 m", B = "8 m", D = "3 m", m = "150000 kg", KG = "2.6 m" }
+expect = { V = "146.34146 m^3", T = "0.6097561 m", GM = "6.451545 m" }
+tolerance = "1e-6"
+checks = "pass"
+
+[[tests]]
 name = "Cargo stowed too high: negative GM"
 source = "By hand: KG = 7 m (a deck load on a 2 m hull) gives GM = 0.25 + 6 − 7 = −0.75 m: it capsizes"
 inputs = { "ρ_f" = "1000 kg/m^3", L = "20 m", B = "6 m", D = "2 m", m = "60000 kg", KG = "7 m" }
@@ -77,7 +86,7 @@ KG = 1.5 m_
 > Displaced volume
 V = m / ρ_f = ?? m³
 > Draft
-T = V / (L B) = ?? m
+T = V / (L × B) = ?? m
 > Freeboard
 f = D - T = ?? m
 ```
@@ -88,7 +97,7 @@ f = D - T = ?? m
 > Centre of buoyancy above the keel (half the draft for a box)
 KB = T / 2 = ?? m
 > Second moment of the waterplane about the roll axis
-I = L B^3 / 12 = ?? m⁴
+I = L × B^3 / 12 = ?? m⁴
 > Metacentric radius
 BM = I / V = ?? m
 > Metacentric height, Marks Sec. 11.3

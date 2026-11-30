@@ -42,9 +42,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 8-4 bolt stiffness, preload and torque"
-source = "By hand: Ad = π(0.625)²/4 = 0.306796 in², ld = lt = 0.75 in, kb = 0.306796 × 0.226 × 30e6 / (0.306796 × 0.75 + 0.226 × 0.75) = 5.205438e6 lbf/in; Fp = 0.226 × 85 = 19.21 kip, Fi = 14.4075 kip, T = 0.2 × 14.4075 × 0.625 = 1.80094 kip·in"
+source = "By hand: Ad = π(0.625)²/4 = 0.306796 in², ld = lt = 0.75 in, kb = 0.306796 × 0.226 × 30e6 / (0.306796 × 0.75 + 0.226 × 0.75) = 5.205438e6 lbf/in; Fp = 0.226 × 85 = 19.21 kip, Fi = 14.4075 kip, T = 0.2 × 14.4075 × 0.625 = 1.80094 kip·in; km by Shigley Eq. 8-22 (one material, α = 30°, dw = 1.5d) = 0.5774π(14e6)(0.625)/(2 ln(5(0.5774 × 1.5 + 0.3125)/(0.5774 × 1.5 + 1.5625))) = 8.952182e6 lbf/in, C = 0.3676775, Fb = 14.4075 + 0.3676775 × 6 = 16.613565 kip, σb = 73.51135 ksi"
 inputs = { d = "0.625 in", A_t = "0.226 in²", L = "2.25 in", L_T = "1.5 in", E_b = "30 Mpsi", d_w = "0.9375 in", t_m = "[1.5] in", E_m = "[14] Mpsi", t_tap = "0 in", S_p = "85 ksi", f_p = "0.75", K = "0.2", P = "6 kip" }
-expect = { l_d = "0.75 in", l_t = "0.75 in", k_b = "5205.438 kip/in", F_p = "19.21 kip", F_i = "14.4075 kip", T = "1.800938 kip·in", "σ_i" = "63.75 ksi" }
+expect = { l_d = "0.75 in", l_t = "0.75 in", k_b = "5205.438 kip/in", F_p = "19.21 kip", F_i = "14.4075 kip", T = "1.800938 kip·in", "σ_i" = "63.75 ksi", F_b = "16.613565 kip", "σ_b" = "73.511349 ksi" }
 tolerance = "1e-5"
 checks = "pass"
 
@@ -128,9 +128,9 @@ l_d = min(l, max(L - L_T, 0 'in')) = ?? in
 > Threaded length in the grip
 l_t = l - l_d = ?? in
 > Major-diameter area of the shank
-A_d = π d^2 / 4 = ?? in²
+A_d = π × d^2 / 4 = ?? in²
 > Bolt stiffness, shank and thread in series, Eq. 8-17
-k_b = A_d A_t E_b / (A_d l_t + A_t l_d) = ?? kip/in
+k_b = A_d × A_t × E_b / (A_d × l_t + A_t × l_d) = ?? kip/in
 ```
 
 ### Member stiffness
@@ -139,7 +139,7 @@ Two cones of half-angle α grow from the bearing faces at both ends of the grip 
 
 ```calc
 function frustumCompliance(E, d, t, D, ta)
-    return ln((2 t ta + D - d) (D + d) / ((2 t ta + D + d) (D - d))) / (π E d ta)
+    return ln((2 * t * ta + D - d) * (D + d) / ((2 * t * ta + D + d) * (D - d))) / (π * E * d * ta)
 end
 ```
 
@@ -148,15 +148,15 @@ function coneStiffness(t, E, d, dw, α)
     l = sum(t)
     h = l / 2
     ta = tan(α)
-    x = 0 t[1]
-    c = 0 / (E[1] d)
+    x = 0 * t[1]
+    c = 0 / (E[1] * d)
     for i in 1:length(t)
         x_1 = x + t[i]
         if x < h
-            c = c + frustumCompliance(E[i], d, min(x_1, h) - x, dw + 2 x ta, ta)
+            c = c + frustumCompliance(E[i], d, min(x_1, h) - x, dw + 2 * x * ta, ta)
         end
         if x_1 > h
-            c = c + frustumCompliance(E[i], d, x_1 - max(x, h), dw + 2 (l - x_1) ta, ta)
+            c = c + frustumCompliance(E[i], d, x_1 - max(x, h), dw + 2 * (l - x_1) * ta, ta)
         end
         x = x_1
     end
@@ -190,11 +190,11 @@ K = 0.2_
 
 ```calc
 > Proof load
-F_p = A_t S_p = ?? kip
+F_p = A_t × S_p = ?? kip
 > Preload, Eq. 8-31
-F_i = f_p F_p = ?? kip
+F_i = f_p × F_p = ?? kip
 > Tightening torque, Eq. 8-27
-T = K F_i d = ?? lbf·in
+T = K × F_i × d = ?? lbf·in
 > Preload stress on the tensile-stress area
 σ_i = F_i / A_t = ?? ksi
 ```
@@ -207,15 +207,15 @@ P = 5 kip_
 
 ```calc
 > Bolt load at P, joint closed
-F_b = F_i + C P = ?? kip
+F_b = F_i + C × P = ?? kip
 > Bolt stress at P
 σ_b = F_b / A_t = ?? ksi
 > Yielding (proof) factor of safety, Eq. 8-28
-n_p = S_p A_t / (C P + F_i) = ??
+n_p = S_p × A_t / (C × P + F_i) = ??
 > Load factor against overload to proof, Eq. 8-29
-n_L = (S_p A_t - F_i) / (C P) = ??
+n_L = (S_p × A_t - F_i) / (C × P) = ??
 > Load factor against joint separation, Eq. 8-30
-n_0 = F_i / (P (1 - C)) = ??
+n_0 = F_i / (P × (1 - C)) = ??
 ```
 
 ### Checks

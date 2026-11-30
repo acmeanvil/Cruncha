@@ -78,11 +78,11 @@ b = L - a = ?? m
 
 ```calc
 > Reaction at A
-R_A = P b / L = ?? kN
+R_A = P × b / L = ?? kN
 > Reaction at B
-R_B = P a / L = ?? kN
+R_B = P × a / L = ?? kN
 > Largest moment, under the load
-M_max = P a b / L = ?? kN·m
+M_max = P × a × b / L = ?? kN·m
 ```
 
 ### Slopes and deflection
@@ -91,11 +91,11 @@ The largest deflection lies between the load and mid-span, on the side of the lo
 
 ```calc
 > End slope at A
-θ_A = P a b (L + b) / (6 E I L) = ??
+θ_A = P × a × b × (L + b) / (6 × E × I × L) = ??
 > End slope at B
-θ_B = P a b (L + a) / (6 E I L) = ??
+θ_B = P × a × b × (L + a) / (6 × E × I × L) = ??
 > Deflection under the load
-y_P = P a^2 b^2 / (3 E I L) = ?? mm
+y_P = P × a^2 × b^2 / (3 × E × I × L) = ?? mm
 ```
 
 ```calc {description="Shorter of the two segments"}
@@ -106,7 +106,7 @@ c = min(a, b) = ?? m
 > Position of the largest deflection, from the support farther from the load
 x_m = sqrt((L^2 - c^2) / 3) = ?? m
 > Largest deflection
-y_max = P c ((L^2 - c^2) / 3)^1.5 / (3 E I L) = ?? mm
+y_max = P × c × ((L^2 - c^2) / 3)^1.5 / (3 × E × I × L) = ?? mm
 ```
 
 ### Diagrams

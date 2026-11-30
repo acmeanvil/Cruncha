@@ -83,7 +83,7 @@ k = float(norm.ppf(float(R)))
 > Standard deviation of the margin, Juvinall Eq. 6.15
 s_z = hypot(s_S, s_σ) = ?? N·m
 > Mean margin needed, Sample Problem 6.4
-μ_z = k s_z = ?? N·m
+μ_z = k × s_z = ?? N·m
 > Largest mean stress, Eq. 6.14
 μ_σ = μ_S - μ_z = ?? N·m
 ```

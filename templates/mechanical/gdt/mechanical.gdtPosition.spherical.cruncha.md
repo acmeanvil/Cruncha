@@ -38,7 +38,7 @@ checks = "pass"
 name = "Hand check: S⌀20.0-20.2 ball at MMC, S⌀0.2, produced at 20.05"
 source = "By hand: MMC 20.2 (external), bonus 0.15, allowed 0.35; d = (0.06, −0.08, 0.12), r = √0.0244 = 0.156205, S⌀0.312410"
 inputs = { X = "50 mm", Y = "20 mm", Z = "10 mm", x = "50.06 mm", y = "19.92 mm", z = "10.12 mm", hole = "0", LL = "20.0 mm", UL = "20.2 mm", t = "0.2 mm", mc = "1", t_MAX = "0 mm", AS = "20.05 mm" }
-expect = { MMC = "20.2 mm", b = "0.15 mm", t_a = "0.35 mm", r = "0.1562050 mm", d_p = "0.3124100 mm" }
+expect = { dx = "0.06 mm", dy = "-0.08 mm", dz = "0.12 mm", MMC = "20.2 mm", LMC = "20 mm", b = "0.15 mm", t_a = "0.35 mm", r = "0.1562050 mm", d_p = "0.3124100 mm" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -49,6 +49,15 @@ inputs = { X = "50 mm", Y = "20 mm", Z = "10 mm", x = "50.06 mm", y = "19.92 mm"
 expect = { t_a = "0.2 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+[[tests]]
+name = "Closed form: a ball whose centre is off along one axis only, at LMC"
+source = "Degenerate case: with the centre displaced along z alone, the smallest sphere about true position that holds it has a diameter of twice the displacement, 2 × 0.04 = 0.08 (ASME Y14.5.1-2019 7.2.2(c)). Ball S⌀24.8-25.0 (external, so LMC is the lower limit, 24.8, Y14.5-2018 5.9.6), S⌀0.1 at LMC produced at 24.85: bonus 0.05, allowed 0.15, left 0.07"
+basis = "closed-form"
+inputs = { X = "50 mm", Y = "20 mm", Z = "10 mm", x = "50 mm", y = "20 mm", z = "9.96 mm", hole = "0", LL = "24.8 mm", UL = "25 mm", t = "0.1 mm", mc = "2", t_MAX = "0 mm", AS = "24.85 mm" }
+expect = { r = "0.04 mm", d_p = "0.08 mm", LMC = "24.8 mm", MMC = "25 mm", b = "0.05 mm", t_a = "0.15 mm", m = "0.07 mm" }
+tolerance = "1e-9"
+checks = "pass"
 +++
 
 ## True position of a spherical feature
@@ -121,7 +130,7 @@ dz = z - Z = ?? mm
 > Distance from true position
 r = sqrt(dx^2 + dy^2 + dz^2) = ?? mm
 > Position deviation, the diameter of the smallest sphere holding the centre
-d_p = 2 r = ?? mm
+d_p = 2 × r = ?? mm
 ```
 
 ### Tolerance allowed at the actual size

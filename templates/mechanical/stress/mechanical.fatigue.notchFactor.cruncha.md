@@ -62,9 +62,9 @@ K_ts = 1.35_
 > Ultimate strength as a number of kpsi, for Eq. 6-35
 s_u = S_ut / (1 'ksi') = ??
 > Neuber constant a for bending or axial load, Eq. 6-35a (√a squared)
-a_N = (0.246 - 3.08e-3 s_u + 1.51e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_N = (0.246 - 3.08e-3 × s_u + 1.51e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 > Neuber constant a for torsion, Eq. 6-35b (√a squared)
-a_Ns = (0.190 - 2.51e-3 s_u + 1.35e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_Ns = (0.190 - 2.51e-3 × s_u + 1.35e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 ```
 
 ```calc {description="Notch sensitivity in bending or axial load, Eq. 6-34"}
@@ -78,9 +78,9 @@ q_s = 1 / (1 + sqrt(a_Ns / r)) = ??
 ### Fatigue stress-concentration factors
 
 ```calc {description="Fatigue stress-concentration factor in bending or axial load, Eq. 6-32"}
-K_f = 1 + q (K_t - 1) = ??
+K_f = 1 + q × (K_t - 1) = ??
 ```
 
 ```calc {description="Fatigue stress-concentration factor in torsion, Eq. 6-33"}
-K_fs = 1 + q_s (K_ts - 1) = ??
+K_fs = 1 + q_s × (K_ts - 1) = ??
 ```

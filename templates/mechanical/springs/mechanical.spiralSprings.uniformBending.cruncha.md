@@ -17,6 +17,11 @@ edition = "26th"
 locator = "p. 327 (flat spiral springs; tightly wound and barrel springs to be designed with the springmaker)"
 
 [[references]]
+work = "Juvinall & Marshek, Fundamentals of Machine Component Design"
+edition = "5th"
+locator = "Sec. 12.11: Eq. 12.17 (bending stress in rectangular wire with Ki,rect) and θ = ML/EI applied to spiral torsion springs"
+
+[[references]]
 work = "Shigley's Mechanical Engineering Design (Budynas, Nisbett)"
 edition = "10th"
 locator = "Secs. 3-10 (bending stress Mc/I) and 4-3 (beam curvature 1/ρ = M/EI), applied to a strip of length L in uniform bending"
@@ -36,6 +41,14 @@ inputs = { b = "10 mm", t = "0.5 mm", L = "1 m", E = "200 GPa", M = "0.5 N·m", 
 expect = { "θ" = "24 rad", "N_θ" = "3.819719", "σ" = "1200 MPa", n = "0.8333333" }
 tolerance = "1e-6"
 checks = "fail"
+[[tests]]
+name = "Energy method: 0.25 × 0.020 in strip, 50 in active, 1 lbf·in"
+source = "Other method (Castigliano): the strain energy M²/(2EI) summed numerically along an Archimedean spiral of 50 in (from r = 0.5 in, 0.05 in pitch), I = 0.25 × 0.02³/12 = 1.6666667e-7 in⁴, gives U = 5.1724138 lbf·in, and θ = ∂U/∂M (central difference) = 10.344828 rad = 1.6464304 turns, k = 0.0966667 lbf·in/rad; σ = Mc/I with c = t/2 (Juvinall 5th Eq. 12.17 with Ki,rect = 1, a spiral of large index) = 60 000 psi"
+basis = "other-method"
+inputs = { b = "0.25 in", t = "0.020 in", L = "50 in", E = "29 Mpsi", M = "1 lbf·in", S_y = "200 kpsi" }
+expect = { I = "1.6666667e-7 in^4", k = "0.096666667 lbf·in/rad", "θ" = "10.344828 rad", "N_θ" = "1.6464304", "σ" = "60000 psi", U = "5.1724138 lbf·in" }
+tolerance = "1e-6"
+checks = "pass"
 +++
 
 ## Flat spiral spring
@@ -76,19 +89,19 @@ M = 0.05 N·m_
 
 ```calc
 > Second moment of area of the strip
-I = b t^3 / 12 = ?? mm^4
+I = b × t^3 / 12 = ?? mm^4
 > Rate, moment per radian
-k = E I / L = ?? N·m/rad
+k = E × I / L = ?? N·m/rad
 > Wind-up angle, in radians
 θ = M / k = ?? rad
 > Wind-up in turns
-N_θ = θ / (2 π) = ??
+N_θ = θ / (2 × π) = ??
 > Bending stress, the same all along the strip
-σ = 6 M / (b t^2) = ?? MPa
+σ = 6 × M / (b × t^2) = ?? MPa
 > Factor of safety on yield
 n = S_y / σ = ??
 > Energy stored
-U = M θ / 2 = ?? J
+U = M × θ / 2 = ?? J
 ```
 
 ### Check

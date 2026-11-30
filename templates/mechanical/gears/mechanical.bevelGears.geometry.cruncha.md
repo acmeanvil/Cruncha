@@ -39,9 +39,9 @@ checks = "fail"
 
 [[tests]]
 name = "Hand check: 18/40 teeth, P 6, 75° shaft angle, 1.5 in face, 3 hp at 1200 rev/min"
-source = "By hand: mG = 2.2222, γ = atan(sin 75°/(mG + cos 75°)) = 21.272096°, Γ = 53.727904°, A0 = 3/(2 sin γ) = 4.1345387 in, m90 = √(mG cos γ/cos Γ) = 1.8708945, aG = 0.54/6 + 0.46/(6 m90²) = 0.11190322 in, aP = 0.22143011 in, DoP = 3.4126873 in, DoG = 6.7990752 in; dav = 3 − 1.5 sin γ = 2.4558039 in, Wt = 33 000 × 3/(π dav 1200/12) = 128.31920 lbf, pinion Wr = 43.522309, Wa = 16.944225 lbf; gear Wr = 27.631267, Wa = 37.653834 lbf. Face 1.5 in is over 0.3 A0 = 1.2403616 in"
+source = "By hand: mG = 2.2222, γ = atan(sin 75°/(mG + cos 75°)) = 21.272096°, Γ = 53.727904°, A0 = 3/(2 sin γ) = 4.1345387 in, m90 = √(mG cos γ/cos Γ) = 1.8708945, aG = 0.54/6 + 0.46/(6 m90²) = 0.11190322 in, aP = 0.22143011 in, DoP = 3.4126873 in, DoG = 6.7990752 in; dav = 3 − 1.5 sin γ = 2.4558039 in, Wt = 33 000 × 3/(π dav 1200/12) = 128.31920 lbf, pinion Wr = 43.522309, Wa = 16.944225 lbf; gear Wr = 27.631267, Wa = 37.653834 lbf. Face 1.5 in is over Fmax = min(0.3 A0, 10/P) = min(1.2403616, 1.6666667) = 1.2403616 in; dP = 18/6 = 3 in, dG = 40/6 = 6.6666667 in, clearance 0.188/6 + 0.002 = 0.0333333 in (Table 13-3)"
 inputs = { m = "0.16666667 in", N_P = "18", N_G = "40", "Σ" = "75°", F = "1.5 in", H = "3 hp", n_P = "1200 rpm", "φ" = "20°" }
-expect = { "γ" = "21.272096°", "Γ" = "53.727904°", A_0 = "4.1345387 in", m_90 = "1.8708945", a_G = "0.11190322 in", a_P = "0.22143011 in", "D_(o,P)" = "3.4126873 in", "D_(o,G)" = "6.7990752 in", d_av = "2.4558039 in", W_t = "128.31920 lbf", "W_(r,P)" = "43.522309 lbf", "W_(a,P)" = "16.944225 lbf", "W_(r,G)" = "27.631267 lbf", "W_(a,G)" = "37.653834 lbf" }
+expect = { m_G = "2.2222222", d_P = "3 in", d_G = "6.6666667 in", F_max = "1.2403616 in", c = "0.033333333 in", "γ" = "21.272096°", "Γ" = "53.727904°", A_0 = "4.1345387 in", m_90 = "1.8708945", a_G = "0.11190322 in", a_P = "0.22143011 in", "D_(o,P)" = "3.4126873 in", "D_(o,G)" = "6.7990752 in", d_av = "2.4558039 in", W_t = "128.31920 lbf", "W_(r,P)" = "43.522309 lbf", "W_(a,P)" = "16.944225 lbf", "W_(r,G)" = "27.631267 lbf", "W_(a,G)" = "37.653834 lbf" }
 tolerance = "2e-6"
 checks = "fail"
 +++
@@ -82,28 +82,28 @@ m_G = N_G / N_P = ??
 > Gear pitch angle
 Γ = Σ - γ = ?? °
 > Outer pitch diameters
-d_P = N_P m = ?? in
-d_G = N_G m = ?? in
+d_P = N_P × m = ?? in
+d_G = N_G × m = ?? in
 > Outer cone distance, Eq. 15-25
-A_0 = d_P / (2 sin(γ)) = ?? in
+A_0 = d_P / (2 × sin(γ)) = ?? in
 > Largest face width, Eq. 15-24
-F_max = min(0.3 A_0, 10 m) = ?? in
+F_max = min(0.3 × A_0, 10 × m) = ?? in
 ```
 
 ### Tooth proportions
 
 ```calc
 > Equivalent 90° ratio, Table 13-3
-m_90 = sqrt(m_G cos(γ) / cos(Γ)) = ??
+m_90 = sqrt(m_G × cos(γ) / cos(Γ)) = ??
 > Gear addendum, Table 13-3
-a_G = 0.54 m + 0.460 m / m_90^2 = ?? in
+a_G = 0.54 × m + 0.460 × m / m_90^2 = ?? in
 > Pinion addendum (working depth 2m)
-a_P = 2 m - a_G = ?? in
+a_P = 2 × m - a_G = ?? in
 > Clearance, Table 13-3
-c = 0.188 m + 0.002 'in' = ?? in
+c = 0.188 × m + 0.002 'in' = ?? in
 > Outside diameters
-D_(o,P) = d_P + 2 a_P cos(γ) = ?? in
-D_(o,G) = d_G + 2 a_G cos(Γ) = ?? in
+D_(o,P) = d_P + 2 × a_P × cos(γ) = ?? in
+D_(o,G) = d_G + 2 × a_G × cos(Γ) = ?? in
 ```
 
 ### Tooth forces at the middle of the face
@@ -122,15 +122,15 @@ n_P = 600 rpm_
 
 ```calc
 > Pinion pitch diameter at the middle of the face, Juvinall Eq. 16.18
-d_av = d_P - F sin(γ) = ?? in
+d_av = d_P - F × sin(γ) = ?? in
 > Tangential force, Eq. 13-37
-W_t = H / (n_P d_av / 2) = ?? lbf
+W_t = H / (n_P × d_av / 2) = ?? lbf
 > Pinion radial and axial forces, Eq. 13-38
-W_(r,P) = W_t tan(φ) cos(γ) = ?? lbf
-W_(a,P) = W_t tan(φ) sin(γ) = ?? lbf
+W_(r,P) = W_t × tan(φ) × cos(γ) = ?? lbf
+W_(a,P) = W_t × tan(φ) × sin(γ) = ?? lbf
 > Gear radial and axial forces
-W_(r,G) = W_t tan(φ) cos(Γ) = ?? lbf
-W_(a,G) = W_t tan(φ) sin(Γ) = ?? lbf
+W_(r,G) = W_t × tan(φ) × cos(Γ) = ?? lbf
+W_(a,G) = W_t × tan(φ) × sin(Γ) = ?? lbf
 ```
 
 ### Check

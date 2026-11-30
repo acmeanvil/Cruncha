@@ -25,7 +25,7 @@ locator = "Design Example 32 (vertical distribution of seismic forces)"
 name = "Three levels, k = 1"
 source = "Lacewing Lab asce7_loads_test: weights 100, 100, 50 at 4, 8, 12 (m) with V = 30 and k = 1 (T ≤ 0.5 s): Σwh = 1800; the top level takes 30 × 600/1800 = 10 and the base storey shear is 30; the top storey shear equals the top force"
 inputs = { w_x = "[100; 100; 50] kN", h_x = "[4; 8; 12] m", V = "30 kN", T = "0.4 s" }
-expect = { k = "1", "F_(x,top)" = "10 kN", "V_(x,base)" = "30 kN", "V_(x,top)" = "10 kN" }
+expect = { k = "1", "F_(x,top)" = "10 kN", "V_(x,base)" = "30 kN", "V_(x,top)" = "10 kN", C_vx = "[0.222222222222; 0.444444444444; 0.333333333333]", F_x = "[6.66666666667; 13.3333333333; 10] kN", V_x = "[30; 23.3333333333; 10] kN" }
 tolerance = "1e-9"
 
 [[tests]]
@@ -39,7 +39,7 @@ tolerance = "0.05%"
 name = "Long period: k = 2"
 source = "By hand: T = 3 s ≥ 2.5 s, so k = 2 (Sec. 12.8.3); two equal levels at 10 and 20 ft share V = 100 kips as 100/500 and 400/500: 20 and 80 kips"
 inputs = { w_x = "[500; 500] kips", h_x = "[10; 20] ft", V = "100 kips", T = "3 s" }
-expect = { k = "2", "F_(x,top)" = "80 kips", "V_(x,base)" = "100 kips" }
+expect = { k = "2", "F_(x,top)" = "80 kips", "V_(x,base)" = "100 kips", C_vx = "[0.2; 0.8]", F_x = "[20; 80] kips", V_x = "[100; 80] kips" }
 tolerance = "1e-9"
 [[tests]]
 name = "SEAOC Design Example 32: nine-storey steel moment frame"
@@ -91,7 +91,7 @@ wh_x = w_x ∘ (h_x / h_x[1])^k = ?? kN
 > Vertical distribution factor, Eq. 12.8-12
 C_vx = wh_x / sum(wh_x) = ??
 > Lateral force at each level, Eq. 12.8-11
-F_x = C_vx V = ?? kN
+F_x = C_vx × V = ?? kN
 ```
 
 The storey shear below level x is the sum of the forces at x and above (Eq. 12.8-13). The function sums the forces as fractions of V, since a matrix built inside a function can't carry a unit.
@@ -110,7 +110,7 @@ end
 ```
 
 ```calc {description="Storey shear below each level, Eq. 12.8-13, bottom first"}
-V_x = storeyShear(F_x / V) V = ?? kN
+V_x = storeyShear(F_x / V) × V = ?? kN
 ```
 
 ```calc {description="Force at the top level"}

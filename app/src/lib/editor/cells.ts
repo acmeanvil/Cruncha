@@ -132,7 +132,8 @@ function withoutCellAttrs(json: PMJson): PMJson {
 }
 
 /** A prose cell's source as short text, Markdown-like (`## Title`, `- item`), for lists of
- *  changes such as proposals. Other text is returned as it is. */
+ *  changes such as proposals. A link is its text and its address, `text (https://…)`, so a
+ *  reviewer sees where it goes (ADR-0032 UI-13). Other text is returned as it is. */
 export function proseText(source: string): string {
   let json: PMJson;
   try {
@@ -140,8 +141,34 @@ export function proseText(source: string): string {
   } catch {
     return source;
   }
-  const inline = (n: PMJson): string =>
-    (n.content ?? []).map((c) => (c.type === "hard_break" ? "\n" : typeof c.text === "string" ? c.text : inline(c))).join("");
+  const href = (c: PMJson): string | null => {
+    const m = Array.isArray(c.marks) ? (c.marks as PMJson[]).find((k) => k.type === "link") : undefined;
+    return m ? String(m.attrs?.href ?? "") : null;
+  };
+  const inline = (n: PMJson): string => {
+    let out = "";
+    // Neighbouring text with the same link (bold inside a link splits it) is one link.
+    let link: string | null = null;
+    let linkText = "";
+    const close = () => {
+      if (link !== null) out += linkText.trim() === link ? linkText : `${linkText} (${link})`;
+      link = null;
+      linkText = "";
+    };
+    for (const c of n.content ?? []) {
+      const h = typeof c.text === "string" ? href(c) : null;
+      if (h !== link) close();
+      if (c.type === "hard_break") out += "\n";
+      else if (typeof c.text === "string") {
+        if (h !== null) {
+          link = h;
+          linkText += c.text;
+        } else out += c.text;
+      } else out += inline(c);
+    }
+    close();
+    return out;
+  };
   const block = (n: PMJson): string => {
     switch (n.type) {
       case "heading":

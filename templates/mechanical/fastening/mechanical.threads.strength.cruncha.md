@@ -185,37 +185,37 @@ T = 10 N·m_
 The tensile-stress area is ASME B1.1's 0.7854(d − 0.9743P)² for Unified threads and B1.13M's 0.7854(d − 0.9382P)² for metric ones. For Unified threads of steel over 100 ksi tensile strength, Machinery's Handbook gives a smaller area from the minimum pitch diameter (its Eq. 2b); for an Acme, trapezoidal or buttress thread, use the area its standard gives (about π/4 of the square of the mean of the minimum pitch and minor diameters) and adjust this cell.
 
 ```calc {description="Tensile-stress area, less the bore"}
-A_t = π / 4 ((d - { 0.9743 if UN == 1; 0.9382 otherwise } P)^2 - d_i^2) = ?? mm²
+A_t = π / 4 × ((d - { 0.9743 if UN == 1; 0.9382 otherwise } × P)^2 - d_i^2) = ?? mm²
 ```
 
 ```calc {description="Cross-shear area on the least minor diameter, less the bore"}
-A_x = π / 4 (d_3min^2 - d_i^2) = ?? mm²
+A_x = π / 4 × (d_3min^2 - d_i^2) = ?? mm²
 ```
 
 A ridge widens with depth by the sum of its flanks' tangents. Its width along the axis is P/2 at the pitch diameter.
 
 ```calc
 > Width of the external thread's ridge at the internal minor diameter
-w_s = P / 2 + (d_2min - D_1max) / 2 (tan(α_1) + tan(α_2)) = ?? mm
+w_s = P / 2 + (d_2min - D_1max) / 2 × (tan(α_1) + tan(α_2)) = ?? mm
 > Width of the internal thread's ridge at the external major diameter
-w_n = P / 2 + (d_min - D_2max) / 2 (tan(α_1) + tan(α_2)) = ?? mm
+w_n = P / 2 + (d_min - D_2max) / 2 × (tan(α_1) + tan(α_2)) = ?? mm
 > External thread stripping area, Machinery's Eq. 5
-A_s = π L_e D_1max w_s / P = ?? mm²
+A_s = π × L_e × D_1max × w_s / P = ?? mm²
 > Internal thread stripping area, Machinery's Eq. 6
-A_n = π L_e d_min w_n / P = ?? mm²
+A_n = π × L_e × d_min × w_n / P = ?? mm²
 ```
 
 ### Stresses
 
 ```calc
 > Section modulus at the least minor diameter
-Z = π / 32 (d_3min^4 - d_i^4) / d_3min = ?? mm³
+Z = π / 32 × (d_3min^4 - d_i^4) / d_3min = ?? mm³
 > Normal stress: axial on the tensile area plus bending
 σ = F / A_t + M / Z = ?? MPa
 > Peak transverse shear in the round (hollow) section plus torsion, added as at one point
-τ = 4 V / (3 A_x) (d_3min^2 + d_3min d_i + d_i^2) / (d_3min^2 + d_i^2) + abs(T) / (2 Z) = ?? MPa
+τ = 4 × V / (3 × A_x) × (d_3min^2 + d_3min × d_i + d_i^2) / (d_3min^2 + d_i^2) + abs(T) / (2 × Z) = ?? MPa
 > Von Mises equivalent stress, Shigley Sec. 5-5
-σ_vm = sqrt(σ^2 + 3 τ^2) = ?? MPa
+σ_vm = sqrt(σ^2 + 3 × τ^2) = ?? MPa
 > Mean shear on the external thread's ridges
 τ_s = abs(F) / A_s = ?? MPa
 > Mean shear on the internal thread's ridges
@@ -228,13 +228,13 @@ Yield over the design factor; the shear allowable is 0.577 S_y over it.
 
 ```calc
 > External thread in tension
-F_t = A_t S_yb / n_d = ?? kN
+F_t = A_t × S_yb / n_d = ?? kN
 > External thread stripping
-F_ss = A_s 0.577 S_yb / n_d = ?? kN
+F_ss = A_s × 0.577 × S_yb / n_d = ?? kN
 > Internal thread stripping
-F_sn = A_n 0.577 S_yn / n_d = ?? kN
+F_sn = A_n × 0.577 × S_yn / n_d = ?? kN
 > Cross shear of the external thread on its minor diameter
-V_x = A_x 0.577 S_yb / n_d = ?? kN
+V_x = A_x × 0.577 × S_yb / n_d = ?? kN
 > Axial capacity: the least of tension and both strippings
 F_a = min(F_t, F_ss, F_sn) = ?? kN
 ```
@@ -242,13 +242,13 @@ F_a = min(F_t, F_ss, F_sn) = ?? kN
 A well-proportioned joint is governed by the external thread in tension. When F_sn is the least, the nut or tapped hole strips first: lengthen the engagement or use a stronger nut.
 
 ```calc {description="Axial capacity at ultimate: tension at S_u, stripping at 0.5 S_u"}
-F_u = min(A_t S_ub, A_s 0.5 S_ub, A_n 0.5 S_un) = ?? kN
+F_u = min(A_t × S_ub, A_s × 0.5 × S_ub, A_n × 0.5 × S_un) = ?? kN
 ```
 
 ### Check
 
 ```calc {description="Utilization: the largest of σvm and each stripping shear over its allowable"}
-U = max(σ_vm / (S_yb / n_d), τ_s / (0.577 S_yb / n_d), τ_n / (0.577 S_yn / n_d)) = ??
+U = max(σ_vm / (S_yb / n_d), τ_s / (0.577 × S_yb / n_d), τ_n / (0.577 × S_yn / n_d)) = ??
 ```
 
 ```calc

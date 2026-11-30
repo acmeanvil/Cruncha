@@ -81,7 +81,7 @@ M_C = 0.75 kip·ft_
 ### Factor
 
 ```calc {description="Lateral-torsional buckling modification factor, Eq. F1-1"}
-C_b = 12.5 M_max / (2.5 M_max + 3 M_A + 4 M_B + 3 M_C) = ??
+C_b = 12.5 × M_max / (2.5 × M_max + 3 × M_A + 4 × M_B + 3 × M_C) = ??
 ```
 
 ### Check

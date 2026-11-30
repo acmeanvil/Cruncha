@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: Ex. 16-5 unrounded, with a 200 °F lining limit"
 source = "By hand: E = ½ × 32.6526 N·m·s² × 26.17994² = 11189.87 J = 10.605954 Btu; ΔT = 49.348379 °F; h̄CR = 12.6e-6 Btu/(in²·s·°F) = 37.089513 W/(m²·K); β = 2.9313233e-3 1/s; Tmax = 208.70890 °F, over 200 °F; H = 11189.87/150 = 74.599 W, Ts = 70 °F + 74.599/(37.089513 × 0.032258 m²) = 182.23231 °F"
 inputs = { I = "289 lbf·in·s²", n_0 = "250 rpm", t_c = "150 s", h_r = "3.0e-6 Btu/(in²·s·Δ°F)", h_c = "2.0e-6 Btu/(in²·s·Δ°F)", f_v = "4.8", A = "50 in²", m = "1.99 lbm", c_p = "0.108 Btu/(lbm·Δ°F)", T_amb = "70 °F", T_lim = "200 °F" }
-expect = { E = "10.605954 Btu", "ΔT" = "49.348379 Δ°F", h_CR = "37.089513 W/(m²·K)", "β" = "2.9313233e-3 1/s", T_max = "208.70890 °F", T_s = "182.23231 °F" }
+expect = { E = "10.605954 Btu", "ΔT" = "49.348379 Δ°F", h_CR = "37.089513 W/(m²·K)", "β" = "2.9313233e-3 1/s", T_max = "208.70890 °F", T_s = "182.23231 °F", H = "74.599166 W" }
 tolerance = "1e-6"
 checks = "fail"
 +++
@@ -94,26 +94,26 @@ T_lim = 350 °F_
 
 ```calc
 > Energy of each stop, Eq. 16-58
-E = I n_0^2 / 2 = ?? Btu
+E = I × n_0^2 / 2 = ?? Btu
 > Temperature rise of one stop, Eq. 16-59
-ΔT = E / (m c_p) = ?? Δ°F
+ΔT = E / (m × c_p) = ?? Δ°F
 ```
 
 ### Cooling and the steady state
 
 ```calc
 > Overall heat-transfer coefficient, Eq. 16-57
-h_CR = h_r + f_v h_c = ?? W/(m²·K)
+h_CR = h_r + f_v × h_c = ?? W/(m²·K)
 > Cooling rate constant, Eq. 16-56
-β = h_CR A / (m c_p) = ?? 1/s
+β = h_CR × A / (m × c_p) = ?? 1/s
 > Largest temperature, just after a stop, Eq. 16-60
-T_max = T_amb + ΔT / (1 - exp(-β t_c)) = ?? °F
+T_max = T_amb + ΔT / (1 - exp(-β × t_c)) = ?? °F
 > Smallest temperature, just before the next stop
 T_min = T_max - ΔT = ?? °F
 > Average heat rate the surfaces must shed
 H = E / t_c = ?? W
 > Mean surface temperature that sheds it, Juvinall Eq. 18.9
-T_s = T_amb + H / (h_CR A) = ?? °F
+T_s = T_amb + H / (h_CR × A) = ?? °F
 ```
 
 ### Checks

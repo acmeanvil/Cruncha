@@ -33,7 +33,7 @@ checks = "pass"
 name = "3/4 in. Group 120-N, ASD"
 source = "AISC Manual 15th Tables 7-1 and 7-2, 3/4 in. Group A (verified): r_n/Ω 11.9 kips single shear N, 19.9 kips tension; by hand, Eq. J3-1 with Ω = 2.00: 54 × 0.44179 / 2 = 11.93 kips, 90 × 0.44179 / 2 = 19.88 kips"
 inputs = { LRFD = "0", d_b = "0.75 in", n_s = "1", F_nv = "54 ksi", F_nt = "90 ksi", V_u = "3 kips", T_u = "6 kips" }
-expect = { "R_(a,nv)" = "11.928 kips", "R_(a,nt)" = "19.880 kips" }
+expect = { "R_(a,nv)" = "11.928 kips", "R_(a,nt)" = "19.880 kips", A_b = "0.441786467 in²" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -121,7 +121,7 @@ T_u = 10 kips_
 The nominal area is the unthreaded body; Table J3.2's stresses already allow for the threads.
 
 ```calc {description="Nominal unthreaded body area"}
-A_b = π d_b^2 / 4 = ?? in²
+A_b = π × d_b^2 / 4 = ?? in²
 ```
 
 ```calc {description="Resistance factor for bolts in shear and tension (J3.7, J3.8)"}
@@ -134,16 +134,16 @@ A_b = π d_b^2 / 4 = ?? in²
 
 ```calc
 > Nominal shear strength, Eq. J3-1
-R_nv = F_nv A_b n_s = ?? kips
+R_nv = F_nv × A_b × n_s = ?? kips
 > Available shear strength
-R_(a,nv) = { ϕ R_nv if LRFD == 1; R_nv / Ω otherwise } = ?? kips
+R_(a,nv) = { ϕ × R_nv if LRFD == 1; R_nv / Ω otherwise } = ?? kips
 ```
 
 ```calc
 > Nominal tensile strength, Eq. J3-1
-R_nt = F_nt A_b = ?? kips
+R_nt = F_nt × A_b = ?? kips
 > Available tensile strength
-R_(a,nt) = { ϕ R_nt if LRFD == 1; R_nt / Ω otherwise } = ?? kips
+R_(a,nt) = { ϕ × R_nt if LRFD == 1; R_nt / Ω otherwise } = ?? kips
 ```
 
 ### Combined tension and shear
@@ -152,11 +152,11 @@ Shear reduces the tension a bolt can take (J3.8). The available tensile stress f
 
 ```calc
 > Required shear stress
-f_rv = V_u / (A_b n_s) = ?? ksi
+f_rv = V_u / (A_b × n_s) = ?? ksi
 > Nominal tensile stress reduced for shear, Eq. J3-3a (LRFD) or J3-3b (ASD)
-F_nt′ = { min(1.3 F_nt - F_nt / (ϕ F_nv) f_rv, F_nt) if LRFD == 1; min(1.3 F_nt - Ω F_nt / F_nv f_rv, F_nt) otherwise } = ?? ksi
+F_nt′ = { min(1.3 × F_nt - F_nt / (ϕ × F_nv) × f_rv, F_nt) if LRFD == 1; min(1.3 × F_nt - Ω × F_nt / F_nv × f_rv, F_nt) otherwise } = ?? ksi
 > Available tensile strength with shear, Eq. J3-2
-R_(a,ntc) = { ϕ F_nt′ A_b if LRFD == 1; F_nt′ A_b / Ω otherwise } = ?? kips
+R_(a,ntc) = { ϕ × F_nt′ × A_b if LRFD == 1; F_nt′ × A_b / Ω otherwise } = ?? kips
 ```
 
 ### Checks

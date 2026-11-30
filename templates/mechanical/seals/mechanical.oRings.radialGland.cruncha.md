@@ -31,9 +31,9 @@ checks = "fail"
 
 [[tests]]
 name = "Parker's static rod gland for 2-214 (Design Table 4-2): within every limit"
-source = "Lacewing Lab o_rings_test: ring as above; rod 1.000 −0.002, housing groove 1.222 +0.002, throat 1.003 +0.001, width 0.187 +0.005 in, mid-band ± half-band. Nominal stretch 1.5244 %, cross-section after stretch 0.137044 in, squeeze 18.2744 %, fill 69.4997 %, clearance 0.0045 in (0.003 to 0.006): the Lacewing engine's values. 1000 psi against 1188 psi from Parker Fig. 3-2 (70 Shore A at 0.006 in)"
+source = "Lacewing Lab o_rings_test: ring as above; rod 1.000 −0.002, housing groove 1.222 +0.002, throat 1.003 +0.001, width 0.187 +0.005 in, mid-band ± half-band. Nominal stretch 1.5244 %, cross-section after stretch 0.137044 in, squeeze 18.2744 %, fill 69.4997 %, clearance 0.0045 in (0.003 to 0.006): the Lacewing engine's values. By hand with Parker Fig. 3-3's loss formulas, each dimension at its worst: least stretch 0.402414 %, squeeze 0.0250440 in (least 0.0190234 in), greatest squeeze 22.0320 %, fill 63.0975 to 76.6900 %. 1000 psi against 1188 psi from Parker Fig. 3-2 (70 Shore A at 0.006 in)"
 inputs = { side = "2", motion = "1", ID = "0.984 in", t_ID = "0.010 in", W = "0.139 in", t_W = "0.004 in", D_o = "1.223 in", t_o = "0.001 in", D_i = "0.999 in", t_i = "0.001 in", D_m = "1.0035 in", t_m = "0.0005 in", G = "0.1895 in", t_G = "0.0025 in", p = "1000 psi", p_x = "1188 psi" }
-expect = { s = "1.52439024", W_s = "0.137044040 in", "δ_p" = "18.2744465", "φ_g" = "69.4997029", E = "0.0045 in", E_max = "0.006 in", L_max = "0.113 in" }
+expect = { s = "1.52439024", s_min = "0.402414487", W_s = "0.137044040 in", "δ" = "0.0250440397 in", "δ_min" = "0.0190233982 in", "δ_p" = "18.2744465", "δ_(p,max)" = "22.0320295", "φ_g" = "69.4997029", "φ_(g,min)" = "63.0974813", "φ_(g,max)" = "76.6900100", E = "0.0045 in", E_max = "0.006 in", L_max = "0.113 in" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -126,23 +126,23 @@ The ring's inside diameter is stretched over the diameter it sits on (or, in a r
 
 ```calc
 function loss(x)
-    return {0 if x ≤ 0; max(0, -0.005 + 1.19 x - 0.19 x^2 - 0.001 x^3 + 0.008 x^4) if x ≤ 3; 0.56 + 0.59 x - 0.0046 x^2 otherwise}
+    return {0 if x ≤ 0; max(0, -0.005 + 1.19 * x - 0.19 * x^2 - 0.001 * x^3 + 0.008 * x^4) if x ≤ 3; 0.56 + 0.59 * x - 0.0046 * x^2 otherwise}
 end
 ```
 
 ```calc
 > Stretch of the ring's ID, percent
-s = 100 (D_i - ID) / ID = ??
+s = 100 × (D_i - ID) / ID = ??
 > Least stretch
-s_min = 100 (D_i - t_i - (ID + t_ID)) / (ID + t_ID) = ??
+s_min = 100 × (D_i - t_i - (ID + t_ID)) / (ID + t_ID) = ??
 > Greatest stretch
-s_max = 100 (D_i + t_i - (ID - t_ID)) / (ID - t_ID) = ??
+s_max = 100 × (D_i + t_i - (ID - t_ID)) / (ID - t_ID) = ??
 > Cross-section after stretch, Parker Fig. 3-3
-W_s = W (1 - loss(s) / 100) = ?? in
+W_s = W × (1 - loss(s) / 100) = ?? in
 > Smallest: thinnest ring, most stretch
-W_(s,min) = (W - t_W) (1 - loss(s_max) / 100) = ?? in
+W_(s,min) = (W - t_W) × (1 - loss(s_max) / 100) = ?? in
 > Largest: thickest ring, least stretch
-W_(s,max) = (W + t_W) (1 - loss(s_min) / 100) = ?? in
+W_(s,max) = (W + t_W) × (1 - loss(s_min) / 100) = ?? in
 ```
 
 ### Depth, squeeze and fill
@@ -157,13 +157,13 @@ L_max = (D_o + t_o - (D_i - t_i)) / 2 = ?? in
 > Least squeeze
 δ_min = W_(s,min) - L_max = ?? in
 > Squeeze as a percentage of the cross-section
-δ_p = 100 δ / W_s = ??
+δ_p = 100 × δ / W_s = ??
 > Greatest squeeze, percent
-δ_(p,max) = 100 (W_(s,max) - L_min) / W_(s,max) = ??
+δ_(p,max) = 100 × (W_(s,max) - L_min) / W_(s,max) = ??
 > Gland fill: the ring's section over the gland's, percent
-φ_g = 100 π W_s^2 / (4 L G) = ??
-φ_(g,min) = 100 π W_(s,min)^2 / (4 L_max (G + t_G)) = ??
-φ_(g,max) = 100 π W_(s,max)^2 / (4 L_min (G - t_G)) = ??
+φ_g = 100 × π × W_s^2 / (4 × L × G) = ??
+φ_(g,min) = 100 × π × W_(s,min)^2 / (4 × L_max × (G + t_G)) = ??
+φ_(g,max) = 100 × π × W_(s,max)^2 / (4 × L_min × (G - t_G)) = ??
 ```
 
 ### Clearance and extrusion

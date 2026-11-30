@@ -127,6 +127,7 @@ fn claude_loop_round_trips_thinking_and_tools() {
         cwd: cwd.clone(),
         resume: None,
         mcp_servers: vec![common::cruncha_server()],
+        ..Default::default()
     });
 
     let (mut text, mut thoughts, mut stop, mut usage_events) =
@@ -247,6 +248,7 @@ fn claude_sees_the_image_view_image_returns() {
         cwd: cwd.clone(),
         resume: None,
         mcp_servers: vec![common::cruncha_server()],
+        ..Default::default()
     });
     let mut stop = None;
     futures::executor::block_on(async {

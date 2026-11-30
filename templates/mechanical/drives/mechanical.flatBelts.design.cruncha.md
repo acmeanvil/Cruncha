@@ -144,15 +144,15 @@ The small pulley's wrap φ limits the drive. An open drive wraps π less twice t
 
 ```calc
 > Angle of each strand to the line of centres
-α = {asin((D - d) / (2 C)) if crossed == 0; asin((D + d) / (2 C)) if crossed == 1} = ??
+α = {asin((D - d) / (2 × C)) if crossed == 0; asin((D + d) / (2 × C)) if crossed == 1} = ??
 > Wrap on the small pulley, Eq. 17-1 or 17-3
-φ = {π - 2 α if crossed == 0; π + 2 α if crossed == 1} = ??
+φ = {π - 2 × α if crossed == 0; π + 2 × α if crossed == 1} = ??
 > Wrap on the large pulley
-θ_D = π + 2 α = ??
+θ_D = π + 2 × α = ??
 > Belt length, Eq. 17-2 or 17-4
-L = {sqrt(4 C^2 - (D - d)^2) + (D θ_D + d φ) / 2 if crossed == 0; sqrt(4 C^2 - (D + d)^2) + (D + d) φ / 2 if crossed == 1} = ?? in
+L = {sqrt(4 × C^2 - (D - d)^2) + (D × θ_D + d × φ) / 2 if crossed == 0; sqrt(4 × C^2 - (D + d)^2) + (D + d) × φ / 2 if crossed == 1} = ?? in
 > Tension ratio at full friction, exp(fφ)
-r_t = exp(f φ) = ??
+r_t = exp(f × φ) = ??
 ```
 
 ### Tensions
@@ -161,19 +161,19 @@ The speed n is an angular speed, so the belt speed π d n (n in revolutions) is 
 
 ```calc
 > Belt speed
-V = n d / 2 = ?? ft/min
+V = n × d / 2 = ?? ft/min
 > Weight per length of belt
-w = γ b t = ?? lbf/ft
+w = γ × b × t = ?? lbf/ft
 > Centrifugal tension, Eq. (e)
-F_c = w / (9.80665 'm/s²') V^2 = ?? lbf
+F_c = w / (9.80665 'm/s²') × V^2 = ?? lbf
 > Design power
-H_d = H_nom K_s n_d = ?? hp
+H_d = H_nom × K_s × n_d = ?? hp
 > Torque on the small pulley
 T = H_d / n = ?? lbf·in
 > Tension difference, Eq. (h)
-ΔF = 2 T / d = ?? lbf
+ΔF = 2 × T / d = ?? lbf
 > Largest allowable tension, Eq. 17-12
-F_(1,a) = b F_a C_p C_v = ?? lbf
+F_(1,a) = b × F_a × C_p × C_v = ?? lbf
 > Slack-side tension
 F_2 = F_(1,a) - ΔF = ?? lbf
 > Initial tension, Eq. (i)
@@ -188,11 +188,11 @@ The friction developed f′ is what the belting equation needs at these tensions
 > Friction developed, Eq. 17-7
 f′ = ln((F_(1,a) - F_c) / (F_2 - F_c)) / φ = ??
 > Factor of safety, p. 880 step 9
-n_fs = H_d / (H_nom K_s) = ??
+n_fs = H_d / (H_nom × K_s) = ??
 > Width at which friction is just fully developed, Prob. 17-5
-b_min = ΔF r_t / ((F_a C_p C_v - F_c / b) (r_t - 1)) = ?? in
+b_min = ΔF × r_t / ((F_a × C_p × C_v - F_c / b) × (r_t - 1)) = ?? in
 > Largest power at the tension limit, Eq. 17-8
-H_max = (F_(1,a) - F_c) (r_t - 1) / r_t V = ?? hp
+H_max = (F_(1,a) - F_c) × (r_t - 1) / r_t × V = ?? hp
 ```
 
 ### Dip and shaft load
@@ -201,9 +201,9 @@ The catenary dip of a horizontal drive at rest measures the initial tension (Eq.
 
 ```calc
 > Catenary dip at rest, Eq. 17-13
-y_dip = w C^2 / (8 F_i) = ?? in
+y_dip = w × C^2 / (8 × F_i) = ?? in
 > Belt pull on each shaft
-F_shaft = sqrt(F_(1,a)^2 + F_2^2 + 2 F_(1,a) F_2 cos(2 α)) = ?? lbf
+F_shaft = sqrt(F_(1,a)^2 + F_2^2 + 2 × F_(1,a) × F_2 × cos(2 × α)) = ?? lbf
 ```
 
 ### Checks

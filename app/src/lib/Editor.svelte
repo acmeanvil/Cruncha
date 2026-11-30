@@ -1422,6 +1422,8 @@
   .editor :global(.calc-source) { font: 0.93em var(--mono); color: var(--code); }
   .editor :global(.calc-source.pending) { color: var(--muted); }
   .editor :global(.calc-error) { color: var(--danger); font: 0.83em var(--sans); }
+  .editor :global(.calc-written-out) { font: 0.83em var(--sans); }
+  .editor :global(.calc-written-out code) { white-space: pre-wrap; }
   .editor :global(.code-wrap) {
     margin: 0.5em 0; border: 1px solid var(--border); border-radius: 6px; background: var(--sunken);
     font-size: var(--code-size, 13px);

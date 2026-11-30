@@ -66,11 +66,16 @@ fn strip_comment(s: &str) -> &str {
     js_trim(s)
 }
 
-fn compile_rpn(expression: &str, ctx: &Ctx) -> String {
+fn compile_rpn(expression: &str, ctx: &Ctx) -> Result<String, Operand> {
     match cruncha_lang::parse_calc(expression, &lang_opts(ctx)) {
-        Ok(c) => c.rpn,
+        Ok(c) => Ok(c.rpn),
+        // A spelling Cruncha refuses (ADR-0035: an implied product, two numbers in a row) is
+        // the function's error, with its message, when it is prepared.
+        Err(e @ (cruncha_lang::Error::Syntax(_) | cruncha_lang::Error::Implied { .. })) => {
+            Err(crate::error::err_msg(e.to_string()))
+        }
         // Hurmet would throw; an RPN that names an unknown variable reports an error later.
-        Err(_) => "¿undefined\u{a0}¿undefined".into(),
+        Err(_) => Ok("¿undefined\u{a0}¿undefined".into()),
     }
 }
 
@@ -204,7 +209,7 @@ fn scan_function(lines: &[&str], start: usize, ctx: &Ctx) -> Result<(Udf, usize)
         }
         let mut rpn = String::new();
         if !expression.is_empty() {
-            rpn = compile_rpn(&expression, ctx);
+            rpn = compile_rpn(&expression, ctx)?;
             if stype == "for" {
                 rpn = rpn.replacen("\u{a0}in\u{a0}", "\u{a0}", 1);
                 if let Some(r) = rpn.strip_suffix("\u{a0}in") {

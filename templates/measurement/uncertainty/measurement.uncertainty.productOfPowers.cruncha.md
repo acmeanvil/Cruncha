@@ -72,16 +72,16 @@ k = 2_
 ### Result
 
 ```calc {description="Density, the measurement model"}
-ρ = 4 m / (π d^2 h) = ?? kg/m³
+ρ = 4 × m / (π × d^2 × h) = ?? kg/m³
 ```
 
 ```calc
 > Relative combined standard uncertainty, GUM Eq. 12 with exponents 1, −2, −1
-w_c = sqrt((u_m / m)^2 + (2 u_d / d)^2 + (u_h / h)^2) = ??
+w_c = sqrt((u_m / m)^2 + (2 × u_d / d)^2 + (u_h / h)^2) = ??
 > Combined standard uncertainty
-u_c = w_c ρ = ?? kg/m³
+u_c = w_c × ρ = ?? kg/m³
 > Expanded uncertainty, GUM 6.2
-U = k u_c = ?? kg/m³
+U = k × u_c = ?? kg/m³
 ```
 
 Report the result as ρ ± U with k stated, rounding U to two significant figures and ρ to the same decimal place.

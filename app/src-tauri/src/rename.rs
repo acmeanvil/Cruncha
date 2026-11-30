@@ -170,10 +170,10 @@ mod tests {
     fn calc_rename_skips_quotes_units_and_properties() {
         let names = map(&[("M", "M_2"), ("m", "m_2"), ("area", "area_2")]);
         assert_eq!(
-            rename_calc("M = w L^2 / 8 = ?? kip·ft", &names, &set(&["w", "L"])),
-            "M_2 = w L^2 / 8 = ?? kip·ft"
+            rename_calc("M = w × L^2 / 8 = ?? kip·ft", &names, &set(&["w", "L"])),
+            "M_2 = w × L^2 / 8 = ?? kip·ft"
         );
-        assert_eq!(rename_calc("y = 2 M + 'm' = ?", &names, &set(&["M"])), "y = 2 M_2 + 'm' = ?");
+        assert_eq!(rename_calc("y = 2 × M + × 1 'm' = ?", &names, &set(&["M"])), "y = 2 × M_2 + × 1 'm' = ?");
         // A literal's unit after its number stays a unit.
         assert_eq!(rename_calc("L = 20 m", &names, &set(&[])), "L = 20 m");
         assert_eq!(rename_calc("L = 20m", &names, &set(&[])), "L = 20m");

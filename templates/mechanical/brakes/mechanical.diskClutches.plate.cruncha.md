@@ -65,7 +65,7 @@ checks = "pass"
 name = "Hand check: uniform pressure, Eqs. 18.1 to 18.3"
 source = "By hand: ro 100, ri 60 mm, f 0.3, pa 1 MPa, one interface: re = 2(0.1³ − 0.06³)/(3(0.1² − 0.06²)) = 81.666667 mm, Fmax = π × 1e6 × (0.01 − 0.0036) = 20106.193 N, T = 20106.193 × 0.3 × 0.081666667 = 492.60172 N·m; at 30 kN the pressure is 1.4920775 MPa, over pa"
 inputs = { model = "2", r_o = "100 mm", r_i = "60 mm", f = "0.3", p_a = "1 MPa", T_req = "400 N·m", N = "1", F = "30 kN" }
-expect = { r_e = "81.666667 mm", F_max = "20106.193 N", T_cap = "492.60172 N·m", p_F = "1.4920775 MPa" }
+expect = { r_e = "81.666667 mm", F_max = "20106.193 N", T_cap = "492.60172 N·m", p_F = "1.4920775 MPa", T_1 = "492.601728 N·m" }
 tolerance = "1e-7"
 checks = "fail"
 +++
@@ -116,13 +116,13 @@ F = 4484 N_
 
 ```calc
 > Friction radius, so that each interface carries f F r_e, Eqs. 18.3 and 18.7
-r_e = {(r_o + r_i) / 2 if model == 1; 2 (r_o^3 - r_i^3) / (3 (r_o^2 - r_i^2)) if model == 2} = ?? mm
+r_e = {(r_o + r_i) / 2 if model == 1; 2 × (r_o^3 - r_i^3) / (3 × (r_o^2 - r_i^2)) if model == 2} = ?? mm
 > Clamping force at the allowable pressure, Eqs. 18.1 and 18.5
-F_max = {2 π p_a r_i (r_o - r_i) if model == 1; π p_a (r_o^2 - r_i^2) if model == 2} = ?? N
+F_max = {2 × π × p_a × r_i × (r_o - r_i) if model == 1; π × p_a × (r_o^2 - r_i^2) if model == 2} = ?? N
 > Torque per interface at p_a
-T_1 = F_max f r_e = ?? N·m
+T_1 = F_max × f × r_e = ?? N·m
 > Torque capacity of N interfaces, Eqs. 18.2 and 18.6
-T_cap = N T_1 = ?? N·m
+T_cap = N × T_1 = ?? N·m
 > Margin of the capacity over the torque required
 n = T_cap / T_req = ??
 ```
@@ -135,20 +135,20 @@ Rounding the interfaces needed up to an even number puts the two end disks in th
 > Interfaces needed at p_a
 N_req = T_req / T_1 = ??
 > Next even number of interfaces
-N_even = max(2, 2 ceil(N_req / 2)) = ??
+N_even = max(2, 2 × ceil(N_req / 2)) = ??
 > Clamping force that just carries T_req on N interfaces, Eqs. 18.3 and 18.7
-F_T = T_req / (f r_e N) = ?? N
+F_T = T_req / (f × r_e × N) = ?? N
 ```
 
 ### At the given clamping force
 
 ```calc
 > Torque the clamping force carries
-T_F = F f r_e N = ?? N·m
+T_F = F × f × r_e × N = ?? N·m
 > Largest pressure it makes: at the inner radius by uniform wear, everywhere by uniform pressure
-p_F = {F / (2 π r_i (r_o - r_i)) if model == 1; F / (π (r_o^2 - r_i^2)) if model == 2} = ?? kPa
+p_F = {F / (2 × π × r_i × (r_o - r_i)) if model == 1; F / (π × (r_o^2 - r_i^2)) if model == 2} = ?? kPa
 > Pressure at the outer radius, Eq. 18.4
-p_(F,o) = {p_F r_i / r_o if model == 1; p_F if model == 2} = ?? kPa
+p_(F,o) = {p_F × r_i / r_o if model == 1; p_F if model == 2} = ?? kPa
 > Safety factor against slipping
 n_F = T_F / T_req = ??
 ```

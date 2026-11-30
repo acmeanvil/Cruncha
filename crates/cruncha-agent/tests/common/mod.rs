@@ -32,7 +32,7 @@ impl Backend for Doc {
         let results = HashMap::from([
             ("L".to_string(), r("L = 24 ft", "L", "24 ft")),
             ("W".to_string(), r("w = 1.5 kip/ft", "w", "1.5 kip/ft")),
-            ("M".to_string(), r("M = w L^2 / 8 = 108 kip·ft", "M", "108 kip·ft")),
+            ("M".to_string(), r("M = w × L^2 / 8 = 108 kip·ft", "M", "108 kip·ft")),
         ]);
         Ok(DocSnapshot {
             name: "beam.cruncha".into(),
@@ -41,7 +41,7 @@ impl Backend for Doc {
             cells: vec![
                 cell("L", "L = 24 ft", &["L"], &[]),
                 cell("W", "w = 1.5 kip/ft", &["w"], &[]),
-                cell("M", "M = w L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
+                cell("M", "M = w × L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
             ],
             results,
             numbers: None,

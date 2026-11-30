@@ -38,7 +38,7 @@ checks = "fail"
 name = "Hand check: Exs. 12-1 to 12-4 exactly"
 source = "By hand: P = 500/(1.5 × 1.5) = 222.222 psi, S = 500² × 4e-6 × 30/222.222 = 0.135, h0 = 0.42 × 0.0015 = 0.00063 in, f = 3.5 × 0.0015/0.75 = 0.007, T = 0.007 × 500 × 0.75 = 2.625 lbf·in, H = 2π × 2.625 × 30 lbf·in/s = 0.0749698 hp, Q = 4.28 × 0.75 × 0.0015 × 30 × 1.5 = 0.216675 in³/s, Qs = 0.141922 in³/s; ΔT = 4π × 3.5 × 222.222/((1 − 0.3275) × 4.28)/(0.0311 × 0.42 × 9338.03 lbf·in/Btu) = 27.83969 °F, T1 = 126.08016 °F, Tmax = 153.91984 °F; pmax = 529.10053 psi; Petroff f = 2π² × 5.4e-7 × 500 = 0.00532959; h0,min = 0.00026 in"
 inputs = { d = "1.5 in", l = "1.5 in", c = "0.0015 in", N = "1800 rpm", W = "500 lbf", W_st = "500 lbf", "μ" = "4e-6 lbf·s/in²", T_av = "140 °F", h_v = "0.42", "φ" = "53 deg", f_v = "3.50", Q_v = "4.28", Q_r = "0.655", p_v = "0.42", "θ_pmax" = "18.5 deg", "θ_p0" = "75 deg" }
-expect = { P = "222.222222 psi", S = "0.135", h_0 = "0.00063 in", "ε" = "0.58", f = "0.007", T_q = "2.625 lbf·in", H = "0.0749698247 hp", Q = "0.216675 in³/s", Q_s = "0.141922125 in³/s", "ΔT" = "27.8396864 Δ°F", T_1 = "126.080157 °F", T_max = "153.919843 °F", p_max = "529.100529 psi", f_P = "0.00532958638", "h_(0,min)" = "0.00026 in", "μNP" = "5.4e-7" }
+expect = { r = "0.75 in", e = "0.00087 in", P_st = "222.222222 psi", P = "222.222222 psi", S = "0.135", h_0 = "0.00063 in", "ε" = "0.58", f = "0.007", T_q = "2.625 lbf·in", H = "0.0749698247 hp", Q = "0.216675 in³/s", Q_s = "0.141922125 in³/s", "ΔT" = "27.8396864 Δ°F", T_1 = "126.080157 °F", T_max = "153.919843 °F", p_max = "529.100529 psi", f_P = "0.00532958638", "h_(0,min)" = "0.00026 in", "μNP" = "5.4e-7" }
 tolerance = "1e-6"
 checks = "fail"
 
@@ -89,7 +89,7 @@ r = d / 2 = ?? in
 > Speed in revolutions per second, Shigley's N
 n = N / (1 'rev') = ?? 1/s
 > Unit load on the projected area
-P = W / (l d) = ?? psi
+P = W / (l × d) = ?? psi
 > Length-to-diameter ratio: the charts' curve to read
 λ = l / d = ??
 ```
@@ -116,7 +116,7 @@ C_p = 0.42 Btu/(lbm·°F)_
 
 ```calc
 > Sommerfeld number (bearing characteristic number), Eq. 12-7
-S = (r / c)^2 μ n / P = ??
+S = (r / c)^2 × μ × n / P = ??
 ```
 
 ### Chart readings
@@ -159,17 +159,17 @@ p_v = 0.42_
 
 ```calc
 > Minimum film thickness, Ex. 12-1
-h_0 = h_v c = ?? in
+h_0 = h_v × c = ?? in
 > Eccentricity ratio e/c
 ε = 1 - h_v = ??
 > Eccentricity of the journal
-e = ε c = ?? in
+e = ε × c = ?? in
 > Coefficient of friction
-f = f_v c / r = ??
+f = f_v × c / r = ??
 > Friction torque, Ex. 12-2
-T_q = f W r = ?? lbf·in
+T_q = f × W × r = ?? lbf·in
 > Power lost in friction, all of it heat in the film
-H = 2 π T_q n = ?? hp
+H = 2 × π × T_q × n = ?? hp
 ```
 
 ### Flow and temperature
@@ -178,11 +178,11 @@ The oil the journal pumps into the clearance is Q; Q_s leaks out of the ends and
 
 ```calc
 > Oil flow into the clearance, Ex. 12-3
-Q = Q_v r c n l = ?? in³/s
+Q = Q_v × r × c × n × l = ?? in³/s
 > Side flow
-Q_s = Q_r Q = ?? in³/s
+Q_s = Q_r × Q = ?? in³/s
 > Temperature rise, Eq. 12-15
-ΔT = 4 π f_v P / (ρ_o C_p (1 - Q_r / 2) Q_v) = ?? Δ°F
+ΔT = 4 × π × f_v × P / (ρ_o × C_p × (1 - Q_r / 2) × Q_v) = ?? Δ°F
 > Inlet temperature, Eq. 12-14
 T_1 = T_av - ΔT / 2 = ?? °F
 > Outlet (largest) oil temperature
@@ -201,13 +201,13 @@ Petroff's equation treats the journal as concentric (no load); it approaches Rai
 
 ```calc
 > Petroff's coefficient of friction, Eq. 12-6
-f_P = 2 π^2 (μ n / P) (r / c) = ??
+f_P = 2 × π^2 × (μ × n / P) × (r / c) = ??
 > Trumpler's least film thickness
-h_(0,min) = 0.0002 'in' + 0.00004 d = ?? in
+h_(0,min) = 0.0002 'in' + 0.00004 × d = ?? in
 > Starting unit load
-P_st = W_st / (l d) = ?? psi
+P_st = W_st / (l × d) = ?? psi
 > Bearing characteristic μN/P (McKee)
-μNP = μ n / P = ??
+μNP = μ × n / P = ??
 ```
 
 ### Checks

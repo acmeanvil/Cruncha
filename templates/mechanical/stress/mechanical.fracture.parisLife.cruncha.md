@@ -28,9 +28,9 @@ locator = "Ch. 16, Case Study 3 (pp. 163-165); Appendix 1, Example 31 (p. 284)"
 
 [[tests]]
 name = "Shigley Ex. 6-1: β = 1.07, from 0.004 in to fracture at 115.2 kpsi"
-source = "Shigley 10th Ex. 6-1 (p. 289), Lacewing Lab fracture_test: C = 3.8(10⁻¹¹) in/cycle per (kpsi·√in)³, m = 3; the final crack 0.112 in is where KI reaches KIc = 73 kpsi·√in (0.1116 unrounded), after 64.7 thousand cycles"
+source = "Shigley 10th Ex. 6-1 (p. 289), Lacewing Lab fracture_test: C = 3.8(10⁻¹¹) in/cycle per (kpsi·√in)³, m = 3; the final crack 0.112 in is where KI reaches KIc = 73 kpsi·√in (0.1116 unrounded), after 64.7 thousand cycles. By hand: Δσ = 115.2 kpsi, ΔK at 0.1 in = 1.07 × 115.2 × √(π × 0.1) = 69.089 kpsi·√in"
 inputs = { Y = "1.07", "σ_max" = "115.2 ksi", "σ_min" = "0 ksi", c_1 = "0.004 in", c_2 = "0.1 in", K_Ic = "73 ksi·√in", r_o = "3.8e-11 in", "ΔK_o" = "1 ksi·√in", m = "3", N_req = "50000" }
-expect = { N_cr = "64692", c_cr = "0.11164 in", "ΔK_1" = "13.818 ksi·√in" }
+expect = { N_cr = "64692", c_cr = "0.11164 in", "Δσ" = "115.2 ksi", "ΔK_1" = "13.818 ksi·√in", "ΔK_2" = "69.0894 ksi·√in" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -44,9 +44,9 @@ checks = "pass"
 
 [[tests]]
 name = "Ashby and Jones Appendix 1 Ex. 31: 0.2 mm crack grown to fracture"
-source = "Ashby and Jones, Engineering Materials 1, 2nd ed., Appendix 1, Example 31 (p. 284), Lacewing Lab fracture_ashby_test: Kc 54 MPa·√m, Δσ 180 MPa from zero, A = 4 × 10⁻¹³, m = 4; 2.4 million cycles to the critical size (54/180)²/π = 28.6 mm"
+source = "Ashby and Jones, Engineering Materials 1, 2nd ed., Appendix 1, Example 31 (p. 284), Lacewing Lab fracture_ashby_test: Kc 54 MPa·√m, Δσ 180 MPa from zero, A = 4 × 10⁻¹³, m = 4; 2.4 million cycles to the critical size (54/180)²/π = 28.6 mm. By hand: ΔK at 1 mm = 180√(π × 0.001) = 10.089 MPa·√m"
 inputs = { Y = "1", "σ_max" = "180 MPa", "σ_min" = "0 MPa", c_1 = "0.1 mm", c_2 = "1 mm", K_Ic = "54 MPa·√m", r_o = "4e-13 m", "ΔK_o" = "1 MPa·√m", m = "4", N_req = "2000000" }
-expect = { c_cr = "28.648 mm", N_cr = "2.4045e6" }
+expect = { c_cr = "28.648 mm", N_cr = "2.4045e6", "Δσ" = "180 MPa", "ΔK_2" = "10.08898 MPa·√m" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -131,11 +131,11 @@ N_req = 2000000_
 > Stress range
 Δσ = σ_max - σ_min = ?? MPa
 > Stress-intensity range at the initial crack
-ΔK_1 = Y Δσ sqrt(π c_1) = ?? MPa·√m
+ΔK_1 = Y × Δσ × sqrt(π × c_1) = ?? MPa·√m
 > Stress-intensity range at the final crack
-ΔK_2 = Y Δσ sqrt(π c_2) = ?? MPa·√m
+ΔK_2 = Y × Δσ × sqrt(π × c_2) = ?? MPa·√m
 > Critical crack: K at the peak stress reaches KIc
-c_cr = (K_Ic / (Y σ_max))^2 / π = ?? mm
+c_cr = (K_Ic / (Y × σ_max))^2 / π = ?? mm
 ```
 
 ### Life
@@ -144,9 +144,9 @@ With Y constant, ∫ dc/(r_o (ΔK/ΔK_o)^m) from c₁ to c₂ is c₁/r_o · (Δ
 
 ```calc
 > Cycles to grow from c₁ to c₂
-N = { c_1 / r_o (ΔK_o / ΔK_1)^2 ln(c_2 / c_1) if m == 2; c_1 / r_o (ΔK_o / ΔK_1)^m ((c_2 / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
+N = { c_1 / r_o × (ΔK_o / ΔK_1)^2 × ln(c_2 / c_1) if m == 2; c_1 / r_o × (ΔK_o / ΔK_1)^m × ((c_2 / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
 > Cycles to grow from c₁ to the critical crack: the life to fracture
-N_cr = { c_1 / r_o (ΔK_o / ΔK_1)^2 ln(c_cr / c_1) if m == 2; c_1 / r_o (ΔK_o / ΔK_1)^m ((c_cr / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
+N_cr = { c_1 / r_o × (ΔK_o / ΔK_1)^2 × ln(c_cr / c_1) if m == 2; c_1 / r_o × (ΔK_o / ΔK_1)^m × ((c_cr / c_1)^(1 - m / 2) - 1) / (1 - m / 2) otherwise } = ??
 ```
 
 ### Checks

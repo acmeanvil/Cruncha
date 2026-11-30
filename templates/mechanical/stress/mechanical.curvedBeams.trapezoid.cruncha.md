@@ -30,9 +30,9 @@ tolerance = "0.1%"
 
 [[tests]]
 name = "Trapezoid 30 to 10 mm wide, 40 deep, at ri = 30 mm, 500 N·m and 2 kN"
-source = "By hand: A = 800 mm², rc = 30 + 40 × 50/120 = 46.6667 mm; rn = 800/(10 − 30 + ((30 × 70 − 10 × 30)/40) ln(70/30)) = 44.1296 mm (a numerical integration of dA/r agrees); e = 2.537 02 mm; σi = 2000/800 + 500 000 × 14.129 64/(800 × 2.537 02 × 30) = 118.529 MPa, σo = 2.5 − 500 000 × 25.870 36/(800 × 2.537 02 × 70) = −88.546 MPa; I = 40³(30² + 4 × 30 × 10 + 10²)/(36 × 40) = 97 777.8 mm⁴, Ki = 1.361 40, Ko = 0.763 05."
+source = "By hand: A = 800 mm², rc = 30 + 40 × 50/120 = 46.6667 mm; rn = 800/(10 − 30 + ((30 × 70 − 10 × 30)/40) ln(70/30)) = 44.1296 mm (a numerical integration of dA/r agrees); e = 2.537 02 mm; σi = 2000/800 + 500 000 × 14.129 64/(800 × 2.537 02 × 30) = 118.529 MPa, σo = 2.5 − 500 000 × 25.870 36/(800 × 2.537 02 × 70) = −88.546 MPa; I = 40³(30² + 4 × 30 × 10 + 10²)/(36 × 40) = 97 777.8 mm⁴, Ki = 1.361 40, Ko = 0.763 05; ci = 14.129 64 mm, co = 25.870 36 mm, e ≈ I/(rc A) = 2.619 05 mm (A, rc, rn and I also by numerical integration over the depth)."
 inputs = { h = "40 mm", b_i = "30 mm", b_o = "10 mm", r_i = "30 mm", M = "500 N·m", F = "2 kN" }
-expect = { A = "800 mm^2", r_c = "46.66667 mm", r_n = "44.129644 mm", e = "2.537023 mm", "σ_i" = "118.5287 MPa", "σ_o" = "-88.5458 MPa", K_i = "1.361404", K_o = "0.763051" }
+expect = { A = "800 mm^2", r_c = "46.66667 mm", r_n = "44.129644 mm", e = "2.537023 mm", c_i = "14.129644 mm", c_o = "25.870356 mm", e_approx = "2.6190476 mm", "σ_i" = "118.5287 MPa", "σ_o" = "-88.5458 MPa", K_i = "1.361404", K_o = "0.763051" }
 tolerance = "1e-5"
 +++
 
@@ -76,11 +76,11 @@ F = 2 kN_
 > Radius of the outer fibre
 r_o = r_i + h = ?? mm
 > Area
-A = (b_i + b_o) h / 2 = ?? mm²
+A = (b_i + b_o) × h / 2 = ?? mm²
 > Radius of the centroidal axis
-r_c = r_i + h (b_i + 2 b_o) / (3 (b_i + b_o)) = ?? mm
+r_c = r_i + h × (b_i + 2 × b_o) / (3 × (b_i + b_o)) = ?? mm
 > Radius of the neutral axis, Table 3-4
-r_n = A / (b_o - b_i + ((b_i r_o - b_o r_i) / h) ln(r_o / r_i)) = ?? mm
+r_n = A / (b_o - b_i + ((b_i × r_o - b_o × r_i) / h) × ln(r_o / r_i)) = ?? mm
 > Distance from the centroidal to the neutral axis
 e = r_c - r_n = ?? mm
 > Neutral axis to inner fibre
@@ -93,22 +93,22 @@ c_o = r_o - r_n = ?? mm
 
 ```calc
 > Inner fibre stress, Eq. 3-65 with F/A
-σ_i = F / A + M c_i / (A e r_i) = ?? MPa
+σ_i = F / A + M × c_i / (A × e × r_i) = ?? MPa
 > Outer fibre stress
-σ_o = F / A - M c_o / (A e r_o) = ?? MPa
+σ_o = F / A - M × c_o / (A × e × r_o) = ?? MPa
 ```
 
 ### Against straight-beam theory
 
 ```calc
 > Second moment of area about the centroidal axis
-I = h^3 (b_i^2 + 4 b_i b_o + b_o^2) / (36 (b_i + b_o)) = ?? mm⁴
+I = h^3 × (b_i^2 + 4 × b_i × b_o + b_o^2) / (36 × (b_i + b_o)) = ?? mm⁴
 > Shigley's approximation e ≈ I/(r_c A), Eq. 3-66
-e_approx = I / (r_c A) = ?? mm
+e_approx = I / (r_c × A) = ?? mm
 > Straight-beam bending stress M c/I at the inner fibre
-σ_st = M (r_c - r_i) / I = ?? MPa
+σ_st = M × (r_c - r_i) / I = ?? MPa
 > Curvature factor, inner fibre, Eq. 4.11
-K_i = (c_i / (A e r_i)) / ((r_c - r_i) / I) = ??
+K_i = (c_i / (A × e × r_i)) / ((r_c - r_i) / I) = ??
 > Curvature factor, outer fibre
-K_o = (c_o / (A e r_o)) / ((r_o - r_c) / I) = ??
+K_o = (c_o / (A × e × r_o)) / ((r_o - r_c) / I) = ??
 ```

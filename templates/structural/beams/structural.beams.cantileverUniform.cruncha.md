@@ -61,13 +61,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Reaction at the fixed end, and the largest shear
-R_A = w L = ?? kN
+R_A = w × L = ?? kN
 > Moment at the fixed end (hogging)
-M_A = -w L^2 / 2 = ?? kN·m
+M_A = -w × L^2 / 2 = ?? kN·m
 > Slope at the free end
-θ_tip = w L^3 / (6 E I) = ??
+θ_tip = w × L^3 / (6 × E × I) = ??
 > Deflection at the free end
-y_tip = w L^4 / (8 E I) = ?? mm
+y_tip = w × L^4 / (8 × E × I) = ?? mm
 ```
 
 ### Diagrams

@@ -151,8 +151,29 @@ static TEX_FUNCTION_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static SUPER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^⁻?[²³¹⁰⁴⁵⁶⁷⁸⁹]+").unwrap());
 
-/// Support a unit name written without a space after a number, as in `5m`.
+/// Whether what follows a number literal binds tighter than a unary minus: a power (`^`, a
+/// superscript digit or minus) or a factorial (`!`, not `!=`).
+fn power_follows(rest: &str) -> bool {
+    let r = rest.trim_start_matches(' ');
+    r.starts_with('^')
+        || r.starts_with(['²', '³', '¹', '⁰', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹', '⁻'])
+        || (r.starts_with('!') && !r.starts_with("!="))
+}
+
+/// Support a unit symbol written without a space after a number, as in `30°` or `5″`.
+/// Letters after a number are a name, not a unit (ADR-0035 §2): see [`name_start`].
 pub(crate) fn unit_start(s: &str) -> bool {
+    s.starts_with("Δ°") || (!name_start(s) && unit_start_hurmet(s))
+}
+
+/// Whether `s` starts with a name (an identifier's first character).
+pub(crate) fn name_start(s: &str) -> bool {
+    static NAME_START_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(&format!("^{IDENTIFIER_START}")).unwrap());
+    NAME_START_RE.is_match(s)
+}
+
+fn unit_start_hurmet(s: &str) -> bool {
     s.starts_with("ʹʹ")
         || s.starts_with(|c: char| {
             c.is_ascii_alphabetic() || "°′″$£¥₨₪€ÅΩ℃℉\u{2126}\u{212A}\u{212B}".contains(c)
@@ -1254,8 +1275,11 @@ pub(crate) fn lex(s: &str, formats: &Formats, prev: &Token, _in_real_time: bool)
     }
 
     if s.starts_with('-') && !s[1..].starts_with(['-', '=', '<', '>', ':']) {
+        // A sign belongs to the number only when no power or factorial follows it, so
+        // `-2^2` is −4 as `-a^2` is (ADR-0035 §1; Hurmet read (−2)², 4).
         if is_unary(prev)
             && let Some(parts) = NUMBER_RE.captures(s)
+            && !power_follows(&s[parts[0].len()..])
         {
             let tex = tex_from_num_parts(&parts, &formats.decimal_format);
             return Token::new(&parts[0], tex, Tt::Num);

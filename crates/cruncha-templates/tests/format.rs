@@ -28,7 +28,7 @@ L = 10 ft_
 ```
 
 ```calc {description="Midspan moment"}
-M = w L^2 / 8 = ?? kip·ft
+M = w × L^2 / 8 = ?? kip·ft
 ```
 
 ```python
@@ -82,6 +82,57 @@ fn validation_explains_what_is_wrong() {
     }
 }
 
+/// ADR-0032 TPL-2 and TPL-3: a library template has a case from outside its own formula (a
+/// basis) or says why not, and every output is expected by a case.
+#[test]
+fn a_library_template_has_an_independent_case_and_expects_every_output() {
+    use cruncha_templates::library_problems;
+    let own = calc_only(BEAM).replace("name = \"w L² / 8\"", "name = \"w L² / 8\"\nsource = \"By hand: 2 × 20²/8 = 100\"");
+    let p = library_problems(&parse(&own).unwrap()).join("\n");
+    assert!(p.contains("against its own formula"), "{p}");
+    // A basis makes it independent; the basis is checked and needs a source.
+    let based = own.replace("source = \"By hand: 2 × 20²/8 = 100\"", "source = \"AISC Manual 15th Table 3-23 case 1: M = wl²/8\"\nbasis = \"table\"");
+    let t = parse(&based).unwrap();
+    assert!(library_problems(&t).is_empty(), "{:?}", library_problems(&t));
+    assert!(validate(&t).is_empty(), "{:?}", validate(&t));
+    assert_eq!(parse(&cruncha_templates::write(&t).unwrap()).unwrap(), t, "basis writes back");
+    let p = validate(&parse(&based.replace("basis = \"table\"", "basis = \"hand\"")).unwrap()).join("\n");
+    assert!(p.contains("basis is one of published, table, closed-form, other-method, not \"hand\""), "{p}");
+    let p = validate(&parse(&based.replace("source = \"AISC Manual 15th Table 3-23 case 1: M = wl²/8\"\n", "")).unwrap()).join("\n");
+    assert!(p.contains("says in its source"), "{p}");
+    // Or a reason there can't be one; not both.
+    let reason = own.replace("outputs = [\"M\"]", "outputs = [\"M\"]\nno_independent_case = \"a definition, with nothing to compare\"");
+    let t = parse(&reason).unwrap();
+    assert!(library_problems(&t).is_empty() && validate(&t).is_empty());
+    assert_eq!(parse(&cruncha_templates::write(&t).unwrap()).unwrap(), t, "no_independent_case writes back");
+    let both = based.replace("outputs = [\"M\"]", "outputs = [\"M\"]\nno_independent_case = \"none\"");
+    assert!(validate(&parse(&both).unwrap()).iter().any(|p| p.contains("remove it")));
+    // An output no case expects is named.
+    let more = based.replace("outputs = [\"M\"]", "outputs = [\"M\", \"L\"]");
+    assert_eq!(library_problems(&parse(&more).unwrap()), ["output L isn't expected by any worked example"]);
+}
+
+/// A vector output is expected element by element, text exactly (ADR-0032 TPL-3).
+#[test]
+fn vectors_and_text_can_be_expected() {
+    let t = |expect: &str| {
+        parse(&format!(
+            "+++\ncruncha-template = 1\nid = \"t.v\"\nversion = \"1.0.0\"\ntitle = \"v\"\ninputs = [\"P\"]\noutputs = [\"F\", \"s\"]\n\n[[tests]]\nname = \"c\"\ninputs = {{ P = \"2 kN\" }}\nexpect = {{ {expect} }}\n+++\n\n```calc\nP = 1 kN_\n```\n\n```calc\nF = P × [1; 2; 3] = ?? kN\n```\n\n```calc\ns = {{\"big\" if P > 1 'kN'; \"small\" otherwise}} = ??\n```\n"
+        ))
+        .unwrap()
+    };
+    let r = run_tests(&t("F = \"[2; 4; 6] kN\", s = \"\\\"big\\\"\""));
+    assert!(r[0].passed, "{:?}", r[0].lines);
+    let r = run_tests(&t("F = \"[2000; 4000; 6000.0001] N\""));
+    assert!(!r[0].passed && r[0].lines[0].starts_with("FAIL F"), "{:?}", r[0].lines);
+    let r = run_tests(&t("F = \"[2; 4] kN\""));
+    assert!(!r[0].passed, "a different length fails: {:?}", r[0].lines);
+    let r = run_tests(&t("F = \"[2; 4; 6] kN·m\""));
+    assert!(r[0].lines[0].contains("different dimensions"), "{:?}", r[0].lines);
+    let r = run_tests(&t("s = \"\\\"small\\\"\""));
+    assert!(!r[0].passed, "{:?}", r[0].lines);
+}
+
 #[test]
 fn front_matter_errors_say_where() {
     assert!(parse("no front matter").unwrap_err().contains("+++"));
@@ -95,7 +146,7 @@ fn a_written_snippet_reads_back_with_its_inputs() {
         Cell::Prose { source: r#"{"type":"paragraph","content":[{"type":"text","text":"Load \"case\" A"}]}"#.into() },
         Cell::Calc { source: "w = 2 kN/m_".into(), description: Some(r#"Uniform "dead" load \ per `metre`"#.into()) },
         Cell::Calc { source: "L = 6 m_".into(), description: None },
-        Cell::Calc { source: "M = w L^2 / 8 = ?? kN·m".into(), description: None },
+        Cell::Calc { source: "M = w × L^2 / 8 = ?? kN·m".into(), description: None },
         Cell::Code { lang: "python".into(), source: "s = \"```\"\nprint(s)".into(), description: None },
     ];
     assert_eq!(cruncha_templates::placeholder_inputs(&cells), ["w", "L"]);
@@ -132,6 +183,7 @@ fn images_travel_in_the_template_file() {
         license: None,
         inputs: vec![],
         outputs: vec![],
+        no_independent_case: None,
         references: vec![],
         tests: vec![],
         table: None,

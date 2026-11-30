@@ -18,7 +18,7 @@ Hurmet is a ProseMirror rich-text editor with inline calculation cells.
 | **Linear text entry with a live rendered preview** (an inline CodeJar editor plus a Temml MathML preview) | **Keep as the default** | Faster than WYSIWYG for power users and perfect for AI, since the source is just text. MathLive becomes an optional input mode. |
 | **Statement form `name = expr = ?? unit`** | **Keep** | The result position and display unit are written in the statement. |
 | **Display selectors** `?` (full plus blue echo), `%` (no echo), `@` (result only), `!` (hidden) | **Keep** | The "blue echo" with substituted values is what makes a calc reviewable. |
-| **Dual-value quantities** (`{plain, inBaseUnits}`; a doubled selector means unit-aware) | **Change** | This means `2L = ?` and `2L = ??` give different numbers for the same variable, which is a trap. **Cruncha is always unit-aware**, and a selector controls display only. |
+| **Dual-value quantities** (`{plain, inBaseUnits}`; a doubled selector means unit-aware) | **Change** | This means `2 × L = ?` and `2 × L = ??` give different numbers for the same variable, which is a trap. **Cruncha is always unit-aware**, and a selector controls display only. |
 | **8-dimension unit vector plus factor and gauge; about 541 units; currency as a dimension** | **Keep the design, port the data** | Fix the known defects found in Hurmet (both fixed in the port): the ℉ gauge is 459 instead of 459.67, and one `Å` entry has the wrong exponent array length. Merge the unit table with Numbat's and qalculate's. |
 | **Exact rationals** (BigInt) for `+ − × ÷` and integer powers | **Keep** | Transcendental functions fall back to f64, as in Hurmet. We also normalize after `×` and `÷`. |
 | **Data frames with a units row**, row keys, `df.col` and `df["row","col"]` access | **Keep the semantics, replace the storage** | We back them with Polars/Arrow, not raw string columns, and accept CSV, Parquet and Delta as well as TSV. |
@@ -206,7 +206,7 @@ On idle, Cruncha regenerates `README.md` inside the container, and `cruncha expo
 Span ‹calc #01J… L = 3.1 m›, uniform load ‹calc #01J… w = 100 lbf/ft›.
 
 ```calc {#01JC3… display=??}
-M = w L^2 / 8 = ?? kip·ft
+M = w × L^2 / 8 = ?? kip·ft
 ```
 > ⇒ **M = 1.293 kip·ft**
 

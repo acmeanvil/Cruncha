@@ -44,6 +44,15 @@ inputs = { L = "8 m", h = "4 m", I_b = "2e8 mm^4", I_c = "1e8 mm^4", E = "200 GP
 expect = { H_A = "8 kN", H_D = "-8 kN", V_A = "40 kN", M_B = "-32 kN·m", M_C = "-32 kN·m", M_mid = "48 kN·m", "Δ" = "0 mm" }
 tolerance = "1e-9"
 checks = "pass"
+
+[[tests]]
+name = "10 m × 5 m frame, k = 1.25, 12 kN/m and 30 kN, by a stiffness solution"
+source = "Other method: a plane-frame direct stiffness solution written for this check (four Euler-Bernoulli elements, the beam split at mid-span, the uniform load as fixed-end forces, members made axially rigid exactly by constraining the joints to one sway), giving reactions, member-end moments and the sway with no closed form: HA −4.0909091, HD −25.909091, VA 45, VD 75 kN; MB 20.454545, MC −129.54545, mid-span 95.454545 kN·m; Δ 36.458333 mm; gravity alone gives a thrust of 10.909091 kN"
+basis = "other-method"
+inputs = { L = "10 m", h = "5 m", I_b = "3e8 mm^4", I_c = "1.2e8 mm^4", E = "200 GPa", w = "12 kN/m", P = "30 kN" }
+expect = { k = "1.25", H_g = "10.90909091 kN", H_A = "-4.090909091 kN", H_D = "-25.90909091 kN", V_A = "45 kN", V_D = "75 kN", M_B = "20.45454545 kN·m", M_C = "-129.5454545 kN·m", M_mid = "95.45454545 kN·m", "Δ" = "36.45833333 mm" }
+tolerance = "1e-8"
+checks = "pass"
 +++
 
 ## Portal frame, pinned bases
@@ -87,7 +96,7 @@ P = 20 kN_
 ### Relative stiffness
 
 ```calc {description="Stiffness of the beam relative to the columns, (I_b/L)/(I_c/h)"}
-k = I_b h / (I_c L) = ??
+k = I_b × h / (I_c × L) = ??
 ```
 
 ### Gravity load on the beam
@@ -96,11 +105,11 @@ The frame spreads under the beam load, and the bases push back inwards with the 
 
 ```calc
 > Horizontal thrust at each base
-H_g = w L^2 / (4 h (2 k + 3)) = ?? kN
+H_g = w × L^2 / (4 × h × (2 × k + 3)) = ?? kN
 > Moment at each knee from gravity (hogging)
-M_(B,g) = -H_g h = ?? kN·m
+M_(B,g) = -H_g × h = ?? kN·m
 > Moment at mid-span of the beam (sagging)
-M_mid = w L^2 / 8 + M_(B,g) = ?? kN·m
+M_mid = w × L^2 / 8 + M_(B,g) = ?? kN·m
 ```
 
 ### Lateral load
@@ -109,11 +118,11 @@ With pinned bases the shear in each column is P/2, so each knee carries Ph/2; ov
 
 ```calc
 > Vertical reaction from overturning, down at A and up at D
-V_lat = P h / L = ?? kN
+V_lat = P × h / L = ?? kN
 > Moment at each knee from the lateral load
-M_(B,lat) = P h / 2 = ?? kN·m
+M_(B,lat) = P × h / 2 = ?? kN·m
 > Sway of the beam (drift)
-Δ = P h^3 (2 k + 1) / (12 E I_c k) = ?? mm
+Δ = P × h^3 × (2 × k + 1) / (12 × E × I_c × k) = ?? mm
 ```
 
 ### Combined
@@ -124,9 +133,9 @@ H_A = H_g - P / 2 = ?? kN
 > Horizontal reaction at D (positive to the right)
 H_D = -H_g - P / 2 = ?? kN
 > Vertical reaction at A
-V_A = w L / 2 - V_lat = ?? kN
+V_A = w × L / 2 - V_lat = ?? kN
 > Vertical reaction at D
-V_D = w L / 2 + V_lat = ?? kN
+V_D = w × L / 2 + V_lat = ?? kN
 > Moment at knee B, windward (positive: tension inside)
 M_B = M_(B,g) + M_(B,lat) = ?? kN·m
 > Moment at knee C, leeward (positive: tension inside)

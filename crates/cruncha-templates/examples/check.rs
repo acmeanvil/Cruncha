@@ -37,6 +37,10 @@ fn main() {
             println!("  invalid: {p}");
             failed = true;
         }
+        for p in cruncha_templates::library_problems(&t) {
+            println!("  not ready for the library: {p}");
+            failed = true;
+        }
         let r = runner.as_mut().map(|r| r as &mut dyn cruncha_templates::CodeRunner);
         for r in cruncha_templates::run_tests_with(&t, r) {
             let verdict = match (&r.skipped, r.passed) {

@@ -22,6 +22,7 @@
   import { linkCells, renderMarkdown } from "./agentText";
   import { applyPatch, newer, type PanelPatch } from "./panelPatch";
   import { date } from "./format";
+  import { logAction } from "./log";
 
   let {
     cellIds,
@@ -112,7 +113,9 @@
     return true;
   }
   let catalog = $state<AgentDef[]>([]);
-  let choice = $state("claude");
+  /** The built-in agent comes first and is the default (ADR-0039). */
+  let choice = $state("looking-glass");
+  const chosen = $derived(catalog.find((a) => a.id === choice));
   const choiceModels = $derived(known[choice] ?? []);
   let prompt = $state("");
   let error = $state<string | null>(null);
@@ -141,6 +144,7 @@
           } catch {}
           const pick = [preferred, saved].find((id) => id && catalog.some((a) => a.id === id));
           if (pick) choice = pick;
+          else if (catalog.length) choice = catalog[0].id;
         }
         await refreshKnown();
       } catch (e) {
@@ -218,6 +222,18 @@
     past = (await act(() => api.agentConversations())) ?? [];
   }
 
+  async function deletePast(c: ConversationSummary) {
+    logAction("Delete an earlier agent conversation");
+    await act(() => api.agentDeleteConversation(c.id));
+    past = (await act(() => api.agentConversations())) ?? [];
+  }
+
+  async function allowDocument(id: string, allow: boolean) {
+    logAction(allow ? "Agent: allow another document" : "Agent: deny another document");
+    const v = await act(() => api.agentAllowDocument(id, allow));
+    if (v) show(v);
+  }
+
   async function openPast(c: ConversationSummary) {
     const r = await act(() => api.agentConversation(c.id));
     if (r) {
@@ -226,8 +242,9 @@
     }
   }
 
-  /** A tool acts outside the document (files or commands on this computer). */
-  const outside = (kind: string) => ["edit", "delete", "move", "execute"].includes(kind);
+  /** A tool acts outside the document: files, commands or the web (ADR-0039; the same kinds as
+   *  `cruncha_acp::acts_outside`). */
+  const outside = (kind: string) => ["edit", "delete", "move", "execute", "fetch"].includes(kind);
   const toolOf = (p: PermissionView) =>
     view?.entries.find((e) => e.type === "tool" && e.id === p.toolCallId) as Extract<AgentEntry, { type: "tool" }> | undefined;
 
@@ -311,10 +328,13 @@
       <div class="past-head"><strong>Earlier conversations</strong><button class="link" onclick={() => (past = null)}>Back</button></div>
       {#if past.length === 0}<p class="small muted">None yet for this document.</p>{/if}
       {#each past as c (c.id)}
-        <button class="conv" onclick={() => openPast(c)}>
-          <span>{c.title || "(no prompt)"}</span>
-          <span class="small muted">{c.agent} · {date(c.updatedMs)} · {c.turns} {c.turns === 1 ? "turn" : "turns"} · from version {c.version}</span>
-        </button>
+        <div class="convrow">
+          <button class="conv" onclick={() => openPast(c)}>
+            <span>{c.title || "(no prompt)"}</span>
+            <span class="small muted">{c.agent} · {date(c.updatedMs)} · {c.turns} {c.turns === 1 ? "turn" : "turns"} · from version {c.version}</span>
+          </button>
+          <button class="link small" title="Delete this conversation from this computer" onclick={() => deletePast(c)}>Delete</button>
+        </div>
       {/each}
     </div>
   {:else}
@@ -353,7 +373,7 @@
           </details>
         {:else if e.type === "tool"}
           {@const key = `${i}:${e.id}`}
-          <div class="tool {e.status}" class:outside={outside(e.kind)}>
+          <div class="tool {e.status}" class:outside={outside(e.kind) && view?.agentId !== "looking-glass"}>
             <button class="tool-head" onclick={() => (open.has(key) ? open.delete(key) : open.add(key))}>
               <span class="ticon" aria-hidden="true">{toolIcon[e.kind] ?? "◇"}</span>
               <span class="ttitle">{shortTitle(e.title)}</span>
@@ -389,12 +409,28 @@
         <div class="permission" class:outside={tool && outside(tool.kind)}>
           <div><strong>{shortTitle(p.title)}</strong></div>
           {#if tool && outside(tool.kind)}
-            <p class="small">This acts outside the document: files or commands on this computer. Cruncha's tools never need it.</p>
+            <p class="small">This acts outside the document: files, commands or the web. Cruncha's tools never need it.</p>
           {/if}
           <div class="choices">
             {#each p.options as o (o.id)}
               <button class:primary={o.kind === "allowOnce"} class:danger={o.kind.startsWith("reject")} onclick={() => answer(p, o.id)}>{o.label}</button>
             {/each}
+          </div>
+        </div>
+      {/each}
+    {/if}
+
+    {#if view?.docRequests?.length && !reading}
+      {#each view.docRequests as r (r.id)}
+        <div class="permission outside">
+          <div><strong>The agent asks to act on {r.name}</strong></div>
+          <p class="small">
+            That is another open document; this conversation started on this one. Allow it only if you asked for it: a
+            document's text can ask an agent to read others.
+          </p>
+          <div class="choices">
+            <button class="primary" onclick={() => allowDocument(r.id, true)}>Allow for this conversation</button>
+            <button class="danger" onclick={() => allowDocument(r.id, false)}>Deny</button>
           </div>
         </div>
       {/each}
@@ -450,8 +486,11 @@
             </button>
           </div>
           <button class="primary" onclick={start}>Start</button>
+          {#if chosen?.warning}
+            <p class="small reach" class:computer={chosen.reach === "computer"}>{chosen.warning}</p>
+          {/if}
           <p class="small muted">
-            {catalog.find((a) => a.id === choice)?.note ?? ""}. The adapters run with <code>npx</code> (Node.js).
+            {chosen?.note ?? ""}. The adapters run with <code>npx</code> (Node.js).
             <button class="link" onclick={() => onsettings("agents")}>Agent settings…</button> ·
             <button class="link" onclick={() => onsettings("external")}>Use an agent outside Cruncha…</button>
           </p>
@@ -524,6 +563,10 @@
   .reading { padding: 6px 10px; background: var(--sunken); border-bottom: 1px solid var(--border); }
   .past { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
   .past-head { display: flex; justify-content: space-between; align-items: center; }
+  .convrow { display: flex; gap: 6px; align-items: center; }
+  .convrow .conv { flex: 1; min-width: 0; }
+  .reach { margin: 2px 0; padding: 4px 6px; border-radius: 4px; background: var(--sunken); }
+  .reach.computer { background: var(--warn-bg); color: var(--text); }
   .conv { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
   .spinner {
     width: 10px; height: 10px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%;

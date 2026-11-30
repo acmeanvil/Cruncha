@@ -77,13 +77,13 @@ t_G = 0.005 in_
 > Least squeeze: thinnest ring, deepest groove
 δ_min = W - t_W - (L + t_L) = ?? in
 > Squeeze as a percentage of the cross-section
-δ_p = 100 δ / W = ??
+δ_p = 100 × δ / W = ??
 > Greatest squeeze, percent: thickest ring, shallowest groove
-δ_(p,max) = 100 (W + t_W - (L - t_L)) / (W + t_W) = ??
+δ_(p,max) = 100 × (W + t_W - (L - t_L)) / (W + t_W) = ??
 > Gland fill: the ring's section over the groove's, percent
-φ_g = 100 π W^2 / (4 L G) = ??
-φ_(g,min) = 100 π (W - t_W)^2 / (4 (L + t_L) (G + t_G)) = ??
-φ_(g,max) = 100 π (W + t_W)^2 / (4 (L - t_L) (G - t_G)) = ??
+φ_g = 100 × π × W^2 / (4 × L × G) = ??
+φ_(g,min) = 100 × π × (W - t_W)^2 / (4 × (L + t_L) × (G + t_G)) = ??
+φ_(g,max) = 100 × π × (W + t_W)^2 / (4 × (L - t_L) × (G - t_G)) = ??
 ```
 
 ### Checks

@@ -74,9 +74,9 @@ T = 170 °F_
 > The temperature as a number of °F, as the fit takes it
 T_F = (T - 0 '°F') / (1 'Δ°F') = ??
 > Absolute viscosity, Shigley Table 12-1
-μ = μ_0 exp(b / (T_F + 95)) = ?? mPa·s
+μ = μ_0 × exp(b / (T_F + 95)) = ?? mPa·s
 > Density, Juvinall Eq. 13.6b
-ρ = (SG - 0.00063 (T - 15.6 '°C') / (1 'K')) × 1 'g/cm³' = ?? kg/m³
+ρ = (SG - 0.00063 × (T - 15.6 '°C') / (1 'K')) × 1 'g/cm³' = ?? kg/m³
 > Kinematic viscosity, Juvinall Eq. 13.3
 ν = μ / ρ = ?? mm²/s
 ```

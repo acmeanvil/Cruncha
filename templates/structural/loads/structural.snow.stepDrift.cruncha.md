@@ -83,7 +83,7 @@ l_(u,low) = 50 ft_
 ### Balanced snow and clear height
 
 ```calc {description="Snow density, Eq. 7.7-1"}
-γ = min(0.13 p_g / (1 'psf') + 14, 30) × 1 'lbf/ft^3' = ?? lbf/ft^3
+γ = min(0.13 × p_g / (1 'psf') + 14, 30) × 1 'lbf/ft^3' = ?? lbf/ft^3
 ```
 
 ```calc
@@ -101,7 +101,7 @@ Fig. 7-9's equation gives the drift height in ft from the upwind length in ft (n
 
 ```calc
 function driftHeight(l, p)
-    return max(0.43 max(l, 20)^(1/3) (p + 10)^(1/4) - 1.5, 0)
+    return max(0.43 * max(l, 20)^(1/3) * (p + 10)^(1/4) - 1.5, 0)
 end
 ```
 
@@ -109,7 +109,7 @@ end
 > Leeward drift height, from the upper roof, Fig. 7-9
 h_(d,lee) = driftHeight(l_(u,up) / (1 'ft'), p_g / (1 'psf')) × 1 'ft' = ?? ft
 > Windward drift height, three quarters of Fig. 7-9 for the lower roof
-h_(d,wind) = 0.75 driftHeight(l_(u,low) / (1 'ft'), p_g / (1 'psf')) × 1 'ft' = ?? ft
+h_(d,wind) = 0.75 × driftHeight(l_(u,low) / (1 'ft'), p_g / (1 'psf')) × 1 'ft' = ?? ft
 ```
 
 When the larger height fits below the upper roof, the drift is that high and four times as wide. When it doesn't, the drift is cut to h_c and widened to keep its area, w = 4h_d²/h_c. Either way the width is at most 8h_c.
@@ -120,13 +120,13 @@ h_(d,0) = max(h_(d,lee), h_(d,wind)) = ?? ft
 > Drift height, not above the clear height
 h_d = min(h_(d,0), h_c) = ?? ft
 > Drift width
-w_d = {0 'ft' if h_c ≤ 0 'ft'; 4 h_(d,0) if h_(d,0) ≤ h_c; min(4 h_(d,0)^2 / h_c, 8 h_c) otherwise} = ?? ft
+w_d = {0 'ft' if h_c ≤ 0 'ft'; 4 × h_(d,0) if h_(d,0) ≤ h_c; min(4 × h_(d,0)^2 / h_c, 8 × h_c) otherwise} = ?? ft
 ```
 
 ### Drift load
 
 ```calc {description="Maximum intensity of the drift surcharge at the step"}
-p_d = h_d γ = ?? psf
+p_d = h_d × γ = ?? psf
 ```
 
 ```calc {description="Peak snow load at the step, balanced plus drift"}

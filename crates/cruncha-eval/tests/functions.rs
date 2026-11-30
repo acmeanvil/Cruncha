@@ -105,11 +105,11 @@ fn trace_char_and_e() {
         ("roundSig(123456, 2)", "120,000"),
         ("roundSig(3.14159, 0)", "Error. The number of significant digits must be a whole number from 1 to 21."),
         ("e", "2.71828182845905"),
-        ("2 e", "5.43656365691809"),
+        ("2 × e", "5.43656365691809"),
         ("e^2", "7.38905609893065"),
     ]);
     // A document's own `e` (an eccentricity, say) wins over Euler's number.
-    assert_eq!(calc(&["e = 0.5", "a = 2 e = ?"]), "1");
+    assert_eq!(calc(&["e = 0.5", "a = 2 × e = ?"]), "1");
 }
 
 /// Unit names Hurmet couldn't read, and units whose dimensions it had wrong (ADR-0022).
@@ -171,7 +171,7 @@ fn vectors_matrices_and_frames() {
         ("range([1, 2; 3, 4])", "3"),
         ("median([1, 2; 3, 4])", "2.5"),
         ("sum([1, 2; 3, 4], 1)", "[4, 6]"),
-        ("[2; 3] [4, 5, 6]", "(8, 10, 12; 12, 15, 18)"),
+        ("[2; 3] * [4, 5, 6]", "(8, 10, 12; 12, 15, 18)"),
         ("|[1, 2; 3, 4]|", "-2"),
         ("|[0, 1; 1, 0]|", "-1"),
         ("|[1, 2; 2, 4]|", "0"),

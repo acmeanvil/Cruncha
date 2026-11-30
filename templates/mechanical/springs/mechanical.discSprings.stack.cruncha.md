@@ -43,9 +43,9 @@ checks = "pass"
 
 [[tests]]
 name = "DIN 2092 friction: three Ex. 1 springs nested in parallel, series A upper factors"
-source = "Lacewing Lab disc_spring_test, after Schnorr's Handbook p. 63: with wM = 0.03 and wR = 0.05, three in parallel load 12.36 % above the frictionless force (Formula 26: 1/(1 − 0.11)); 3 × 3712.442 N at s = 1 mm gives 12 513.85 N"
+source = "Lacewing Lab disc_spring_test, after Schnorr's Handbook p. 63: with wM = 0.03 and wR = 0.05, three in parallel load 12.36 % above the frictionless force (Formula 26: 1/(1 − 0.11)); 3 × 3712.442 N at s = 1 mm gives 12 513.85 N. By hand at s1 = 0.3 mm: 3 × 1420.620 = 4261.861 N, 4788.608 N loading (/0.89), 3839.514 N unloading (/1.11)"
 inputs = { D_e = "45 mm", D_i = "22.4 mm", t = "1.75 mm", l_0 = "3.05 mm", "t′" = "1.75 mm", i = "1", n = "3", s_1 = "0.3 mm", s_2 = "1.0 mm", w_M = "0.03", w_R = "0.05" }
-expect = { f_R = "0.11", F_2 = "11137.33 N", "F_(2,load)" = "12513.85 N" }
+expect = { f_R = "0.11", F_1 = "4261.8609 N", "F_(1,load)" = "4788.6078 N", "F_(1,unload)" = "3839.5144 N", F_2 = "11137.33 N", "F_(2,load)" = "12513.85 N" }
 tolerance = "1e-5"
 
 [[tests]]
@@ -57,9 +57,9 @@ tolerance = "1e-6"
 
 [[tests]]
 name = "Hand check: four sets in series of two Ex. 1 springs, between 1.2 and 2.0 mm"
-source = "By hand, Formulas 17 to 25: L0 = 4(3.05 + 1.75) = 19.2 mm, smax = 5.2 mm, Lc = 14 mm; each spring at 0.3 and 0.5 mm: F1 = 2 × 1420.620 = 2841.241 N, F2 = 2 × 2193.460 = 4386.920 N, R2 = 2 × 3571.926 / 4 = 1785.963 N/mm, W2 = 8 × 585.251 = 4682.005 N·mm, W12 = 2907.452 N·mm; σIII = 401.772 and 644.993 MPa"
+source = "By hand, Formulas 17 to 25: L0 = 4(3.05 + 1.75) = 19.2 mm, smax = 5.2 mm, Lc = 14 mm; each spring at 0.3 and 0.5 mm: F1 = 2 × 1420.620 = 2841.241 N, F2 = 2 × 2193.460 = 4386.920 N, R2 = 2 × 3571.926 / 4 = 1785.963 N/mm, W2 = 8 × 585.251 = 4682.005 N·mm, W12 = 2907.452 N·mm; σIII = 401.772 and 644.993 MPa; K1 = 0.6961166, K2 = 1.2218091, K3 = 1.3810976, h0 = 1.3 mm, Fc = 2 × 4475.446 = 8950.892 N, L1 = 18.0 mm, σII at s1 = 194.990 MPa"
 inputs = { D_e = "45 mm", D_i = "22.4 mm", t = "1.75 mm", l_0 = "3.05 mm", "t′" = "1.75 mm", i = "4", n = "2", s_1 = "1.2 mm", s_2 = "2.0 mm", w_M = "0", w_R = "0" }
-expect = { L_0 = "19.2 mm", s_max = "5.2 mm", L_c = "14 mm", L_2 = "17.2 mm", F_1 = "2841.2406 N", F_2 = "4386.9205 N", R_2 = "1785.9628 N/mm", W_2 = "4682.0048 N·mm", W_12 = "2907.4519 N·mm", "σ_u" = "401.77237 MPa", "σ_o" = "644.99348 MPa", "σ_(II,2)" = "364.22520 MPa", "F_(2,load)" = "4386.9205 N" }
+expect = { K_1 = "0.69611660", K_2 = "1.2218091", K_3 = "1.3810976", K_4 = "1", h_0 = "1.3 mm", L_0 = "19.2 mm", s_max = "5.2 mm", L_c = "14 mm", F_c = "8950.8916 N", L_1 = "18.0 mm", L_2 = "17.2 mm", F_1 = "2841.2406 N", F_2 = "4386.9205 N", R_2 = "1785.9628 N/mm", W_2 = "4682.0048 N·mm", W_12 = "2907.4519 N·mm", "σ_(II,1)" = "194.98987 MPa", "σ_(III,1)" = "401.77237 MPa", "σ_u" = "401.77237 MPa", "σ_o" = "644.99348 MPa", "σ_(II,2)" = "364.22520 MPa", "F_(2,load)" = "4386.9205 N" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -112,50 +112,50 @@ E = 206000 MPa_
 > Diameter ratio, Formula 2
 δ = D_e / D_i = ??
 > Formulas 3 to 5
-K_1 = (1 / π) ((δ - 1) / δ)^2 / ((δ + 1) / (δ - 1) - 2 / ln(δ)) = ??
-K_2 = (6 / π) ((δ - 1) / ln(δ) - 1) / ln(δ) = ??
-K_3 = (3 / π) (δ - 1) / ln(δ) = ??
+K_1 = (1 / π) × ((δ - 1) / δ)^2 / ((δ + 1) / (δ - 1) - 2 / ln(δ)) = ??
+K_2 = (6 / π) × ((δ - 1) / ln(δ) - 1) / ln(δ) = ??
+K_3 = (3 / π) × (δ - 1) / ln(δ) = ??
 > Formula 6, flat bearings (1 when t′ = t)
-C_1 = (t′ / t)^2 / ((l_0 / (4 t) - t′ / t + 3 / 4) (5 l_0 / (8 t) - t′ / t + 3 / 8)) = ??
-C_2 = C_1 / (t′ / t)^3 (5 / 32 (l_0 / t - 1)^2 + 1) = ??
+C_1 = (t′ / t)^2 / ((l_0 / (4 × t) - t′ / t + 3 / 4) × (5 × l_0 / (8 × t) - t′ / t + 3 / 8)) = ??
+C_2 = C_1 / (t′ / t)^3 × (5 / 32 × (l_0 / t - 1)^2 + 1) = ??
 K_4 = sqrt(-C_1 / 2 + sqrt(C_1^2 / 4 + C_2)) = ??
 > Deflection of one disc to flat
 h_0 = l_0 - t = ?? mm
 > Cone height with the reduced thickness
 h_0′ = l_0 - t′ = ?? mm
 > Modulus term of the formulas
-E_r = 4 E / (1 - ν^2) = ?? MPa
+E_r = 4 × E / (1 - ν^2) = ?? MPa
 ```
 
 The functions give one disc's force (Formulas 7, 8a, 8b), rate (Formula 14) and work (Formula 16) at its own deflection s, and the stresses at the lower inner edge II (Formula 11) and lower outer edge III (Formula 12), tension positive.
 
 ```calc
 function discForce(E_r, De, K1, K4, t, h, s)
-    return E_r t^4 / (K1 De^2) K4^2 (s / t) (K4^2 (h / t - s / t) (h / t - s / (2 t)) + 1)
+    return E_r * t^4 / (K1 * De^2) * K4^2 * (s / t) * (K4^2 * (h / t - s / t) * (h / t - s / (2 * t)) + 1)
 end
 ```
 
 ```calc
 function discRate(E_r, De, K1, K4, t, h, s)
-    return E_r t^3 / (K1 De^2) K4^2 (K4^2 ((h / t)^2 - 3 (h / t) (s / t) + 1.5 (s / t)^2) + 1)
+    return E_r * t^3 / (K1 * De^2) * K4^2 * (K4^2 * ((h / t)^2 - 3 * (h / t) * (s / t) + 1.5 * (s / t)^2) + 1)
 end
 ```
 
 ```calc
 function discWork(E_r, De, K1, K4, t, h, s)
-    return E_r / 2 t^5 / (K1 De^2) K4^2 (s / t)^2 (K4^2 (h / t - s / (2 t))^2 + 1)
+    return E_r / 2 * t^5 / (K1 * De^2) * K4^2 * (s / t)^2 * (K4^2 * (h / t - s / (2 * t))^2 + 1)
 end
 ```
 
 ```calc
 function discII(E_r, De, K1, K2, K3, K4, t, h, s)
-    return -E_r t^2 / (K1 De^2) K4 (s / t) (K4 K2 (h / t - s / (2 t)) - K3)
+    return -E_r * t^2 / (K1 * De^2) * K4 * (s / t) * (K4 * K2 * (h / t - s / (2 * t)) - K3)
 end
 ```
 
 ```calc
 function discIII(E_r, De, d, K1, K2, K3, K4, t, h, s)
-    return -E_r t^2 / (K1 De^2) K4 (s / t) / d (K4 (K2 - 2 K3) (h / t - s / (2 t)) - K3)
+    return -E_r * t^2 / (K1 * De^2) * K4 * (s / t) / d * (K4 * (K2 - 2 * K3) * (h / t - s / (2 * t)) - K3)
 end
 ```
 
@@ -171,13 +171,13 @@ n = 1_
 
 ```calc
 > Free length of the stack, Formulas 19, 22, 25
-L_0 = i (l_0 + (n - 1) t′) = ?? mm
+L_0 = i × (l_0 + (n - 1) × t′) = ?? mm
 > Largest stack deflection, Formulas 18, 21, 24
-s_max = i h_0 = ?? mm
+s_max = i × h_0 = ?? mm
 > Stack length with every spring flat
 L_c = L_0 - s_max = ?? mm
 > Stack force when flat
-F_c = n discForce(E_r, D_e, K_1, K_4, t′, h_0′, h_0) = ?? N
+F_c = n × discForce(E_r, D_e, K_1, K_4, t′, h_0′, h_0) = ?? N
 ```
 
 ### Working points
@@ -199,15 +199,15 @@ L_2 = L_0 - s_2 = ?? mm
 > Preload as a share of the travel
 s_1 / s_max = ??
 > Stack force at s1 without friction, Formulas 17, 20, 23
-F_1 = n discForce(E_r, D_e, K_1, K_4, t′, h_0′, s_1 / i) = ?? N
+F_1 = n × discForce(E_r, D_e, K_1, K_4, t′, h_0′, s_1 / i) = ?? N
 > Stack force at s2 without friction
-F_2 = n discForce(E_r, D_e, K_1, K_4, t′, h_0′, s_2 / i) = ?? N
+F_2 = n × discForce(E_r, D_e, K_1, K_4, t′, h_0′, s_2 / i) = ?? N
 > Stack rate at s2
-R_2 = n discRate(E_r, D_e, K_1, K_4, t′, h_0′, s_2 / i) / i = ?? N/mm
+R_2 = n × discRate(E_r, D_e, K_1, K_4, t′, h_0′, s_2 / i) / i = ?? N/mm
 > Work stored from free to s2
-W_2 = i n discWork(E_r, D_e, K_1, K_4, t′, h_0′, s_2 / i) = ?? N·mm
+W_2 = i × n × discWork(E_r, D_e, K_1, K_4, t′, h_0′, s_2 / i) = ?? N·mm
 > Work between the working points
-W_12 = W_2 - i n discWork(E_r, D_e, K_1, K_4, t′, h_0′, s_1 / i) = ?? N·mm
+W_12 = W_2 - i × n × discWork(E_r, D_e, K_1, K_4, t′, h_0′, s_1 / i) = ?? N·mm
 ```
 
 ### Friction
@@ -224,7 +224,7 @@ w_R = 0.03_
 
 ```calc
 > Friction term, Formula 26
-f_R = w_M (n - 1) + w_R = ??
+f_R = w_M × (n - 1) + w_R = ??
 > Forces with friction at s1, loading and unloading
 F_(1,load) = F_1 / (1 - f_R) = ?? N
 F_(1,unload) = F_1 / (1 + f_R) = ?? N
@@ -258,7 +258,7 @@ The working points must lie on the stack's travel. The force formulas hold to ab
 ```
 
 ```calc
-@test s_2 ≤ 0.75 s_max
+@test s_2 ≤ 0.75 × s_max
 ```
 
 ```calc

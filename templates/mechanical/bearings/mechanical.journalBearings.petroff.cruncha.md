@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: Shigley's Ex. 12-1 bearing by Petroff"
 source = "By hand: d = l = 1.5 in, c 0.0015 in, 1800 rpm, 500 lbf, 4 μreyn: P = 222.222 psi, μN/P = 4e-6 × 30/222.222 = 5.4e-7, S = 500² × 5.4e-7 = 0.135, f = 2π² × 0.135/500 = 0.00532959, T = 4π² × 0.75³ × 1.5 × 4e-6 × 30/0.0015 = 1.9985949 lbf·in, H = 2π × 1.9985949 × 30 lbf·in/s = 0.0570797 hp"
 inputs = { d = "1.5 in", l = "1.5 in", c = "0.0015 in", N = "1800 rpm", W = "500 lbf", "μ" = "4e-6 lbf·s/in²" }
-expect = { P = "222.222222 psi", "μNP" = "5.4e-7", S = "0.135", f_P = "0.00532958638", T_q = "1.99859489 lbf·in", H = "0.0570797366 hp" }
+expect = { r = "0.75 in", P = "222.222222 psi", "μNP" = "5.4e-7", S = "0.135", f_P = "0.00532958638", T_q = "1.99859489 lbf·in", H = "0.0570797366 hp" }
 tolerance = "1e-6"
 checks = "pass"
 +++
@@ -76,15 +76,15 @@ r = d / 2 = ?? mm
 > Speed in revolutions per second
 n = N / (1 'rev') = ?? 1/s
 > Unit load on the projected area
-P = W / (l d) = ?? MPa
+P = W / (l × d) = ?? MPa
 > Bearing characteristic μN/P
-μNP = μ n / P = ??
+μNP = μ × n / P = ??
 > Sommerfeld number, Eq. 12-7
-S = (r / c)^2 μNP = ??
+S = (r / c)^2 × μNP = ??
 > Petroff's coefficient of friction, Eq. 12-6
-f_P = 2 π^2 μNP r / c = ??
+f_P = 2 × π^2 × μNP × r / c = ??
 > Friction torque, 4π² r³ l μ N / c
-T_q = 4 π^2 r^3 l μ n / c = ?? N·m
+T_q = 4 × π^2 × r^3 × l × μ × n / c = ?? N·m
 > Power lost in friction
-H = 2 π T_q n = ?? W
+H = 2 × π × T_q × n = ?? W
 ```

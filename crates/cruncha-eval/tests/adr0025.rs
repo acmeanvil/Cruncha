@@ -54,7 +54,7 @@ fn chained_comparisons_in_conditions() {
 
 #[test]
 fn function_locals_with_subscripts() {
-    let f = "function kt(c)\n    k_1 = c + 1\n    k_2, k_3 = 2, 3\n    return k_1 + k_2 k_3\nend";
+    let f = "function kt(c)\n    k_1 = c + 1\n    k_2, k_3 = 2, 3\n    return k_1 + k_2 × k_3\nend";
     assert_eq!(value(&[f, "y = kt(2) = ??"]), "9");
 }
 
@@ -91,7 +91,7 @@ fn a_unit_after_a_power_says_how_to_write_it() {
 
 #[test]
 fn functions_call_functions() {
-    let inner = "function inner(x)\n    return 2 x\nend";
+    let inner = "function inner(x)\n    return 2 * x\nend";
     let outer = "function outer(x)\n    return inner(x) + 1\nend";
     assert_eq!(value(&[inner, outer, "y = outer(3) = ??"]), "7");
     let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
@@ -104,9 +104,9 @@ fn functions_call_functions() {
 #[test]
 fn half_integer_unit_powers() {
     let k = ["σ = 100 MPa", "c = 1 mm"];
-    assert_eq!(value(&[k[0], k[1], "K = σ sqrt(π c) = ?? MPa·√m"]), "5.60499121639793 MPa·√m");
-    assert_eq!(value(&[k[0], k[1], "K = σ sqrt(π c) = ?? MPa·m^0.5"]), "5.60499121639793 MPa·m^0.5");
-    assert_eq!(value(&[k[0], k[1], "K = σ sqrt(π c) = ?? ksi·√in"]), "5.10080939319207 ksi·√in");
+    assert_eq!(value(&[k[0], k[1], "K = σ × sqrt(π × c) = ?? MPa·√m"]), "5.60499121639793 MPa·√m");
+    assert_eq!(value(&[k[0], k[1], "K = σ × sqrt(π × c) = ?? MPa·m^0.5"]), "5.60499121639793 MPa·m^0.5");
+    assert_eq!(value(&[k[0], k[1], "K = σ × sqrt(π × c) = ?? ksi·√in"]), "5.10080939319207 ksi·√in");
     assert_eq!(value(&["K_Ic = 50 MPa·√m", "x = K_Ic = ?? ksi·√in"]), "45.5023852514628 ksi·√in");
     assert_eq!(value(&["x = 50 'MPa·m^(1/2)' = ?? MPa·√m"]), "50 MPa·√m");
     assert!(value(&["σ = 100 MPa", "x = σ = ?? MPa·√m"]).starts_with("Error"), "dimensions are checked");
@@ -122,14 +122,14 @@ fn lints_for_silent_mistakes() {
     assert!(lint("x = 5 mm").is_empty(), "a literal assigns");
     assert!(lint("@test x ≤ 4").is_empty());
     assert!(lint("x = 5 mm_").is_empty());
-    let w = lint("K_Ic,req = 2 K_I = ??");
+    let w = lint("K_Ic,req = 2 × K_I = ??");
     assert!(w.iter().any(|w| w.contains("K_(Ic,req)")), "{w:?}");
     assert!(lint("a, b = 1, 2").is_empty(), "a real multiple assignment");
 }
 
 #[test]
 fn double_primes_define_what_they_read() {
-    assert_eq!(value(&["δ_P = 2", "δ_P″ = δ_P + 1 = ??", "y = 2 δ_P″ = ??"]), "6");
+    assert_eq!(value(&["δ_P = 2", "δ_P″ = δ_P + 1 = ??", "y = 2 × δ_P″ = ??"]), "6");
     assert_eq!(value(&["a″ = 4", "y = a″ = ??"]), "4");
 }
 

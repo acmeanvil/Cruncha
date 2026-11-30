@@ -30,7 +30,7 @@ locator = "Example 2 (LRFD), p. 6: W10×100 on a 14 × 17 in. plate"
 name = "DG1 Example 2: W10×100 on a 14 × 17 in. plate, A2 = 4 A1, 728 kips (LRFD)"
 source = "AISC Design Guide 1, 1st ed., Example 2, p. 6 (verified): Pu = 1.2(180) + 1.6(320) = 728 kips, m = 3.23 in, n = 2.86 in, tp = 1.40 in (1 1/2 in. used), A2 = 952 in². The example's bearing used the 1986 ϕc = 0.60; ϕP_p here is AISC 360-22 by hand: 0.65 × 0.85 × 3 × 238 × 2 = 789.0 kips; X = 0.922, so λ = 1"
 inputs = { LRFD = "1", P_r = "728 kips", B = "14 in", N = "17 in", d = "11.1 in", b_f = "10.34 in", "f_c′" = "3 ksi", A_2 = "952 in²", F_y = "36 ksi", t_p = "1.5 in" }
-expect = { m = "3.23 in", n = "2.86 in", t_min = "1.40 in", "P_(p,a)" = "788.97 kips", "λ" = "1" }
+expect = { m = "3.23 in", n = "2.86 in", t_min = "1.40 in", "P_(p,a)" = "788.97 kips", "λ" = "1", A_1 = "238 in²", P_p = "1213.8 kips" }
 tolerance = "0.3%"
 checks = "pass"
 
@@ -81,7 +81,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -131,11 +131,11 @@ A larger supporting area raises the bearing strength by √(A_2 / A_1), up to tw
 
 ```calc
 > Plate area
-A_1 = B N = ?? in²
+A_1 = B × N = ?? in²
 > Confinement factor √(A_2 / A_1), 1 to 2
 r_A = min(sqrt(max(A_2, A_1) / A_1), 2) = ??
 > Nominal bearing strength, Eqs. J8-1 and J8-2
-P_p = 0.85 f_c′ A_1 r_A = ?? kips
+P_p = 0.85 × f_c′ × A_1 × r_A = ?? kips
 ```
 
 ```calc {description="Available bearing strength (ϕ_c = 0.65, Ω_c = 2.31)"}
@@ -148,19 +148,19 @@ The plate cantilevers m beyond 0.95 d and n beyond 0.8 b_f; between the flanges,
 
 ```calc
 > Cantilever along N, Eq. 14-2
-m = (N - 0.95 d) / 2 = ?? in
+m = (N - 0.95 × d) / 2 = ?? in
 > Cantilever along B, Eq. 14-3
-n = (B - 0.8 b_f) / 2 = ?? in
+n = (B - 0.8 × b_f) / 2 = ?? in
 > Eq. 14-6a or 14-6b (at most 1)
-X = min(4 d b_f / (d + b_f)^2 P_r / P_(p,a), 1) = ??
+X = min(4 × d × b_f / (d + b_f)^2 × P_r / P_(p,a), 1) = ??
 > Eq. 14-5 (at most 1)
-λ = min(2 sqrt(X) / (1 + sqrt(1 - X)), 1) = ??
+λ = min(2 × sqrt(X) / (1 + sqrt(1 - X)), 1) = ??
 > Eq. 14-4
-λn′ = λ sqrt(d b_f) / 4 = ?? in
+λn′ = λ × sqrt(d × b_f) / 4 = ?? in
 > Critical cantilever length
 l = max(m, n, λn′) = ?? in
 > Minimum plate thickness, Eq. 14-7a (LRFD) or 14-7b (ASD)
-t_min = { l sqrt(2 P_r / (0.90 F_y B N)) if LRFD == 1; l sqrt(1.67 × 2 P_r / (F_y B N)) otherwise } = ?? in
+t_min = { l × sqrt(2 × P_r / (0.90 × F_y × B × N)) if LRFD == 1; l × sqrt(1.67 × 2 × P_r / (F_y × B × N)) otherwise } = ?? in
 ```
 
 ### Checks

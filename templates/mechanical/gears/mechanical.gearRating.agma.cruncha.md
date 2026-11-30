@@ -23,25 +23,25 @@ locator = "as presented in Shigley ch. 14"
 
 [[tests]]
 name = "Shigley Ex. 14-4: spur 17/52, P 10, 1.5 in face, 4 hp at 1800 rev/min, grade 1 steel 240/200 HB"
-source = "Shigley 10th Example 14-4 (also Lacewing Lab rating_test): Wt = 164.8 lbf, Kv = 1.377, Km = 1.22, Ks = 1.043 and 1.052, I = 0.121, CH = 1.005, σ = 6417 and 4854 psi, SF = 5.62 and 6.82; σc = 70 360 and 70 660 psi, SH = 1.69 and 1.52. The book takes Cp = 2300 √psi from Table 14-8 where Eq. 14-13 gives 2291, 0.4 % on σc. St = 77.3 HB + 12 800 and Sc = 322 HB + 29 100 psi (Figs. 14-2 and 14-5), J 0.30 and 0.40 (Fig. 14-6), Y 0.303 and 0.412 (Table 14-2), R 0.90 (KR 0.85), 10⁸ pinion cycles on the upper curves"
+source = "Shigley 10th Example 14-4 (also Lacewing Lab rating_test): Wt = 164.8 lbf, Kv = 1.377, Km = 1.22, Ks = 1.043 and 1.052, I = 0.121, CH = 1.005, σ = 6417 and 4854 psi, SF = 5.62 and 6.82; σc = 70 360 and 70 660 psi, SH = 1.69 and 1.52. The book takes Cp = 2300 √psi from Table 14-8 where Eq. 14-13 gives 2291, 0.4 % on σc. St = 77.3 HB + 12 800 and Sc = 322 HB + 29 100 psi (Figs. 14-2 and 14-5), J 0.30 and 0.40 (Fig. 14-6), Y 0.303 and 0.412 (Table 14-2), R 0.90 (KR 0.85), 10⁸ pinion cycles on the upper curves. Also from the example (pp. 758-761): dP = 1.7 in, dG = 5.2 in, mG = 3.059, Cpf = 0.0695, Cma = 0.15, KB = 1, YN = 0.977 and 0.996, ZN = 0.948 and 0.973"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "0°", N_P = "17", N_G = "52", F = "1.5 in", H = "4 hp", n_P = "1800 rpm", J_P = "0.30", J_G = "0.40", Y_P = "0.303", Y_G = "0.412", Q_v = "6", K_o = "1", "S_(t,P)" = "31352 psi", "S_(t,G)" = "28260 psi", "S_(c,P)" = "106380 psi", "S_(c,G)" = "93500 psi", "H_(B,P)" = "240", "H_(B,G)" = "200", N_L = "1e8", K_R = "0.85" }
-expect = { W_t = "164.8 lbf", K_v = "1.377", K_m = "1.22", "K_(s,P)" = "1.043", "K_(s,G)" = "1.052", I = "0.121", C_H = "1.005", "σ_P" = "6417 psi", "σ_G" = "4854 psi", "S_(F,P)" = "5.62", "S_(F,G)" = "6.82", "σ_(c,P)" = "70360 psi", "σ_(c,G)" = "70660 psi", "S_(H,P)" = "1.69", "S_(H,G)" = "1.52" }
+expect = { W_t = "164.8 lbf", K_v = "1.377", K_m = "1.22", "K_(s,P)" = "1.043", "K_(s,G)" = "1.052", I = "0.121", C_H = "1.005", "σ_P" = "6417 psi", "σ_G" = "4854 psi", "S_(F,P)" = "5.62", "S_(F,G)" = "6.82", "σ_(c,P)" = "70360 psi", "σ_(c,G)" = "70660 psi", "S_(H,P)" = "1.69", "S_(H,G)" = "1.52", m_t = "0.1 in", "φ_t" = "20°", d_P = "1.7 in", d_G = "5.2 in", m_G = "3.059", C_pf = "0.0695", C_ma = "0.15", "K_(B,P)" = "1", "K_(B,G)" = "1", "Y_(N,P)" = "0.977", "Y_(N,G)" = "0.996", "Z_(N,P)" = "0.948", "Z_(N,G)" = "0.973" }
 tolerance = "0.7%"
 checks = "pass"
 
 [[tests]]
 name = "Shigley Ex. 14-5: the same pair helical, Pn 10, ψ 30°"
-source = "Shigley 10th Example 14-5 (also Lacewing Lab rating_test): Wt = 142.7 lbf, Kv = 1.404, I = 0.195, σ = 3445 and 2779 psi, SF = 10.5 and 11.9, σc = 48 230 psi, SH = 2.46 and 2.22, with J = 0.423 and 0.529 (Figs. 14-7 and 14-8) and Cp 2300 √psi in the book (2291 by Eq. 14-13)"
+source = "Shigley 10th Example 14-5 (also Lacewing Lab rating_test): Wt = 142.7 lbf, Kv = 1.404, I = 0.195, σ = 3445 and 2779 psi, SF = 10.5 and 11.9, σc = 48 230 psi, SH = 2.46 and 2.22, with J = 0.423 and 0.529 (Figs. 14-7 and 14-8) and Cp 2300 √psi in the book (2291 by Eq. 14-13). Also from the example (pp. 763-764): Pt = 8.660 teeth/in, φt = 22.80°, dP = 1.963 in, dG = 6.005 in, Z = 0.4507 in and mN = 0.6895 (from rounded radii; 0.4501 and 0.6903 unrounded)"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "30°", N_P = "17", N_G = "52", F = "1.5 in", H = "4 hp", n_P = "1800 rpm", J_P = "0.423", J_G = "0.529", Y_P = "0.303", Y_G = "0.412", Q_v = "6", K_o = "1", "S_(t,P)" = "31352 psi", "S_(t,G)" = "28260 psi", "S_(c,P)" = "106380 psi", "S_(c,G)" = "93500 psi", "H_(B,P)" = "240", "H_(B,G)" = "200", N_L = "1e8", K_R = "0.85" }
-expect = { W_t = "142.7 lbf", K_v = "1.404", I = "0.195", "σ_P" = "3445 psi", "σ_G" = "2779 psi", "S_(F,P)" = "10.5", "S_(F,G)" = "11.9", "σ_(c,P)" = "48230 psi", "S_(H,P)" = "2.46", "S_(H,G)" = "2.22" }
+expect = { m_t = "0.11547 in", "φ_t" = "22.80°", d_P = "1.963 in", d_G = "6.005 in", Z = "0.4507 in", m_N = "0.6895", W_t = "142.7 lbf", K_v = "1.404", I = "0.195", "σ_P" = "3445 psi", "σ_G" = "2779 psi", "S_(F,P)" = "10.5", "S_(F,G)" = "11.9", "σ_(c,P)" = "48230 psi", "S_(H,P)" = "2.46", "S_(H,G)" = "2.22" }
 tolerance = "0.7%"
 checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 14-4 exactly, Cp by Eq. 14-13"
-source = "By hand: V = π 1.7 × 1800/12 = 801.10613 ft/min, Wt = 132 000/V = 164.77218 lbf, B = 0.25 × 6^(2/3) = 0.8255, A = 59.7716, Kv = 1.3771310, Km = 1 + 0.069485 + 0.150491 = 1.2199760, Cp = 2290.6039 √psi, I = 0.12110491, CH = 1.0051182, σP = 6416.8759 psi, SF = 31 352 × 0.97704/(0.85 σP) = 5.6145934; σcP = 70 043.382 psi, SH = 1.6946593; σcG = 70 331.853 psi, SH = 1.5297976"
+source = "By hand: V = π 1.7 × 1800/12 = 801.10613 ft/min, Wt = 132 000/V = 164.77218 lbf, B = 0.25 × 6^(2/3) = 0.82548181, A = 59.773019, Kv = 1.3771310, Vmax = (A + 6 − 3)² = 3940.4519 ft/min, Cpf = 1.5/17 − 0.0375 + 0.0125 × 1.5 = 0.069485294, Cma = 0.127 + 0.0158 × 1.5 − 0.93e-4 × 1.5² = 0.15049075, YN = 1.3558 N^−0.0178 = 0.97677746 (10⁸) and 0.99641097 (10⁸/3.0588), ZN = 1.4488 N^−0.023 = 0.94843689 and 0.97314194, Km = 1 + 0.069485 + 0.150491 = 1.2199760, Cp = 2290.6039 √psi, I = 0.12110491, CH = 1.0051182, σP = 6416.8759 psi, SF = 31 352 × 0.97704/(0.85 σP) = 5.6145934; σcP = 70 043.382 psi, SH = 1.6946593; σcG = 70 331.853 psi, SH = 1.5297976"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "0°", N_P = "17", N_G = "52", F = "1.5 in", H = "4 hp", n_P = "1800 rpm", J_P = "0.30", J_G = "0.40", Y_P = "0.303", Y_G = "0.412", Q_v = "6", K_o = "1", "S_(t,P)" = "31352 psi", "S_(t,G)" = "28260 psi", "S_(c,P)" = "106380 psi", "S_(c,G)" = "93500 psi", "H_(B,P)" = "240", "H_(B,G)" = "200", N_L = "1e8", K_R = "0.85" }
-expect = { V = "801.10613 ft/min", W_t = "164.77218 lbf", K_v = "1.3771310", K_m = "1.2199760", C_p = "2290.6039 psi^0.5", I = "0.12110491", C_H = "1.0051182", "σ_P" = "6416.8759 psi", "S_(F,P)" = "5.6145934", "σ_(c,P)" = "70043.382 psi", "S_(H,P)" = "1.6946593", "σ_(c,G)" = "70331.853 psi", "S_(H,G)" = "1.5297976" }
+expect = { V = "801.10613 ft/min", W_t = "164.77218 lbf", K_v = "1.3771310", V_max = "3940.4519 ft/min", C_pf = "0.069485294", C_ma = "0.15049075", "Y_(N,P)" = "0.97677746", "Y_(N,G)" = "0.99641097", "Z_(N,P)" = "0.94843689", "Z_(N,G)" = "0.97314194", K_m = "1.2199760", C_p = "2290.6039 psi^0.5", I = "0.12110491", C_H = "1.0051182", "σ_P" = "6416.8759 psi", "S_(F,P)" = "5.6145934", "σ_(c,P)" = "70043.382 psi", "S_(H,P)" = "1.6946593", "σ_(c,G)" = "70331.853 psi", "S_(H,G)" = "1.5297976" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -92,8 +92,8 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Pitch diameters
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Gear ratio
 m_G = N_G / N_P = ??
 ```
@@ -118,12 +118,12 @@ Q_v = 6_
 
 ```calc
 > Pitch-line velocity
-V = n_P d_P / 2 = ?? ft/min
+V = n_P × d_P / 2 = ?? ft/min
 > Transmitted tangential load
 W_t = H / V = ?? lbf
 > Dynamic factor exponent and constant, Eq. 14-28
-B = 0.25 (12 - Q_v)^(2 / 3) = ??
-A = 50 + 56 (1 - B) = ??
+B = 0.25 × (12 - Q_v)^(2 / 3) = ??
+A = 50 + 56 × (1 - B) = ??
 > Dynamic factor, Eq. 14-27 (V in ft/min)
 K_v = ((A + sqrt(V / (1 'ft/min'))) / A)^B = ??
 > Top of the Qv curve, Eq. 14-29
@@ -176,19 +176,19 @@ m_(B,G) = 2_
 
 ```calc
 > Size factors, Shigley Sec. 14-10 Eq. (a)
-K_(s,P) = max(1, 1.192 ((F / (1 'in')) sqrt(Y_P) (m_n / (1 'in')))^0.0535) = ??
-K_(s,G) = max(1, 1.192 ((F / (1 'in')) sqrt(Y_G) (m_n / (1 'in')))^0.0535) = ??
+K_(s,P) = max(1, 1.192 × ((F / (1 'in')) × sqrt(Y_P) × (m_n / (1 'in')))^0.0535) = ??
+K_(s,G) = max(1, 1.192 × ((F / (1 'in')) × sqrt(Y_G) × (m_n / (1 'in')))^0.0535) = ??
 > Face width in inches, for Eqs. 14-32 and 14-34
 f = F / (1 'in') = ??
 > Pinion proportion factor, Eq. 14-32
-C_pf = {max(F / (10 d_P), 0.05) - 0.025 if f ≤ 1; max(F / (10 d_P), 0.05) - 0.0375 + 0.0125 f if f ≤ 17; max(F / (10 d_P), 0.05) - 0.1109 + 0.0207 f - 0.000228 f^2 otherwise} = ??
+C_pf = {max(F / (10 × d_P), 0.05) - 0.025 if f ≤ 1; max(F / (10 × d_P), 0.05) - 0.0375 + 0.0125 × f if f ≤ 17; max(F / (10 × d_P), 0.05) - 0.1109 + 0.0207 × f - 0.000228 × f^2 otherwise} = ??
 > Mesh alignment factor, Eq. 14-34
-C_ma = a_ma + b_ma f + c_ma f^2 = ??
+C_ma = a_ma + b_ma × f + c_ma × f^2 = ??
 > Load-distribution factor, Eq. 14-30
-K_m = 1 + C_mc (C_pf C_pm + C_ma C_e) = ??
+K_m = 1 + C_mc × (C_pf × C_pm + C_ma × C_e) = ??
 > Rim-thickness factors, Eq. 14-40
-K_(B,P) = {1 if m_(B,P) ≥ 1.2; 1.6 ln(2.242 / m_(B,P)) otherwise} = ??
-K_(B,G) = {1 if m_(B,G) ≥ 1.2; 1.6 ln(2.242 / m_(B,G)) otherwise} = ??
+K_(B,P) = {1 if m_(B,P) ≥ 1.2; 1.6 × ln(2.242 / m_(B,P)) otherwise} = ??
+K_(B,G) = {1 if m_(B,G) ≥ 1.2; 1.6 × ln(2.242 / m_(B,G)) otherwise} = ??
 ```
 
 ### Geometry factors
@@ -205,11 +205,11 @@ J_G = 0.40_
 
 ```calc
 > Length of the line of action, Eq. 14-25
-Z = sqrt((d_P / 2 + m_n)^2 - (d_P cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G cos(φ_t) / 2)^2) - (d_P + d_G) / 2 sin(φ_t) = ?? in
+Z = sqrt((d_P / 2 + m_n)^2 - (d_P × cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G × cos(φ_t) / 2)^2) - (d_P + d_G) / 2 × sin(φ_t) = ?? in
 > Load-sharing ratio, Eq. 14-21 (1 for spur gears)
-m_N = {1 if ψ == 0; π m_n cos(φ_n) / (0.95 Z) otherwise} = ??
+m_N = {1 if ψ == 0; π × m_n × cos(φ_n) / (0.95 × Z) otherwise} = ??
 > Pitting geometry factor, Eq. 14-23 (external gears)
-I = cos(φ_t) sin(φ_t) / (2 m_N) m_G / (m_G + 1) = ??
+I = cos(φ_t) × sin(φ_t) / (2 × m_N) × m_G / (m_G + 1) = ??
 ```
 
 ### Materials
@@ -258,11 +258,11 @@ H_(B,G) = 200_
 
 ```calc
 > Elastic coefficient, Eq. 14-13
-C_p = sqrt(1 / (π ((1 - ν_P^2) / E_P + (1 - ν_G^2) / E_G))) = ?? √psi
+C_p = sqrt(1 / (π × ((1 - ν_P^2) / E_P + (1 - ν_G^2) / E_G))) = ?? √psi
 > Hardness ratio
 r_H = H_(B,P) / H_(B,G) = ??
 > Hardness ratio factor of the gear, Eq. 14-36
-C_H = 1 + {0 if r_H < 1.2; 0.00698 if r_H > 1.7; 8.98e-3 r_H - 8.29e-3 otherwise} (m_G - 1) = ??
+C_H = 1 + {0 if r_H < 1.2; 0.00698 if r_H > 1.7; 8.98e-3 × r_H - 8.29e-3 otherwise} × (m_G - 1) = ??
 ```
 
 ### Life and reliability
@@ -299,9 +299,9 @@ function YN(N, curve, band)
     if n < 3e6
         a = {2.3194 if curve == 1; 4.9404 if curve == 2; 9.4518 if curve == 3; 3.517 if curve == 4; 6.1514 if curve == 5}
         b = {-0.0538 if curve == 1; -0.1045 if curve == 2; -0.148 if curve == 3; -0.0817 if curve == 4; -0.1192 if curve == 5}
-        return a n^b
+        return a * n^b
     end
-    return {1.3558 n^(-0.0178) if band == 1; 1.6831 n^(-0.0323) otherwise}
+    return {1.3558 * n^(-0.0178) if band == 1; 1.6831 * n^(-0.0323) otherwise}
 end
 ```
 
@@ -309,9 +309,9 @@ end
 function ZN(N, curve, band)
     n = max(N, 10000)
     if n < 1e7
-        return {1.249 n^(-0.0138) if curve == 4; 2.466 n^(-0.056) otherwise}
+        return {1.249 * n^(-0.0138) if curve == 4; 2.466 * n^(-0.056) otherwise}
     end
-    return {1.4488 n^(-0.023) if band == 1; 2.466 n^(-0.056) otherwise}
+    return {1.4488 * n^(-0.023) if band == 1; 2.466 * n^(-0.056) otherwise}
 end
 ```
 
@@ -330,26 +330,26 @@ The transverse diametral pitch 1/m_t goes into Eq. 14-15.
 
 ```calc
 > Bending stress of the pinion, Eq. 14-15
-σ_P = W_t K_o K_v K_(s,P) / (m_t F) K_m K_(B,P) / J_P = ?? psi
+σ_P = W_t × K_o × K_v × K_(s,P) / (m_t × F) × K_m × K_(B,P) / J_P = ?? psi
 > Bending stress of the gear
-σ_G = W_t K_o K_v K_(s,G) / (m_t F) K_m K_(B,G) / J_G = ?? psi
+σ_G = W_t × K_o × K_v × K_(s,G) / (m_t × F) × K_m × K_(B,G) / J_G = ?? psi
 > Bending factor of safety of the pinion, Eq. 14-41
-S_(F,P) = S_(t,P) Y_(N,P) / (K_T K_R) / σ_P = ??
+S_(F,P) = S_(t,P) × Y_(N,P) / (K_T × K_R) / σ_P = ??
 > Bending factor of safety of the gear
-S_(F,G) = S_(t,G) Y_(N,G) / (K_T K_R) / σ_G = ??
+S_(F,G) = S_(t,G) × Y_(N,G) / (K_T × K_R) / σ_G = ??
 ```
 
 ### Pitting
 
 ```calc
 > Contact stress of the pinion, Eq. 14-16
-σ_(c,P) = C_p sqrt(W_t K_o K_v K_(s,P) K_m / (d_P F) C_f / I) = ?? psi
+σ_(c,P) = C_p × sqrt(W_t × K_o × K_v × K_(s,P) × K_m / (d_P × F) × C_f / I) = ?? psi
 > Contact stress of the gear
-σ_(c,G) = C_p sqrt(W_t K_o K_v K_(s,G) K_m / (d_P F) C_f / I) = ?? psi
+σ_(c,G) = C_p × sqrt(W_t × K_o × K_v × K_(s,G) × K_m / (d_P × F) × C_f / I) = ?? psi
 > Wear factor of safety of the pinion, Eq. 14-42
-S_(H,P) = S_(c,P) Z_(N,P) / (K_T K_R) / σ_(c,P) = ??
+S_(H,P) = S_(c,P) × Z_(N,P) / (K_T × K_R) / σ_(c,P) = ??
 > Wear factor of safety of the gear (with CH)
-S_(H,G) = S_(c,G) Z_(N,G) C_H / (K_T K_R) / σ_(c,G) = ??
+S_(H,G) = S_(c,G) × Z_(N,G) × C_H / (K_T × K_R) / σ_(c,G) = ??
 ```
 
 ### Checks
@@ -373,7 +373,7 @@ Both factors of safety at least 1 for each gear, inside the scope of Eq. 14-30, 
 ```
 
 ```calc
-@test F ≤ 2 d_P
+@test F ≤ 2 × d_P
 ```
 
 ```calc

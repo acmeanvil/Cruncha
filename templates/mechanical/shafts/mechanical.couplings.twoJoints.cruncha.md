@@ -38,7 +38,7 @@ checks = "pass"
 name = "Equal 20° angles with the yokes 90° out of phase: the fluctuations add"
 source = "Lacewing Lab fits_couplings_test (phased yokes add the fluctuations). By hand: at a = 0 the first joint gives sec 20° and drives the second at 90° from its plane, which adds another sec 20°: greatest ratio sec²20° = 1.1324743, least cos²20° = 0.8830222, twice the single joint's range (0.2494521)"
 inputs = { u_1 = "20°", u_2 = "20°", "φ" = "90°", "ω_1" = "1000 rpm" }
-expect = { r_max = "1.1324743", r_min = "0.8830222", "Δ_r" = "0.2494521", "ω_(3,max)" = "1132.4743 rpm" }
+expect = { r_max = "1.1324743", r_min = "0.8830222", "Δ_r" = "0.2494521", "ω_(3,max)" = "1132.4743 rpm", "ω_(3,min)" = "883.0222 rpm" }
 tolerance = "1e-7"
 checks = "fail"
 
@@ -75,14 +75,14 @@ u_2 = 20°_
 
 ```calc
 function hookeRatio(u, a)
-    return cos(u) / (1 - sin(u)^2 cos(a)^2)
+    return cos(u) / (1 - sin(u)^2 * cos(a)^2)
 end
 ```
 
 ```calc
 function hookeAngle(u, a)
     t = atan2(cos(a), sin(a) / cos(u))
-    return t + 2 π round((a - t) / (2 π))
+    return t + 2 * π * round((a - t) / (2 * π))
 end
 ```
 
@@ -91,8 +91,8 @@ function twoJointExtremes(v, w, ph)
     hi = 0
     lo = 1e9
     for k in 0:719
-        a = π k / 360
-        r = hookeRatio(v, a) hookeRatio(w, hookeAngle(v, a) + π / 2 + ph)
+        a = π * k / 360
+        r = hookeRatio(v, a) * hookeRatio(w, hookeAngle(v, a) + π / 2 + ph)
         hi = max(hi, r)
         lo = min(lo, r)
     end
@@ -110,9 +110,9 @@ r_min = r_ext[2] = ??
 > Spread of the ratio
 Δ_r = r_max - r_min = ??
 > Greatest output speed
-ω_(3,max) = r_max ω_1 = ?? rpm
+ω_(3,max) = r_max × ω_1 = ?? rpm
 > Least output speed
-ω_(3,min) = r_min ω_1 = ?? rpm
+ω_(3,min) = r_min × ω_1 = ?? rpm
 > Fluctuation of the output speed
 Δω_3 = ω_(3,max) - ω_(3,min) = ?? rpm
 ```

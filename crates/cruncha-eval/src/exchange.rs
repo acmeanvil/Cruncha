@@ -593,6 +593,7 @@ fn simple(value: V, unit: OUnit, dtype: i64, ctx: &Ctx) -> Value {
         resultdisplay,
         expos: None,
         error: false,
+        stated: None,
     }
 }
 
@@ -793,5 +794,6 @@ fn frame_from_plain(columns: &[PlainColumn], row_names: bool, ctx: &Ctx) -> Resu
         resultdisplay,
         expos: None,
         error: false,
+        stated: None,
     })
 }

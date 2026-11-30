@@ -64,11 +64,11 @@ SG = 0.89_
 
 ```calc
 > Kinematic viscosity, Juvinall Eq. 13.4
-ν = (0.22 t / (1 's') - 180 (1 's') / t) × 1 'mm²/s' = ?? mm²/s
+ν = (0.22 × t / (1 's') - 180 × (1 's') / t) × 1 'mm²/s' = ?? mm²/s
 > Density at the test temperature, Juvinall Eq. 13.6b
-ρ = (SG - 0.00063 (T - 15.6 '°C') / (1 'K')) × 1 'g/cm³' = ?? kg/m³
+ρ = (SG - 0.00063 × (T - 15.6 '°C') / (1 'K')) × 1 'g/cm³' = ?? kg/m³
 > Absolute viscosity, Juvinall Eq. 13.3
-μ = ρ ν = ?? mPa·s
+μ = ρ × ν = ?? mPa·s
 ```
 
 ```calc

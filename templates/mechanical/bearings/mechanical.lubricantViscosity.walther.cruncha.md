@@ -21,12 +21,26 @@ work = "Hamrock, Schmid and Jacobson, Fundamentals of Fluid Film Lubrication (NA
 edition = "1991"
 locator = "Sec. 4.5, viscosity-temperature equations (Walther's equation)"
 
+[[references]]
+work = "Marks' Standard Handbook for Mechanical Engineers (Avallone, Baumeister, Sadegh)"
+edition = "10th"
+locator = "Sec. 3.3, pp. 3-31 and 3-32: Table 3.3.1 (density of liquids) and Table 3.3.3 (dynamic viscosity of liquids), machine oil, 0 to 100 °C"
+
 [[tests]]
 name = "Hand check: an oil of 32 mm²/s at 40 °C and 5.4 mm²/s at 100 °C, at 60 °C"
 source = "By hand: W = log log(ν + 0.7); W1 = 0.1802830, W2 = −0.1525574; B = (W1 − W2)/(log 373.15 − log 313.15) = 3.7465784; A = W1 + B log 313.15 = 9.5308151; at 333.15 K, ν = 10^10^(A − B log T) − 0.7 = 15.185893 mm²/s"
 inputs = { T_1 = "40 °C", "ν_1" = "32 mm²/s", T_2 = "100 °C", "ν_2" = "5.4 mm²/s", T = "60 °C" }
 expect = { A = "9.53081512", B = "3.74657842", "ν" = "15.1858928 mm²/s" }
 tolerance = "1e-6"
+checks = "pass"
+
+[[tests]]
+name = "Marks Tables 3.3.1 and 3.3.3: light machine oil through 40 and 100 °C, at 60 °C"
+source = "Marks' Handbook 10th, pp. 3-31 and 3-32: the light machine oil's tabulated dynamic viscosity (647, 299 and 102 × 10⁻⁶ lbf·s/ft² at 40, 60 and 100 °C, Table 3.3.3) over the machine oil's tabulated density at the same temperatures (1.727, 1.702 and 1.651 slugs/ft³, Table 3.3.1) gives 34.805, 16.321 and 5.7396 mm²/s. The line through 40 and 100 °C should return the measured 16.32 mm²/s at 60 °C within Walther's usual accuracy (it gives 16.36, 0.3 % high)"
+basis = "table"
+inputs = { T_1 = "40 °C", "ν_1" = "34.805 mm²/s", T_2 = "100 °C", "ν_2" = "5.7396 mm²/s", T = "60 °C" }
+expect = { "ν" = "16.321 mm²/s" }
+tolerance = "1%"
 checks = "pass"
 
 [[tests]]
@@ -80,9 +94,9 @@ W_2 = log10(log10(ν_2 / (1 'mm²/s') + 0.7)) = ??
 > Slope of the line
 B = (W_1 - W_2) / (log10(T_2 / (1 'K')) - log10(T_1 / (1 'K'))) = ??
 > Its intercept
-A = W_1 + B log10(T_1 / (1 'K')) = ??
+A = W_1 + B × log10(T_1 / (1 'K')) = ??
 > Kinematic viscosity at T, ASTM D341
-ν = (10^(10^(A - B log10(T / (1 'K')))) - 0.7) × 1 'mm²/s' = ?? mm²/s
+ν = (10^(10^(A - B × log10(T / (1 'K')))) - 0.7) × 1 'mm²/s' = ?? mm²/s
 ```
 
 ```calc

@@ -20,7 +20,7 @@ locator = "Table 1: the bridge arrangements (cases 1 to 7), their outputs and th
 name = "TN-507 case 1, quarter bridge: 5000 µε indicated"
 source = "Micro-Measurements TN-507-1 Table 1, case 1, as in Lacewing Lab strain_gauge_test (F = 2.0): ε = 2εi/(2 − Fεi) = 0.01/1.99 = 5025.126 µε; the linear reading is 0.5 % low. The output is Fεi/4 = 2.5 mV/V, 12.5 mV at 5 V"
 inputs = { k = "1", F = "2.0", "ν" = "0.3", V_ex = "5 V", V_o = "12.5 mV" }
-expect = { r = "2.5 mV/V", "ε_i" = "5000 µm/m", "ε" = "5025.125628 µm/m", "η" = "-0.005" }
+expect = { r = "2.5 mV/V", "ε_i" = "5000 µm/m", "ε" = "5025.125628 µm/m", "ε_lin" = "5000 µm/m", "η" = "-0.005" }
 tolerance = "1e-8"
 checks = "pass"
 
@@ -28,7 +28,7 @@ checks = "pass"
 name = "TN-507 case 2, half bridge with a Poisson gauge: 5000 µε indicated"
 source = "Micro-Measurements TN-507-1 Table 1, case 2, as in Lacewing Lab strain_gauge_test (F = 2.0, ν = 0.3): ε = 2εi/(2(1 + ν) − Fεi(1 − ν)) = 0.01/2.593 = 3856.537 µε"
 inputs = { k = "2", F = "2.0", "ν" = "0.3", V_ex = "5 V", V_o = "12.5 mV" }
-expect = { "ε" = "3856.53683 µm/m", N = "1.3" }
+expect = { "ε" = "3856.53683 µm/m", N = "1.3", "ε_lin" = "3846.153846 µm/m" }
 tolerance = "1e-8"
 checks = "pass"
 
@@ -139,19 +139,19 @@ A strain indicator shows εi, the strain a linear quarter bridge would give at i
 > Bridge output per volt of excitation
 r = V_o / V_ex = ?? mV/V
 > Indicated strain, the strain an indicator set to F shows
-ε_i = 4 r / F = ?? µm/m
+ε_i = 4 × r / F = ?? µm/m
 ```
 
 ### Strain under the main gauge
 
 ```calc {description="Strain along the main gauge, TN-507 Table 1's correction for the arrangement"}
-ε = { 2 ε_i / (2 - F ε_i) if k == 1; 2 ε_i / (2 (1 + ν) - F ε_i (1 - ν)) if k == 2; ε_i / 2 if k == 3; 2 ε_i / (4 - F ε_i) if k == 4; 2 ε_i / (4 (1 + ν) - F ε_i (1 - ν)) if k == 5; ε_i / (2 (1 + ν)) if k == 6; ε_i / 4 otherwise } = ?? µm/m
+ε = { 2 × ε_i / (2 - F × ε_i) if k == 1; 2 × ε_i / (2 × (1 + ν) - F × ε_i × (1 - ν)) if k == 2; ε_i / 2 if k == 3; 2 × ε_i / (4 - F × ε_i) if k == 4; 2 × ε_i / (4 × (1 + ν) - F × ε_i × (1 - ν)) if k == 5; ε_i / (2 × (1 + ν)) if k == 6; ε_i / 4 otherwise } = ?? µm/m
 ```
 
 The bridge factor N is the output of the arrangement over a quarter bridge's at small strain. Dividing the indicated strain by it is the linear reading; η is that reading's error. Cases 3, 6 and 7 are linear; for the others the error is roughly proportional to the strain.
 
 ```calc {description="Bridge factor: small-strain output relative to one active gauge"}
-N = { 1 if k == 1; 1 + ν if k == 2; 2 if k == 3; 2 if k == 4; 2 (1 + ν) if k == 5; 2 (1 + ν) if k == 6; 4 otherwise } = ??
+N = { 1 if k == 1; 1 + ν if k == 2; 2 if k == 3; 2 if k == 4; 2 × (1 + ν) if k == 5; 2 × (1 + ν) if k == 6; 4 otherwise } = ??
 ```
 
 ```calc
@@ -170,5 +170,5 @@ E = 200 GPa_
 ```
 
 ```calc {description="Uniaxial stress along the main gauge"}
-σ = E ε = ?? MPa
+σ = E × ε = ?? MPa
 ```

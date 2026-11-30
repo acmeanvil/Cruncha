@@ -25,7 +25,7 @@ locator = "Sec. 17.6 (splines; a splined shaft about as strong as a round shaft 
 name = "16/32 pitch, 24 teeth, flat root side fit, 10 000 lb·in on 1 in, fixed, Ka 1.2"
 source = "Lacewing Lab keys_splines_test (Machinery's 26th Table 2 and Eqs. 1, 3, 5): D = 1.5 in, Dre = 22.65/16, Dri = 25.35/16, t = π/32, h = 0.9/16 in; Ss root = 16 × 10 000 × 1.2/(π Dre³) = 21 543.02 psi, Ss pitch = 4 × 10 000 × 1.2/(1.5 × 24 × 1 × π/32) = 13 581.22 psi, Sc = 2 × 10 000 × 1.2/(9 × 1.5 × 24 × 1 × 0.05625) = 1316.87 psi, Le max = 5000 × 1.5^3.5/10 000 = 2.0668 in. Bursting by hand (sleeve 2.5 in OD, 1 in long, 3000 rev/min): tw 0.45781 in, S1 2676.15, S2 101.081, S3 11 851.85, St 17 534.68 psi. Allowables for 302-351 HB steel (Tables 5-7): 40 000 shear, 3000 compressive, 45 000 tensile psi"
 inputs = { N = "24", P = "16 1/in", form = "1", T = "10000 lbf·in", L_e = "1 in", D_h = "0 in", K_a = "1.2", K_m = "1", K_f = "1", K_w = "1", flex = "0", c_sp = "4", D_oi = "2.5 in", L = "1 in", n = "3000 rpm", "S_(s,all)" = "40000 psi", "S_(c,all)" = "3000 psi", "S_(t,all)" = "45000 psi" }
-expect = { D = "1.5 in", D_re = "1.415625 in", D_ri = "1.584375 in", t = "0.09817477 in", h = "0.05625 in", "S_(s,root)" = "21543.025 psi", "S_(s,pitch)" = "13581.222 psi", S_c = "1316.8724 psi", "L_(e,max)" = "2.066757 in", t_w = "0.4578125 in", S_1 = "2676.1509 psi", S_2 = "101.08149 psi", S_3 = "11851.852 psi", S_t = "17534.685 psi", n_root = "1.856749", n_c = "2.278125" }
+expect = { D = "1.5 in", D_re = "1.415625 in", D_ri = "1.584375 in", t = "0.09817477 in", h = "0.05625 in", "S_(s,root)" = "21543.025 psi", "S_(s,pitch)" = "13581.222 psi", S_c = "1316.8724 psi", "L_(e,max)" = "2.066757 in", t_w = "0.4578125 in", S_1 = "2676.1509 psi", S_2 = "101.08149 psi", S_3 = "11851.852 psi", S_t = "17534.685 psi", n_root = "1.856749", n_pitch = "2.9452431", n_c = "2.278125", n_t = "2.5663421" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -66,7 +66,7 @@ D_re = { (N - 1.35) / P if form ≤ 2; (N - 1.8) / P if form == 3 and P ≤ 12 '
 > Major diameter of the internal spline (the root of its teeth)
 D_ri = { (N + 1.35) / P if form == 1; (N + 1) / P if form == 2; (N + 1.8) / P if form == 3 } = ?? in
 > Circular tooth thickness at the pitch line
-t = π / (2 P) = ?? in
+t = π / (2 × P) = ?? in
 > Depth of engagement
 h = { 0.9 / P if form ≤ 2; 1 / P if form == 3 } = ?? in
 ```
@@ -113,13 +113,13 @@ c_sp = 4_
 
 ```calc
 > Shear stress under the roots of the external teeth, Eqs. 1 and 2
-S_(s,root) = 16 T D_re K_a / (π (D_re^4 - D_h^4) K_f) = ?? psi
+S_(s,root) = 16 × T × D_re × K_a / (π × (D_re^4 - D_h^4) × K_f) = ?? psi
 > Shear stress at the pitch line of the teeth, Eq. 3
-S_(s,pitch) = c_sp T K_a K_m / (D N L_e t K_f) = ?? psi
+S_(s,pitch) = c_sp × T × K_a × K_m / (D × N × L_e × t × K_f) = ?? psi
 > Compressive stress on the tooth sides, Eq. 4 (flexible) or Eq. 5 (fixed)
-S_c = { 2 T K_m K_a / (D N L_e h K_w) if flex == 1; 2 T K_m K_a / (9 D N L_e h K_f) otherwise } = ?? psi
+S_c = { 2 × T × K_m × K_a / (D × N × L_e × h × K_w) if flex == 1; 2 × T × K_m × K_a / (9 × D × N × L_e × h × K_f) otherwise } = ?? psi
 > Longest effective length of a fixed spline without helix modification, Machinery's p. 2141 (in, lb·in)
-L_(e,max) = 5000 (D / 1 'in')^3.5 / (T / 1 'lbf·in') × 1 'in' = ?? in
+L_(e,max) = 5000 × (D / 1 'in')^3.5 / (T / 1 'lbf·in') × 1 'in' = ?? in
 ```
 
 ### Bursting of the internal member
@@ -140,13 +140,13 @@ n = 3000 rpm_
 > Wall under the roots of the internal teeth
 t_w = (D_oi - D_ri) / 2 = ?? in
 > Radial-load tensile stress, Eq. 6 (30° pressure angle)
-S_1 = T tan(30°) / (π D t_w L) = ?? psi
+S_1 = T × tan(30°) / (π × D × t_w × L) = ?? psi
 > Centrifugal tensile stress, Eq. 7 (empirical: rev/min, in, psi)
-S_2 = 1.656 (n / 1 'rpm')^2 ((D_oi / 1 'in')^2 + 0.212 (D_ri / 1 'in')^2) / 10^6 × 1 'psi' = ?? psi
+S_2 = 1.656 × (n / 1 'rpm')^2 × ((D_oi / 1 'in')^2 + 0.212 × (D_ri / 1 'in')^2) / 10^6 × 1 'psi' = ?? psi
 > Beam-loading tensile stress of the teeth, Eq. 8 (Y = 1.5 for 30° internal splines)
-S_3 = 4 T / (D^2 L_e 1.5) = ?? psi
+S_3 = 4 × T / (D^2 × L_e × 1.5) = ?? psi
 > Total tensile stress bursting the rim
-S_t = (K_a K_m (S_1 + S_3) + S_2) / K_f = ?? psi
+S_t = (K_a × K_m × (S_1 + S_3) + S_2) / K_f = ?? psi
 ```
 
 ### Allowable stresses and checks

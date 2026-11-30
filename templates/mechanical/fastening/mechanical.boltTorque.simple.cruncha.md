@@ -130,7 +130,7 @@ F_M = 64.8 kN_
 The thread moment comes from the inclined plane of the thread, with the flank friction raised by 1/cos 30° for the 60° flanks; VDI 2230 simplifies it to two terms in P and d₂ (Eqs. 121 to 125). The head moment acts at the mean friction diameter of the bearing face, an annulus from the hole to d_W (Eqs. 126, 128, 129). The total is their sum (Eq. 119), which is Eq. 127.
 
 ```calc {description="Pitch diameter of the 60° basic profile"}
-d_2 = d - 0.649519 P = ?? mm
+d_2 = d - 0.649519 × P = ?? mm
 ```
 
 ```calc {description="Mean friction diameter under the head, Eqs. 128 and 129"}
@@ -139,11 +139,11 @@ D_Km = (d_W + d_h) / 2 = ?? mm
 
 ```calc
 > Part that stretches the bolt (the thread lead, no friction), Eq. 125
-M_P = F_M × 0.16 P = ?? N·m
+M_P = F_M × 0.16 × P = ?? N·m
 > Thread friction on the 60° flanks, Eqs. 123 to 125
-M_G = F_M × 0.58 d_2 μ_G = ?? N·m
+M_G = F_M × 0.58 × d_2 × μ_G = ?? N·m
 > Friction under the head or nut, Eq. 126
-M_K = F_M D_Km / 2 × μ_K = ?? N·m
+M_K = F_M × D_Km / 2 × μ_K = ?? N·m
 > Tightening torque, Eq. 127 (R13/1)
 M_A = M_P + M_G + M_K = ?? N·m
 ```
@@ -151,7 +151,7 @@ M_A = M_P + M_G + M_K = ?? N·m
 The torque is proportional to the preload, so a torque you tighten to gives F_M = M_A / (0.16 P + 0.58 d₂ μ_G + D_Km μ_K / 2). With the largest friction expected, that is the least preload the torque can be relied on for.
 
 ```calc {description="Equivalent nut factor (torque coefficient), T = K F d (Shigley Eq. 8-27)"}
-K = M_A / (F_M d) = ??
+K = M_A / (F_M × d) = ??
 ```
 
 The nut factor is for comparison with handbook values: roughly 0.2 for dry steel and 0.15 to 0.18 lubricated.

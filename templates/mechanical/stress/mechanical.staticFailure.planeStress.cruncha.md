@@ -71,9 +71,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 5-1(b) exactly"
-source = "By hand: σA,B = 50 ± √(10² + 15²) = 68.0278, 31.9722 ksi; σ′ = √(σA² − σAσB + σB²) = √3475 = 58.9491 ksi; τmax = 34.0139 ksi; n_DE = 100/58.9491 = 1.69638; n_MSS = 100/68.0278 = 1.46999"
+source = "By hand: σA,B = 50 ± √(10² + 15²) = 68.0278, 31.9722 ksi, so σ₁ = σA, σ₂ = σB and σ₃ = 0; σ′ = √(σA² − σAσB + σB²) = √3475 = 58.9491 ksi; τmax = 34.0139 ksi; n_DE = 100/58.9491 = 1.69638; n_MSS = 100/68.0278 = 1.46999"
 inputs = { "σ_x" = "60 ksi", "σ_y" = "40 ksi", "τ_xy" = "-15 ksi", S_yt = "100 ksi", S_yc = "100 ksi", n_d = "1.5" }
-expect = { "σ_A" = "68.0277564 ksi", "σ_B" = "31.9722436 ksi", "σ′" = "58.9491306 ksi", "τ_max" = "34.0138782 ksi", n_DE = "1.6963779", n_MSS = "1.4699882" }
+expect = { "σ_A" = "68.0277564 ksi", "σ_B" = "31.9722436 ksi", "σ_2" = "31.9722436 ksi", "σ′" = "58.9491306 ksi", "τ_max" = "34.0138782 ksi", n_DE = "1.6963779", n_MSS = "1.4699882" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -148,9 +148,9 @@ R_c = hypot((σ_x - σ_y) / 2, τ_xy) = ?? ksi
 
 ```calc
 > Von Mises stress, plane stress, Eq. 5-13
-σ′ = sqrt(σ_A^2 - σ_A σ_B + σ_B^2) = ?? ksi
+σ′ = sqrt(σ_A^2 - σ_A × σ_B + σ_B^2) = ?? ksi
 > Octahedral shear stress, Eq. 5-16
-τ_oct = sqrt(2) / 3 σ′ = ?? ksi
+τ_oct = sqrt(2) / 3 × σ′ = ?? ksi
 ```
 
 ### Factors of safety
@@ -170,7 +170,7 @@ n_DCM = 1 / (σ_1 / S_yt - σ_3 / S_yc) = ??
 Fig. 5-21 recommends distortion energy for a ductile material with equal yield strengths (maximum shear stress is the conservative alternative) and ductile Coulomb-Mohr where they differ.
 
 ```calc {description="Factor of safety by the theory Fig. 5-21 recommends"}
-n = { n_DE if abs(S_yc - S_yt) ≤ 0.05 S_yt; n_DCM otherwise } = ??
+n = { n_DE if abs(S_yc - S_yt) ≤ 0.05 × S_yt; n_DCM otherwise } = ??
 ```
 
 ### Check

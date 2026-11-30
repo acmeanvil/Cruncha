@@ -18,9 +18,9 @@ locator = "Secs. 6-12 to 6-14: Eqs. 6-45 to 6-49 and Table 6-7 (criteria, Langer
 
 [[tests]]
 name = "Shigley Ex. 6-10: 1050 CD bar, axial 0 to 16 kip, Kf = 1.85"
-source = "Lacewing Lab stress_test: Gerber nf = 3.66, Langer ny = 5.01, Sut 100, Sy 84 kpsi, σa = σm = 4.53 kpsi nominal. Shigley puts kc = 0.85 into Se = 33.9 kpsi; this template divides σa by 0.85 instead, so Se is entered as 33.9/0.85 = 39.88 kpsi (the same ratios). Goodman and ASME-elliptic as Lacewing's test: 1/(8.38/33.9 + 8.38/100) = 3.02, 1/√((8.38/33.9)² + (8.38/84)²) = 3.75; Soderberg by hand 1/(8.38/33.9 + 8.38/84) = 2.882"
+source = "Lacewing Lab stress_test: Gerber nf = 3.66, Langer ny = 5.01, Sut 100, Sy 84 kpsi, σa = σm = 4.53 kpsi nominal. Shigley puts kc = 0.85 into Se = 33.9 kpsi; this template divides σa by 0.85 instead, so Se is entered as 33.9/0.85 = 39.88 kpsi (the same ratios). Goodman and ASME-elliptic as Lacewing's test: 1/(8.38/33.9 + 8.38/100) = 3.02, 1/√((8.38/33.9)² + (8.38/84)²) = 3.75; Soderberg by hand 1/(8.38/33.9 + 8.38/84) = 2.882; σ′max = 1.85 × (4.53 + 4.53) = 16.761 kpsi (Shigley's σmax with Kf, without the 0.85)"
 inputs = { S_e = "39.882 ksi", S_ut = "100 ksi", S_y = "84 ksi", K_fb = "1", K_fa = "1.85", K_fs = "1", "σ_(a,b)" = "0 ksi", "σ_(m,b)" = "0 ksi", "σ_(a,ax)" = "4.53 ksi", "σ_(m,ax)" = "4.53 ksi", "τ_a" = "0 ksi", "τ_m" = "0 ksi", n_d = "1.5" }
-expect = { "σ_a′" = "9.859 ksi", "σ_m′" = "8.381 ksi", n_Gerber = "3.66", n_y = "5.01", n_Goodman = "3.02", n_ASME = "3.75", n_Soderberg = "2.882" }
+expect = { "σ_a′" = "9.859 ksi", "σ_m′" = "8.381 ksi", "σ_max′" = "16.761 ksi", n_Gerber = "3.66", n_y = "5.01", n_Goodman = "3.02", n_ASME = "3.75", n_Soderberg = "2.882" }
 tolerance = "0.2%"
 checks = "pass"
 
@@ -34,9 +34,9 @@ checks = "fail"
 
 [[tests]]
 name = "Rotating shaft at a fillet: reversed bending with steady torsion"
-source = "By hand, Eqs. 6-55, 6-56 and Table 6-7: σ′a = 1.55 × 70 = 108.5 MPa; σ′m = √3 × 1.31 × 60 = 136.1 MPa; Gerber nf = ½(690/136.1)²(108.5/236)[−1 + √(1 + (2 × 136.1 × 236/(690 × 108.5))²)] = 1.877; Goodman 1/(108.5/236 + 136.1/690) = 1.522; ny = 580/√(108.5² + 3(1.31 × 60)²) = 3.33"
+source = "By hand, Eqs. 6-55, 6-56 and Table 6-7: σ′a = 1.55 × 70 = 108.5 MPa; σ′m = √3 × 1.31 × 60 = 136.1 MPa; Gerber nf = ½(690/136.1)²(108.5/236)[−1 + √(1 + (2 × 136.1 × 236/(690 × 108.5))²)] = 1.877; Goodman 1/(108.5/236 + 136.1/690) = 1.522; σ′max = √(108.5² + 3(1.31 × 60)²) = 174.087 MPa, ny = 580/174.087 = 3.33"
 inputs = { S_e = "236 MPa", S_ut = "690 MPa", S_y = "580 MPa", K_fb = "1.55", K_fa = "1", K_fs = "1.31", "σ_(a,b)" = "70 MPa", "σ_(m,b)" = "0 MPa", "σ_(a,ax)" = "0 MPa", "σ_(m,ax)" = "0 MPa", "τ_a" = "0 MPa", "τ_m" = "60 MPa", n_d = "1.5" }
-expect = { "σ_a′" = "108.5 MPa", "σ_m′" = "136.14 MPa", n_Gerber = "1.877", n_Goodman = "1.522", n_y = "3.33" }
+expect = { "σ_a′" = "108.5 MPa", "σ_m′" = "136.14 MPa", "σ_max′" = "174.087 MPa", n_Gerber = "1.877", n_Goodman = "1.522", n_y = "3.33" }
 tolerance = "0.5%"
 checks = "pass"
 +++
@@ -108,17 +108,17 @@ n_d = 1.5_
 ### Von Mises alternating and mean stresses
 
 ```calc {description="Von Mises alternating stress, Eq. 6-55: √(σ² + 3τ²)"}
-σ_a′ = hypot(K_fb σ_(a,b) + K_fa σ_(a,ax) / 0.85, sqrt(3) K_fs τ_a) = ?? MPa
+σ_a′ = hypot(K_fb × σ_(a,b) + K_fa × σ_(a,ax) / 0.85, sqrt(3) × K_fs × τ_a) = ?? MPa
 ```
 
 ```calc {description="Von Mises mean stress, Eq. 6-56: √(σ² + 3τ²)"}
-σ_m′ = hypot(K_fb σ_(m,b) + K_fa σ_(m,ax), sqrt(3) K_fs τ_m) = ?? MPa
+σ_m′ = hypot(K_fb × σ_(m,b) + K_fa × σ_(m,ax), sqrt(3) × K_fs × τ_m) = ?? MPa
 ```
 
 The largest stress of the cycle combines the largest normal and shear stresses; a compressive mean adds to it as a tensile one does.
 
 ```calc {description="Largest von Mises stress of the cycle, for first-cycle yield"}
-σ_max′ = hypot(abs(K_fb σ_(m,b) + K_fa σ_(m,ax)) + K_fb abs(σ_(a,b)) + K_fa abs(σ_(a,ax)), sqrt(3) K_fs (abs(τ_a) + abs(τ_m))) = ?? MPa
+σ_max′ = hypot(abs(K_fb × σ_(m,b) + K_fa × σ_(m,ax)) + K_fb × abs(σ_(a,b)) + K_fa × abs(σ_(a,ax)), sqrt(3) × K_fs × (abs(τ_a) + abs(τ_m))) = ?? MPa
 ```
 
 ### Fatigue factors of safety
@@ -126,7 +126,7 @@ The largest stress of the cycle combines the largest normal and shear stresses; 
 Gerber's parabola fits test data for ductile materials best and is the check here. Modified Goodman and Soderberg are more conservative; ASME-elliptic is close to Gerber but uses the yield strength. Smith-Dolan is for brittle materials. The von Mises mean stress is never negative, so a compressive mean is treated as a tensile one.
 
 ```calc {description="Fatigue factor of safety, Gerber, Table 6-7"}
-n_Gerber = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; 0.5 (S_ut / σ_m′)^2 (σ_a′ / S_e) (-1 + sqrt(1 + (2 σ_m′ S_e / (S_ut σ_a′))^2)) otherwise } = ??
+n_Gerber = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; 0.5 × (S_ut / σ_m′)^2 × (σ_a′ / S_e) × (-1 + sqrt(1 + (2 × σ_m′ × S_e / (S_ut × σ_a′))^2)) otherwise } = ??
 ```
 
 ```calc {description="Fatigue factor of safety, modified Goodman, Eq. 6-46"}
@@ -147,7 +147,7 @@ c_SD = σ_a′ / S_e × σ_m′ / S_ut = ??
 > Smith-Dolan, linear term
 b_SD = σ_a′ / S_e + σ_m′ / S_ut = ??
 > Fatigue factor of safety, Smith-Dolan (brittle materials)
-n_SmithDolan = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; (-b_SD + sqrt(b_SD^2 + 4 c_SD)) / (2 c_SD) otherwise } = ??
+n_SmithDolan = { S_e / σ_a′ if σ_m′ ≤ 0 'MPa'; S_ut / σ_m′ if σ_a′ ≤ 0 'MPa'; (-b_SD + sqrt(b_SD^2 + 4 × c_SD)) / (2 × c_SD) otherwise } = ??
 ```
 
 ### First-cycle yield

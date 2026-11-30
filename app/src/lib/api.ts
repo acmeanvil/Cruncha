@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Typed wrappers around the backend's Tauri commands (app/src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import { logWarn } from "./log";
+import { logWarn, textClass } from "./log";
 
 /** A history-retention policy (ADR-0011). No limits set means "keep everything". */
 export interface Retention {
@@ -28,6 +28,9 @@ export interface Prefs {
   /** Ids of documents trusted to run Python (kept by the backend), and where each was last opened. */
   trusted?: string[];
   trustedPaths?: Record<string, string>;
+  /** Settings → Trusted documents (ADR-0042 §2): ▶ Run code also runs (and approves) new or
+   *  changed code without asking. Off by default; insecure when on. This computer only. */
+  runCodeRunsNewCode?: boolean;
   /** The open tabs (paths, in order) and the active one, reopened at launch (kept by the backend). */
   openTabs?: string[];
   activeTab?: string | null;
@@ -210,9 +213,12 @@ export interface AgentSettings {
   defaultAgent: string | null;
   agents: Record<string, AgentPref>;
   connections: Connection[];
+  /** Let adapter agents act outside the document (files, commands, the web) when the user
+   *  allows each action; off, such requests are refused (ADR-0039). */
+  allowOutside?: boolean;
 }
 
-export const NO_AGENT_SETTINGS: AgentSettings = { defaultAgent: null, agents: {}, connections: [] };
+export const NO_AGENT_SETTINGS: AgentSettings = { defaultAgent: null, agents: {}, connections: [], allowOutside: false };
 export const NO_AGENT_PREF: AgentPref = { model: null, connection: null, knownModels: [] };
 
 export interface ProviderView {
@@ -284,6 +290,10 @@ export interface AgentDef {
   command: string;
   args: string[];
   note: string;
+  /** What it can reach (ADR-0039): only the document's tools, or this computer too. */
+  reach: "document" | "computer" | "";
+  /** Said before it starts: in the picker and in Settings → Agents. */
+  warning: string;
 }
 
 export type ToolOutput =
@@ -331,6 +341,8 @@ export interface PanelView {
   size: number;
   totals: { model: string | null; input_tokens: number; output_tokens: number; cache_read_tokens: number; requests: number } | null;
   conversationId: string | null;
+  /** Other open documents the agent asked to act on, waiting for the user (ADR-0039). */
+  docRequests?: { id: string; name: string }[];
   /** Bumped by every view and patch the backend hands out (ADR-0032 PERF-2; panelPatch.ts). */
   seq: number;
 }
@@ -533,6 +545,8 @@ export interface CellResult {
   python?: PyView | null;
   /** `@test` calcs that evaluated: whether the check holds. */
   check?: boolean | null;
+  /** A calc with an implied product (ADR-0035): the calc written out with its operators. */
+  writtenOut?: string;
 }
 
 export type PyState =
@@ -686,6 +700,15 @@ export interface Preview {
 
 export type Change = { op: "upsert"; cell: Cell } | { op: "delete"; id: string };
 
+/** What "Make multiplication and function calls explicit" did (ADR-0035 §8, ADR-0042). */
+export interface ExplicitView {
+  /** Calcs rewritten, all in one commit. */
+  changed: number;
+  /** Calcs left with their error (`2h`, `12 500`), and why. */
+  left: { id: string; note: string }[];
+  commit: CommitView | null;
+}
+
 export interface CommitView {
   info: DocInfo;
   results: Record<string, CellResult>;
@@ -760,8 +783,8 @@ const DOC_COMMANDS = new Set([
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
     (e: unknown) => {
-      // A rejected command goes in the debug log (ADR-0029), by name and message only.
-      if (!cmd.startsWith("log_")) logWarn("ui.cmd", `command ${cmd} failed: ${String(e).slice(0, 500)}`);
+      // A rejected command goes in the debug log (ADR-0029), by name and the class of its message (ADR-0032 AGENT-2: messages quote the document).
+      if (!cmd.startsWith("log_")) logWarn("ui.cmd", `command ${cmd} failed (${textClass(e)})`);
       throw e;
     },
   );
@@ -797,7 +820,7 @@ export const api = {
     if (d) headers["x-cruncha-doc"] = d;
     if (decision !== undefined) headers["x-cruncha-decision"] = decision ? "reduce" : "keep";
     return invoke<ImportOutcome[]>("import_image_bytes", bytes, { headers }).catch((e: unknown) => {
-      logWarn("ui.cmd", `command import_image_bytes failed: ${String(e).slice(0, 500)}`);
+      logWarn("ui.cmd", `command import_image_bytes failed (${textClass(e)})`);
       throw e;
     });
   },
@@ -918,6 +941,8 @@ export const api = {
   agentStop: () => call<PanelView>("agent_stop"),
   agentSetOption: (id: string, value: string) => call<void>("agent_set_option", { id, value }),
   agentPermission: (id: number, option: string | null) => call<PanelView>("agent_permission", { id, option }),
+  agentAllowDocument: (id: string, allow: boolean) => call<PanelView>("agent_allow_document", { id, allow }),
+  agentDeleteConversation: (id: string) => call<void>("agent_delete_conversation", { id }),
   agentConversations: () => call<ConversationSummary[]>("agent_conversations"),
   agentConversation: (id: string) => call<{ summary: ConversationSummary; entries: AgentEntry[] }>("agent_conversation", { id }),
   forgetRecent: (path: string) => call<void>("forget_recent", { path }),
@@ -948,6 +973,8 @@ export const api = {
   /** The open document's proposals, newest first (open ones with "if accepted" results). */
   proposals: () => call<ProposalView[]>("proposals"),
   acceptProposal: (id: string, force: boolean) => call<CommitView>("accept_proposal", { id, force }),
+  /** Rewrite every calc with an implied product so its operators are written (ADR-0035 §8): one commit. */
+  makeProductsExplicit: () => call<ExplicitView>("make_products_explicit"),
   rejectProposal: (id: string, note: string) => call<ProposalView>("reject_proposal", { id, note }),
   /** The debug log's records in memory after `since` (0: all). */
   logRecords: (since = 0) => call<LogRecord[]>("log_records", { since }),

@@ -105,13 +105,13 @@ D = OD - d = ?? in
 > Spring index, Eq. 10-1
 C = D / d = ??
 > Bergsträsser factor, Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Active coils, the loops adding a little flexibility, Eq. 10-40
 N_a = N_b + G / E = ??
 > Spring rate once the initial tension is overcome, Eq. 10-9
-k = d^4 G / (8 D^3 N_a) = ?? lbf/in
+k = d^4 × G / (8 × D^3 × N_a) = ?? lbf/in
 > Free length inside the end loops, Eq. 10-39
-L_0 = (2 C - 1 + N_b) d = ?? in
+L_0 = (2 × C - 1 + N_b) × d = ?? in
 ```
 
 ### Initial tension
@@ -124,11 +124,11 @@ F_i = 1.19 lbf_
 
 ```calc
 > Uncorrected shear stress from the initial tension
-τ_i = 8 F_i D / (π d^3) = ?? kpsi
+τ_i = 8 × F_i × D / (π × d^3) = ?? kpsi
 > Preferred range, low end, Eq. 10-41
-τ_(i,lo) = (33500 / exp(0.105 C) - 1000 (4 - (C - 3) / 6.5)) × 1 'psi' = ?? kpsi
+τ_(i,lo) = (33500 / exp(0.105 × C) - 1000 × (4 - (C - 3) / 6.5)) × 1 'psi' = ?? kpsi
 > Preferred range, high end, Eq. 10-41
-τ_(i,hi) = (33500 / exp(0.105 C) + 1000 (4 - (C - 3) / 6.5)) × 1 'psi' = ?? kpsi
+τ_(i,hi) = (33500 / exp(0.105 × C) + 1000 × (4 - (C - 3) / 6.5)) × 1 'psi' = ?? kpsi
 ```
 
 ### Load and body stress
@@ -141,9 +141,9 @@ F_max = 5.25 lbf_
 > Extension at the largest load, Eq. 10-38
 y = (F_max - F_i) / k = ?? in
 > Body shear stress
-τ_max = K_B 8 F_max D / (π d^3) = ?? kpsi
+τ_max = K_B × 8 × F_max × D / (π × d^3) = ?? kpsi
 > Body factor of safety, Table 10-7
-n_body = f_body S_ut / τ_max = ??
+n_body = f_body × S_ut / τ_max = ??
 ```
 
 ### Hooks
@@ -160,24 +160,24 @@ r_2 = 0.089 in_
 
 ```calc
 > Index of the bend at A
-C_1 = 2 r_1 / d = ??
+C_1 = 2 × r_1 / d = ??
 > Bending stress-correction factor at A, Eq. 10-35
-K_hookA = (4 C_1^2 - C_1 - 1) / (4 C_1 (C_1 - 1)) = ??
+K_hookA = (4 × C_1^2 - C_1 - 1) / (4 × C_1 × (C_1 - 1)) = ??
 > Bending and direct tension at A, Eq. 10-34
-σ_A = F_max (K_hookA 16 D / (π d^3) + 4 / (π d^2)) = ?? kpsi
+σ_A = F_max × (K_hookA × 16 × D / (π × d^3) + 4 / (π × d^2)) = ?? kpsi
 > Hook bending factor of safety, Table 10-7
-n_A = f_A S_ut / σ_A = ??
+n_A = f_A × S_ut / σ_A = ??
 ```
 
 ```calc
 > Index of the bend at B
-C_2 = 2 r_2 / d = ??
+C_2 = 2 × r_2 / d = ??
 > Torsional stress-correction factor at B, Eq. 10-37
-K_hookB = (4 C_2 - 1) / (4 C_2 - 4) = ??
+K_hookB = (4 × C_2 - 1) / (4 × C_2 - 4) = ??
 > Torsion at B, Eq. 10-36
-τ_B = K_hookB 8 F_max D / (π d^3) = ?? kpsi
+τ_B = K_hookB × 8 × F_max × D / (π × d^3) = ?? kpsi
 > Hook torsion factor of safety, Table 10-7
-n_B = f_B S_ut / τ_B = ??
+n_B = f_B × S_ut / τ_B = ??
 ```
 
 ### Checks

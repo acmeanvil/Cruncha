@@ -35,6 +35,24 @@ source = "By hand: θ2 = 95° is more than the 90° half-angle the analysis allo
 inputs = { r = "150 mm", "θ_2" = "95°", b = "40 mm", f = "0.3", p_a = "0.8 MPa" }
 expect = {}
 checks = "fail"
+
+[[tests]]
+name = "Shigley Prob. 16-10: 13.5 in drum, 6 in shoes over 90°, molded lining"
+source = "Shigley 10th Probs. 16-9 and 16-10, p. 865, answer in App. B (T 25.52 kip·in for the brake's two pivoted shoes): r 6.75 in, 90° shoes (θ2 45°), 6 in wide, rigid molded non-asbestos lining taken conservatively from Table 16-3 as f 0.33 and 100 psi; one shoe carries half, 12.76 kip·in"
+basis = "published"
+inputs = { r = "6.75 in", "θ_2" = "45°", b = "6 in", f = "0.33", p_a = "100 psi" }
+expect = { T = "12.76 kip·in" }
+tolerance = "0.1%"
+checks = "pass"
+
+[[tests]]
+name = "Shigley Prob. 16-8: pivot distance of a ±60° shoe"
+source = "Shigley 10th Prob. 16-8, p. 864, answer in App. B: for θ1 = θ2 = 60° the pivot is at a = 1.170 r (Eq. 16-15)"
+basis = "published"
+inputs = { r = "100 mm", "θ_2" = "60°", b = "40 mm", f = "0.3", p_a = "0.8 MPa" }
+expect = { a = "117.0 mm" }
+tolerance = "0.05%"
+checks = "pass"
 +++
 
 ## Drum brake, symmetrical pivoted shoe
@@ -67,13 +85,13 @@ p_a = 0.8 MPa_
 
 ```calc
 > Pivot distance from the drum centre, Eq. 16-15
-a = 4 r sin(θ_2) / (2 θ_2 + sin(2 θ_2)) = ?? mm
+a = 4 × r × sin(θ_2) / (2 × θ_2 + sin(2 × θ_2)) = ?? mm
 > Normal force, along the pivot line (R_x), Eq. 16-16
-N = p_a b r (2 θ_2 + sin(2 θ_2)) / 2 = ?? N
+N = p_a × b × r × (2 × θ_2 + sin(2 × θ_2)) / 2 = ?? N
 > Friction force, across the pivot line, Eq. 16-17
-R_y = f N = ?? N
+R_y = f × N = ?? N
 > Braking torque, Eq. 16-18
-T = a f N = ?? N·m
+T = a × f × N = ?? N·m
 ```
 
 ### Checks

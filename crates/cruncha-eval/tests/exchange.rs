@@ -132,7 +132,7 @@ fn quantity() {
 #[test]
 fn calc_result_quantity() {
     let v = value_of(
-        &["w = 1.5 kip/ft", "L = 24 ft", "M = w L^2 / 8 = ?? kip·ft"],
+        &["w = 1.5 kip/ft", "L = 24 ft", "M = w × L^2 / 8 = ?? kip·ft"],
         "M",
         &Options::default(),
     );
@@ -316,7 +316,7 @@ fn missing_and_unsupported() {
         Kind::Missing
     );
     let f = value_of(
-        &["function f(x)\n  return 2 x\nend"],
+        &["function f(x)\n  return 2 * x\nend"],
         "f",
         &Options::default(),
     );
@@ -352,16 +352,16 @@ fn use_a_calc_result_after_the_bridge() {
         let mut vars = Vars::new();
         calculate("w = 1.5 kip/ft", &mut vars, &opts);
         calculate("L = 24 ft", &mut vars, &opts);
-        let out = eval_with(&vars, "M = w L^2 / 8 = ?? kip·ft", &opts);
+        let out = eval_with(&vars, "M = w × L^2 / 8 = ?? kip·ft", &opts);
         let m = out.values[0].1.clone();
         let back = Value::from_plain(&m.to_plain()).unwrap();
         vars.insert("x", back);
-        let out = eval_with(&vars, "y = 2 x = ?? kip·ft", &opts);
-        assert_eq!(out.result, "y = 2 x = 216 kip·ft");
+        let out = eval_with(&vars, "y = 2 × x = ?? kip·ft", &opts);
+        assert_eq!(out.result, "y = 2 × x = 216 kip·ft");
         assert!(out.tex.contains("108"), "{}", out.tex);
         assert!(out.tex.contains("\\textcolor{#0000ff}"), "{}", out.tex);
         // Unit-aware conversion works.
-        let out = eval_with(&vars, "y = 2 x = ?? kN·m", &opts);
+        let out = eval_with(&vars, "y = 2 × x = ?? kN·m", &opts);
         let expect = 216.0 * 4448.2216152605 * 0.3048 / 1000.0;
         let got: f64 = out
             .result
@@ -391,9 +391,9 @@ fn use_a_python_quantity() {
     let out = eval_with(&vars, "A = L^2 = ?? m²", &opts);
     assert_eq!(out.result, "A = L^2 = 6.25 m²");
     assert!(out.tex.contains("2.5"), "{}", out.tex);
-    let out = eval_with(&vars, "x = 2 L = ?? ft", &opts);
+    let out = eval_with(&vars, "x = 2 × L = ?? ft", &opts);
     assert!(
-        out.result.starts_with("x = 2 L = 16.404199475"),
+        out.result.starts_with("x = 2 × L = 16.404199475"),
         "{}",
         out.result
     );
@@ -415,8 +415,8 @@ fn unparsable_unit_name_falls_back_to_si() {
     assert_eq!(v.as_f64(), Some(100.0));
     vars.insert("T0", v);
     for opts in [Options::default(), always()] {
-        let out = eval_with(&vars, "M = 2 T0 = ?? lbf·ft", &opts);
-        assert_eq!(out.result, "M = 2 T0 = 200 lbf·ft", "{:?}", opts.unit_aware);
+        let out = eval_with(&vars, "M = 2 × T0 = ?? lbf·ft", &opts);
+        assert_eq!(out.result, "M = 2 × T0 = 200 lbf·ft", "{:?}", opts.unit_aware);
     }
 
     // `lbf_ft` does not parse: SI fallback.
@@ -433,8 +433,8 @@ fn unparsable_unit_name_falls_back_to_si() {
     assert!((v.as_base_f64().unwrap() - 100.0 * factor).abs() < 1e-9);
     vars.insert("T", v);
     for opts in [Options::default(), always()] {
-        let out = eval_with(&vars, "M = 2 T = ?? lbf·ft", &opts);
-        assert_eq!(out.result, "M = 2 T = 200 lbf·ft", "{:?}", opts.unit_aware);
+        let out = eval_with(&vars, "M = 2 × T = ?? lbf·ft", &opts);
+        assert_eq!(out.result, "M = 2 × T = 200 lbf·ft", "{:?}", opts.unit_aware);
     }
 
     // A name that parses but with other dimensions also falls back.
@@ -509,7 +509,7 @@ fn python_frame_and_array() {
     });
     let mut vars = Vars::new();
     vars.insert("P", v);
-    let out = eval_with(&vars, "Q = 2 P = ?? kN", &always());
+    let out = eval_with(&vars, "Q = 2 × P = ?? kN", &always());
     assert!(out.result.contains("12"), "{}", out.result);
 }
 

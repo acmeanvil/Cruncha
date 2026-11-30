@@ -33,7 +33,7 @@ checks = "pass"
 name = "DG27 Example 2, exactly"
 source = "By hand, as above"
 inputs = { F_y = "77 ksi", E = "29000 ksi", A_g = "3.91 in^2", t = "0.171 in", "λ_b" = "32.1", "λ_h" = "32.1", L_cx = "11 ft", r_x = "2.37 in", L_cy = "11 ft", r_y = "2.37 in", "α" = "0.69", "β_0" = "1.195", "β_1" = "0.501", "β_2" = "0.820", P_u = "150 kips", P_a = "100 kips" }
-expect = { F_cr = "50.20291 ksi", b_e = "5.173922 in", A_e = "3.694418 in^2", P_n = "185.4705 kips", "ϕP_n" = "166.9235 kips", "P_(n,ASD)" = "111.0602 kips" }
+expect = { F_cr = "50.20291 ksi", b_e = "5.173922 in", h_e = "5.173922 in", A_e = "3.694418 in^2", P_n = "185.4705 kips", "ϕP_n" = "166.9235 kips", "P_(n,ASD)" = "111.0602 kips" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -41,7 +41,7 @@ checks = "pass"
 name = "Stockier walls are fully effective; too much load"
 source = "By hand: λ = 20 below λr√(Fy/Fcr) = 29.80 for both pairs, so Ae = Ag = 3.91 in²; Pn = 50.20291 × 3.91 = 196.2934 kips; ϕPn = 176.664 < 180; Pn/Ω = 117.54 ≥ 110"
 inputs = { F_y = "77 ksi", E = "29000 ksi", A_g = "3.91 in^2", t = "0.171 in", "λ_b" = "20", "λ_h" = "20", L_cx = "11 ft", r_x = "2.37 in", L_cy = "11 ft", r_y = "2.37 in", "α" = "0.69", "β_0" = "1.195", "β_1" = "0.501", "β_2" = "0.820", P_u = "180 kips", P_a = "110 kips" }
-expect = { A_e = "3.91 in^2", P_n = "196.2934 kips" }
+expect = { A_e = "3.91 in^2", P_n = "196.2934 kips", h_e = "3.42 in" }
 tolerance = "1e-6"
 checks = "fail"
 
@@ -134,11 +134,11 @@ P_a = 100 kips_
 
 ```calc
 > Elastic buckling stress, the more slender axis, Eq. E3-5
-F_e = π^2 E / max(L_cx / r_x, L_cy / r_y)^2 = ?? ksi
+F_e = π^2 × E / max(L_cx / r_x, L_cy / r_y)^2 = ?? ksi
 > Fy over Fe
 ρ = F_y / F_e = ??
 > Critical stress on the curve, Eqs. E3-2 to E3-4
-F_cr = { F_y if ρ ≤ (β_0 / π)^2; 1.2 β_1^(ρ^α) F_y if ρ ≤ 3.20; β_2 F_e otherwise } = ?? ksi
+F_cr = { F_y if ρ ≤ (β_0 / π)^2; 1.2 × β_1^(ρ^α) × F_y if ρ ≤ 3.20; β_2 × F_e otherwise } = ?? ksi
 ```
 
 ### Effective area, E7
@@ -147,34 +147,34 @@ A wall is fully effective while λ ≤ λ_r √(F_y/F_cr) (Eq. E7-2); otherwise 
 
 ```calc
 function effectiveWidth(λ, t, λ_r, F_y, F_cr, E)
-    b = λ t
-    if λ ≤ λ_r sqrt(F_y / F_cr)
+    b = λ * t
+    if λ ≤ λ_r * sqrt(F_y / F_cr)
         return b
     end
-    F_el = 4 π^2 E / (12 (1 - 0.3^2)) / λ^2
-    return min(b, 0.772 b (1 - 0.10 sqrt(F_el / F_cr)) sqrt(F_el / F_cr))
+    F_el = 4 * π^2 * E / (12 * (1 - 0.3^2)) / λ^2
+    return min(b, 0.772 * b * (1 - 0.10 * sqrt(F_el / F_cr)) * sqrt(F_el / F_cr))
 end
 ```
 
 ```calc
 > Limiting width-to-thickness ratio of a wall, Table B4.1a
-λ_r = 1.24 sqrt(E / F_y) = ??
+λ_r = 1.24 × sqrt(E / F_y) = ??
 > Effective width of the B walls, Eq. E7-3
 b_e = effectiveWidth(λ_b, t, λ_r, F_y, F_cr, E) = ?? in
 > Effective width of the H walls, Eq. E7-3
 h_e = effectiveWidth(λ_h, t, λ_r, F_y, F_cr, E) = ?? in
 > Effective area, two walls of each pair
-A_e = A_g - 2 (λ_b t - b_e) t - 2 (λ_h t - h_e) t = ?? in²
+A_e = A_g - 2 × (λ_b × t - b_e) × t - 2 × (λ_h × t - h_e) × t = ?? in²
 ```
 
 ### Strength
 
 ```calc {description="Nominal compressive strength, Eq. E7-1"}
-P_n = F_cr A_e = ?? kips
+P_n = F_cr × A_e = ?? kips
 ```
 
 ```calc {description="Design compressive strength (LRFD, ϕc = 0.90)"}
-ϕP_n = 0.90 P_n = ?? kips
+ϕP_n = 0.90 × P_n = ?? kips
 ```
 
 ```calc {description="Allowable compressive strength (ASD, Ωc = 1.67)"}

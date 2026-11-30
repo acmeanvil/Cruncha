@@ -94,6 +94,16 @@ pub struct CellResult {
     /// REP-2), never as an ordinary calc; the editor shows the same text as its error or warning.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub not_calculated: Option<String>,
+    /// For a calc with an implied product (ADR-0035): the calc written out with its operators,
+    /// keeping the value it had, shown under the error (and printed by the report).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub written_out: Option<String>,
+}
+
+/// A prepare error as the cell's error and, for an implied product, its written-out form.
+fn prepare_error(e: &str) -> (Option<String>, Option<String>) {
+    let (m, w) = cruncha_eval::split_written_out(e);
+    (Some(m.to_owned()), w.map(str::to_owned))
 }
 
 /// A `@test` (or `@@test`) calc: its result is a check.
@@ -105,7 +115,7 @@ pub fn is_test(source: &str) -> bool {
 /// The error for a `@test` whose expression isn't a comparison (REP-7): it evaluated, but there
 /// is nothing to pass or fail.
 pub const TEST_NEEDS_COMPARISON: &str =
-    "a test needs a comparison that is true or false, e.g. @test M_u ≤ φ M_n";
+    "a test needs a comparison that is true or false, e.g. @test M_u ≤ φ × M_n";
 
 /// One variable's value, for the variable browser.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -1321,7 +1331,7 @@ impl Engine {
             let stmt = match self.prepare(source) {
                 Ok(s) => s.clone(),
                 Err(e) => {
-                    result.error = Some(e.clone());
+                    (result.error, result.written_out) = prepare_error(e);
                     out.insert(id.clone(), result);
                     continue;
                 }
@@ -1658,10 +1668,8 @@ impl Engine {
         let stmt = match self.prepare(source) {
             Ok(s) => s.clone(),
             Err(e) => {
-                return CellResult {
-                    error: Some(e.clone()),
-                    ..CellResult::default()
-                };
+                let (error, written_out) = prepare_error(e);
+                return CellResult { error, written_out, ..CellResult::default() };
             }
         };
         let o = cruncha_eval::evaluate(&stmt, &self.vars, &self.opts);
@@ -1869,7 +1877,7 @@ mod tests {
         vec![
             calc("W", "a1", "w = 1.5 kip/ft"),
             calc("L", "a2", "L = 24 ft"),
-            calc("M", "a3", "M = (w L^2)/8 = ?? kip·ft"),
+            calc("M", "a3", "M = (w × L^2)/8 = ?? kip·ft"),
             calc("MA", "a4", "M_allow = 150 kip·ft"),
             calc("T", "a5", "@test M < M_allow"),
         ]
@@ -1918,9 +1926,9 @@ mod tests {
     #[test]
         fn defining_e_replaces_eulers_number_with_a_warning() {
         let mut e = Engine::new();
-        let r = e.run(&[calc("A", "a", "y = 2 e = ?")]);
+        let r = e.run(&[calc("A", "a", "y = 2 × e = ?")]);
         assert!(r["A"].text.contains("5.43656"), "{:?}", r["A"]);
-        let r = e.run(&[calc("E", "a", "e = 0.5"), calc("A", "b", "y = 2 e = ?")]);
+        let r = e.run(&[calc("E", "a", "e = 0.5"), calc("A", "b", "y = 2 × e = ?")]);
         assert!(r["E"].warnings.iter().any(|w| w.contains("Euler's number")), "{:?}", r["E"].warnings);
         assert!(r["A"].warnings.is_empty(), "{:?}", r["A"].warnings);
         assert!(r["A"].text.ends_with("= 1"), "{:?}", r["A"]);
@@ -1929,7 +1937,7 @@ mod tests {
     #[test]
     fn a_function_calling_a_function_recomputes_and_recursion_is_a_cycle() {
         let mut e = Engine::new();
-        let inner = |k: &str| calc("I", "a", &format!("function inner(x)\n    return {k} x\nend"));
+        let inner = |k: &str| calc("I", "a", &format!("function inner(x)\n    return {k} * x\nend"));
         let outer = calc("O", "b", "function outer(x)\n    return inner(x) + 1\nend");
         let y = calc("Y", "c", "y = outer(3) = ?");
         let r = e.run(&[inner("2"), outer.clone(), y.clone()]);
@@ -1981,7 +1989,7 @@ mod tests {
     #[test]
     fn always_unit_aware() {
         let mut e = Engine::new();
-        let r = e.run(&[calc("L", "a", "L = 3 ft"), calc("X", "b", "2 L = ?")]);
+        let r = e.run(&[calc("L", "a", "L = 3 ft"), calc("X", "b", "2 × L = ?")]);
         assert!(r["X"].text.contains("1.8288"), "{}", r["X"].text);
     }
 
@@ -2037,7 +2045,7 @@ mod tests {
         let mut py = Cell::new(CellKind::Python, "a", "x = 2");
         py.id = "PY".into();
         py.defines = vec!["x".into()];
-        let r = e.run(&[py, calc("C", "b", "y = 2 x = ?"), calc("L", "c", "L = 3 m")]);
+        let r = e.run(&[py, calc("C", "b", "y = 2 × x = ?"), calc("L", "c", "L = 3 m")]);
         assert_eq!(
             r["C"].error.as_deref(),
             Some("x comes from a Python cell; Python isn't set up yet")
@@ -2062,7 +2070,7 @@ mod tests {
             "{p:?}"
         );
         assert_eq!(
-            e.names("M = w L^2 / 8 = ?? kip·ft"),
+            e.names("M = w × L^2 / 8 = ?? kip·ft"),
             (
                 vec!["M".to_string()],
                 vec!["w".to_string(), "L".to_string()]
@@ -2240,7 +2248,7 @@ mod tests {
         let mut cells = vec![
             calc("X", "a", "x = 3 m"),
             py_cell("PY", "b", "y = 2 * x"),
-            calc("Z", "c", "z = y + 1m = ?? m"),
+            calc("Z", "c", "z = y + 1 'm' = ?? m"),
         ];
 
         // Not approved yet (typed here, never run): it waits for Run.

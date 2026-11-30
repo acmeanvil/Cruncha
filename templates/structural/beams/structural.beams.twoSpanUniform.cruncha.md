@@ -16,11 +16,26 @@ work = "Roark's Formulas for Stress and Strain (Young, Budynas)"
 edition = "7th"
 locator = "Table 8.1, case 2c (by symmetry each span of a two-span beam is a propped cantilever fixed at the middle support), p. 192"
 
+[[references]]
+work = "AISC Steel Construction Manual"
+edition = "15th (2017)"
+locator = "Table 3-23, case 12 (beam fixed at one end, supported at the other, uniformly distributed load), p. 3-211"
+
 [[tests]]
 name = "Two 3 m spans under 10 kN/m: 3wL/8, 10wL/8, 3wL/8"
 source = "Lacewing Lab beam_test (continuous, two equal spans): end reactions 3wL/8 = 11.25 kN, middle 10wL/8 = 37.5 kN, moment over the middle support −wL²/8 = −11.25 kN·m; span moment 9wL²/128 and deflection by hand from Roark case 2c; checked against a stiffness solution"
 inputs = { w = "10 kN/m", L = "3 m", E = "200 GPa", I = "1e8 mm^4" }
 expect = { R_A = "11.25 kN", R_B = "37.5 kN", M_B = "-11.25 kN·m", M_pos = "6.328125 kN·m", x_m = "1.2646055 m", y_max = "0.21935293 mm", M_peak = "6.328125 kN·m", M_hog = "-11.25 kN·m", y_peak = "0.21935293 mm" }
+tolerance = "1e-7"
+figures = 1
+checks = "pass"
+
+[[tests]]
+name = "AISC Manual Table 3-23, case 12 for each span: two 6 m spans under 5 kN/m"
+source = "AISC Steel Construction Manual, 15th ed., Table 3-23 case 12 (beam fixed at one end, supported at the other, uniform load), p. 3-211, each span being that case by symmetry: R1 = 3wl/8 = 11.25 kN, the middle support twice R2 = 5wl/8, 37.5 kN; Mmax = wl²/8 = 22.5 kN·m over B; M1 = 9wl²/128 = 12.65625 kN·m; Δmax at x = l(1 + √33)/16 = 2.5292110 m, from the table's Δx = wx(l³ − 3lx² + 2x³)/48EI, 3.5096468 mm (the table's rounded wl⁴/185EI gives 3.5027 mm)"
+basis = "table"
+inputs = { w = "5 kN/m", L = "6 m", E = "200 GPa", I = "5e7 mm^4" }
+expect = { R_A = "11.25 kN", R_B = "37.5 kN", M_B = "-22.5 kN·m", M_pos = "12.65625 kN·m", x_m = "2.529211 m", y_max = "3.5096468 mm", M_peak = "12.65625 kN·m", M_hog = "-22.5 kN·m", y_peak = "3.5096468 mm" }
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
@@ -63,13 +78,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Reaction at each end support, A and C
-R_A = 3 w L / 8 = ?? kN
+R_A = 3 × w × L / 8 = ?? kN
 > Reaction at the middle support B
-R_B = 10 w L / 8 = ?? kN
+R_B = 10 × w × L / 8 = ?? kN
 > Moment over the middle support (hogging), the largest moment
-M_B = -w L^2 / 8 = ?? kN·m
+M_B = -w × L^2 / 8 = ?? kN·m
 > Largest sagging moment, at 3L/8 from each end
-M_pos = 9 w L^2 / 128 = ?? kN·m
+M_pos = 9 × w × L^2 / 128 = ?? kN·m
 ```
 
 The largest shear is 5wL/8, on either side of B.
@@ -78,9 +93,9 @@ The largest shear is 5wL/8, on either side of B.
 
 ```calc
 > Position of the largest deflection, from an end support
-x_m = L (1 + sqrt(33)) / 16 = ?? m
+x_m = L × (1 + sqrt(33)) / 16 = ?? m
 > Largest deflection, in each span
-y_max = w x_m (L^3 - 3 L x_m^2 + 2 x_m^3) / (48 E I) = ?? mm
+y_max = w × x_m × (L^3 - 3 × L × x_m^2 + 2 × x_m^3) / (48 × E × I) = ?? mm
 ```
 
 ### Diagrams

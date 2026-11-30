@@ -18,7 +18,7 @@ fn run(lines: &[&str], opts: &Options) -> (Vars, Vec<cruncha_eval::Outcome>) {
     (vars, outs)
 }
 
-const BEAM: [&str; 3] = ["w = 1.5 kip/ft", "L = 24 ft", "M = w L^2 / 8 = ?? kip·ft"];
+const BEAM: [&str; 3] = ["w = 1.5 kip/ft", "L = 24 ft", "M = w × L^2 / 8 = ?? kip·ft"];
 
 #[test]
 fn beam_moment_hurmet_mode() {
@@ -26,13 +26,13 @@ fn beam_moment_hurmet_mode() {
     let (vars, outs) = run(&BEAM, &opts);
     let m = &outs[2];
     println!("{}", m.tex);
-    assert_eq!(m.result, "M = w L^2 / 8 = 108 kip·ft");
+    assert_eq!(m.result, "M = w × L^2 / 8 = 108 kip·ft");
     assert!(m.error.is_none());
     assert_eq!(m.values.len(), 1);
-    // Hurmet's `/` takes the run of factors just before it: w·(L²/8).
+    // `/` takes the run of factors just before it: w × (L²/8), typeset w × L²/8.
     assert_eq!(
         m.tex,
-        "M = w \\dfrac{L^{2}}{8} = \\textcolor{#0000ff}{(1.5\\, {\\text{kip/ft}}) \\dfrac{(24\\, {\\text{ft}})^{2}}{8}} = 108 \\; {\\text{kip}\\mkern1mu{\\cdot}\\mkern1mu\\text{ft}}"
+        "M = w × \\dfrac{L^{2}}{8} = \\textcolor{#0000ff}{(1.5\\, {\\text{kip/ft}}) × \\dfrac{(24\\, {\\text{ft}})^{2}}{8}} = 108 \\; {\\text{kip}\\mkern1mu{\\cdot}\\mkern1mu\\text{ft}}"
     );
     let v = vars.get("M").unwrap();
     assert_eq!(v.kind(), Kind::Number);
@@ -49,42 +49,43 @@ fn beam_moment_always_mode() {
     };
     let (_, outs) = run(&BEAM, &opts);
     println!("{}", outs[2].tex);
-    assert_eq!(outs[2].result, "M = w L^2 / 8 = 108 kip·ft");
+    assert_eq!(outs[2].result, "M = w × L^2 / 8 = 108 kip·ft");
 }
 
 #[test]
 fn single_selector_is_unit_aware_under_always() {
     // ADR-0007: with L = 3 ft, Hurmet gives 6 for `2 L = ?`; Cruncha gives 1.8288 m.
-    let lines = ["L = 3 ft", "2 L = ?"];
+    let lines = ["L = 3 ft", "2 × L = ?"];
     let (_, hurmet) = run(&lines, &Options::default());
-    assert_eq!(hurmet[1].result, "2 L = 6");
+    assert_eq!(hurmet[1].result, "2 × L = 6");
     let always = Options {
         unit_aware: UnitAware::Always,
         ..Options::default()
     };
     let (_, outs) = run(&lines, &always);
-    assert_eq!(outs[1].result, "2 L = 1.8288 m");
+    assert_eq!(outs[1].result, "2 × L = 1.8288 m");
     // With a display unit, `?` converts.
-    let (_, outs) = run(&["L = 3 ft", "2 L = ? inch"], &always);
-    assert_eq!(outs[1].result, "2 L = 72 inch");
+    let (_, outs) = run(&["L = 3 ft", "2 × L = ? inch"], &always);
+    assert_eq!(outs[1].result, "2 × L = 72 inch");
     // `??` without a unit is an error in Hurmet, SI base units under Always.
-    let (_, h) = run(&["L = 3 ft", "x = 2 L = @@"], &Options::default());
+    let (_, h) = run(&["L = 3 ft", "x = 2 × L = @@"], &Options::default());
     assert_eq!(h[1].result, "Error. No units specified for the result.");
     let (vars, outs) = run(&["L = 3 ft", "A = L^2 = @"], &always);
     assert_eq!(outs[1].result, "0.83612736 m²");
     assert_eq!(vars.get("A").unwrap().unit_name(), Some("m²"));
-    // Dimensionless results are unchanged.
-    let (_, outs) = run(&["L = 3 ft", "r = L / (1ft) = ?"], &always);
-    assert_eq!(outs[1].result, "r = L / (1ft) = 3");
+    // Dimensionless results are unchanged. (A unit in an expression is quoted: `1ft` would be
+    // 1 × ft, ADR-0035 §2.)
+    let (_, outs) = run(&["L = 3 ft", "r = L / (1 'ft') = ?"], &always);
+    assert_eq!(outs[1].result, "r = L / (1 'ft') = 3");
     // Incompatible display units are still an error.
-    let (_, outs) = run(&["L = 3 ft", "2 L = ? kg"], &always);
+    let (_, outs) = run(&["L = 3 ft", "2 × L = ? kg"], &always);
     assert!(outs[1].error.is_some());
 }
 
 #[test]
 fn statement_metadata() {
     let opts = Options::default();
-    let s = prepare("M = w L^2 / 8 = ?? kip·ft", &opts).unwrap();
+    let s = prepare("M = w × L^2 / 8 = ?? kip·ft", &opts).unwrap();
     assert_eq!(s.defines, vec!["M"]);
     assert_eq!(s.reads, vec!["w", "L"]);
     assert_eq!(s.display, Display::EchoUnitAware);
@@ -137,9 +138,9 @@ fn hurmet_quirks_fixed() {
     let mut calc = |s: &str| calculate(s, &mut vars, &opts);
     // A two-element vector squared was the complex number 4 + j 9 (item 12).
     assert_eq!(calc("[2, 3]^2 = @"), "[4, 9]");
-    assert_eq!(calc("[2; 3] [4, 5] = @"), "(8, 10; 12, 15)");
+    assert_eq!(calc("[2; 3] * [4, 5] = @"), "(8, 10; 12, 15)");
     // The outer product needed a two-element row (item 11).
-    assert_eq!(calc("[2; 3] [4, 5, 6] = @"), "(8, 10, 12; 12, 15, 18)");
+    assert_eq!(calc("[2; 3] * [4, 5, 6] = @"), "(8, 10, 12; 12, 15, 18)");
     // round(-0.7) was 1: the sign was lost (item 10).
     assert_eq!(calc("round(-0.7) = @"), "-1");
     assert_eq!(calc("(\"a\" ∉ \"xyz\") = @"), "false");

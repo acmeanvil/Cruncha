@@ -74,7 +74,7 @@ i_m = [0, 0]_
 > Number of meshes
 k = length(N_dr) = ??
 > Train value, Shigley Eq. 13-30, Juvinall Eq. 15.27
-e = product(2 i_m - 1) product(N_dr / N_dn) = ??
+e = product(2 × i_m - 1) × product(N_dr / N_dn) = ??
 > Speed ratio, input over output
 r_s = 1 / abs(e) = ??
 ```
@@ -95,9 +95,9 @@ T_F = 100 N·m_
 
 ```calc
 > Output speed, Eq. 13-31 (negative: the opposite sense)
-n_L = e n_F = ?? rpm
+n_L = e × n_F = ?? rpm
 > Efficiency of the train
 η_t = η^k = ??
 > Output torque
-T_L = T_F η_t / abs(e) = ?? N·m
+T_L = T_F × η_t / abs(e) = ?? N·m
 ```

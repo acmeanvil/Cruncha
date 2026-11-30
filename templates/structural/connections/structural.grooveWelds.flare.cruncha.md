@@ -41,7 +41,7 @@ checks = "pass"
 name = "Flare-V both sides by SMAW, R = 1 in., 4 in., 50 ksi steel, E70, tension (LRFD)"
 source = "Throat: Table J2.2 (verified: flare-V by SMAW 5/8 R), 2 × 5/8 × 1 = 1.25 in, as Lacewing Lab groove_welds_test. By hand, Table J2.5: A_we = 5 in²; weld 0.80 × 0.60 × 70 × 5 = 168 kips; fusion zone 0.75 × 65 × 5 = 243.75 kips"
 inputs = { LRFD = "1", R = "1 in", k_f = "0.625", bevel = "0", n_f = "2", u = "0 in", l = "4 in", F_y = "50 ksi", F_u = "65 ksi", F_EXX = "70 ksi", "F_(EXX,m)" = "70 ksi", load = "1", P_r = "150 kips" }
-expect = { E = "1.25 in", R_a = "168 kips" }
+expect = { E = "1.25 in", R_a = "168 kips", E_f = "0.625 in" }
 tolerance = "1e-9"
 checks = "pass"
 
@@ -76,7 +76,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -140,11 +140,11 @@ A flare-bevel on a radius under 3/8 in. counts no groove throat (Table J2.2, not
 
 ```calc
 > Effective throat of one flare weld, Table J2.2, less any underfill (J2.1a)
-E_f = { 0 'in' if bevel == 1 and R < 0.375 'in'; max(k_f R - u, 0 'in') otherwise } = ?? in
+E_f = { 0 'in' if bevel == 1 and R < 0.375 'in'; max(k_f × R - u, 0 'in') otherwise } = ?? in
 > Effective throat of the joint
-E = n_f E_f = ?? in
+E = n_f × E_f = ?? in
 > Effective area of the weld (J2.1a)
-A_we = E l = ?? in²
+A_we = E × l = ?? in²
 ```
 
 ### Strength (Table J2.5)
@@ -153,9 +153,9 @@ As for a PJP weld: the weld metal on its effective area, and the base metal at t
 
 ```calc
 > Weld metal, Eq. J2-3: 0.60 F_EXX in tension (ϕ 0.80, Ω 1.88), 0.90 F_EXX in compression (ϕ 0.80, Ω 1.88), 0.60 F_EXX in shear (ϕ 0.75, Ω 2.00)
-R_(a,w) = { avail(0.60 F_EXX A_we, 0.80, 1.88, LRFD) if load == 1; avail(0.90 F_EXX A_we, 0.80, 1.88, LRFD) if load == 2; avail(0.60 F_EXX A_we, 0.75, 2.00, LRFD) if load == 3 } = ?? kips
+R_(a,w) = { avail(0.60 × F_EXX × A_we, 0.80, 1.88, LRFD) if load == 1; avail(0.90 × F_EXX × A_we, 0.80, 1.88, LRFD) if load == 2; avail(0.60 × F_EXX × A_we, 0.75, 2.00, LRFD) if load == 3 } = ?? kips
 > Base metal at the fusion zone, Eq. J2-2 with J4: F_u in tension (ϕ 0.75, Ω 2.00), F_y in compression (ϕ 0.90, Ω 1.67), the lesser of 0.60 F_y (ϕ 1.00, Ω 1.50) and 0.60 F_u (ϕ 0.75, Ω 2.00) in shear
-R_(a,b) = { avail(F_u A_we, 0.75, 2.00, LRFD) if load == 1; avail(F_y A_we, 0.90, 1.67, LRFD) if load == 2; min(avail(0.60 F_y A_we, 1.00, 1.50, LRFD), avail(0.60 F_u A_we, 0.75, 2.00, LRFD)) if load == 3 } = ?? kips
+R_(a,b) = { avail(F_u × A_we, 0.75, 2.00, LRFD) if load == 1; avail(F_y × A_we, 0.90, 1.67, LRFD) if load == 2; min(avail(0.60 × F_y × A_we, 1.00, 1.50, LRFD), avail(0.60 × F_u × A_we, 0.75, 2.00, LRFD)) if load == 3 } = ?? kips
 ```
 
 ```calc {description="Available strength of the joint"}

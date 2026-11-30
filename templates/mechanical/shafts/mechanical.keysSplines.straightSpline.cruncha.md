@@ -89,13 +89,13 @@ S_(s,all) = 20000 psi_
 > Mean radius of the splines
 R_m = (D + d_m) / 4 = ?? in
 > Side pressure on the splines
-p = abs(T) / (N R_m h L) = ?? psi
+p = abs(T) / (N × R_m × h × L) = ?? psi
 > SAE torque rating per inch of length, at 1000 psi side pressure
-T_(rated,1) = 1000 'psi' N R_m h × 1 'in' = ?? lbf·in
+T_(rated,1) = 1000 'psi' × N × R_m × h × 1 'in' = ?? lbf·in
 > SAE torque rating of the engaged length
-T_rated = 1000 'psi' N R_m h L = ?? lbf·in
+T_rated = 1000 'psi' × N × R_m × h × L = ?? lbf·in
 > Torsional shear stress at the minor diameter
-τ_root = 16 abs(T) / (π d_m^3) = ?? psi
+τ_root = 16 × abs(T) / (π × d_m^3) = ?? psi
 ```
 
 ### Checks

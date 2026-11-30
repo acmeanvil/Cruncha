@@ -63,7 +63,7 @@ s = 1600 m_
 
 ```calc
 > Constant acceleration, from v² = u² + 2as
-a = (v^2 - u^2) / (2 s) = ?? m/s^2
+a = (v^2 - u^2) / (2 × s) = ?? m/s^2
 > Average velocity
 v_avg = (u + v) / 2 = ?? m/s
 > Time taken, s divided by the average velocity

@@ -26,9 +26,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 10-7 exactly"
-source = "By hand: Sut = 264.70071 kpsi, Ssu = 177.34948 kpsi, Sse = 35/(1 − (55/177.34948)²) = 38.724342 kpsi, Se = Sse/0.577 = 67.113245 kpsi; Fa = 1.75, Fm = 3.25 lbf; τa = 27.325238, τm = 50.746870 kpsi, nf body = 1.2390314; σa = 52.301686, σm = 97.131703 kpsi, nf A = 1.0812080 (Gerber on Sut and Se); (τa)B = 26.202714, (τm)B = 48.662183 kpsi, nf B = 1.2921115"
+source = "By hand: D = 0.248 − 0.035 = 0.213 in, C = 6.0857143, KB = 1.2342704; C1 = 2 × 0.106/0.035 = 6.0571429, (K)A = (4C1² − C1 − 1)/(4C1(C1 − 1)) = 1.1401436; C2 = 2 × 0.089/0.035 = 5.0857143, (K)B = (4C2 − 1)/(4C2 − 4) = 1.1835664; Sut = 264.70071 kpsi, Ssu = 177.34948 kpsi, Sse = 35/(1 − (55/177.34948)²) = 38.724342 kpsi, Se = Sse/0.577 = 67.113245 kpsi; Fa = 1.75, Fm = 3.25 lbf; τa = 27.325238, τm = 50.746870 kpsi, nf body = 1.2390314; σa = 52.301686, σm = 97.131703 kpsi, nf A = 1.0812080 (Gerber on Sut and Se); (τa)B = 26.202714, (τm)B = 48.662183 kpsi, nf B = 1.2921115"
 inputs = { d = "0.035 in", OD = "0.248 in", r_1 = "0.106 in", r_2 = "0.089 in", A = "140 kpsi", m = "0.190", d_A = "1 in", S_sa = "35 kpsi", S_sm = "55 kpsi", F_max = "5 lbf", F_min = "1.5 lbf", n_d = "1" }
-expect = { S_ut = "264.70071 kpsi", S_su = "177.34948 kpsi", S_se = "38.724342 kpsi", S_e = "67.113245 kpsi", F_a = "1.75 lbf", F_m = "3.25 lbf", "τ_a" = "27.325238 kpsi", "τ_m" = "50.746870 kpsi", "n_(f,body)" = "1.2390314", "σ_a" = "52.301686 kpsi", "σ_m" = "97.131703 kpsi", "n_(f,A)" = "1.0812080", "τ_(a,B)" = "26.202714 kpsi", "τ_(m,B)" = "48.662183 kpsi", "n_(f,B)" = "1.2921115" }
+expect = { D = "0.213 in", C = "6.0857143", K_B = "1.2342704", K_hookA = "1.1401436", K_hookB = "1.1835664", S_ut = "264.70071 kpsi", S_su = "177.34948 kpsi", S_se = "38.724342 kpsi", S_e = "67.113245 kpsi", F_a = "1.75 lbf", F_m = "3.25 lbf", "τ_a" = "27.325238 kpsi", "τ_m" = "50.746870 kpsi", "n_(f,body)" = "1.2390314", "σ_a" = "52.301686 kpsi", "σ_m" = "97.131703 kpsi", "n_(f,A)" = "1.0812080", "τ_(a,B)" = "26.202714 kpsi", "τ_(m,B)" = "48.662183 kpsi", "n_(f,B)" = "1.2921115" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -83,11 +83,11 @@ D = OD - d = ?? in
 > Spring index, Eq. 10-1
 C = D / d = ??
 > Bergsträsser factor, Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Minimum tensile strength, Eq. 10-14
 S_ut = A / (d / d_A)^m = ?? kpsi
 > Torsional ultimate strength, Eq. 10-30
-S_su = 0.67 S_ut = ?? kpsi
+S_su = 0.67 × S_ut = ?? kpsi
 > Fully reversed torsional endurance strength, Gerber through Zimmerli's point
 S_se = S_sa / (1 - (S_sm / S_su)^2) = ?? kpsi
 > Fully reversed bending endurance strength, for the hook at A
@@ -98,7 +98,7 @@ The Gerber factor of safety on the load line through the origin, for an alternat
 
 ```calc
 function gerberFactor(a, m, S_u, S_e)
-    return 0.5 (S_u / m)^2 (a / S_e) (-1 + sqrt(1 + (2 m S_e / (S_u a))^2))
+    return 0.5 * (S_u / m)^2 * (a / S_e) * (-1 + sqrt(1 + (2 * m * S_e / (S_u * a))^2))
 end
 ```
 
@@ -123,9 +123,9 @@ F_m = (F_max + F_min) / 2 = ?? lbf
 
 ```calc
 > Alternating shear stress
-τ_a = K_B 8 F_a D / (π d^3) = ?? kpsi
+τ_a = K_B × 8 × F_a × D / (π × d^3) = ?? kpsi
 > Mean shear stress
-τ_m = K_B 8 F_m D / (π d^3) = ?? kpsi
+τ_m = K_B × 8 × F_m × D / (π × d^3) = ?? kpsi
 > Fatigue factor of safety of the body, Gerber
 n_(f,body) = gerberFactor(τ_a, τ_m, S_su, S_se) = ??
 ```
@@ -138,11 +138,11 @@ r_1 = 0.106 in_
 
 ```calc
 > Bending stress-correction factor at A, Eq. 10-35
-K_hookA = (4 (2 r_1 / d)^2 - 2 r_1 / d - 1) / (4 (2 r_1 / d) (2 r_1 / d - 1)) = ??
+K_hookA = (4 × (2 × r_1 / d)^2 - 2 × r_1 / d - 1) / (4 × (2 × r_1 / d) × (2 × r_1 / d - 1)) = ??
 > Alternating stress at A, Eq. 10-34
-σ_a = F_a (K_hookA 16 D / (π d^3) + 4 / (π d^2)) = ?? kpsi
+σ_a = F_a × (K_hookA × 16 × D / (π × d^3) + 4 / (π × d^2)) = ?? kpsi
 > Mean stress at A, Eq. 10-34
-σ_m = F_m (K_hookA 16 D / (π d^3) + 4 / (π d^2)) = ?? kpsi
+σ_m = F_m × (K_hookA × 16 × D / (π × d^3) + 4 / (π × d^2)) = ?? kpsi
 > Fatigue factor of safety at A, Gerber
 n_(f,A) = gerberFactor(σ_a, σ_m, S_ut, S_e) = ??
 ```
@@ -155,11 +155,11 @@ r_2 = 0.089 in_
 
 ```calc
 > Torsional stress-correction factor at B, Eq. 10-37
-K_hookB = (4 (2 r_2 / d) - 1) / (4 (2 r_2 / d) - 4) = ??
+K_hookB = (4 × (2 × r_2 / d) - 1) / (4 × (2 × r_2 / d) - 4) = ??
 > Alternating shear stress at B, Eq. 10-36
-τ_(a,B) = K_hookB 8 F_a D / (π d^3) = ?? kpsi
+τ_(a,B) = K_hookB × 8 × F_a × D / (π × d^3) = ?? kpsi
 > Mean shear stress at B, Eq. 10-36
-τ_(m,B) = K_hookB 8 F_m D / (π d^3) = ?? kpsi
+τ_(m,B) = K_hookB × 8 × F_m × D / (π × d^3) = ?? kpsi
 > Fatigue factor of safety at B, Gerber
 n_(f,B) = gerberFactor(τ_(a,B), τ_(m,B), S_su, S_se) = ??
 ```

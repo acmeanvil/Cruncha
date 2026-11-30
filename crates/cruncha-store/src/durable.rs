@@ -16,6 +16,19 @@
 //!   removed. Elsewhere it is `fsync` (`FlushFileBuffers` on Windows), a real flush.
 //! - [`File::sync_all`] (`F_FULLFSYNC` on macOS) for the manifest, written rarely: a prune's
 //!   point of no return is on the disk before the prune deletes anything.
+//!
+//! A file written by someone else (delta-rs's data files and log entries) is flushed through
+//! [`flush_path`], which opens it for writing: Windows' `FlushFileBuffers` refuses a read-only
+//! handle ("Access is denied"). A failed flush is an error on every platform, never ignored.
+//!
+//! Directories: on macOS and Linux [`sync_dir`] flushes the directory itself, so a new or
+//! renamed name is on disk. On Windows it does nothing, deliberately: a directory can't be
+//! opened as a file without backup semantics, and NTFS has no directory flush. NTFS's own
+//! guarantee stands instead: it journals metadata, so after a power cut a rename is either
+//! complete or not done, never a name over missing data, as long as the file's data was
+//! flushed before the rename, which [`write_atomic`] and `LogIndexStore` do. A journalled
+//! rename doesn't promise that the last renames reached the disk: a power cut may lose the
+//! newest commits, as the barrier may on macOS.
 
 use std::fs::File;
 use std::io::{self, Write as _};
@@ -74,9 +87,14 @@ pub(crate) fn flush(f: &File) -> io::Result<()> {
     f.sync_all()
 }
 
-/// Flush a directory's entries (the names in it), as [`flush`] does a file. On Windows a
-/// directory can't be opened as a file; NTFS logs renames in its journal, so there is
-/// nothing to do.
+/// [`flush`] the file at `path`, which this process may not have written: it is opened for
+/// writing, since Windows flushes only a handle that may write (nothing is written).
+pub(crate) fn flush_path(path: &Path) -> io::Result<()> {
+    flush(&std::fs::OpenOptions::new().write(true).open(path)?)
+}
+
+/// Flush a directory's entries (the names in it), as [`flush`] does a file. A documented
+/// no-op on Windows (module comment: NTFS journals renames and has no directory flush).
 pub(crate) fn sync_dir(dir: &Path) -> io::Result<()> {
     if cfg!(windows) {
         return Ok(());
@@ -163,9 +181,30 @@ mod tests {
             assert_eq!(std::fs::read(&dest).unwrap(), b"{\"a\":1}");
             assert!(!tmp.exists());
         }
-        // A directory's descriptor takes the barrier too.
+    }
+
+    /// A file this process didn't write (as delta-rs's are to the store) is flushed by path,
+    /// on every platform: Windows refuses to flush a read-only handle. Its bytes are left as
+    /// they were, and a missing file is an error, not a silent success.
+    #[test]
+    fn a_file_written_by_someone_else_is_flushed() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("00000000000000000001.json");
+        std::fs::write(&p, b"{\"commitInfo\":{}}\n").unwrap();
+        flush_path(&p).unwrap();
+        assert_eq!(std::fs::read(&p).unwrap(), b"{\"commitInfo\":{}}\n");
+        assert!(flush_path(&dir.path().join("gone.json")).is_err());
+    }
+
+    /// The directory flush works (macOS, Linux) or is the documented no-op (Windows); a
+    /// missing directory is an error where there is a flush to fail.
+    #[test]
+    fn a_directory_is_flushed() {
+        let dir = tempfile::tempdir().unwrap();
         sync_dir(dir.path()).unwrap();
-        // Opened for writing, as `LogIndexStore` does: Windows flushes only a writable handle.
-        flush(&std::fs::OpenOptions::new().write(true).open(dir.path().join("m.json")).unwrap()).unwrap();
+        Disk { full: true }.sync_dir(dir.path()).unwrap();
+        if !cfg!(windows) {
+            assert!(sync_dir(&dir.path().join("gone")).is_err());
+        }
     }
 }

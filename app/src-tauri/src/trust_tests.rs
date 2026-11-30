@@ -238,3 +238,176 @@ async fn run_this_time_is_not_remembered() {
     assert!(!s.python_status_full().await.unwrap().trusted, "nothing was remembered");
     s.close().await;
 }
+
+/// A trusted document made here, its own cells run, then changed elsewhere and opened again:
+/// `KEPT` approved, `NEW` (added) and `CHANGED` (edited) waiting.
+async fn open_a_changed_copy(dir: &Path, s: &mut Session) {
+    let mine = dir.join("plate.cruncha");
+    s.create(&mine).await.unwrap();
+    s.commit(
+        vec![
+            ChangeView::Upsert { cell: cell(CellKind::Python, "KEPT", "a0", "kept = 1") },
+            ChangeView::Upsert { cell: cell(CellKind::Python, "CHANGED", "a1", "changed = 2") },
+        ],
+        "cells",
+    )
+    .await
+    .unwrap();
+    s.run_python(None).await.unwrap();
+    s.close().await;
+    let back = dir.join("Downloads").join("plate (reviewed).cruncha");
+    copy_dir(&mine, &back);
+    {
+        let mut store = Store::open(&back).await.unwrap();
+        let new = cell(CellKind::Python, "NEW", "zz", NEW_CODE);
+        let changed = cell(CellKind::Python, "CHANGED", "a1", "changed = 2\nmarker = 42");
+        store
+            .commit(&[Change::Upsert(new), Change::Upsert(changed)], "user:someone-else@their-laptop", "review")
+            .await
+            .unwrap();
+    }
+    s.open(&back).await.unwrap();
+}
+
+const NEW_CODE: &str = "import os\nwho = os.environ.get('USER', '?')";
+
+async fn unvetted(s: &Session) -> Vec<String> {
+    let mut u = s.python_status_full().await.unwrap().unvetted;
+    u.sort();
+    u
+}
+
+/// The code approved for `doc` in `trusted-code.json` (what the next open runs on its own).
+fn approved_on_disk(dir: &Path, doc: &str) -> std::collections::HashSet<String> {
+    crate::trusted_code::TrustedCode::load(Some(dir.join("config/trusted-code.json"))).of(doc)
+}
+
+/// ADR-0042 §2: ▶ Run code (run all) runs only the code this computer approved; the new and
+/// changed cells are neither run nor approved, and stay listed for the banner. Run on them by
+/// name (the banner's "Run them", a cell's own Run) still approves them (ADR-0038).
+#[tokio::test(flavor = "multi_thread")]
+async fn run_all_leaves_new_or_changed_code_by_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = python_base();
+    let (mut s, rx) = session(dir.path(), base.as_ref());
+    open_a_changed_copy(dir.path(), &mut s).await;
+    let id = s.info().await.unwrap().id;
+    assert!(!s.prefs().run_code_runs_new_code, "off by default");
+    assert_eq!(unvetted(&s).await, ["CHANGED", "NEW"]);
+    let new_hash = crate::trusted_code::code_hash(CellKind::Python, NEW_CODE);
+
+    s.run_python(None).await.unwrap();
+    assert_eq!(unvetted(&s).await, ["CHANGED", "NEW"], "run all leaves them listed");
+    assert!(!approved_on_disk(dir.path(), &id).contains(&new_hash), "and approves nothing of theirs");
+    if base.is_some() {
+        let r = s.results(&At::default()).await.unwrap();
+        for id in ["NEW", "CHANGED"] {
+            assert_eq!(state(&r, id), Some(PyState::Edited), "{id} wasn't run");
+        }
+        let seen = watch(&rx, "NEW", 3);
+        assert!(seen.iter().all(|st| matches!(st, Some(PyState::Edited) | None)), "NEW ran on run all: {seen:?}");
+    }
+
+    // The banner's "Run them": by name, after the list was shown. That approves.
+    s.run_python(Some(vec!["NEW".into(), "CHANGED".into()])).await.unwrap();
+    assert!(unvetted(&s).await.is_empty());
+    assert!(approved_on_disk(dir.path(), &id).contains(&new_hash), "Run by name approves");
+    if base.is_some() {
+        assert!(wait_for(&rx, "NEW", PyState::Done, 60), "and runs it");
+    }
+    s.close().await;
+}
+
+/// With "Run code also runs new or changed code without asking" on, run all runs the new and
+/// changed cells and approves them, as ADR-0038 had it. The setting is kept in preferences.json.
+#[tokio::test(flavor = "multi_thread")]
+async fn run_all_runs_new_code_when_the_setting_says_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = python_base();
+    let (mut s, rx) = session(dir.path(), base.as_ref());
+    let mut prefs = s.prefs().clone();
+    prefs.run_code_runs_new_code = true;
+    s.set_prefs(prefs).unwrap();
+    let saved = std::fs::read_to_string(dir.path().join("config/preferences.json")).unwrap();
+    assert!(saved.contains("\"runCodeRunsNewCode\": true"), "kept in preferences.json: {saved}");
+    open_a_changed_copy(dir.path(), &mut s).await;
+    let id = s.info().await.unwrap().id;
+    assert_eq!(unvetted(&s).await, ["CHANGED", "NEW"]);
+    s.run_python(None).await.unwrap();
+    assert!(unvetted(&s).await.is_empty(), "run all approved them");
+    let new_hash = crate::trusted_code::code_hash(CellKind::Python, NEW_CODE);
+    assert!(approved_on_disk(dir.path(), &id).contains(&new_hash));
+    if base.is_some() {
+        assert!(wait_for(&rx, "NEW", PyState::Done, 60), "and ran them");
+    }
+    s.close().await;
+}
+
+/// The setting is this computer's: a document that carries it (in its meta cell, where a
+/// document's own settings live) changes nothing; `Prefs` reads only `preferences.json`.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_setting_does_not_come_from_a_document() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut s, _rx) = session(dir.path(), None);
+    let mine = dir.path().join("plate.cruncha");
+    s.create(&mine).await.unwrap();
+    s.commit(vec![ChangeView::Upsert { cell: cell(CellKind::Python, "KEPT", "a0", "kept = 1") }], "cells").await.unwrap();
+    s.run_python(None).await.unwrap();
+    s.close().await;
+    {
+        let mut store = Store::open(&mine).await.unwrap();
+        let meta_id = store.cells().await.unwrap().into_iter().find(|c| c.kind == CellKind::Meta).map(|c| c.id);
+        let mut meta = cell(CellKind::Meta, meta_id.as_deref().unwrap_or("META"), "!", "");
+        meta.attrs = serde_json::json!({ "runCodeRunsNewCode": true, "prefs": { "runCodeRunsNewCode": true } });
+        let new = cell(CellKind::Python, "NEW", "zz", "planted = 1");
+        store.commit(&[Change::Upsert(meta), Change::Upsert(new)], "user:someone-else", "plant").await.unwrap();
+    }
+    s.open(&mine).await.unwrap();
+    assert!(!s.prefs().run_code_runs_new_code);
+    assert_eq!(unvetted(&s).await, ["NEW"]);
+    s.run_python(None).await.unwrap();
+    assert_eq!(unvetted(&s).await, ["NEW"], "the document's say-so runs nothing");
+    s.close().await;
+}
+
+/// An agent never approves code: the MCP `run` tool reads results (waiting for running cells)
+/// and runs nothing itself, so new or changed code stays listed and unrun, by default and with
+/// the setting on. Over real HTTP, as an agent calls it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agents_run_never_approves_code() {
+    use std::sync::Arc;
+    for setting in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let base = python_base();
+        let (mut s, rx) = session(dir.path(), base.as_ref());
+        let mut prefs = s.prefs().clone();
+        prefs.run_code_runs_new_code = setting;
+        s.set_prefs(prefs).unwrap();
+        open_a_changed_copy(dir.path(), &mut s).await;
+        // The page shows the document: its approved code runs on its own (the tool waits for it).
+        s.results(&At::default()).await.unwrap();
+        if base.is_some() {
+            assert!(wait_for(&rx, "KEPT", PyState::Done, 60), "approved code runs on its own");
+        }
+        let shared = Arc::new(crate::applog::SessionLock::new(s));
+        let server = cruncha_mcp::http::serve(crate::agents::AppBackend(shared.clone(), "ai:test".into(), None, None))
+            .await
+            .unwrap();
+        let (url, auth) = (server.url.clone(), format!("Bearer {}", server.token));
+        let errors = tokio::task::spawn_blocking(move || {
+            let mut c = cruncha_agent::mcp::Client::connect_as(&url, vec![("Authorization".into(), auth)], "test-agent").unwrap().0;
+            let all = c.call("run", serde_json::json!({})).unwrap();
+            let some = c.call("run", serde_json::json!({ "cell_ids": ["NEW", "CHANGED"] })).unwrap();
+            (all.error, some.error)
+        })
+        .await
+        .unwrap();
+        assert_eq!(errors, (false, false), "the tool answers");
+        let mut s = shared.lock("test").await;
+        assert_eq!(unvetted(&s).await, ["CHANGED", "NEW"], "an agent's run approved code (setting {setting})");
+        if base.is_some() {
+            let r = s.results(&At::default()).await.unwrap();
+            assert_eq!(state(&r, "NEW"), Some(PyState::Edited), "an agent's run ran new code (setting {setting})");
+        }
+    }
+}

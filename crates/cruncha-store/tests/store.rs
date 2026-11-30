@@ -50,7 +50,7 @@ async fn commit_round_trips_all_fields_and_orders_by_key() {
     };
     let mut inline = calc("a1", "L = 3.1 m", &["L"], &[]);
     inline.parent_id = Some(prose.id.clone());
-    let m = calc("a2", "M = w L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]);
+    let m = calc("a2", "M = w × L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]);
     let w = calc("a1V", "w = 100 lbf/ft", &["w"], &[]);
 
     let v = store

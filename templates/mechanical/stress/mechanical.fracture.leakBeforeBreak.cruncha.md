@@ -23,9 +23,9 @@ locator = "Sec. 3-14 (p. 128), Eqs. 3-53 and 3-54 (thin-walled vessels); Sec. 5-
 
 [[tests]]
 name = "Ashby and Jones Ex. 34: 7.5 m vessel, 40 mm wall at 5.1 MN/m², 3000 cycles: proof test 8.97 MN/m²"
-source = "Ashby and Jones, Engineering Materials 1, 2nd ed., Appendix 1, Example 34 (p. 285), Lacewing Lab fracture_ashby_test: Kc 200 MPa·√m, A = 2.44 × 10⁻¹⁴ m/cycle per (MPa·√m)⁴; proof pressure 8.97 MN/m². Sy 1000 MPa is Fig. 16.6's pressure-vessel steel (the example gives none). By hand: σ = 5.1 × 3750/40 = 478.1 MPa; σ_LBB = 200/√(π·0.04) = 564.2 MPa; a* = (200/1000)²/π = 12.73 mm; plastic zone 200²/(2π·1000²) = 6.37 mm"
+source = "Ashby and Jones, Engineering Materials 1, 2nd ed., Appendix 1, Example 34 (p. 285), Lacewing Lab fracture_ashby_test: Kc 200 MPa·√m, A = 2.44 × 10⁻¹⁴ m/cycle per (MPa·√m)⁴; proof pressure 8.97 MN/m². Sy 1000 MPa is Fig. 16.6's pressure-vessel steel (the example gives none). By hand: σ = 5.1 × 3750/40 = 478.1 MPa; σ_LBB = 200/√(π·0.04) = 564.2 MPa; a* = (200/1000)²/π = 12.73 mm; plastic zone 200²/(2π·1000²) = 6.37 mm; general yield at 1000 × 40/3750 = 10.667 MN/m²; integrating da/dN = A(σ√(πa))⁴ from a₀ to a_c = 55.70 mm gives 1/a₀ = 1/a_c + N A π² σ⁴, a₀ = 17.950 mm, so σ_proof = 200/√(π a₀) = 842.21 MPa"
 inputs = { p = "5.1 MPa", r = "3.75 m", t = "40 mm", c_v = "1", K_Ic = "200 MPa·√m", S_y = "1000 MPa", Y = "1", S = "1", N_p = "3000", r_o = "2.44e-14 m", "ΔK_o" = "1 MPa·√m", m = "4" }
-expect = { "σ" = "478.125 MPa", "σ_LBB" = "564.19 MPa", a_y = "12.732 mm", r_p = "6.3662 mm", p_proof = "8.97 MPa", t_LBB = "28.727 mm" }
+expect = { "σ" = "478.125 MPa", "σ_LBB" = "564.19 MPa", a_y = "12.732 mm", r_p = "6.3662 mm", p_proof = "8.97 MPa", t_LBB = "28.727 mm", p_y = "10.6667 MPa", a_0 = "17.9502 mm", "σ_proof" = "842.21 MPa" }
 tolerance = "0.2%"
 checks = "pass"
 
@@ -96,15 +96,15 @@ S = 1_
 
 ```calc
 > Membrane stress in the wall (Shigley Eqs. 3-53, 3-54)
-σ = p r / (c_v t) = ?? MPa
+σ = p × r / (c_v × t) = ?? MPa
 > Crack that runs at the working stress, Yσ√(πa) = KIc
-a_c = (K_Ic / (Y σ))^2 / π = ?? mm
+a_c = (K_Ic / (Y × σ))^2 / π = ?? mm
 > Smallest crack that runs before the wall yields (Ashby and Jones Fig. 16.5)
-a_y = (K_Ic / (Y S_y))^2 / π = ?? mm
+a_y = (K_Ic / (Y × S_y))^2 / π = ?? mm
 > Pressure for general yield, over S
-p_y = S_y c_v t / (r S) = ?? MPa
+p_y = S_y × c_v × t / (r × S) = ?? MPa
 > Plastic zone at the crack tip when it runs (Ashby and Jones Eq. 14.2)
-r_p = K_Ic^2 / (2 π S_y^2) = ?? mm
+r_p = K_Ic^2 / (2 × π × S_y^2) = ?? mm
 ```
 
 If a_y is longer than the wall, a through crack still doesn't run at yield: the vessel yields before it breaks and leaks before it breaks even at yield.
@@ -113,11 +113,11 @@ If a_y is longer than the wall, a through crack still doesn't run at yield: the 
 
 ```calc
 > Largest stress at which a crack through the wall (a = t) does not run
-σ_LBB = K_Ic / (Y sqrt(π t)) = ?? MPa
+σ_LBB = K_Ic / (Y × sqrt(π × t)) = ?? MPa
 > Largest pressure for leak before break, over S
-p_LBB = σ_LBB c_v t / (r S) = ?? MPa
+p_LBB = σ_LBB × c_v × t / (r × S) = ?? MPa
 > Thinnest wall that leaks before it breaks at this pressure
-t_LBB = π (S Y p r / (c_v K_Ic))^2 = ?? mm
+t_LBB = π × (S × Y × p × r / (c_v × K_Ic))^2 = ?? mm
 ```
 
 ### Proof test for a fatigue life
@@ -144,21 +144,21 @@ With Y constant and K reaching KIc at a_c, the crack a₀ that grows to a_c in N
 
 ```calc
 > Largest crack that takes N_p cycles to grow to the critical size
-a_0 = { a_c exp(-N_p r_o (K_Ic / ΔK_o)^2 / a_c) if m == 2; a_c (1 - N_p (1 - m / 2) r_o (K_Ic / ΔK_o)^m / a_c)^(1 / (1 - m / 2)) otherwise } = ?? mm
+a_0 = { a_c × exp(-N_p × r_o × (K_Ic / ΔK_o)^2 / a_c) if m == 2; a_c × (1 - N_p × (1 - m / 2) × r_o × (K_Ic / ΔK_o)^m / a_c)^(1 / (1 - m / 2)) otherwise } = ?? mm
 > Proof-test stress that breaks any vessel with a longer crack
-σ_proof = K_Ic / (Y sqrt(π a_0)) = ?? MPa
+σ_proof = K_Ic / (Y × sqrt(π × a_0)) = ?? MPa
 > Proof-test pressure
-p_proof = σ_proof c_v t / r = ?? MPa
+p_proof = σ_proof × c_v × t / r = ?? MPa
 ```
 
 ### Checks
 
 ```calc {description="Leak before break: a crack through the wall does not run"}
-@test S σ ≤ σ_LBB
+@test S × σ ≤ σ_LBB
 ```
 
 ```calc {description="No general yield at the working pressure"}
-@test S σ ≤ S_y
+@test S × σ ≤ S_y
 ```
 
 ```calc {description="The proof test does not yield the vessel"}

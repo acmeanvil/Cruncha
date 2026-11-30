@@ -30,7 +30,7 @@ locator = "Ball and Roller Bearings (ANSI/ABMA Std 9 and 11): Tables 26, 28, 31,
 name = "Shigley Ex. 11-4: SKF 6210 deep groove bearing, Fr 500 lbf, Fa 400 lbf, 720 rev/min"
 source = "Lacewing Lab rolling_bearings_test, after Shigley 10th Example 11-4: C10 = 7900 lbf, C0 = 4450 lbf; Table 11-1 at Fa/C0 = 0.090 gives e = 0.285, X2 = 0.56, Y2 = 1.527; Fa/Fr = 0.8 > e so Fe = 0.56 × 500 + 1.527 × 400 = 890.8 lbf and L10 = (7900/890.8)³ × 10⁶ rev = 16 150 h at 720 rev/min (the book, 16 146 unrounded). A 10 000 h life at 90 % needs C10 = 6749 lbf"
 inputs = { kind = "1", C_10 = "7900 lbf", C_0 = "4450 lbf", F_r = "500 lbf", F_a = "400 lbf", V = "1", e = "0.285", X_2 = "0.56", Y_2 = "1.527", a_f = "1", n = "720 rpm", L_D = "10000 h", R_D = "0.90" }
-expect = { F_e = "890.8 lbf", "L_(10,h)" = "16150 h", C_req = "6749 lbf" }
+expect = { p = "3", n_r = "720 1/min", X = "0.56", Y = "1.527", F_e = "890.8 lbf", F_D = "890.8 lbf", "L_(10,h)" = "16150 h", C_req = "6749 lbf" }
 tolerance = "0.05%"
 checks = "pass"
 
@@ -62,7 +62,7 @@ checks = "pass"
 name = "Hand check: a 6210 under 5 kN radial at 1500 rev/min, 20 kh at 95 %"
 source = "By hand: C10 = 35.1 kN, C0 = 19.6 kN (Shigley Table 11-2, 02-50), Fe = 5 kN: L10 = 7.02³ × 10⁶ = 345.94841e6 rev = 3843.8712 h; xD = 1800, C10 needed = 5000 × (1800/(0.02 + 4.439 ln(1/0.95)^(1/1.483)))^(1/3) = 71364.813 N; R = 0.28411459; with a1 = 0.64 (ISO 281, 95 %) Lnm = 221.40698e6 rev; P0 = 5 kN, s0 = 3.92. The bearing is far too small for the life"
 inputs = { kind = "1", C_10 = "35.1 kN", C_0 = "19.6 kN", F_r = "5 kN", F_a = "0 kN", a_f = "1", n = "1500 rpm", L_D = "20000 h", R_D = "0.95", a_1 = "0.64" }
-expect = { F_e = "5 kN", L_10 = "345.94841e6", "L_(10,h)" = "3843.8712 h", x_D = "1800", C_req = "71364.813 N", R = "0.28411459", L_nm = "221.40698e6", P_0 = "5 kN", s_0 = "3.92" }
+expect = { F_e = "5 kN", L_10 = "345.94841e6", "L_(10,h)" = "3843.8712 h", x_D = "1800", C_req = "71364.813 N", R = "0.28411459", L_nm = "221.40698e6", "L_(nm,h)" = "2460.07757 h", F_D = "5 kN", n_r = "1500 1/min", P_0 = "5 kN", s_0 = "3.92" }
 tolerance = "1e-6"
 checks = "fail"
 +++
@@ -151,13 +151,13 @@ a_f = 1_
 
 ```calc
 > Radial factor in use
-X = {X_1 if F_a ≤ e V F_r; X_2 otherwise} = ??
+X = {X_1 if F_a ≤ e × V × F_r; X_2 otherwise} = ??
 > Axial factor in use
-Y = {Y_1 if F_a ≤ e V F_r; Y_2 otherwise} = ??
+Y = {Y_1 if F_a ≤ e × V × F_r; Y_2 otherwise} = ??
 > Dynamic equivalent load, Eq. 11-12
-F_e = X V F_r + Y F_a = ?? lbf
+F_e = X × V × F_r + Y × F_a = ?? lbf
 > Design load with the application factor
-F_D = a_f F_e = ?? lbf
+F_D = a_f × F_e = ?? lbf
 ```
 
 ### Rating life
@@ -170,9 +170,9 @@ Cruncha's rpm is an angular speed (2π radians a revolution), so the revolutions
 
 ```calc
 > Revolutions per unit time
-n_r = n / (2 π) = ?? 1/min
+n_r = n / (2 × π) = ?? 1/min
 > Rating life in revolutions, Eq. 11-3
-L_10 = L_R (C_10 / F_D)^p = ??
+L_10 = L_R × (C_10 / F_D)^p = ??
 > Rating life in hours at the speed
 L_(10,h) = L_10 / n_r = ?? h
 ```
@@ -191,11 +191,11 @@ R_D = 0.90_
 
 ```calc
 > Design life in rating lives
-x_D = L_D n_r / L_R = ??
+x_D = L_D × n_r / L_R = ??
 > Catalogue rating the design life needs, Eq. 11-9
-C_req = F_D (x_D / (x_0 + (θ - x_0) ln(1 / R_D)^(1 / b_W)))^(1 / p) = ?? lbf
+C_req = F_D × (x_D / (x_0 + (θ - x_0) × ln(1 / R_D)^(1 / b_W)))^(1 / p) = ?? lbf
 > Life measure the bearing reaches at the design load
-x_R = x_D (F_D / C_10)^p = ??
+x_R = x_D × (F_D / C_10)^p = ??
 > Reliability at the design life, Eq. 11-21
 R = exp(-(max(x_R - x_0, 0) / (θ - x_0))^b_W) = ??
 ```
@@ -214,7 +214,7 @@ a_ISO = 1_
 
 ```calc
 > Modified rating life, ISO 281
-L_nm = a_1 a_ISO L_10 = ??
+L_nm = a_1 × a_ISO × L_10 = ??
 > In hours at the speed
 L_(nm,h) = L_nm / n_r = ?? h
 ```
@@ -237,7 +237,7 @@ s_(0,min) = 1_
 
 ```calc
 > Static equivalent load
-P_0 = max(F_r, X_0 F_r + Y_0 F_a) = ?? lbf
+P_0 = max(F_r, X_0 × F_r + Y_0 × F_a) = ?? lbf
 > Static safety factor
 s_0 = C_0 / P_0 = ??
 ```

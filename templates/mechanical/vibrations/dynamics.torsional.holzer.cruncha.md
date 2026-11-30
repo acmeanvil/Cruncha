@@ -31,6 +31,14 @@ inputs = { I = "[150; 600] lbf·in·s²", k = "[10200] kip·in/rad", "ω_max" = 
 expect = { "ω_1" = "291.5476 rad/s", N_m = "1", s = "0.08" }
 tolerance = "1e-4"
 checks = "fail"
+
+[[tests]]
+name = "Hand check: three disks, the template's opening values, by the eigenproblem"
+source = "By hand, not by Holzer's march: the free-free stiffness and inertia matrices of disks 0.5, 0.8, 2.0 kg·m² on shafts of 80 and 50 kN·m/rad; det(K − ω²M) = 0 less its zero root is a quadratic in ω², giving ω = 238.22202 and 539.21264 rad/s (f1 = 37.914213 Hz; the two ω² add to the trace of M⁻¹K, 347 500 s⁻²); each mode shape is the null vector of K − ω²M (a cross product of two of its rows), scaled to 1 at the first disk: [1; 0.64531417; −0.50812567] and [1; −0.81718917; 0.076875668] (Python)"
+inputs = { I = "[0.5; 0.8; 2.0] kg·m²", k = "[80000; 50000] N·m/rad", "ω_max" = "1000 rad/s", "ω_f" = "100 rad/s" }
+expect = { "ω" = "[238.222024; 539.212636] rad/s", N_m = "2", f_1 = "37.9142127 Hz", "β_1" = "[1; 0.645314169; -0.508125668]", "β_2" = "[1; -0.817189169; 0.0768756677]" }
+tolerance = "1e-6"
+checks = "pass"
 +++
 
 ## Torsional vibration by Holzer's method
@@ -58,10 +66,10 @@ k = [80000; 50000] N·m/rad_
 ```calc
 function holzerRemainder(I, k, w)
     β = 1
-    T = 0 I[1] w^2
+    T = 0 * I[1] * w^2
     n = length(I)
     for i in 1:n
-        T = roundSig(T + I[i] w^2 β, 15)
+        T = roundSig(T + I[i] * w^2 * β, 15)
         if i < n
             β = roundSig(β - T / k[i], 15)
         end
@@ -73,11 +81,11 @@ end
 ```calc
 function holzerShape(I, k, w)
     β = 1
-    T = 0 I[1] w^2
+    T = 0 * I[1] * w^2
     v = [1]
     n = length(I)
     for i in 1:n
-        T = roundSig(T + I[i] w^2 β, 15)
+        T = roundSig(T + I[i] * w^2 * β, 15)
         if i < n
             β = roundSig(β - T / k[i], 15)
             v = vcat(v, β)
@@ -95,7 +103,7 @@ function holzerModes(I, k, wmax)
     w_0 = wmax / steps / 1000
     r_0 = holzerRemainder(I, k, w_0)
     for i in 1:steps
-        w_1 = wmax i / steps
+        w_1 = wmax * i / steps
         r_1 = holzerRemainder(I, k, w_1)
         if sign(r_0) ≠ sign(r_1)
             a = w_0
@@ -113,15 +121,15 @@ function holzerModes(I, k, wmax)
             end
             count = count + 1
             if count == 1
-                out = [(a + b) / (2 wmax)]
+                out = [(a + b) / (2 * wmax)]
             else
-                out = vcat(out, (a + b) / (2 wmax))
+                out = vcat(out, (a + b) / (2 * wmax))
             end
         end
         w_0 = w_1
         r_0 = r_1
     end
-    return out wmax
+    return out * wmax
 end
 ```
 
@@ -136,7 +144,7 @@ end
 N_m = length(ω) = ??
 > First (lowest elastic) natural frequency
 ω_1 = ω[1] = ?? rad/s
-f_1 = ω_1 / (2 π) = ?? Hz
+f_1 = ω_1 / (2 × π) = ?? Hz
 ```
 
 ```calc {description="Second natural frequency"}

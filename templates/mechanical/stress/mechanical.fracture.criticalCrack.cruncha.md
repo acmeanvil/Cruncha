@@ -115,7 +115,7 @@ n_d = 1.5_
 
 ```calc
 > Stress intensity, Juvinall Eq. 6.1, Shigley Eq. 5-37
-K_I = Y σ sqrt(π c) = ?? MPa·√m
+K_I = Y × σ × sqrt(π × c) = ?? MPa·√m
 > Safety factor against fast fracture, Shigley Eq. 5-38
 n = K_Ic / K_I = ??
 ```
@@ -124,11 +124,11 @@ n = K_Ic / K_I = ??
 
 ```calc
 > Nominal stress at which this crack runs, Juvinall Eq. 6.2
-σ_c = K_Ic / (Y sqrt(π c)) = ?? MPa
+σ_c = K_Ic / (Y × sqrt(π × c)) = ?? MPa
 > Largest crack the applied stress allows (Y constant)
-c_cr = (K_Ic / (Y σ))^2 / π = ?? mm
+c_cr = (K_Ic / (Y × σ))^2 / π = ?? mm
 > Toughness this crack needs for the design factor
-K_(Ic,req) = n_d K_I = ?? MPa·√m
+K_(Ic,req) = n_d × K_I = ?? MPa·√m
 ```
 
 If σ_c is above S_y, the part yields before the crack runs, and yielding governs.
@@ -136,7 +136,7 @@ If σ_c is above S_y, the part yields before the crack runs, and yielding govern
 ### Plane strain
 
 ```calc {description="Thickness for plane strain, ASTM E399: thinner parts are tougher than KIc"}
-B_min = 2.5 (K_Ic / S_y)^2 = ?? mm
+B_min = 2.5 × (K_Ic / S_y)^2 = ?? mm
 ```
 
 ### Check

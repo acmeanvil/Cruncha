@@ -46,7 +46,7 @@ checks = "pass"
 name = "Hand check: Problem 3-133 exactly"
 source = "By hand (Eqs. 3-68 to 3-72, scanned and refined for the peak): Δ = 2(1 − 0.292²)/207e9 = 8.838029e-12 1/Pa, a = ∛(3/8 × Δ/(2/0.03)) = 3.6769917e-5 m, pmax = 3/(2πa²) = 353.14746 MPa, pmean = 235.43164 MPa, δ = 1.040∛(Δ² × 66.667) = 1.8026297e-7 m, k = 1.5/δ = 8.3211763e6 N/m, τmax = 110.13439 MPa at z/a = 0.478212, σ′max = 220.26878 MPa"
 inputs = { E_1 = "207 GPa", "ν_1" = "0.292", E_2 = "207 GPa", "ν_2" = "0.292", F = "1 N", d_1 = "30 mm", d_2 = "30 mm", body_2 = "1" }
-expect = { "Δ" = "8.838029e-12 1/Pa", a = "3.6769917e-5 m", p_max = "353.14746 MPa", p_mean = "235.43164 MPa", "δ" = "1.8026297e-7 m", k_c = "8.3211763e6 N/m", "τ_max" = "110.13439 MPa", "ζ_τ" = "0.478212", "σ_vm" = "220.26878 MPa" }
+expect = { "Δ" = "8.838029e-12 1/Pa", a = "3.6769917e-5 m", p_max = "353.14746 MPa", p_mean = "235.43164 MPa", "δ" = "1.8026297e-7 m", k_c = "8.3211763e6 N/m", "τ_max" = "110.13439 MPa", "ζ_τ" = "0.478212", "σ_vm" = "220.26878 MPa", "z_τ" = "0.017583830 mm" }
 tolerance = "2e-5"
 checks = "pass"
 
@@ -115,20 +115,20 @@ s_d = {1 / d_1 + 1 / d_2 if body_2 == 1; 1 / d_1 if body_2 == 2; 1 / d_1 - 1 / d
 
 ```calc
 > Radius of the circular contact, Eq. 3-68
-a = (3 F / 8 · Δ / s_d)^(1/3) = ?? mm
+a = (3 × F / 8 · Δ / s_d)^(1/3) = ?? mm
 > Maximum contact pressure, Eq. 3-69
-p_max = 3 F / (2 π a^2) = ?? MPa
+p_max = 3 × F / (2 × π × a^2) = ?? MPa
 > Mean contact pressure, 2/3 of the maximum
-p_mean = F / (π a^2) = ?? MPa
+p_mean = F / (π × a^2) = ?? MPa
 ```
 
 The approach δ is how much closer two points far from the contact come (Roark Table 14.1 case 1, with K_D = 1/s_d and C_E = Δ). The contact stiffens as the load grows, F ∝ δ^1.5 (RP-1105 Eq. 45), so its tangent stiffness at this load is 1.5F/δ.
 
 ```calc
 > Approach of the two bodies, Roark Table 14.1 case 1
-δ = 1.040 (F^2 Δ^2 s_d)^(1/3) = ?? µm
+δ = 1.040 × (F^2 × Δ^2 × s_d)^(1/3) = ?? µm
 > Tangent contact stiffness at this load
-k_c = 1.5 F / δ = ?? N/mm
+k_c = 1.5 × F / δ = ?? N/mm
 ```
 
 ### Stresses below the surface
@@ -142,7 +142,7 @@ body_z = 1_
 ```calc
 function sphereShear(ζ, ν)
     r = max(ζ, 1e-12)
-    σ_x = -((1 - r atan(1 / r)) (1 + ν) - 1 / (2 (1 + r^2)))
+    σ_x = -((1 - r * atan(1 / r)) * (1 + ν) - 1 / (2 * (1 + r^2)))
     σ_z = -1 / (1 + r^2)
     return abs(σ_x - σ_z) / 2
 end
@@ -154,10 +154,10 @@ function peakDepth(ν)
     ζ_b = 0
     k = 0
     while k ≤ 600
-        g = sphereShear(3 k / 600, ν)
+        g = sphereShear(3 * k / 600, ν)
         if g > best
             best = g
-            ζ_b = 3 k / 600
+            ζ_b = 3 * k / 600
         end
         k = k + 1
     end
@@ -165,8 +165,8 @@ function peakDepth(ν)
     hi = ζ_b + 0.005
     k = 0
     while k < 60
-        m_1 = roundSig(hi - 0.6180339887 (hi - lo), 15)
-        m_2 = roundSig(lo + 0.6180339887 (hi - lo), 15)
+        m_1 = roundSig(hi - 0.6180339887 * (hi - lo), 15)
+        m_2 = roundSig(lo + 0.6180339887 * (hi - lo), 15)
         if sphereShear(m_1, ν) > sphereShear(m_2, ν)
             hi = m_2
         else
@@ -184,9 +184,9 @@ end
 > Depth of the largest shear, as a fraction of a
 ζ_τ = peakDepth(ν_z) = ??
 > Largest shear stress on the axis, Eq. 3-72
-τ_max = p_max sphereShear(ζ_τ, ν_z) = ?? MPa
+τ_max = p_max × sphereShear(ζ_τ, ν_z) = ?? MPa
 > Its depth below the surface
-z_τ = ζ_τ a = ?? mm
+z_τ = ζ_τ × a = ?? mm
 > Largest von Mises stress on the axis, Eq. 5-12 with σ_x = σ_y
-σ_vm = 2 τ_max = ?? MPa
+σ_vm = 2 × τ_max = ?? MPa
 ```

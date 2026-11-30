@@ -20,7 +20,7 @@ mod anthropic;
 pub mod bridge;
 mod demo;
 mod llm;
-mod mcp;
+pub mod mcp;
 mod provider;
 mod skills;
 mod tools;

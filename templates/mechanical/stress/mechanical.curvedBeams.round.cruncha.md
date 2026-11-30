@@ -32,7 +32,7 @@ tolerance = "0.01%"
 name = "The same ring under 1000 lbf·in"
 source = "By hand: A = π in², ci = 0.914 214 in, co = 1.085 786 in; σi = 1000 × 0.914 214/(π × 0.085 786 × 2) = 1696.09 psi, σo = −1000 × 1.085 786/(π × 0.085 786 × 4) = −1007.20 psi; Mc/I = 1000 × 1/(π/4) = 1273.24 psi, Ki = 1.332 11, Ko = 0.791 05."
 inputs = { d = "2 in", r_i = "2 in", M = "1000 lbf·in", F = "0 lbf" }
-expect = { "σ_i" = "1696.09 psi", "σ_o" = "-1007.20 psi", K_i = "1.332107", K_o = "0.791053" }
+expect = { A = "3.14159265 in^2", r_c = "3 in", c_i = "0.91421356 in", c_o = "1.08578644 in", "σ_i" = "1696.09 psi", "σ_o" = "-1007.20 psi", K_i = "1.332107", K_o = "0.791053" }
 tolerance = "1e-5"
 +++
 
@@ -70,11 +70,11 @@ R = d / 2 = ?? in
 > Radius of the outer fibre
 r_o = r_i + d = ?? in
 > Area
-A = π R^2 = ?? in²
+A = π × R^2 = ?? in²
 > Radius of the centroidal axis
 r_c = r_i + R = ?? in
 > Radius of the neutral axis, Table 3-4
-r_n = R^2 / (2 (r_c - sqrt(r_c^2 - R^2))) = ?? in
+r_n = R^2 / (2 × (r_c - sqrt(r_c^2 - R^2))) = ?? in
 > Distance from the centroidal to the neutral axis
 e = r_c - r_n = ?? in
 > Neutral axis to inner fibre
@@ -87,22 +87,22 @@ c_o = r_o - r_n = ?? in
 
 ```calc
 > Inner fibre stress, Eq. 3-65 with F/A
-σ_i = F / A + M c_i / (A e r_i) = ?? psi
+σ_i = F / A + M × c_i / (A × e × r_i) = ?? psi
 > Outer fibre stress
-σ_o = F / A - M c_o / (A e r_o) = ?? psi
+σ_o = F / A - M × c_o / (A × e × r_o) = ?? psi
 ```
 
 ### Against straight-beam theory
 
 ```calc
 > Second moment of area about the centroidal axis
-I = π R^4 / 4 = ?? in⁴
+I = π × R^4 / 4 = ?? in⁴
 > Shigley's approximation e ≈ I/(r_c A), Eq. 3-66
-e_approx = I / (r_c A) = ?? in
+e_approx = I / (r_c × A) = ?? in
 > Straight-beam bending stress M c/I at the inner fibre
-σ_st = M R / I = ?? psi
+σ_st = M × R / I = ?? psi
 > Curvature factor, inner fibre, Eq. 4.11
-K_i = (c_i / (A e r_i)) / (R / I) = ??
+K_i = (c_i / (A × e × r_i)) / (R / I) = ??
 > Curvature factor, outer fibre
-K_o = (c_o / (A e r_o)) / (R / I) = ??
+K_o = (c_o / (A × e × r_o)) / (R / I) = ??
 ```

@@ -31,6 +31,14 @@ inputs = { q = "20 N/m", l = "100 m", d = "15 m", s_c = "5.0721969 m" }
 expect = { H = "5000 N", V_A = "257.82058 N", V_B = "1777.7674 N", T_B = "5306.6427 N", S = "101.7794 m" }
 tolerance = "1e-6"
 checks = "pass"
+[[tests]]
+name = "2 m of sag over 60 m with B 8 m below A, 15 N/m: the low point beyond B"
+source = "Other method (scipy): a found by root-finding the sag, where the sag of each trial is the numerically maximised depth under the chord, and x₀ by root-finding the height relation a(cosh((l − x₀)/a) − cosh(x₀/a)) = d; the length from S² − d² = (2a sinh(l/2a))²: a = 227.31128 m, H = 3409.6693 N, x₀ = 60.132041 m (beyond B, so the low point isn't in the span and B is lowest), VA = 912.5375 N, VB = −1.9806225 N (B is pulled down), S = 60.703792 m"
+basis = "other-method"
+inputs = { q = "15 N/m", l = "60 m", d = "-8 m", s_c = "2 m" }
+expect = { H = "3409.669253 N", a = "227.3112835 m", x_0 = "60.13204149 m", V_A = "912.537496 N", V_B = "-1.980622511 N", T_A = "3529.669828 N", T_B = "3409.669828 N", "θ_A" = "14.98305631°", "θ_B" = "-0.03328220116°", S = "60.70379157 m", s = "2 m", s_low = "0 m", s_par = "1.979664155 m" }
+tolerance = "1e-6"
+checks = "pass"
 +++
 
 ## Catenary from its sag
@@ -64,25 +72,25 @@ The sag decreases steadily as H grows, so H is found by bisection (on a log scal
 ```calc
 function chordSag(q, l, d, H)
     a = H / q
-    x0 = l / 2 - a asinh(d / (2 a sinh(l / (2 a))))
-    xs = min(l, max(0, x0 + a asinh(d / l)))
-    return d xs / l - a (cosh((xs - x0) / a) - cosh(x0 / a))
+    x0 = l / 2 - a * asinh(d / (2 * a * sinh(l / (2 * a))))
+    xs = min(l, max(0, x0 + a * asinh(d / l)))
+    return d * xs / l - a * (cosh((xs - x0) / a) - cosh(x0 / a))
 end
 ```
 
 ```calc
 function tensionForSag(q, l, d, s)
-    lo = q l / 40
-    hi = q l 1e7
+    lo = q * l / 40
+    hi = q * l * 1e7
     for i in 1:100
-        m = roundSig(sqrt(lo hi), 15)
+        m = roundSig(sqrt(lo * hi), 15)
         if chordSag(q, l, d, m) > s
             lo = m
         else
             hi = m
         end
     end
-    return sqrt(lo hi)
+    return sqrt(lo * hi)
 end
 ```
 
@@ -98,7 +106,7 @@ The low point sits at x₀ = l/2 − a·asinh(d/(2a·sinh(l/2a))) from A; it lie
 > Catenary parameter, the radius of curvature at the low point
 a = H / q = ?? m
 > Low point, horizontally from A
-x_0 = l / 2 - a asinh(d / (2 a sinh(l / (2 a)))) = ?? m
+x_0 = l / 2 - a × asinh(d / (2 × a × sinh(l / (2 × a)))) = ?? m
 ```
 
 ### End reactions
@@ -107,9 +115,9 @@ The support pulls along the cable, so its vertical component is H times the slop
 
 ```calc
 > Vertical force at A (up positive)
-V_A = H sinh(x_0 / a) = ?? N
+V_A = H × sinh(x_0 / a) = ?? N
 > Vertical force at B (up positive)
-V_B = H sinh((l - x_0) / a) = ?? N
+V_B = H × sinh((l - x_0) / a) = ?? N
 > Total tension at A
 T_A = sqrt(H^2 + V_A^2) = ?? N
 > Total tension at B
@@ -126,20 +134,20 @@ The sag below the chord is the largest depth under the straight line from A to B
 
 ```calc
 > Cable length between the supports, (V_A + V_B)/q
-S = a (sinh((l - x_0) / a) + sinh(x_0 / a)) = ?? m
+S = a × (sinh((l - x_0) / a) + sinh(x_0 / a)) = ?? m
 > Where the sag below the chord is greatest, from A
-x_s = max(0 'm', min(l, x_0 + a asinh(d / l))) = ?? m
+x_s = max(0 'm', min(l, x_0 + a × asinh(d / l))) = ?? m
 > Sag below the chord
-s = d x_s / l - a (cosh((x_s - x_0) / a) - cosh(x_0 / a)) = ?? m
+s = d × x_s / l - a × (cosh((x_s - x_0) / a) - cosh(x_0 / a)) = ?? m
 > Depth of the low point below the lower support (0 when the low point is outside the span)
-s_low = { min(0 'm', d) - a (1 - cosh(x_0 / a)) if 0 'm' ≤ x_0 ≤ l; 0 'm' otherwise } = ?? m
+s_low = { min(0 'm', d) - a × (1 - cosh(x_0 / a)) if 0 'm' ≤ x_0 ≤ l; 0 'm' otherwise } = ?? m
 ```
 
 For comparison, a load uniform per horizontal length hangs as a parabola with mid-span sag ql²/8H (Den Hartog Fig. 69). For level supports it is a little smaller than the catenary's: about 0.1 % at sag/span 1/32 and 2 % at 1/8, so it serves for ordinary lines.
 
 ```calc
 > Parabola's sag for level supports at the same H
-s_par = q l^2 / (8 H) = ?? m
+s_par = q × l^2 / (8 × H) = ?? m
 > How far the parabola's sag is below the catenary's (level supports)
 e_par = s / s_par - 1 = ??
 ```
@@ -147,5 +155,5 @@ e_par = s / s_par - 1 = ??
 ### Checks
 
 ```calc
-@test abs(s - s_c) < 1e-6 s_c
+@test abs(s - s_c) < 1e-6 × s_c
 ```

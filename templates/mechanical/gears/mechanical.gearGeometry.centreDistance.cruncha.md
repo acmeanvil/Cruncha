@@ -62,6 +62,13 @@ inputs = { m_n = "2 mm", "φ_n" = "20°", "ψ" = "0°", N_P = "17", N_G = "52", 
 expect = { "φ_w" = "19.885531°", B_t = "-0.0362709 mm" }
 tolerance = "1e-5"
 checks = "fail"
+[[tests]]
+name = "Hand check: helical 21/47, mn 2 mm, ψ 15°, shifts +0.25 and −0.05, at 71 mm"
+source = "By hand: mt = 2.0705524 mm, φt = 20.646896°, pb = 6.0870348 mm, ψb = 14.076095°, dP = 43.481600, dG = 97.315961, dbP = 40.688830, dbG = 91.065478, daP = 48.481600, daG = 101.115961, dfP = 39.481600, dfG = 92.115961 mm, a0 = 70.398780 mm; φw = acos(a0 cos φt/71) = 21.898313°, dwG = 2 × 71 × 47/68 = 98.147059 mm, twP = 3.5149718, twG = 2.8791073 mm, Bt = 0.1663056 mm (tight mesh at 70.791216 mm, so about 2 × 0.2088 × tan φw = 0.168 mm); Z = 8.6746494 mm, mp = 1.4251027, mF = 25 sin 15°/(2π) = 1.0298083, mN = π 2 cos 20°/(0.95 Z) = 0.7164570, largest tip radii 33.393050 and 52.672867 mm, fewest pinion teeth 13.118320"
+inputs = { m_n = "2 mm", "φ_n" = "20°", "ψ" = "15°", N_P = "21", N_G = "47", x_P = "0.25", x_G = "-0.05", k_a = "1", k_f = "1.25", F = "25 mm", a = "71 mm" }
+expect = { m_t = "2.070552361 mm", "φ_t" = "20.64689649°", p_b = "6.08703479 mm", "ψ_b" = "14.07609542°", m_G = "2.238095238", d_P = "43.48159958 mm", d_G = "97.31596096 mm", "d_(b,P)" = "40.68883038 mm", "d_(b,G)" = "91.06547751 mm", "d_(a,P)" = "48.48159958 mm", "d_(a,G)" = "101.115961 mm", "d_(f,P)" = "39.48159958 mm", "d_(f,G)" = "92.11596096 mm", "s_(n,P)" = "3.505562888 mm", "s_(n,G)" = "3.068798607 mm", "a₀" = "70.39878027 mm", "φ_w" = "21.89831254°", "d_(w,P)" = "43.85294118 mm", "d_(w,G)" = "98.14705882 mm", "t_(w,P)" = "3.514971793 mm", "t_(w,G)" = "2.879107293 mm", B_t = "0.166305573 mm", Z = "8.674649414 mm", m_p = "1.425102651", m_F = "1.02980826", m_N = "0.7164570289", "r_(a,max,P)" = "33.39305044 mm", "r_(a,max,G)" = "52.67286671 mm", "N_(P,min)" = "13.11831979" }
+tolerance = "1e-8"
+checks = "pass"
 +++
 
 ## Spur and helical gear pair at a given centre distance
@@ -120,11 +127,11 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Transverse base pitch, Eq. 13-7
-p_b = π m_t cos(φ_t) = ?? in
+p_b = π × m_t × cos(φ_t) = ?? in
 > Normal base pitch, Eq. 14-24
-p_N = π m_n cos(φ_n) = ?? in
+p_N = π × m_n × cos(φ_n) = ?? in
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Gear ratio
 m_G = N_G / N_P = ??
 ```
@@ -135,20 +142,20 @@ The normal tooth thickness on the standard pitch circle is half the normal pitch
 
 ```calc
 > Pitch diameters, Eq. 13-2
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Base diameters, Eq. 13-6
-d_(b,P) = d_P cos(φ_t) = ?? in
-d_(b,G) = d_G cos(φ_t) = ?? in
+d_(b,P) = d_P × cos(φ_t) = ?? in
+d_(b,G) = d_G × cos(φ_t) = ?? in
 > Tip (outside) diameters
-d_(a,P) = d_P + 2 (k_a + x_P) m_n = ?? in
-d_(a,G) = d_G + 2 (k_a + x_G) m_n = ?? in
+d_(a,P) = d_P + 2 × (k_a + x_P) × m_n = ?? in
+d_(a,G) = d_G + 2 × (k_a + x_G) × m_n = ?? in
 > Root diameters
-d_(f,P) = d_P - 2 (k_f - x_P) m_n = ?? in
-d_(f,G) = d_G - 2 (k_f - x_G) m_n = ?? in
+d_(f,P) = d_P - 2 × (k_f - x_P) × m_n = ?? in
+d_(f,G) = d_G - 2 × (k_f - x_G) × m_n = ?? in
 > Normal tooth thicknesses on the standard pitch circle
-s_(n,P) = m_n (π / 2 + 2 x_P tan(φ_n)) = ?? in
-s_(n,G) = m_n (π / 2 + 2 x_G tan(φ_n)) = ?? in
+s_(n,P) = m_n × (π / 2 + 2 × x_P × tan(φ_n)) = ?? in
+s_(n,G) = m_n × (π / 2 + 2 × x_G × tan(φ_n)) = ?? in
 ```
 
 ### Operating centre distance
@@ -159,17 +166,17 @@ a = 3.99 in_
 
 ```calc
 > Standard centre distance
-a_0 = (N_P + N_G) m_t / 2 = ?? in
+a_0 = (N_P + N_G) × m_t / 2 = ?? in
 > Operating transverse pressure angle (exactly φ_t at the standard centres, where acos(cos φ_t) would leave a rounding error)
-φ_w = {φ_t if a == a_0; acos(a_0 cos(φ_t) / a) otherwise} = ?? °
+φ_w = {φ_t if a == a_0; acos(a_0 × cos(φ_t) / a) otherwise} = ?? °
 > Operating pitch diameters
-d_(w,P) = 2 a N_P / (N_P + N_G) = ?? in
-d_(w,G) = d_(w,P) m_G = ?? in
+d_(w,P) = 2 × a × N_P / (N_P + N_G) = ?? in
+d_(w,G) = d_(w,P) × m_G = ?? in
 > Transverse tooth thicknesses on the operating pitch circles, AGMA 2002 Eq. 4.8
-t_(w,P) = d_(w,P) (s_(n,P) / (cos(ψ) d_P) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
-t_(w,G) = d_(w,G) (s_(n,G) / (cos(ψ) d_G) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
+t_(w,P) = d_(w,P) × (s_(n,P) / (cos(ψ) × d_P) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
+t_(w,G) = d_(w,G) × (s_(n,G) / (cos(ψ) × d_G) + tan(φ_t) - φ_t - tan(φ_w) + φ_w) = ?? in
 > Transverse circular backlash on the operating pitch circles
-B_t = π d_(w,P) / N_P - t_(w,P) - t_(w,G) = ?? in
+B_t = π × d_(w,P) / N_P - t_(w,P) - t_(w,G) = ?? in
 ```
 
 ### Contact ratios and load sharing
@@ -178,13 +185,13 @@ The length of the line of action in the transverse plane is Shigley's Eq. 14-25 
 
 ```calc
 > Length of the line of action, Eq. 14-25
-Z = sqrt((d_(a,P) / 2)^2 - (d_(b,P) / 2)^2) + sqrt((d_(a,G) / 2)^2 - (d_(b,G) / 2)^2) - a sin(φ_w) = ?? in
+Z = sqrt((d_(a,P) / 2)^2 - (d_(b,P) / 2)^2) + sqrt((d_(a,G) / 2)^2 - (d_(b,G) / 2)^2) - a × sin(φ_w) = ?? in
 > Transverse contact ratio, Eq. 13-9
 m_p = Z / p_b = ??
 > Face contact ratio, Eq. 14-19 (F/p_x)
-m_F = F sin(ψ) / (π m_n) = ??
+m_F = F × sin(ψ) / (π × m_n) = ??
 > Load-sharing ratio, Eq. 14-21
-m_N = {1 if ψ == 0; p_N / (0.95 Z) otherwise} = ??
+m_N = {1 if ψ == 0; p_N / (0.95 × Z) otherwise} = ??
 ```
 
 ### Interference
@@ -193,11 +200,11 @@ A tip that reaches past the mate's interference point, where the line of action 
 
 ```calc
 > Largest pinion tip radius free of interference, Juvinall Eq. 15.8
-r_(a,max,P) = sqrt((d_(b,P) / 2)^2 + (a sin(φ_w))^2) = ?? in
+r_(a,max,P) = sqrt((d_(b,P) / 2)^2 + (a × sin(φ_w))^2) = ?? in
 > Largest gear tip radius free of interference
-r_(a,max,G) = sqrt((d_(b,G) / 2)^2 + (a sin(φ_w))^2) = ?? in
+r_(a,max,G) = sqrt((d_(b,G) / 2)^2 + (a × sin(φ_w))^2) = ?? in
 > Fewest pinion teeth without interference, unshifted, Eq. 13-22
-N_(P,min) = 2 k_a cos(ψ) / ((1 + 2 m_G) sin(φ_t)^2) (m_G + sqrt(m_G^2 + (1 + 2 m_G) sin(φ_t)^2)) = ??
+N_(P,min) = 2 × k_a × cos(ψ) / ((1 + 2 × m_G) × sin(φ_t)^2) × (m_G + sqrt(m_G^2 + (1 + 2 × m_G) × sin(φ_t)^2)) = ??
 ```
 
 ### Checks

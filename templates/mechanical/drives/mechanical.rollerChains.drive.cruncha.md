@@ -128,17 +128,17 @@ p_in = p / (1 'in') = ??
 > Speed in rev/min
 n_rpm = n_1 / (1 'rpm') = ??
 > Link-plate limited power, 17 teeth, Eq. 17-32
-H_1 = a_p 17^1.08 n_rpm^0.9 p_in^(3 - 0.07 p_in) × 1 'hp' = ?? hp
+H_1 = a_p × 17^1.08 × n_rpm^0.9 × p_in^(3 - 0.07 × p_in) × 1 'hp' = ?? hp
 > Roller-bushing limited power, 17 teeth, Eq. 17-33
-H_2 = 1000 K_r (17 / n_rpm)^1.5 p_in^0.8 × 1 'hp' = ?? hp
+H_2 = 1000 × K_r × (17 / n_rpm)^1.5 × p_in^0.8 × 1 'hp' = ?? hp
 > Tooth correction factor, Table 17-22
 K_1 = {(N_1 / 17)^1.08 if H_2 ≥ H_1; (N_1 / 17)^1.5 otherwise} = ??
 > Allowable power, Eq. 17-37
-H_a = K_1 K_2 H_tab = ?? hp
+H_a = K_1 × K_2 × H_tab = ?? hp
 > Design power, Eq. 17-38
-H_d = H_nom K_s n_d = ?? hp
+H_d = H_nom × K_s × n_d = ?? hp
 > Factor of safety
-n_fs = H_a / (H_nom K_s) = ??
+n_fs = H_a / (H_nom × K_s) = ??
 ```
 
 ### Length and centre distance
@@ -147,13 +147,13 @@ The chain length is Eq. 17-34 rounded up to an even number of pitches (an odd nu
 
 ```calc
 > Chain length in pitches for C, Eq. 17-34
-L_(p,exact) = 2 C / p + (N_1 + N_2) / 2 + (N_2 - N_1)^2 / (4 π^2 C / p) = ??
+L_(p,exact) = 2 × C / p + (N_1 + N_2) / 2 + (N_2 - N_1)^2 / (4 × π^2 × C / p) = ??
 > Pitches, rounded up to an even number
-N_L = 2 ceil(L_(p,exact) / 2) = ??
+N_L = 2 × ceil(L_(p,exact) / 2) = ??
 > Eq. 17-36
 A_c = (N_1 + N_2) / 2 - N_L = ??
 > Centre distance for that chain, Eq. 17-35
-C_a = p / 4 (-A_c + sqrt(A_c^2 - 8 ((N_2 - N_1) / (2 π))^2)) = ?? in
+C_a = p / 4 × (-A_c + sqrt(A_c^2 - 8 × ((N_2 - N_1) / (2 × π))^2)) = ?? in
 ```
 
 ### Sprockets, speed and tension
@@ -166,17 +166,17 @@ D_1 = p / sin(π / N_1) = ?? in
 > Large sprocket pitch diameter, Eq. 17-29
 D_2 = p / sin(π / N_2) = ?? in
 > Chain speed, Eq. 17-30
-V = N_1 p n_1 / (2 π) = ?? ft/min
+V = N_1 × p × n_1 / (2 × π) = ?? ft/min
 > Chordal speed variation ΔV/V, Eq. 17-31
-δ_V = π / N_1 (1 / sin(π / N_1) - 1 / tan(π / N_1)) = ??
+δ_V = π / N_1 × (1 / sin(π / N_1) - 1 / tan(π / N_1)) = ??
 > Chordal rise of the chain line, Juvinall Eq. 19.4
-Δr = D_1 / 2 (1 - cos(π / N_1)) = ?? in
+Δr = D_1 / 2 × (1 - cos(π / N_1)) = ?? in
 > Tension per strand
-F = H_d / (V N_s) = ?? lbf
+F = H_d / (V × N_s) = ?? lbf
 > Strength over tension
 n_u = F_u / F = ??
 > Galling speed limit, p. 906
-n_(1,gall) = 1000 (82.5 / (7.95^p_in 1.0278^N_1 1.323^(F / (1000 'lbf'))))^(1 / (1.59 log10(p_in) + 1.873)) × 1 'rpm' = ?? rpm
+n_(1,gall) = 1000 × (82.5 / (7.95^p_in × 1.0278^N_1 × 1.323^(F / (1000 'lbf'))))^(1 / (1.59 × log10(p_in) + 1.873)) × 1 'rpm' = ?? rpm
 ```
 
 ### Checks

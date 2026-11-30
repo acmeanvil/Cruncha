@@ -30,7 +30,7 @@ locator = "Figure 3.3 (prequalified PJP groove welded joint details, from p. 78)
 name = "Double 45° bevel by SMAW, 3/8 in. each side, 1 in. A572 Gr 50, 10 in., E70, tension (LRFD; each side under the minimum throat)"
 source = "Lacewing Lab groove_welds_test and help, its opening case, worked from AISC 360-22 Tables J2.1, J2.3 and J2.5 (verified; no published example was found): E = 2 × (3/8 − 1/8) = 1/2 in.; weld 0.80 × 0.60 × 70 × 5 = 168 kips; fusion zone 0.75 × 65 × 5 = 243.75 kips. The strength passes, but each side's 1/4 in. is under Table J2.3's 5/16 in. for a 1 in. part (J2.1b), so the checks fail"
 inputs = { LRFD = "1", S_1 = "0.375 in", S_2 = "0.375 in", "ΔS" = "0.125 in", u = "0 in", w_r = "0 in", t = "1 in", E_min = "0.3125 in", l = "10 in", F_y = "50 ksi", F_u = "65 ksi", F_EXX = "70 ksi", "F_(EXX,m)" = "70 ksi", load = "1", P_r = "150 kips" }
-expect = { E = "0.5 in", A_we = "5 in²", "R_(a,w)" = "168 kips", "R_(a,b)" = "243.75 kips", R_a = "168 kips" }
+expect = { E = "0.5 in", A_we = "5 in²", "R_(a,w)" = "168 kips", "R_(a,b)" = "243.75 kips", R_a = "168 kips", E_1 = "0.25 in", E_2 = "0.25 in" }
 tolerance = "1e-9"
 checks = "fail"
 
@@ -94,7 +94,7 @@ checks = "pass"
 name = "Single 45° bevel by SMAW, 3/8 in. deep in 1 in. plate: under the minimum throat"
 source = "By hand: E = 3/8 − 1/8 = 1/4 in. (Table J2.1, verified) < 5/16 in. for a 1 in. part (Table J2.3, verified)"
 inputs = { LRFD = "1", S_1 = "0.375 in", S_2 = "0 in", "ΔS" = "0.125 in", u = "0 in", w_r = "0 in", t = "1 in", E_min = "0.3125 in", l = "10 in", F_y = "50 ksi", F_u = "65 ksi", F_EXX = "70 ksi", "F_(EXX,m)" = "70 ksi", load = "1", P_r = "50 kips" }
-expect = { E = "0.25 in", R_a = "84 kips" }
+expect = { E = "0.25 in", R_a = "84 kips", E_1 = "0.25 in", E_2 = "0 in" }
 tolerance = "1e-9"
 checks = "fail"
 
@@ -121,7 +121,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -206,7 +206,7 @@ E_2 = pjpThroat(S_2, ΔS, u, w_r) = ?? in
 > Effective throat of the joint
 E = E_1 + E_2 = ?? in
 > Effective area of the weld (J2.1a)
-A_we = E l = ?? in²
+A_we = E × l = ?? in²
 ```
 
 ### Strength (Table J2.5)
@@ -215,9 +215,9 @@ The weld metal works on its effective area. Table J2.5's base metal check for a 
 
 ```calc
 > Weld metal, Eq. J2-3: 0.60 F_EXX in tension (ϕ 0.80, Ω 1.88), 0.90 F_EXX in compression (ϕ 0.80, Ω 1.88), 0.60 F_EXX in shear (ϕ 0.75, Ω 2.00)
-R_(a,w) = { avail(0.60 F_EXX A_we, 0.80, 1.88, LRFD) if load == 1; avail(0.90 F_EXX A_we, 0.80, 1.88, LRFD) if load == 2; avail(0.60 F_EXX A_we, 0.75, 2.00, LRFD) if load == 3 } = ?? kips
+R_(a,w) = { avail(0.60 × F_EXX × A_we, 0.80, 1.88, LRFD) if load == 1; avail(0.90 × F_EXX × A_we, 0.80, 1.88, LRFD) if load == 2; avail(0.60 × F_EXX × A_we, 0.75, 2.00, LRFD) if load == 3 } = ?? kips
 > Base metal at the fusion zone, Eq. J2-2 with J4: F_u in tension (ϕ 0.75, Ω 2.00), F_y in compression (ϕ 0.90, Ω 1.67), the lesser of 0.60 F_y (ϕ 1.00, Ω 1.50) and 0.60 F_u (ϕ 0.75, Ω 2.00) in shear
-R_(a,b) = { avail(F_u A_we, 0.75, 2.00, LRFD) if load == 1; avail(F_y A_we, 0.90, 1.67, LRFD) if load == 2; min(avail(0.60 F_y A_we, 1.00, 1.50, LRFD), avail(0.60 F_u A_we, 0.75, 2.00, LRFD)) if load == 3 } = ?? kips
+R_(a,b) = { avail(F_u × A_we, 0.75, 2.00, LRFD) if load == 1; avail(F_y × A_we, 0.90, 1.67, LRFD) if load == 2; min(avail(0.60 × F_y × A_we, 1.00, 1.50, LRFD), avail(0.60 × F_u × A_we, 0.75, 2.00, LRFD)) if load == 3 } = ?? kips
 ```
 
 ```calc {description="Available strength of the joint"}

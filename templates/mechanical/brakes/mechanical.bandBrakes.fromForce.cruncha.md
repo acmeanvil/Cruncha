@@ -25,7 +25,7 @@ locator = "Sec. 16-4: Eqs. 16-19 to 16-22; Table 16-3"
 name = "Juvinall Prob. 18.33: 300 N on the slack end of a simple band"
 source = "Lacewing Lab brakes_test, after Juvinall & Marshek 5th Prob. 18.33 (answer): r 500, b 30 mm, f 0.45, 235° of wrap, the slack end pulled with 300 N (a = c): T 800 N·m, pmax 127 kPa"
 inputs = { r = "500 mm", w = "30 mm", "φ" = "235°", f = "0.45", a = "1 m", c = "1 m", s = "0 mm", F = "300 N", p_a = "0.5 MPa" }
-expect = { T = "800 N·m", p_max = "127 kPa" }
+expect = { T = "800 N·m", p_max = "127 kPa", k = "6.3324404", s_lock = "157.91700 mm" }
 tolerance = "0.3%"
 checks = "pass"
 
@@ -33,7 +33,7 @@ checks = "pass"
 name = "Juvinall Sample Problem 18.4 backwards: 427.17 N on the differential lever"
 source = "Lacewing Lab brakes_test (from the force back to the same brake), after Juvinall & Marshek 5th Sample Problem 18.4: 427.17033 N gives P1 10 000 N and the 500 kPa it was designed for"
 inputs = { r = "250 mm", w = "80 mm", "φ" = "240°", f = "0.20", a = "150 mm", c = "700 mm", s = "35 mm", F = "427.17033 N", p_a = "0.6 MPa" }
-expect = { P_1 = "10000 N", P_2 = "4326.7949 N", T = "1418.3013 N·m", p_max = "0.5 MPa" }
+expect = { P_1 = "10000 N", P_2 = "4326.7949 N", T = "1418.3013 N·m", p_max = "0.5 MPa", k = "2.31117959", s_lock = "64.9019230 mm" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -94,17 +94,17 @@ p_a = 0.5 MPa_
 
 ```calc
 > Tension ratio, Eq. 18.26 (Shigley 16-19)
-k = exp(f φ) = ??
+k = exp(f × φ) = ??
 > Tight-end arm at which the band self-locks
 s_lock = a / k = ?? mm
 > Slack-side tension from the lever's moments, Eqs. 18.25 and 18.28
-P_2 = F c / (a - s k) = ?? N
+P_2 = F × c / (a - s × k) = ?? N
 > Tight-side tension
-P_1 = k P_2 = ?? N
+P_1 = k × P_2 = ?? N
 > Braking torque, Eq. 18.24 (Shigley 16-20)
-T = (P_1 - P_2) r = ?? N·m
+T = (P_1 - P_2) × r = ?? N·m
 > Largest lining pressure, at the tight end, Eq. 18.27 (Shigley 16-22)
-p_max = P_1 / (w r) = ?? kPa
+p_max = P_1 / (w × r) = ?? kPa
 ```
 
 ### Checks

@@ -39,9 +39,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: Ex. 8-7 unrounded"
-source = "By hand: J = 4 × π(16)²/4 × (75² + 60²) = 7.419185e6 mm⁴, T = 0.425 × (−16 000) = −6800 N·m; moment shear 6800 × 96.047 × 201.062/7.419185e6 = 17 699.69 N; top bolts: |(−11 056.9, 13 820.9 − 4000)| = 20 972.56 N; τ = 20 972.56/201.062 = 104.3090 MPa, bearing 20 972.56/(15 × 16) = 87.3857 MPa"
+source = "By hand: J = 4 × π(16)²/4 × (75² + 60²) = 7.419185e6 mm⁴, T = 0.425 × (−16 000) = −6800 N·m; moment shear 6800 × 96.047 × 201.062/7.419185e6 = 17 699.69 N; direct shear 4000 N down on each; moment shear components 11 056.9 N across and 13 820.9 N along y, which adds to the direct shear on the two bolts at x = +75 mm, √(11 056.9² + 17 820.9²) = 20 972.56 N, and takes from it on the two at x = −75 mm, √(11 056.9² + 9820.9²) = 14 788.85 N; τ = 20 972.56/201.062 = 104.3090 MPa, bearing 20 972.56/(15 × 16) = 87.3857 MPa"
 inputs = { x_b = "[-75; 75; -75; 75] mm", y_b = "[60; 60; -60; -60] mm", d_b = "16 mm", F_x = "0 kN", F_y = "-16 kN", a_x = "425 mm", a_y = "0 mm", M_z = "0 N·m", t_min = "15 mm", "τ_all" = "150 MPa", "σ_(br,all)" = "200 MPa" }
-expect = { J_A = "7.419185e6 mm^4", V_max = "20972.56 N", "τ_max" = "104.3090 MPa", "σ_br" = "87.3857 MPa" }
+expect = { A_i = "[201.0619298; 201.0619298; 201.0619298; 201.0619298] mm²", V_d = "[4; 4; 4; 4] kN", V_m = "[17699.69301; 17699.69301; 17699.69301; 17699.69301] N", V_b = "[14788.84807; 20972.55918; 14788.84807; 20972.55918] N", J_A = "7.419185e6 mm^4", V_max = "20972.56 N", "τ_max" = "104.3090 MPa", "σ_br" = "87.3857 MPa" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -126,7 +126,7 @@ t_min = 15 mm_
 > Number of fasteners
 n_b = length(x_b) = ??
 > Shear area of each fastener
-A_i = π d_b^2 / 4 ∘ ones(n_b, 1) = ?? mm²
+A_i = π × d_b^2 / 4 ∘ ones(n_b, 1) = ?? mm²
 > Centroid of the pattern, Eq. 8-56
 x_c = sum(A_i ∘ x_b) / sum(A_i) = ?? mm
 y_c = sum(A_i ∘ y_b) / sum(A_i) = ?? mm
@@ -134,7 +134,7 @@ y_c = sum(A_i ∘ y_b) / sum(A_i) = ?? mm
 Δx = x_b - x_c = ?? mm
 Δy = y_b - y_c = ?? mm
 > Torque about the centroid: the applied torque plus the moment of the force
-T_c = M_z + (a_x - x_c) F_y - (a_y - y_c) F_x = ?? kN·m
+T_c = M_z + (a_x - x_c) × F_y - (a_y - y_c) × F_x = ?? kN·m
 > Polar moment of the fastener areas about the centroid
 J_A = sum(A_i ∘ (Δx^2 + Δy^2)) = ?? mm^4
 ```
@@ -143,11 +143,11 @@ J_A = sum(A_i ∘ (Δx^2 + Δy^2)) = ?? mm^4
 
 ```calc
 > Direct shear, shared by area: x and y components
-V_dx = F_x A_i / sum(A_i) = ?? kN
-V_dy = F_y A_i / sum(A_i) = ?? kN
+V_dx = F_x × A_i / sum(A_i) = ?? kN
+V_dy = F_y × A_i / sum(A_i) = ?? kN
 > Moment shear, perpendicular to the radius, Eq. 8-57: x and y components
-V_mx = -T_c Δy ∘ A_i / J_A = ?? kN
-V_my = T_c Δx ∘ A_i / J_A = ?? kN
+V_mx = -T_c × Δy ∘ A_i / J_A = ?? kN
+V_my = T_c × Δx ∘ A_i / J_A = ?? kN
 > Magnitude of the direct shear on each fastener
 V_d = sqrt(V_dx^2 + V_dy^2) = ?? kN
 > Magnitude of the moment shear on each fastener
@@ -164,7 +164,7 @@ V_max = max(V_b) = ?? kN
 > Largest shear stress on a fastener body
 τ_max = max(V_b / A_i) = ?? MPa
 > Largest bearing stress on the thinnest member, Eq. 8-55
-σ_br = max(V_b / (t_min d_b ∘ ones(n_b, 1))) = ?? MPa
+σ_br = max(V_b / (t_min × d_b ∘ ones(n_b, 1))) = ?? MPa
 ```
 
 ### Checks

@@ -16,6 +16,11 @@ work = "Den Hartog, Mechanical Vibrations"
 edition = "3rd (McGraw-Hill, 1947)"
 locator = "§31, Strings and organ pipes, pp. 170 to 175: the equation of the string (Eq. 93) and its natural frequencies ωn = (nπ/l)√(T/μ1) from Eqs. 94 to 97 (Lacewing Lab cites the same section of the 4th edition)"
 
+[[references]]
+work = "Roark's Formulas for Stress and Strain (Young, Budynas)"
+edition = "7th"
+locator = "Table 16.1, case 9a (string vibrating laterally under a tension T, Kn = nπ), p. 767"
+
 [[tests]]
 name = "Lacewing Lab's opening case: 25 mm A36 rod, 9.144 m, 7.5 Hz in mode 1"
 source = "Lacewing Lab frequency page defaults (A36: ρ 7850 kg/m³, E 199.95 GPa, Fu 399.9 MPa): by hand, A = 490.874 mm², I = 19 174.76 mm⁴, μ = 3.85336 kg/m; string 4μL²f² = 72.4927 kN; less π²EI/L² = 0.45256 kN gives 72.0402 kN, 0.63 % below the string; s_b = 0.0062 (ξ = L√(T/EI) = 39.64). A beam-element eigenvalue check (200 elements, geometric stiffness) gives 7.5000 Hz at that tension"
@@ -42,7 +47,8 @@ checks = "pass"
 
 [[tests]]
 name = "A cable as a taut string: I = 0"
-source = "By hand: a strand of 1000 mm² metallic area at 7850 kg/m³ (μ = 7.85 kg/m), 30 m between sockets, 2.0 Hz in mode 1: T = 4 × 7.85 × 900 × 4 = 113.04 kN, the string exactly"
+source = "The limit I = 0 is the taut string of Roark's Formulas for Stress and Strain, 7th ed., Table 16.1 case 9a (p. 767): f = (Kn/2π)√(T/μl²) with Kn = nπ, so T = 4μl²f²/n² (Den Hartog §31 gives the same). A strand of 1000 mm² metallic area at 7850 kg/m³ (μ = 7.85 kg/m), 30 m between sockets, 2.0 Hz in mode 1: T = 4 × 7.85 × 900 × 4 = 113.04 kN"
+basis = "closed-form"
 inputs = { "ρ" = "7850 kg/m^3", A = "1000 mm^2", E = "160 GPa", I = "0 mm^4", "σ_u" = "1500 MPa", L = "30 m", f = "2 Hz", n = "1" }
 expect = { T = "113.04 kN", T_s = "113.04 kN", e_s = "0", s_b = "0" }
 tolerance = "1e-9"
@@ -107,11 +113,11 @@ n = 1_
 
 ```calc
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Tension as a taut string, Den Hartog §31
-T_s = 4 μ L^2 f^2 / n^2 = ?? kN
+T_s = 4 × μ × L^2 × f^2 / n^2 = ?? kN
 > Tension with the bending stiffness, pinned ends
-T = T_s - n^2 π^2 E I / L^2 = ?? kN
+T = T_s - n^2 × π^2 × E × I / L^2 = ?? kN
 > How far the string formula is high
 e_s = T_s / T - 1 = ??
 ```
@@ -122,7 +128,7 @@ s_b is the part of the string tension 4μL²f²/n² that the bending stiffness s
 
 ```calc
 > Share of the string tension carried by bending
-s_b = n^2 π^2 E I / (L^2 T_s) = ??
+s_b = n^2 × π^2 × E × I / (L^2 × T_s) = ??
 > Axial stress
 σ = T / A = ?? MPa
 > Share of the ultimate strength

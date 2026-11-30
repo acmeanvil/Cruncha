@@ -70,11 +70,11 @@ l = 10 m_
 
 ```calc
 > Reynolds number on the diameter
-Re = ρ V d / μ = ??
+Re = ρ × V × d / μ = ??
 > Dynamic pressure
-q = ρ V^2 / 2 = ?? Pa
+q = ρ × V^2 / 2 = ?? Pa
 > Projected area
-A = d l = ?? m²
+A = d × l = ?? m²
 ```
 
 ```calc {description="Drag coefficient of a cylinder at Re, Marks Fig. 11.4.23"}
@@ -82,7 +82,7 @@ C_D = 1.2_
 ```
 
 ```calc {description="Drag force"}
-F_D = C_D q A = ?? N
+F_D = C_D × q × A = ?? N
 ```
 
 ### Vortex shedding
@@ -92,5 +92,5 @@ S = 0.2_
 ```
 
 ```calc {description="Vortex-shedding frequency"}
-f_s = S V / d = ?? Hz
+f_s = S × V / d = ?? Hz
 ```

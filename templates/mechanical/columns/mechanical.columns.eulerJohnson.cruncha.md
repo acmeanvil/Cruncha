@@ -20,7 +20,7 @@ locator = "Secs. 4-12 to 4-14 (Eqs. 4-43, 4-44, 4-48); Examples 4-17 and 4-19"
 name = "Shigley Ex. 4-17: a 1.5 m pinned round steel column, d 37.48 mm"
 source = "Lacewing Lab columns_test: d = 37.48 mm gives Pcr = 88 kN by Euler, (l/k)₁ = 90.4 at Sy 500 MPa, E 207 GPa"
 inputs = { E = "207 GPa", S_y = "500 MPa", l_e = "1.5 m", A = "1103.288 mm^2", I = "96865.30 mm^4", P = "40 kN", n_d = "2" }
-expect = { "λ_1" = "90.4", P_cr = "88 kN" }
+expect = { k = "9.37 mm", "λ_1" = "90.4", P_cr = "88 kN" }
 tolerance = "0.1%"
 checks = "pass"
 
@@ -28,7 +28,7 @@ checks = "pass"
 name = "Shigley Ex. 4-19: a 5/8 × 0.76 in link, 15 in long, is a Johnson column"
 source = "Lacewing Lab columns_test, after Shigley Table 4-3: (l/k)₁ = 88.9 at Sy 75 kpsi, E 30 Mpsi; l/k = 83; Pcr ≈ 20 000 lbf"
 inputs = { E = "30000000 psi", S_y = "75000 psi", l_e = "15 in", A = "0.475 in^2", I = "0.0154622 in^4", P = "8000 lbf", n_d = "2.5" }
-expect = { "λ" = "83.14", "λ_1" = "88.9", P_cr = "20000 lbf" }
+expect = { k = "0.180422 in", "λ" = "83.14", "λ_1" = "88.9", P_cr = "20000 lbf" }
 tolerance = "0.2%"
 checks = "pass"
 
@@ -85,13 +85,13 @@ k = sqrt(I / A) = ?? mm
 > Slenderness ratio
 λ = l_e / k = ??
 > Slenderness ratio at the tangent point of Euler and Johnson, Eq. 4-48
-λ_1 = sqrt(2 π^2 E / S_y) = ??
+λ_1 = sqrt(2 × π^2 × E / S_y) = ??
 ```
 
 ### Critical load
 
 ```calc {description="Critical load: Euler (Eq. 4-43) above λ₁, Johnson (Eq. 4-44) below"}
-P_cr = { π^2 E A / λ^2 if λ ≥ λ_1; A (S_y - (S_y λ / (2 π))^2 / E) otherwise } = ?? kN
+P_cr = { π^2 × E × A / λ^2 if λ ≥ λ_1; A × (S_y - (S_y × λ / (2 × π))^2 / E) otherwise } = ?? kN
 ```
 
 ### Check

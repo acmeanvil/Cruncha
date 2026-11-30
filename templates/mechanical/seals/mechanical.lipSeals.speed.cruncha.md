@@ -21,6 +21,20 @@ work = "DIN 3760, Radial-Wellendichtringe (rotary shaft lip seals)"
 edition = "1996"
 locator = "permissible speeds by lip material"
 
+[[references]]
+work = "Parker Hannifin, Rotary Seal Design Guide, Catalog EPS 5350/USA"
+edition = "2006"
+locator = "p. 2-10 (surface speed in fpm and m/s; NBR lips to about 3 000 fpm, 15 m/s); p. 2-23 (PV-value example: surface velocity of a 1.25 in shaft at 350 rpm)"
+
+[[tests]]
+name = "Parker's PV example: a 1.25 in shaft at 350 rpm runs at 115 sfpm"
+source = "Parker Rotary Seal Design Guide, Catalog EPS 5350/USA (2006), p. 2-23: 1.25 in shaft, 350 rpm, 45 psi; the guide gives a surface velocity of 115 ft/min (its factor 0.262 rounds π/12, so the exact 114.5 ft/min is 0.4 % lower). The 15 m/s NBR limit is Parker's p. 2-10; the 0.34 MPa CRW5 rating (SKF p. 26) is chosen for the pressure check"
+basis = "published"
+inputs = { d = "1.25 in", N = "350 rpm", v_p = "15 m/s", p = "45 psi", p_r = "0.34 MPa" }
+expect = { v = "115 ft/min" }
+tolerance = "0.5%"
+checks = "pass"
+
 [[tests]]
 name = "Nitrile lip on a 50 mm shaft at 2500 rpm, no pressure"
 source = "Lacewing Lab o_rings_test (lip seals): v = π × 0.05 × 2500/60 = 6.545 m/s, under the 6.88 m/s SKF Diagram 5 permits a nitrile lip at 50 mm (as the Lacewing engine reads the diagram)"
@@ -73,7 +87,7 @@ p_r = 0.07 MPa_
 ```
 
 ```calc {description="Surface speed of the shaft at the lip"}
-v = π d N / (1 'rev') = ?? m/s
+v = π × d × N / (1 'rev') = ?? m/s
 ```
 
 ### Checks

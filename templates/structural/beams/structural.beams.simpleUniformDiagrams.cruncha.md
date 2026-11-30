@@ -16,12 +16,26 @@ work = "Roark's Formulas for Stress and Strain (Young, Budynas, Sadegh)"
 edition = "8th"
 locator = "Table 8.1, case 2e (uniformly distributed load, both ends simply supported)"
 
+[[references]]
+work = "AISC Steel Construction Manual"
+edition = "15th (2017)"
+locator = "Table 3-23, case 1 (simple beam, uniformly distributed load), p. 3-208"
+
 [[tests]]
 name = "Roark 8.1 case 2e: 10 kN/m over 6 m, EI = 2 × 10⁷ N·m²"
 source = "Lacewing Lab beam_test: M = wl²/8 = 45 kN·m, y = 5wl⁴/384EI = 8.4375 mm, θ = wl³/24EI = 0.0045 rad"
 inputs = { w = "10 kN/m", L = "6 m", E = "200 GPa", I = "1e8 mm^4" }
 expect = { R = "30 kN", M_max = "45 kN·m", "θ_A" = "0.0045", y_max = "8.4375 mm", M_peak = "45 kN·m", y_peak = "8.4375 mm" }
 tolerance = "1e-9"
+figures = 1
+
+[[tests]]
+name = "AISC Manual Table 3-23, case 1: 2 kip/ft over 30 ft, I = 1830 in⁴"
+source = "AISC Steel Construction Manual, 15th ed., Table 3-23 case 1 (simple beam, uniformly distributed load), p. 3-208: R = V = wl/2 = 30 kips, Mmax = wl²/8 = 225 kip·ft, Δmax = 5wl⁴/384EI = 5 × 166.667 lbf/in × 360⁴/(384 × 29e6 × 1830) = 0.68682872 in; the end slope from the table's Δx = wx(l³ − 2lx² + x³)/24EI differentiated at x = 0, wl³/24EI = 0.0061051441"
+basis = "table"
+inputs = { w = "2 kip/ft", L = "30 ft", E = "29000 ksi", I = "1830 in^4" }
+expect = { R = "30 kips", M_max = "225 kip·ft", "θ_A" = "0.0061051441", y_max = "0.68682872 in", M_peak = "225 kip·ft", y_peak = "0.68682872 in" }
+tolerance = "1e-7"
 figures = 1
 
 [[tests]]
@@ -59,13 +73,13 @@ I = 1e8 mm⁴_
 
 ```calc
 > Each reaction, and the maximum shear
-R = w L / 2 = ?? kN
+R = w × L / 2 = ?? kN
 > Maximum moment, at mid-span
-M_max = w L^2 / 8 = ?? kN·m
+M_max = w × L^2 / 8 = ?? kN·m
 > End slope
-θ_A = w L^3 / (24 E I) = ??
+θ_A = w × L^3 / (24 × E × I) = ??
 > Maximum deflection, at mid-span
-y_max = 5 w L^4 / (384 E I) = ?? mm
+y_max = 5 × w × L^4 / (384 × E × I) = ?? mm
 ```
 
 ### Diagrams

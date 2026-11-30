@@ -52,6 +52,11 @@ pub struct Client {
 impl Client {
     /// Connect (initialize) and list the server's tools.
     pub fn connect(url: &str, headers: Vec<(String, String)>) -> Result<(Client, Vec<Tool>), String> {
+        Self::connect_as(url, headers, "cruncha-agent")
+    }
+
+    /// [`Client::connect`], naming itself `name` in `initialize` (`clientInfo.name`).
+    pub fn connect_as(url: &str, headers: Vec<(String, String)>, name: &str) -> Result<(Client, Vec<Tool>), String> {
         let agent = ureq::Agent::config_builder()
             .timeout_global(Some(std::time::Duration::from_secs(300)))
             .http_status_as_error(false)
@@ -63,7 +68,7 @@ impl Client {
             json!({
                 "protocolVersion": PROTOCOL,
                 "capabilities": {},
-                "clientInfo": {"name": "cruncha-agent", "version": env!("CARGO_PKG_VERSION")},
+                "clientInfo": {"name": name, "version": env!("CARGO_PKG_VERSION")},
             }),
         )?;
         c.notify("notifications/initialized")?;

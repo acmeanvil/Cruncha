@@ -110,7 +110,15 @@ fn fold_name_primes(input: &str) -> std::borrow::Cow<'_, str> {
 pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
     let folded = fold_name_primes(input);
     let input: &str = &folded;
-    let parse_err = |e: cruncha_lang::Error| e.to_string();
+    let parse_err = |e: cruncha_lang::Error| match &e {
+        // `2h` with no `h`, or `2 kN`: say how to write the unit too (ADR-0035 §2).
+        cruncha_lang::Error::Implied { message, number_against: Some((n, name)) }
+            if ctx.unit(name).is_ok() =>
+        {
+            format!("Error. {message} For a quantity in {name}, quote the unit: {n} '{name}'.")
+        }
+        _ => e.to_string(),
+    };
     let opts = lang_opts(ctx);
 
     let is_module = MODULE_RE.is_match(input);

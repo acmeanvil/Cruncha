@@ -20,10 +20,99 @@ use crate::report::iso_utc;
 use crate::proposals::ProposalView;
 use crate::session::Session;
 
-/// The session, as the MCP tools of one agent see it: the shared session and the agent's
-/// actor (`ai:<agent>`), recorded on its proposals.
+/// The session, as the MCP tools of one agent see it: the shared session, the agent's actor
+/// (`ai:<agent>`, recorded on its proposals), the document it acts on (none: the active tab),
+/// and, for an agent-panel conversation, its grants to other open documents (ADR-0039).
 #[derive(Clone)]
-pub struct AppBackend(pub Arc<crate::applog::SessionLock<Session>>, pub String, pub Option<String>);
+pub struct AppBackend(
+    pub Arc<crate::applog::SessionLock<Session>>,
+    pub String,
+    pub Option<String>,
+    pub Option<Arc<DocGrants>>,
+);
+
+/// The actor of the external server's agents (ADR-0009): `ai:external:<client name>`.
+pub const EXTERNAL_ACTOR: &str = "ai:external-agent";
+
+/// A conversation's grants to act on other open documents (ADR-0039, AGENT-4): the first call
+/// that names one is refused and asks the user, in the agent panel, once per document.
+#[derive(Debug)]
+pub struct DocGrants {
+    /// The document the conversation started on (always allowed).
+    own: String,
+    state: std::sync::Mutex<GrantState>,
+}
+
+#[derive(Debug, Default)]
+struct GrantState {
+    allowed: std::collections::HashSet<String>,
+    denied: std::collections::HashSet<String>,
+    asked: Vec<DocRequest>,
+}
+
+/// A document an agent asked to act on, waiting for the user's answer.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocRequest {
+    pub id: String,
+    pub name: String,
+}
+
+impl DocGrants {
+    pub fn new(own: &str) -> Self {
+        DocGrants { own: own.to_owned(), state: Default::default() }
+    }
+
+    fn state(&self) -> std::sync::MutexGuard<'_, GrantState> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether the conversation may act on document `id` (`name` for the request).
+    pub fn check(&self, id: &str, name: &str) -> Result<(), String> {
+        if id == self.own {
+            return Ok(());
+        }
+        let mut s = self.state();
+        if s.allowed.contains(id) {
+            return Ok(());
+        }
+        if s.denied.contains(id) {
+            return Err(format!("the engineer declined to let this conversation read {name}; work on this conversation's document"));
+        }
+        if !s.asked.iter().any(|r| r.id == id) {
+            s.asked.push(DocRequest { id: id.to_owned(), name: name.to_owned() });
+        }
+        Err(format!(
+            "{name} is another open document: acting on it needs the engineer's grant for this conversation. \
+             They have been asked in the Agent panel; tell them why you need it and try again once they allow it"
+        ))
+    }
+
+    /// The documents waiting for the user's answer.
+    pub fn requests(&self) -> Vec<DocRequest> {
+        self.state().asked.clone()
+    }
+
+    /// The user's answer for document `id`.
+    pub fn answer(&self, id: &str, allow: bool) {
+        let mut s = self.state();
+        s.asked.retain(|r| r.id != id);
+        if allow {
+            s.allowed.insert(id.to_owned());
+        } else {
+            s.denied.insert(id.to_owned());
+        }
+    }
+}
+
+/// `clientInfo.name` as part of an actor: letters, digits, `.`, `_` and `-`, at most 40.
+fn client_label(name: &str) -> String {
+    name.chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        .take(40)
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
 
 impl AppBackend {
     /// The session, with this agent's document selected: its own (an agent-panel agent works
@@ -50,7 +139,7 @@ fn template_info(t: crate::library::TemplateSummary) -> TemplateInfo {
     }
 }
 
-/// The value part of a result line (`M = w L^2 / 8 = 108 kip·ft` → `108 kip·ft`).
+/// The value part of a result line (`M = w × L^2 / 8 = 108 kip·ft` → `108 kip·ft`).
 fn value_of(text: &str) -> String {
     text.rsplit_once(" = ").map(|(_, v)| v.trim().to_owned()).unwrap_or_default()
 }
@@ -126,9 +215,14 @@ fn result_view(r: &CellResult) -> ResultView {
     let single = r.values.len() == 1;
     ResultView {
         text: r.text.clone(),
+        // An implied product (ADR-0035): agents get the calc written out with the error.
         error: r
             .error
             .clone()
+            .map(|e| match &r.written_out {
+                Some(w) => format!("{e} Written out: {w}"),
+                None => e,
+            })
             .or_else(|| r.python.as_ref().and_then(|p| p.error.as_ref()).map(|e| format!("{}: {}", e.kind, e.message))),
         warnings: r.warnings.clone(),
         check: r.check,
@@ -323,16 +417,30 @@ impl Backend for AppBackend {
             .collect())
     }
 
+    fn for_client(&self, name: &str) -> Self {
+        // Every client of the external server was one actor, so one could withdraw another's
+        // proposal (ADR-0032 AGENT-7). Panel agents keep the actor of the agent the app started.
+        let label = client_label(name);
+        if self.1 != EXTERNAL_ACTOR || label.is_empty() {
+            return self.clone();
+        }
+        AppBackend(self.0.clone(), format!("ai:external:{label}"), self.2.clone(), self.3.clone())
+    }
+
     async fn for_document(&self, document: String) -> Result<Self, String> {
         let docs = self.0.lock("mcp:for_document").await.documents();
-        if docs.iter().any(|d| d.id == document) {
-            return Ok(AppBackend(self.0.clone(), self.1.clone(), Some(document)));
-        }
         let bare = |n: &str| n.strip_suffix(".cruncha").unwrap_or(n).to_lowercase();
         let want = bare(&document);
-        let matches: Vec<_> = docs.iter().filter(|d| bare(&d.name) == want).collect();
+        let by_id: Vec<_> = docs.iter().filter(|d| d.id == document).collect();
+        let matches: Vec<_> = if by_id.is_empty() { docs.iter().filter(|d| bare(&d.name) == want).collect() } else { by_id };
         match matches.as_slice() {
-            [d] => Ok(AppBackend(self.0.clone(), self.1.clone(), Some(d.id.clone()))),
+            [d] => {
+                // A panel conversation acts on another document only with the user's grant.
+                if let Some(g) = &self.3 {
+                    g.check(&d.id, &d.name)?;
+                }
+                Ok(AppBackend(self.0.clone(), self.1.clone(), Some(d.id.clone()), self.3.clone()))
+            }
             [] => Err(format!(
                 "no open document is called “{document}”; open: {}",
                 docs.iter().map(|d| format!("{} ({})", d.name, d.id)).collect::<Vec<_>>().join(", ")
@@ -606,12 +714,14 @@ pub struct AgentServerView {
     pub config_json: String,
 }
 
-impl From<&cruncha_mcp::http::Server> for AgentServerView {
-    fn from(s: &cruncha_mcp::http::Server) -> Self {
+impl AgentServerView {
+    /// `connection`: the connection file (`connection::path`), which the Claude Code command
+    /// reads the token from (ADR-0032 AGENT-8).
+    pub fn new(s: &cruncha_mcp::http::Server, connection: &std::path::Path) -> Self {
         AgentServerView {
             url: s.url.clone(),
             token: s.token.clone(),
-            claude_command: s.claude_command(),
+            claude_command: s.claude_command(connection),
             config_json: s.config_json(),
         }
     }
@@ -623,7 +733,7 @@ mod tests {
 
     #[test]
     fn values_from_result_lines() {
-        assert_eq!(value_of("M = w L^2 / 8 = 108 kip·ft"), "108 kip·ft");
+        assert_eq!(value_of("M = w × L^2 / 8 = 108 kip·ft"), "108 kip·ft");
         assert_eq!(value_of("L = 24 ft"), "24 ft");
         assert_eq!(value_of("nothing"), "");
     }
@@ -635,7 +745,7 @@ mod tests {
         let path = dir.path().join("beam.cruncha");
         let mut session = Session::new(None);
         session.create_sample(&path).await.unwrap();
-        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None);
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
         let doc = backend.snapshot(false).await.unwrap();
         let m = doc.cells.iter().find(|c| c.defines.contains(&"M".to_string())).expect("the sample defines M");
         assert_eq!(doc.results[&m.id].values[0].0, "M");
@@ -666,7 +776,7 @@ mod tests {
             .await
             .unwrap();
         // An agent outside Cruncha: the active tab (B) by default.
-        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None);
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
         let docs = backend.documents().await.unwrap();
         assert_eq!(docs.len(), 2);
         assert!(docs.iter().any(|d| d.id == b && d.this && d.active));
@@ -722,7 +832,7 @@ mod tests {
         let mut cell = cruncha_store::Cell::new(CellKind::Prose, "a0", cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(block))));
         cell.id = "IMG".into();
         let v1 = session.commit(vec![crate::session::ChangeView::Upsert { cell }], "plot").await.unwrap().info.version;
-        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None);
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
 
         // read_doc: one line, no pixels.
         let text = cruncha_mcp::mirror::render(&backend.snapshot(false).await.unwrap(), &Default::default());
@@ -779,7 +889,7 @@ mod tests {
         drop(store);
         session.open(&path).await.unwrap();
         session.archive(rev_b).await.unwrap();
-        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None);
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
 
         let a = backend.archive(None).await.unwrap();
         assert_eq!(a.snapshots.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Rev A"]);

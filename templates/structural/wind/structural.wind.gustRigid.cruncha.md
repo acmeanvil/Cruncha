@@ -102,19 +102,19 @@ z_min = 15 ft_
 I_z and L_z below are the standard's I and L at z̄ (the turbulence intensity and length scale at the equivalent height).
 
 ```calc {description="Equivalent height of the structure, 0.6h but not below zmin"}
-z̄ = max(0.6 h, z_min) = ?? ft
+z̄ = max(0.6 × h, z_min) = ?? ft
 ```
 
 ```calc {description="Intensity of turbulence at z̄, Eq. 26.9-7"}
-I_z = c (33 'ft' / z̄)^(1/6) = ??
+I_z = c × (33 'ft' / z̄)^(1/6) = ??
 ```
 
 ```calc {description="Integral length scale of turbulence at z̄, Eq. 26.9-9"}
-L_z = ℓ (z̄ / 33 'ft')^ε̄ = ?? ft
+L_z = ℓ × (z̄ / 33 'ft')^ε̄ = ?? ft
 ```
 
 ```calc {description="Background response factor, Eq. 26.9-8"}
-Q = sqrt(1 / (1 + 0.63 ((B + h) / L_z)^0.63)) = ??
+Q = sqrt(1 / (1 + 0.63 × ((B + h) / L_z)^0.63)) = ??
 ```
 
 ```calc {description="Peak factors for background response and wind response (Sec. 26.9.4)"}
@@ -126,5 +126,5 @@ g_v = 3.4
 ```
 
 ```calc {description="Gust-effect factor of a rigid structure, Eq. 26.9-6"}
-G = 0.925 (1 + 1.7 g_Q I_z Q) / (1 + 1.7 g_v I_z) = ??
+G = 0.925 × (1 + 1.7 × g_Q × I_z × Q) / (1 + 1.7 × g_v × I_z) = ??
 ```

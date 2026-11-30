@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: the Lacewing Lab opening tank wall, 6 mm plate, 1.2 m span, 300 mm pitch, 0.5 bar"
 source = "By hand: basic pitch 0.006√(138 × 2.1/0.05) = 456.78879 mm, β = 2.6270347, J = 2.4 − 0.3 × 0.6270347 = 2.2118896 (Table 13-8(d), linear between 2.0 and 3.0), eq. (1a) p max = 0.006√(138 × 2.2118896/0.05) = 468.79990 mm; panel 300 × 1200 mm clamped (Case 24 at b/a = 4: 0.0281, 0.0831): σ = 6 × 0.0831 × 0.05 × 300²/6² = 62.325 MPa, w = 0.0281 × 0.05 × 300⁴/(200 000 × 6³) = 0.2634375 mm"
 inputs = { P = "0.05 MPa", L = "1200 mm", p = "300 mm", t_n = "6 mm", c = "0 mm", S = "138 MPa", E = "1", J = "2.2118896", "α_p" = "0.0281", "β_p" = "0.0831", E_2 = "200 GPa" }
-expect = { p_b = "456.78879 mm", "β" = "2.6270347", p_max = "468.79990 mm", "σ_p" = "62.325 MPa", w_p = "0.2634375 mm" }
+expect = { t = "6 mm", p_b = "456.78879 mm", "β" = "2.6270347", p_max = "468.79990 mm", "σ_p" = "62.325 MPa", w_p = "0.2634375 mm" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -92,7 +92,7 @@ t = t_n - c = ?? mm
 > UG-47 constant for welded stays
 C = {2.1 if t ≤ 11 'mm'; 2.2 otherwise} = ??
 > Basic stay pitch, UG-47 eq. (1)
-p_b = t sqrt(S C / P) = ?? mm
+p_b = t × sqrt(S × C / P) = ?? mm
 > Span over the basic pitch, 13-8(d)(1)
 β = L / p_b = ??
 ```
@@ -102,7 +102,7 @@ J = 2.2118896_
 ```
 
 ```calc {description="Largest stiffener pitch: 13-8(d) eqs. (1a)/(1c) when L ≥ basic pitch, (1b)/(1d) otherwise"}
-p_max = {t sqrt(S J / P) if L ≥ p_b; t / β sqrt(S J / P) otherwise} = ?? mm
+p_max = {t × sqrt(S × J / P) if L ≥ p_b; t / β × sqrt(S × J / P) otherwise} = ?? mm
 ```
 
 ### Panel between stiffeners
@@ -125,9 +125,9 @@ E_2 = 200 GPa_
 > Panel's shorter side
 a_p = min(p, L) = ?? mm
 > Largest bending stress of the panel, Den Hartog Eq. 68
-σ_p = 6 β_p P a_p^2 / t^2 = ?? MPa
+σ_p = 6 × β_p × P × a_p^2 / t^2 = ?? MPa
 > Largest deflection of the panel
-w_p = α_p P a_p^4 / (E_2 t^3) = ?? mm
+w_p = α_p × P × a_p^4 / (E_2 × t^3) = ?? mm
 ```
 
 ### Checks
@@ -137,5 +137,5 @@ w_p = α_p P a_p^4 / (E_2 t^3) = ?? mm
 ```
 
 ```calc
-@test σ_p ≤ 1.5 S E
+@test σ_p ≤ 1.5 × S × E
 ```

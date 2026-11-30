@@ -28,9 +28,9 @@ locator = "Sec. 11.8 (adhesives: design guidance, average lap shear)"
 
 [[tests]]
 name = "ASTM D1002 coupon: 0.064 in aluminium, 1/2 in overlap, 1000 lbf, epoxy"
-source = "Lacewing Lab adhesive_joints_test coupon (after Shigley 10th Fig. 9-28: E 10 Mpsi, ν 0.33, t 0.064 in, epoxy Ea 500 ksi with G = Ea/2.7, b 1 in, l 0.5 in, 1000 lbf; a 0.005 in bond line taken); by hand from Hart-Smith's equations: D = 245.1502 lbf·in, ξc = 0.504922, k = 0.646240 (Goland-Reissner 0.666833), M0 = 22.29528 lbf·in/in, τmax = 8476.105 psi = 4.238053 τav (Eq. 40), Volkersen 5428.988 psi, χc = 5.312812, σmax = 10069.81 psi (Eq. 113: 10068.90 psi)"
+source = "Lacewing Lab adhesive_joints_test coupon (after Shigley 10th Fig. 9-28: E 10 Mpsi, ν 0.33, t 0.064 in, epoxy Ea 500 ksi with G = Ea/2.7, b 1 in, l 0.5 in, 1000 lbf; a 0.005 in bond line taken); by hand from Hart-Smith's equations: D = 245.1502 lbf·in, ξc = 0.504922, λ = √(2G/(E t η)) = 10.758287 in⁻¹ (Eq. 26), λ′ = λ √((1 + 3(1 − ν²))/4) = 10.309589 in⁻¹ (Eq. 27), k = 0.646240 (Goland-Reissner 0.666833), M0 = 22.29528 lbf·in/in, τmax = 8476.105 psi = 4.238053 τav (Eq. 40), Volkersen 5428.988 psi, χc = 5.312812, σmax = 10069.81 psi (Eq. 113: 10068.90 psi)"
 inputs = { E = "10 Mpsi", "ν" = "0.33", t = "0.064 in", G = "185185.185185 psi", E_a = "500 ksi", "η" = "0.005 in", b = "1 in", l = "0.5 in", P = "1000 lbf", S_s = "4500 psi", n_d = "2" }
-expect = { "τ_av" = "2000 psi", D = "245.1501889 lbf·in", "ξc" = "0.5049215335", k = "0.6462400974", k_GR = "0.6668332039", M_0 = "22.29528336 lbf", "τ_max" = "8476.105373 psi", r_40 = "4.238052687", "τ_V" = "5428.988154 psi", "χc" = "5.312812043", "σ_max" = "10069.80862 psi", "σ_long" = "10068.89663 psi" }
+expect = { "τ_av" = "2000 psi", D = "245.1501889 lbf·in", "ξc" = "0.5049215335", k = "0.6462400974", k_GR = "0.6668332039", M_0 = "22.29528336 lbf", "λ" = "10.75828707 in^-1", "λ′" = "10.30958853 in^-1", "τ_max" = "8476.105373 psi", r_40 = "4.238052687", "τ_V" = "5428.988154 psi", "χc" = "5.312812043", "σ_max" = "10069.80862 psi", "σ_long" = "10068.89663 psi" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -111,36 +111,36 @@ n_d = 2_
 
 ```calc
 > Average shear on the bond, P/(bl)
-τ_av = P / (b l) = ?? psi
+τ_av = P / (b × l) = ?? psi
 > Half the overlap
 c = l / 2 = ?? in
 > Flexural rigidity of each adherend per unit width, Eq. 11
-D = E t^3 / (12 (1 - ν^2)) = ?? lbf·in
+D = E × t^3 / (12 × (1 - ν^2)) = ?? lbf·in
 > Load parameter times half the overlap, ξ = √(P/(bD)), Eq. 5
-ξc = c sqrt(P / (b D)) = ??
+ξc = c × sqrt(P / (b × D)) = ??
 > End moment factor, Hart-Smith, Eq. 39
 k = 1 / (1 + ξc + ξc^2 / 6) = ??
 > End moment factor of Goland and Reissner, Eq. 48, for comparison
-k_GR = 1 / (1 + 2 sqrt(2) tanh(ξc / (2 sqrt(2)))) = ??
+k_GR = 1 / (1 + 2 × sqrt(2) × tanh(ξc / (2 × sqrt(2)))) = ??
 > Bending moment per unit width at the end of the overlap, Eqs. 39 and 47
-M_0 = k P / b × t / 2 (1 + η / t) = ?? lbf·in/in
+M_0 = k × P / b × t / 2 × (1 + η / t) = ?? lbf·in/in
 ```
 
 ### Shear in the adhesive
 
 ```calc
 > Shear-lag parameter, Eq. 26
-λ = sqrt(2 G / (E t η)) = ?? in^-1
+λ = sqrt(2 × G / (E × t × η)) = ?? in^-1
 > With the adherends bending, Eq. 27
-λ′ = sqrt((1 + 3 (1 - ν^2)) / 4) λ = ?? in^-1
+λ′ = sqrt((1 + 3 × (1 - ν^2)) / 4) × λ = ?? in^-1
 > Load per width the hyperbolic part of the shear carries, Eqs. 29 and 37
-q_s = G / (E t η) (P / b + 6 (1 - ν^2) M_0 / t) / (2 λ′^2) = ?? lbf/in
+q_s = G / (E × t × η) × (P / b + 6 × (1 - ν^2) × M_0 / t) / (2 × λ′^2) = ?? lbf/in
 > Peak shear at the ends, with bending, Eq. 28
-τ_max = q_s λ′ coth(2 λ′ c) + (P / b - q_s) / (2 c) = ?? psi
+τ_max = q_s × λ′ × coth(2 × λ′ × c) + (P / b - q_s) / (2 × c) = ?? psi
 > Peak over average shear by Eq. 40, a check on τ_max/τ_av
-r_40 = 1 + (1 + 3 k (1 - ν^2) (1 + η / t)) λ^2 / (4 λ′^2) (2 λ′ c / tanh(2 λ′ c) - 1) = ??
+r_40 = 1 + (1 + 3 × k × (1 - ν^2) × (1 + η / t)) × λ^2 / (4 × λ′^2) × (2 × λ′ × c / tanh(2 × λ′ × c) - 1) = ??
 > Volkersen's peak without bending, for comparison
-τ_V = P / b × λ / 2 coth(λ c) = ?? psi
+τ_V = P / b × λ / 2 × coth(λ × c) = ?? psi
 ```
 
 ### Peel stress in the adhesive
@@ -149,23 +149,23 @@ The peel stress across the bond line is A·cos(χs)·cosh(χs) + B·sin(χs)·si
 
 ```calc
 > Peel parameter, Eq. 98
-χ = (6 E_a (1 - ν^2) / (E t^3 η))^0.25 = ?? in^-1
+χ = (6 × E_a × (1 - ν^2) / (E × t^3 × η))^0.25 = ?? in^-1
 > Times half the overlap
-χc = χ c = ??
+χc = χ × c = ??
 > The two conditions' coefficients
-a_11 = sin(χc) + cos(χc) tanh(χc) = ??
-a_12 = sin(χc) - cos(χc) tanh(χc) = ??
-a_21 = -2 χ^2 sin(χc) tanh(χc) = ?? in^-2
-a_22 = 2 χ^2 cos(χc) = ?? in^-2
+a_11 = sin(χc) + cos(χc) × tanh(χc) = ??
+a_12 = sin(χc) - cos(χc) × tanh(χc) = ??
+a_21 = -2 × χ^2 × sin(χc) × tanh(χc) = ?? in^-2
+a_22 = 2 × χ^2 × cos(χc) = ?? in^-2
 > Right-hand side, from the end moment
-r_p = E_a M_0 / (η D) = ?? psi/in²
-Δ_p = a_11 a_22 - a_12 a_21 = ?? in^-2
-A_p = -a_12 r_p / Δ_p = ?? psi
-B_p = a_11 r_p / Δ_p = ?? psi
+r_p = E_a × M_0 / (η × D) = ?? psi/in²
+Δ_p = a_11 × a_22 - a_12 × a_21 = ?? in^-2
+A_p = -a_12 × r_p / Δ_p = ?? psi
+B_p = a_11 × r_p / Δ_p = ?? psi
 > Peak peel stress, at the ends of the overlap
-σ_max = A_p cos(χc) + B_p sin(χc) tanh(χc) = ?? psi
+σ_max = A_p × cos(χc) + B_p × sin(χc) × tanh(χc) = ?? psi
 > Long-overlap peak peel stress, Eq. 113
-σ_long = E_a M_0 / (2 η D χ^2) = ?? psi
+σ_long = E_a × M_0 / (2 × η × D × χ^2) = ?? psi
 ```
 
 ### Strength

@@ -36,6 +36,24 @@ pub enum ChangeView {
     Delete { id: String },
 }
 
+/// What "Make multiplication and function calls explicit" did (ADR-0035 §8, ADR-0042).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplicitView {
+    /// How many calcs were rewritten (all in one commit).
+    pub changed: usize,
+    /// Calcs left with their error, and why.
+    pub left: Vec<ExplicitLeft>,
+    pub commit: Option<CommitView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplicitLeft {
+    pub id: String,
+    pub note: String,
+}
+
 /// What a commit returns: the new document state and the results to show.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +64,22 @@ pub struct CommitView {
     /// document doesn't have, ADR-0032 UI-11).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+}
+
+/// A commit for the debug log: how many changes of each kind (`3 change(s): 2 calc, 1 deleted`),
+/// never what they say (ADR-0029's privacy rule; ADR-0032 AGENT-2).
+fn change_kinds(changes: &[ChangeView]) -> String {
+    let mut kinds: std::collections::BTreeMap<&str, usize> = Default::default();
+    for c in changes {
+        *kinds
+            .entry(match c {
+                ChangeView::Upsert { cell } => cell.kind.as_str(),
+                ChangeView::Delete { .. } => "deleted",
+            })
+            .or_default() += 1;
+    }
+    let parts: Vec<String> = kinds.iter().map(|(k, n)| format!("{n} {k}")).collect();
+    format!("{} change(s): {}", changes.len(), parts.join(", "))
 }
 
 /// A note for each saved prose cell that shows an image this document has no file for (with
@@ -142,6 +176,11 @@ pub struct Prefs {
     /// set their own.
     #[serde(default)]
     pub numbers: crate::engine::NumberFormat,
+    /// Settings → Trusted documents (ADR-0042 §2): "Run code also runs new or changed code
+    /// without asking". Off by default: ▶ Run code runs only code this computer approved and
+    /// lists the rest. On this computer only: never read from a document, never set by an agent.
+    #[serde(default)]
+    pub run_code_runs_new_code: bool,
 }
 
 /// An image stored in a document (ADR-0031): what the editor puts in the new block.
@@ -1609,17 +1648,31 @@ impl Session {
         self.latest_results().await
     }
 
-    /// Run Python cells: these ids, or all of them. They run even if nothing changed.
+    /// Run code cells: these ids (Run on a cell, the banner's "Run it/them": that approves
+    /// their code), or all of them (▶ Run code, "Run all here"). They run even if nothing
+    /// changed. Run all leaves out the cells whose code is new or changed since the document
+    /// last ran here (`PythonStatus.unvetted`): it neither runs nor approves code the user
+    /// hasn't been shown, unless Settings say so (`Prefs::run_code_runs_new_code`, ADR-0042 §2).
     pub async fn run_python(
         &mut self,
         ids: Option<Vec<String>>,
     ) -> Result<HashMap<String, CellResult>> {
         let _op = crate::applog::Op::new("python", "run");
         let cells = self.cells(None).await?;
+        let skip: Vec<String> = if ids.is_none() && !self.prefs.run_code_runs_new_code {
+            self.doc()?.engine.lock().unwrap().unvetted(&cells)
+        } else {
+            Vec::new()
+        };
+        if !skip.is_empty() {
+            crate::applog::info("python", format!("run all: {} new or changed code cells not run", skip.len()));
+        }
         let chosen: Vec<&Cell> = cells
             .iter()
             .filter(|c| {
-                matches!(c.kind, CellKind::Python | CellKind::Rust) && ids.as_ref().is_none_or(|ids| ids.contains(&c.id))
+                matches!(c.kind, CellKind::Python | CellKind::Rust)
+                    && ids.as_ref().is_none_or(|ids| ids.contains(&c.id))
+                    && !skip.contains(&c.id)
             })
             .collect();
         let approved = {
@@ -1840,11 +1893,58 @@ impl Session {
         self.commit(changes, message).await
     }
 
+    /// "Make multiplication and function calls explicit" (ADR-0035 §8, ADR-0042 §1): every
+    /// calc of the open document whose source has an implied product or a function called
+    /// without parentheses (`sin x` → `sin(x)`), rewritten by `cruncha_eval::explicit_products_checked` so
+    /// it keeps the value Hurmet's reading gave, committed as one version. Calcs the rewriter
+    /// leaves (`2h`, `12 500`) keep their error and are listed.
+    pub async fn make_products_explicit(&mut self) -> Result<ExplicitView> {
+        let _op = crate::applog::Op::new("calc", "make products explicit");
+        let mut cells = self.cells(None).await?;
+        cells.sort_by(|a, b| a.order_key.cmp(&b.order_key));
+        let opts = cruncha_eval::Options { unit_aware: cruncha_eval::UnitAware::Always, ..Default::default() };
+        let mut vars = cruncha_eval::Vars::new();
+        let (mut changes, mut left) = (Vec::new(), Vec::new());
+        for cell in cells.into_iter().filter(|c| c.kind == CellKind::Calc) {
+            let e = cruncha_eval::explicit_products_checked(&cell.source, &vars, &opts);
+            // The values later calcs read, in the reading the document was written for.
+            let run = || {
+                cruncha_eval::prepare(&cell.source, &opts)
+                    .map(|st| cruncha_eval::evaluate(&st, &vars, &opts).values)
+                    .unwrap_or_default()
+            };
+            for (n, v) in cruncha_lang::hurmet::with_implied(run).0 {
+                vars.insert(n, v);
+            }
+            for l in &e.left {
+                left.push(ExplicitLeft { id: cell.id.clone(), note: l.clone() });
+            }
+            if e.changed() {
+                let mut c = cell.clone();
+                c.source = e.source;
+                changes.push(ChangeView::Upsert { cell: c });
+            }
+        }
+        let changed = changes.len();
+        let commit = if changed == 0 {
+            None
+        } else {
+            let message = format!(
+                "Make multiplication and function calls explicit (ADR-0035, ADR-0042): {changed} calc{}",
+                if changed == 1 { "" } else { "s" }
+            );
+            Some(self.commit(changes, &message).await?)
+        };
+        Ok(ExplicitView { changed, left, commit })
+    }
+
     /// Commit the editor's changes as one new version. Returns the new state and its results.
     /// A calc cell's `defines` and `reads` are recomputed from its source, so the stored names
     /// are always the evaluator's.
     pub async fn commit(&mut self, changes: Vec<ChangeView>, message: &str) -> Result<CommitView> {
-        let _op = crate::applog::Op::new("store", format!("commit {} change(s): {}", changes.len(), message.lines().next().unwrap_or_default()));
+        // Counts and kinds only: the message quotes the cell it changed (ADR-0032 AGENT-2), and
+        // stays in the history, where it belongs.
+        let _op = crate::applog::Op::new("store", format!("commit {}", change_kinds(&changes)));
         let changes: Vec<Change> = changes
             .into_iter()
             .map(|c| match c {
@@ -2483,6 +2583,9 @@ impl Session {
             fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
             fs::rename(&tmp, path).map_err(|e| e.to_string())?;
         }
+        if prefs.run_code_runs_new_code != self.prefs.run_code_runs_new_code {
+            crate::applog::info("settings", format!("run_code_runs_new_code = {}", prefs.run_code_runs_new_code));
+        }
         self.renditions.set_max_mb(prefs.images.cache_mb);
         // Open documents show numbers the new way at their next evaluation (ADR-0034).
         for d in &self.docs {
@@ -2599,7 +2702,7 @@ pub async fn sample_document(path: &Path) -> std::result::Result<Store, Error> {
     };
     let l = |v: &str| described(calc("L", "b2", &format!("L = {v} ft"), &["L"], &[]), "Span");
     let m = described(
-        calc("M", "b3", "M = w L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
+        calc("M", "b3", "M = w × L^2 / 8 = ?? kip·ft", &["M"], &["w", "L"]),
         "Maximum bending moment, at midspan",
     );
     s.commit(
@@ -2758,6 +2861,60 @@ mod tests {
         assert_eq!(info.version, 5);
         let m = latest.iter().find(|c| c.id == "M").unwrap();
         assert_eq!(m.attrs["description"], "Maximum bending moment, at midspan");
+    }
+
+    /// "Make multiplication and function calls explicit" (ADR-0035 §8, ADR-0042 §1): a document
+    /// written for Hurmet's implied multiplication and calls without parentheses is rewritten as
+    /// one commit, every value kept; `2h` is left with its error.
+    #[tokio::test]
+    async fn make_products_explicit_rewrites_a_document_in_one_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create(&dir.path().join("old.cruncha")).await.unwrap();
+        let cells = [
+            calc("W", "a1", "w = 1.5 kip/ft", &[], &[]),
+            calc("L", "a2", "L = 26 ft", &[], &[]),
+            calc("M", "a3", "M = w L^2 / 8 = ?? kip·ft", &[], &[]),
+            calc("R", "a4", "r = M / L 2 = ?? kip", &[], &[]),
+            calc("H", "a5", "h = 2h = ?", &[], &[]),
+            calc("T", "a6", "t = 0.5", &[], &[]),
+            calc("S", "a7", "s = sin t 2 = ?", &[], &[]),
+        ];
+        let changes = cells.iter().map(|c| ChangeView::Upsert { cell: c.clone() }).collect();
+        session.commit(changes, "Hurmet's spelling").await.unwrap();
+        let before = session.info().await.unwrap().version;
+        let r = session.results(&At::default()).await.unwrap();
+        assert!(r["M"].error.as_deref().unwrap_or("").contains("no implied multiplication"), "{:?}", r["M"]);
+
+        assert!(r["S"].error.as_deref().unwrap_or("").contains("A function call needs parentheses: write sin(t)"), "{:?}", r["S"]);
+
+        let v = session.make_products_explicit().await.unwrap();
+        assert_eq!(v.changed, 3);
+        assert_eq!(v.left.len(), 1);
+        assert_eq!(v.left[0].id, "H");
+        let info = session.info().await.unwrap();
+        assert_eq!(info.version, before + 1, "one commit");
+        let h = session.history().await.unwrap();
+        assert_eq!(h[0].message, "Make multiplication and function calls explicit (ADR-0035, ADR-0042): 3 calcs");
+        let src = |id: &str, cells: &[Cell]| cells.iter().find(|c| c.id == id).unwrap().source.clone();
+        let latest = session.cells(None).await.unwrap();
+        assert_eq!(src("M", &latest), "M = w × L^2 / 8 = ?? kip·ft");
+        // Hurmet's left-to-right reading kept: (M / L)·2.
+        assert_eq!(src("R", &latest), "r = M / L × 2 = ?? kip");
+        assert_eq!(src("H", &latest), "h = 2h = ?");
+        // Hurmet's sin t 2 was sin(t)·2.
+        assert_eq!(src("S", &latest), "s = sin(t) × 2 = ?");
+        // M = 1.5 × 26² / 8 = 126.75 kip·ft; r = 126.75 / 26 × 2 = 9.75 kip.
+        let r = session.results(&At::default()).await.unwrap();
+        assert!(r["M"].text.ends_with("126.75 kip·ft"), "{:?}", r["M"]);
+        assert!(r["R"].text.ends_with("9.75 kip"), "{:?}", r["R"]);
+        // 2 × sin 0.5 = 2 × 0.479425538604203 = 0.958851077208406.
+        assert!(r["S"].text.ends_with("0.958851077208406"), "{:?}", r["S"]);
+        // Again: nothing left to rewrite, no commit.
+        let v = session.make_products_explicit().await.unwrap();
+        assert_eq!(v.changed, 0);
+        assert!(v.commit.is_none());
+        assert_eq!(session.info().await.unwrap().version, before + 1);
     }
 
     /// The real worker, when the Python environment is set up on this machine.
@@ -3142,7 +3299,7 @@ mod tests {
             })
             .collect();
         assert!(!sources.iter().any(|s| s.starts_with("V_u =")), "V_u's definition is left out");
-        assert!(sources.iter().any(|s| s.contains("f_rv = V / (A_b n_s)")), "{sources:?}");
+        assert!(sources.iter().any(|s| s.contains("f_rv = V / (A_b × n_s)")), "{sources:?}");
         assert!(sources.contains(&"ϕ2 = 0.75"), "{sources:?}");
         assert!(sources[0].starts_with("## "), "prose as Markdown, in order: {sources:?}");
 
@@ -3934,7 +4091,7 @@ mod tests {
         // The sample defines L, w and M; pasted cells defining M and L clash, x doesn't.
         let src = |kind: &str, source: &str| SourceView { kind: kind.into(), source: source.into() };
         let pasted = vec![
-            src("calc", "M = w L^2 / 8 = ?? kip·ft"),
+            src("calc", "M = w × L^2 / 8 = ?? kip·ft"),
             src("calc", "L = 30 ft"),
             src("rust", "let twice = M * 2.0;\nlet L2 = L;"),
         ];
@@ -3947,11 +4104,11 @@ mod tests {
         // Renamed consistently across the pasted cells, uses included; units stay units.
         let map = BTreeMap::from([("M".to_string(), "M2".to_string()), ("L".to_string(), "L3".to_string())]);
         let out = session.rename_cells(pasted, map.clone()).await.unwrap();
-        assert_eq!(out, ["M2 = w L3^2 / 8 = ?? kip·ft", "L3 = 30 ft", "let twice = M2 * 2.0;\nlet L2 = L3;"]);
+        assert_eq!(out, ["M2 = w × L3^2 / 8 = ?? kip·ft", "L3 = 30 ft", "let twice = M2 * 2.0;\nlet L2 = L3;"]);
 
         // A rename the check can't confirm is refused, not applied.
         let bad = session
-            .rename_cells(vec![src("calc", "y = M M = ?")], BTreeMap::from([("M".to_string(), "y".to_string())]))
+            .rename_cells(vec![src("calc", "y = M × M = ?")], BTreeMap::from([("M".to_string(), "y".to_string())]))
             .await;
         assert!(bad.unwrap_err().contains("already uses y"));
         session.close_all().await;

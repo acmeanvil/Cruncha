@@ -42,9 +42,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: the Lacewing Lab page's entered design, f = 0.8 and c/cc = 0.1"
-source = "By hand from Eq. 57 (a Python evaluation of the same formula): M = 200 kg, K = 2 MN/m, m = 50 kg, Ωn = 100 rad/s, k = 50 × 80² = 320 kN/m, c = 0.1 × 2 × 50 × 100 = 1000 N·s/m; at ω = Ωn, x1/xst = 2.4567432; largest over g in 0.3 to 2 is 4.9137030 (under-damped: the two peaks rise above the optimum's 3), x_peak = 1.2284257 mm, over 1 mm"
+source = "By hand from Eq. 57 (a Python evaluation of the same formula): M = 200 kg, K = 2 MN/m, m = 50 kg, Ωn = √(2e6/200) = 100 rad/s, xst = 500/2e6 m = 0.25 mm, k = 50 × 80² = 320 kN/m, c = 0.1 × 2 × 50 × 100 = 1000 N·s/m; at ω = Ωn, x1/xst = 2.4567432; largest over g in 0.3 to 2 is 4.9137030 (under-damped: the two peaks rise above the optimum's 3), x_peak = 1.2284257 mm, over 1 mm"
 inputs = { M = "200 kg", K = "2e6 N/m", m = "50 kg", P_0 = "500 N", f = "0.8", "ζ_a" = "0.1", "ω" = "100 rad/s", x_allow = "1 mm" }
-expect = { k_a = "320 kN/m", c = "1000 N·s/m", "β" = "2.4567432", x_1 = "0.6141858 mm", "β_peak" = "4.9137030", x_peak = "1.2284257 mm" }
+expect = { "Ω_n" = "100 rad/s", x_st = "0.25 mm", k_a = "320 kN/m", c = "1000 N·s/m", "β" = "2.4567432", x_1 = "0.6141858 mm", "β_peak" = "4.9137030", x_peak = "1.2284257 mm" }
 tolerance = "1e-6"
 checks = "fail"
 +++
@@ -87,9 +87,9 @@ f = 0.8_
 > Static deflection of the main mass under P_0
 x_st = P_0 / K = ?? mm
 > Absorber spring
-k_a = m (f Ω_n)^2 = ?? kN/m
+k_a = m × (f × Ω_n)^2 = ?? kN/m
 > Absorber damper
-c = ζ_a 2 m Ω_n = ?? N·s/m
+c = ζ_a × 2 × m × Ω_n = ?? N·s/m
 ```
 
 ### Response
@@ -98,9 +98,9 @@ Eq. 57 gives the main mass's amplitude over its static deflection for a tuning f
 
 ```calc
 function absorberRatio(μ, f, z, g)
-    a = (2 z g)^2
+    a = (2 * z * g)^2
     n = a + (g^2 - f^2)^2
-    d = a (g^2 - 1 + μ g^2)^2 + (μ f^2 g^2 - (g^2 - 1) (g^2 - f^2))^2
+    d = a * (g^2 - 1 + μ * g^2)^2 + (μ * f^2 * g^2 - (g^2 - 1) * (g^2 - f^2))^2
     return sqrt(n / d)
 end
 ```
@@ -115,7 +115,7 @@ g = ω / Ω_n = ??
 > Magnification of the main mass at ω, Eq. 57
 β = absorberRatio(μ, f, ζ_a, g) = ??
 > Amplitude of the main mass at ω
-x_1 = β x_st = ?? mm
+x_1 = β × x_st = ?? mm
 ```
 
 The resonant amplitude is the largest value of Eq. 57 over g from 0.3 to 2, in 6000 steps, so a machine that runs up through its speed range meets it. With little or no damping the peaks are sharp and the scan understates them; with none they are infinite.
@@ -124,7 +124,7 @@ The resonant amplitude is the largest value of Eq. 57 over g from 0.3 to 2, in 6
 function absorberPeak(μ, f, z)
     best = 0
     for i in 0:6000
-        best = max(best, absorberRatio(μ, f, z, 0.3 + 1.7 i / 6000))
+        best = max(best, absorberRatio(μ, f, z, 0.3 + 1.7 * i / 6000))
     end
     return best
 end
@@ -134,7 +134,7 @@ end
 > Resonant magnification of the main mass
 β_peak = absorberPeak(μ, f, ζ_a) = ??
 > Resonant amplitude of the main mass
-x_peak = β_peak x_st = ?? mm
+x_peak = β_peak × x_st = ?? mm
 ```
 
 ### Checks

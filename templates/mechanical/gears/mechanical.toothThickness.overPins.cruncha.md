@@ -24,11 +24,12 @@ locator = "Secs. 13-5 and 13-10: Eqs. 13-2, 13-6, 13-18, 13-19; Table 13-1"
 [[references]]
 work = "Machinery's Handbook (Oberg, Jones, Horton, Ryffel)"
 edition = "26th"
-locator = "MSec. 4 (Eq. 4.11, base tooth thickness); Sec. 6, Eqs. 6.1 to 6.19 (best pin, measurement over pins and balls)"
+locator = "Checking gear sizes: measurement over wires or pins, Table 1 (external spur gears, 1.728/P wires), pp. 2094-2096"
 
 [[tests]]
 name = "Machinery's Table 1: 12 teeth, 1 diametral pitch, 20°, over 1.728 in wires"
-source = "Machinery's Handbook 26th, measurement over wires of external spur gears, 20° (Table 1), also Lacewing Lab geometry_test: 14.3578 in"
+source = "Machinery's Handbook 26th, Table 1 (checking external spur gear sizes by measurement over 1.728/P wires, even numbers of teeth), pp. 2095-2096, 20° column, also Lacewing Lab geometry_test: 14.3578 in"
+basis = "table"
 inputs = { m_n = "1 in", "φ_n" = "20°", "ψ" = "0°", N = "12", x = "0", k_a = "1", W = "1.728 in" }
 expect = { M = "14.3578 in" }
 tolerance = "4e-5"
@@ -36,7 +37,8 @@ checks = "pass"
 
 [[tests]]
 name = "Machinery's Table 1: 20 teeth over 1.728 in wires"
-source = "Machinery's Handbook 26th, Table 1 (also Lacewing Lab geometry_test): 22.3900 in"
+source = "Machinery's Handbook 26th, Table 1, pp. 2095-2096, 20° column (also Lacewing Lab geometry_test): 22.3900 in"
+basis = "table"
 inputs = { m_n = "1 in", "φ_n" = "20°", "ψ" = "0°", N = "20", x = "0", k_a = "1", W = "1.728 in" }
 expect = { M = "22.3900 in" }
 tolerance = "4e-5"
@@ -44,7 +46,8 @@ checks = "pass"
 
 [[tests]]
 name = "Machinery's Table 1: 40 teeth over 1.728 in wires"
-source = "Machinery's Handbook 26th, Table 1 (also Lacewing Lab geometry_test): 42.4217 in"
+source = "Machinery's Handbook 26th, Table 1, pp. 2095-2096, 20° column (also Lacewing Lab geometry_test): 42.4217 in"
+basis = "table"
 inputs = { m_n = "1 in", "φ_n" = "20°", "ψ" = "0°", N = "40", x = "0", k_a = "1", W = "1.728 in" }
 expect = { M = "42.4217 in" }
 tolerance = "4e-5"
@@ -52,7 +55,8 @@ checks = "pass"
 
 [[tests]]
 name = "Machinery's Table 1: 90 teeth over 1.728 in wires"
-source = "Machinery's Handbook 26th, Table 1 (also Lacewing Lab geometry_test): 92.4437 in"
+source = "Machinery's Handbook 26th, Table 1, pp. 2095-2096, 20° column (also Lacewing Lab geometry_test): 92.4437 in"
+basis = "table"
 inputs = { m_n = "1 in", "φ_n" = "20°", "ψ" = "0°", N = "90", x = "0", k_a = "1", W = "1.728 in" }
 expect = { M = "92.4437 in" }
 tolerance = "4e-5"
@@ -70,7 +74,7 @@ checks = "pass"
 name = "Hand check: helical 17 teeth, Pn 10, ψ 30°, over 0.18 in balls"
 source = "By hand: d = 1.9629909 in, db = 1.8096637 in, ψb = 28.024°, tb = 0.2077735 in, Wt = 0.18/cos ψb = 0.2039 in, inv φ2 = 0.0426914, φ2 = 27.933774°, M = db cos(90°/17)/cos φ2 + W = 2.2195757 in; best ball 0.1812326 in"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "30°", N = "17", x = "0", k_a = "1", W = "0.18 in" }
-expect = { "φ_2" = "27.933774°", M = "2.2195757 in", W_best = "0.18123264 in" }
+expect = { m_t = "0.1154700538 in", "φ_t" = "22.79587726°", "ψ_b" = "28.02432067°", d = "1.962990915 in", d_b = "1.809663723 in", d_a = "2.162990915 in", s_n = "0.1570796327 in", t_b = "0.2077734555 in", "φ_2" = "27.933774°", M = "2.2195757 in", W_best = "0.18123264 in" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -121,17 +125,17 @@ m_t = m_n / cos(ψ) = ?? mm
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Pitch diameter, Eq. 13-2
-d = N m_t = ?? mm
+d = N × m_t = ?? mm
 > Base diameter, Eq. 13-6
-d_b = d cos(φ_t) = ?? mm
+d_b = d × cos(φ_t) = ?? mm
 > Tip (outside) diameter
-d_a = d + 2 (k_a + x) m_n = ?? mm
+d_a = d + 2 × (k_a + x) × m_n = ?? mm
 > Normal tooth thickness on the pitch circle (Machinery's p. 2015)
-s_n = m_n (π / 2 + 2 x tan(φ_n)) = ?? mm
+s_n = m_n × (π / 2 + 2 × x × tan(φ_n)) = ?? mm
 > Transverse tooth thickness at the base circle, AGMA 2002 Eq. 4.11
-t_b = d_b (s_n / (cos(ψ) d) + tan(φ_t) - φ_t) = ?? mm
+t_b = d_b × (s_n / (cos(ψ) × d) + tan(φ_t) - φ_t) = ?? mm
 ```
 
 ### Pin or ball
@@ -144,18 +148,18 @@ W = 3.5 mm_
 
 ```calc
 > Diameter a standard addendum below the tip
-d_W = d_a - 2 k_a m_n = ?? mm
+d_W = d_a - 2 × k_a × m_n = ?? mm
 > Pressure angle there
 φ_W = acos(d_b / d_W) = ?? °
 > Space width there (AGMA 2002 Eq. 4.8)
-e_W = π d_W / N - d_W (t_b / d_b - tan(φ_W) + φ_W) = ?? mm
+e_W = π × d_W / N - d_W × (t_b / d_b - tan(φ_W) + φ_W) = ?? mm
 > Best pin or ball diameter, AGMA 2002 Eqs. 6.1 to 6.9 (normal plane)
-W_best = d_W sin(e_W / d_W) / cos(e_W / d_W + φ_W) cos(ψ_b) = ?? mm
+W_best = d_W × sin(e_W / d_W) / cos(e_W / d_W + φ_W) × cos(ψ_b) = ?? mm
 ```
 
 ```calc
 function invInverse(x)
-    φ = (3 x)^(1 / 3)
+    φ = (3 * x)^(1 / 3)
     for k in 1:40
         s = (tan(φ) - φ - x) / tan(φ)^2
         if abs(s) > 1e-15
@@ -168,13 +172,13 @@ end
 
 ```calc
 > Involute of the pressure angle at the pin centre
-inv_2 = (t_b + W / cos(ψ_b) - π d_b / N) / d_b = ??
+inv_2 = (t_b + W / cos(ψ_b) - π × d_b / N) / d_b = ??
 > Pressure angle at the pin centre
 φ_2 = invInverse(inv_2) = ?? °
 > Radius over one pin
-r_1 = d_b / (2 cos(φ_2)) + W / 2 = ?? mm
+r_1 = d_b / (2 × cos(φ_2)) + W / 2 = ?? mm
 > Measurement over two pins (odd tooth counts: the nearest-opposite spaces)
-M = {d_b / cos(φ_2) + W if mod(N, 2) == 0; d_b cos(π / (2 N)) / cos(φ_2) + W otherwise} = ?? mm
+M = {d_b / cos(φ_2) + W if mod(N, 2) == 0; d_b × cos(π / (2 × N)) / cos(φ_2) + W otherwise} = ?? mm
 ```
 
 ### Checks

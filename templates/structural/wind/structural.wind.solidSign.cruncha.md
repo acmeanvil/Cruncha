@@ -20,7 +20,7 @@ locator = "Sec. 29.4.1 Eq. 29.4-1; Fig. 29.4-1 (Cf, Cases A, B and C, notes 2, 3
 name = "Sign at ground level, 10 × 10 ft, 115 mph, exposure C"
 source = "ASCE 7-10 Fig. 29.4-1 (verified in the PDF): Cf 1.45 at s/h = 1, B/s = 1, as Lacewing Lab's solidSignCf test. By hand: qh from velocityPressure at h = 10 ft (Kh held at its 15 ft value, 0.84888) = 24.429 psf; F = 24.429 × 0.85 × 1.45 × 100 = 3010.9 lb; resultant 0.05h above the centre: y = 5.5 ft; Case B offset 0.2 × 10 = 2 ft"
 inputs = { q_h = "24.42885 psf", h = "10 ft", s = "10 ft", B = "10 ft", "ε" = "1", C_f = "1.45" }
-expect = { F_sign = "3010.85 lbf", e_B = "2 ft", y_F = "5.5 ft" }
+expect = { A_s = "100 ft^2", F_sign = "3010.85 lbf", e_B = "2 ft", y_F = "5.5 ft" }
 tolerance = "1e-4"
 checks = "pass"
 
@@ -122,7 +122,7 @@ C_f = 1.78_
 ### Force
 
 ```calc {description="Gross area of the sign"}
-A_s = s B = ?? ft²
+A_s = s × B = ?? ft²
 ```
 
 ```calc {description="Reduction of Cf for openings, Fig. 29.4-1 note 2"}
@@ -130,19 +130,19 @@ R_ε = 1 - (1 - ε)^1.5 = ??
 ```
 
 ```calc {description="Design wind force on the sign, Eq. 29.4-1"}
-F_sign = q_h G C_f R_ε A_s = ?? lbf
+F_sign = q_h × G × C_f × R_ε × A_s = ?? lbf
 ```
 
 ```calc {description="Design force with the 16 psf minimum on the area, Sec. 29.8"}
-F_(sign,d) = max(F_sign, 16 'psf' A_s) = ?? lbf
+F_(sign,d) = max(F_sign, 16 'psf' × A_s) = ?? lbf
 ```
 
 ### Where it acts
 
 ```calc {description="Case B: horizontal offset of the resultant from the centre, toward the windward edge"}
-e_B = 0.2 B = ?? ft
+e_B = 0.2 × B = ?? ft
 ```
 
 ```calc {description="Height of the resultant above ground (0.05h above the centre where s = h)"}
-y_F = h - s / 2 + {0.05 h if s ≥ h; 0 'ft' otherwise} = ?? ft
+y_F = h - s / 2 + {0.05 × h if s ≥ h; 0 'ft' otherwise} = ?? ft
 ```

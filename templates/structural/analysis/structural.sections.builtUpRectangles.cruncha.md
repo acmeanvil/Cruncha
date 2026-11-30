@@ -44,6 +44,14 @@ inputs = { b = "[200; 12] mm", h = "[20; 180] mm", x = "[0; 0] mm", y = "[190; 9
 expect = { A = "6160 mm^2", y_c = "154.93506 mm", I_x = "19991307 mm^4", I_y = "13359253 mm^4", S_xb = "129030.23 mm^3", S_xt = "443611.14 mm^3", y_p = "184.6 mm", Z_x = "230168 mm^3", Z_y = "206480 mm^3" }
 tolerance = "1e-6"
 checks = "pass"
+[[tests]]
+name = "Unequal angle 150 × 90 × 12, sharp corners, as a rectangle less a void"
+source = "Other method: the 90 × 150 outer rectangle less the 78 × 138 void (signed areas, parallel-axis theorem), checked by integrating over a 3000 × 3000 grid: A 2736 mm², centroid 21.394737 mm from the back of the long leg and 51.394737 mm from the back of the short one, Ix 6 318 005.68, Iy 1 743 125.68, Ixy −1 912 026.32 mm⁴, principal Iu 7 011 878.5 and Iv 1 049 252.8 mm⁴, the largest and smallest of I(θ) = Ix cos²θ + Iy sin²θ − 2Ixy sinθ cosθ scanned in steps of 1e-5°, with u at 19.9458° from x (from dI/dθ = 0, ½ arctan(−2Ixy/(Ix − Iy)) = 19.945795°); plastic axes where half the area lies each side, y 36 mm and x 9.12 mm, Zx 113 832 and Zy 46 059.84 mm³"
+basis = "other-method"
+inputs = { b = "[12; 78] mm", h = "[150; 12] mm", x = "[6; 51] mm", y = "[75; 6] mm" }
+expect = { A = "2736 mm^2", x_c = "21.394737 mm", y_c = "51.394737 mm", I_x = "6318005.684 mm^4", I_y = "1743125.684 mm^4", I_xy = "-1912026.316 mm^4", I_u = "7011878.547 mm^4", I_v = "1049252.821 mm^4", "θ_p" = "19.945795°", S_xt = "64073.71657 mm^3", S_xb = "122930.9862 mm^3", S_yl = "81474.50923 mm^3", S_yr = "25408.04603 mm^3", r_x = "48.054267 mm", r_y = "25.240985 mm", r_v = "19.583126 mm", y_p = "36 mm", Z_x = "113832 mm^3", x_p = "9.12 mm", Z_y = "46059.84 mm^3" }
+tolerance = "1e-7"
+checks = "pass"
 +++
 
 ## Built-up section from rectangles
@@ -106,7 +114,7 @@ I_u = (I_x + I_y) / 2 + sqrt(((I_x - I_y) / 2)^2 + I_xy^2) = ?? mm⁴
 > Minor principal second moment
 I_v = (I_x + I_y) / 2 - sqrt(((I_x - I_y) / 2)^2 + I_xy^2) = ?? mm⁴
 > Angle of the major principal axis from x
-θ_p = atan2(I_x - I_y, -2 I_xy) / 2 = ?? °
+θ_p = atan2(I_x - I_y, -2 × I_xy) / 2 = ?? °
 ```
 
 ### Elastic moduli and radii of gyration
@@ -143,12 +151,12 @@ r_v = sqrt(I_v / A) = ?? mm
 
 ```calc
 function areaBelow(w, c, s, p)
-    total = 0 w[1] s[1]
+    total = 0 * w[1] * s[1]
     for i in 1:length(w)
         t = p - (c[i] - s[i] / 2)
         t = (t + abs(t)) / 2
         t = (t + s[i] - abs(t - s[i])) / 2
-        total = total + w[i] t
+        total = total + w[i] * t
     end
     return total
 end
@@ -172,11 +180,11 @@ end
 
 ```calc
 function plasticModulus(w, c, s, p)
-    z = 0 w[1] s[1] s[1]
+    z = 0 * w[1] * s[1] * s[1]
     for i in 1:length(w)
         u = c[i] + s[i] / 2 - p
         l = c[i] - s[i] / 2 - p
-        z = z + w[i] / 2 (u abs(u) - l abs(l))
+        z = z + w[i] / 2 * (u * abs(u) - l * abs(l))
     end
     return z
 end
@@ -201,7 +209,7 @@ l_i = (b + h + abs(b - h)) / 2 = ?? mm
 > Shorter side of each plate
 s_i = (b + h - abs(b - h)) / 2 = ?? mm
 > St Venant torsion constant, sum of the plates (Roark Table 10.1 case 4)
-J = sum(l_i ∘ s_i^3 ∘ (1 / 3 - 0.21 s_i / l_i ∘ (1 - s_i^4 / (12 l_i^4)))) = ?? mm⁴
+J = sum(l_i ∘ s_i^3 ∘ (1 / 3 - 0.21 × s_i / l_i ∘ (1 - s_i^4 / (12 × l_i^4)))) = ?? mm⁴
 ```
 
 ### Checks

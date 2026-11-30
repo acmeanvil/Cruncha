@@ -18,9 +18,9 @@ locator = "Sec. 6-7 and 6-15: Eqs. 6-10 to 6-12 and Fig. 6-18 (fatigue strength 
 
 [[tests]]
 name = "Shigley Ex. 6-15: three cycles of (σa, σm) = (70, 10), (10, 50), (10, −30) kpsi"
-source = "Lacewing Lab stress_test (duty cycle, Gerber): Sut 151 kpsi, Se 67.5 kpsi, Sy 120 kpsi; cycle 1 σrev = 70.3 kpsi with N about 619 000 (Shigley reads f = 0.795 off Fig. 6-18; Eqs. 6-10 to 6-12 give 0.797, so N is about 0.7 % lower: 614 500), the other two infinite. D = 1/N per block"
+source = "Lacewing Lab stress_test (duty cycle, Gerber): Sut 151 kpsi, Se 67.5 kpsi, Sy 120 kpsi; cycle 1 σrev = 70.3 kpsi with N about 619 000 (Shigley reads f = 0.795 off Fig. 6-18; Eqs. 6-10 to 6-12 give 0.797, so N is about 0.7 % lower: 614 500), the other two infinite. D = 1/N per block. By hand (Gerber, no benefit from a compressive mean): σrev = 70/(1 − (10/151)²) = 70.308, 10/(1 − (50/151)²) = 11.231 and 10 kpsi; the peak σa + |σm| is 80 kpsi"
 inputs = { S_ut = "151 ksi", S_y = "120 ksi", S_e = "67.5 ksi", n_i = "[1, 1, 1]", "σ_(a,i)" = "[70, 10, 10] ksi", "σ_(m,i)" = "[10, 50, -30] ksi", N_req = "100000" }
-expect = { f = "0.797", "σ_(rev,max)" = "70.31 ksi", D = "1.6155e-6", D_tot = "0.16155" }
+expect = { f = "0.797", "σ_rev" = "[70.30836, 11.23147, 10] ksi", "σ_(rev,max)" = "70.31 ksi", "σ_peak" = "80 ksi", D = "1.6155e-6", D_tot = "0.16155" }
 tolerance = "1%"
 checks = "pass"
 
@@ -28,7 +28,7 @@ checks = "pass"
 name = "Shigley Ex. 6-7: reversed 403 MPa on a 690 MPa steel with Se = 280 MPa"
 source = "Lacewing Lab stress_test: about 32 300 cycles at a reversed σ′a = 403 MPa (Shigley reads f = 0.845 off Fig. 6-18; Eqs. 6-10 to 6-12 give 0.8436, so N is about 0.5 % shorter: 32 150)."
 inputs = { S_ut = "690 MPa", S_y = "600 MPa", S_e = "280 MPa", n_i = "[1]", "σ_(a,i)" = "[403] MPa", "σ_(m,i)" = "[0] MPa", N_req = "10000" }
-expect = { f = "0.8436", a_SN = "1210 MPa", b_SN = "-0.1059", D = "3.0960e-5" }
+expect = { f = "0.8436", a_SN = "1210 MPa", b_SN = "-0.1059", D = "3.0960e-5", "σ_rev" = "[403] MPa", "σ_peak" = "403 MPa" }
 tolerance = "1%"
 checks = "pass"
 
@@ -75,7 +75,7 @@ S_e = 67.5 ksi_
 > True fracture strength, approximated as Sut + 50 kpsi (Sec. 6-7)
 σ_F′ = S_ut + 345 'MPa' = ?? ksi
 > Rotating-beam endurance limit of Eq. 6-8, to which Fig. 6-18 is drawn
-S_(e,ref) = { 0.5 S_ut if S_ut ≤ 1400 'MPa'; 700 'MPa' otherwise } = ?? ksi
+S_(e,ref) = { 0.5 × S_ut if S_ut ≤ 1400 'MPa'; 700 'MPa' otherwise } = ?? ksi
 > Exponent of the specimen's line, Eq. 6-11
 b_F = -log10(σ_F′ / S_(e,ref)) / log10(2e6) = ??
 ```
@@ -85,11 +85,11 @@ f = { 0.9 if S_ut < 70 'ksi'; σ_F′ / S_ut × (2e3)^b_F otherwise } = ??
 ```
 
 ```calc {description="S-N line coefficient, Eq. 6-14"}
-a_SN = (f S_ut)^2 / S_e = ?? ksi
+a_SN = (f × S_ut)^2 / S_e = ?? ksi
 ```
 
 ```calc {description="S-N line exponent, Eq. 6-15"}
-b_SN = -log10(f S_ut / S_e) / 3 = ??
+b_SN = -log10(f × S_ut / S_e) / 3 = ??
 ```
 
 ### Duty cycle
@@ -115,7 +115,7 @@ N_req = 100000_
 Each level becomes the fully reversed stress that is as damaging, by the Gerber line through (σm, σa) (Shigley Ex. 6-12): σrev = σa / (1 − (σm/Sut)²). A compressive mean gets no benefit (σrev = σa).
 
 ```calc {description="Equivalent fully reversed stress of each level, Gerber"}
-σ_rev = σ_(a,i) / (1 - ((σ_(m,i) + abs(σ_(m,i))) / (2 S_ut))^2) = ?? ksi
+σ_rev = σ_(a,i) / (1 - ((σ_(m,i) + abs(σ_(m,i))) / (2 × S_ut))^2) = ?? ksi
 ```
 
 ```calc {description="Largest equivalent reversed stress of the duty cycle"}
@@ -132,7 +132,7 @@ function minerDamage(n, rev, se, sut, f, a, b)
     for i in 1:length(n)
         s = rev[i]
         if s > se
-            if s ≥ f sut
+            if s ≥ f * sut
                 d = d + n[i] / (s / sut)^(3 / log10(f))
             else
                 d = d + n[i] / (s / a)^(1 / b)
@@ -148,7 +148,7 @@ D = minerDamage(n_i, σ_rev, S_e, S_ut, f, a_SN, b_SN) = ??
 ```
 
 ```calc {description="Damage over the required repetitions"}
-D_tot = N_req D = ??
+D_tot = N_req × D = ??
 ```
 
 ### First-cycle yield

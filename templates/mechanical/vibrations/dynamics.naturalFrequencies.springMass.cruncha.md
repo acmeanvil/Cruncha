@@ -67,10 +67,10 @@ The share α_m of the spring's mass that moves with M, from Den Hartog Appendix 
 
 ```calc
 > Effective mass
-M_eff = M + α_m m_s = ?? kg
+M_eff = M + α_m × m_s = ?? kg
 > Natural frequency, Den Hartog Eqs. 12, 15, 16
 ω_n = sqrt(k / M_eff) = ?? rad/s
-f_n = ω_n / (2 π) = ?? Hz
+f_n = ω_n / (2 × π) = ?? Hz
 > Natural frequency with the spring's mass ignored
 ω_0 = sqrt(k / M) = ?? rad/s
 ```

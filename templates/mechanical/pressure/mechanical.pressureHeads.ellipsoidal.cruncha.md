@@ -20,7 +20,7 @@ locator = "UG-16(e) (corroded dimensions), UG-32(d) eq. (1) (2:1 ellipsoidal hea
 name = "VIII-1 Appendix 1-4(c) Example 2: 2:1 head, D 30 in, 1/2 in plate, S 10 200 psi"
 source = "Lacewing Lab pressure_heads_test, after ASME VIII-1 (2010, 2011a) Appendix 1-4(c) Example 2: MAWP = 2SEt/(KD + 0.2t) = 339 psi (seamless, K = 1 for the uncorroded 2:1 head, the same as UG-32(d)); by hand 338.87043 psi"
 inputs = { D = "30 in", ratio = "2", P = "200 psi", S = "10200 psi", E = "1", c = "0 in", t_n = "0.5 in", K_1 = "0.9", h_1 = "0 in" }
-expect = { K = "1", MAWP = "339 psi" }
+expect = { K = "1", t_a = "0.5 in", MAWP = "339 psi" }
 tolerance = "0.1%"
 checks = "pass"
 
@@ -36,7 +36,7 @@ checks = "pass"
 name = "Hand check: 2:1 head, 1000 mm, 1 MPa, E 0.85, 3 mm corrosion allowance"
 source = "By hand: corroded D = 1006 mm, h = 253 mm, D/2h = 1.9881423, K = 0.99211830, t = 1 × 1006 × 0.99211830/(2 × 138 × 0.85 − 0.2) = 4.2579821 mm, t + c = 7.2579821 mm; at 8 mm plate, t = 5 mm, MAWP = 2 × 117.3 × 5/(0.99211830 × 1006 + 1) = 1.1740907 MPa; capacity π × 1000² × 250/6 + π/4 × 1000² × 50 = 1.3089969e8 mm³ + 3.9269908e7 mm³ = 0.17016960 m³"
 inputs = { D = "1000 mm", ratio = "2", P = "1 MPa", S = "138 MPa", E = "0.85", c = "3 mm", t_n = "8 mm", K_1 = "0.9", h_1 = "50 mm" }
-expect = { D_c = "1006 mm", h_c = "253 mm", ratio_c = "1.9881423", K = "0.99211830", t = "4.2579821 mm", t_c = "7.2579821 mm", MAWP = "1.1740907 MPa", V = "0.17016960 m³" }
+expect = { D_c = "1006 mm", h_c = "253 mm", ratio_c = "1.9881423", K = "0.99211830", t = "4.2579821 mm", t_c = "7.2579821 mm", t_a = "5 mm", MAWP = "1.1740907 MPa", V = "0.17016960 m³" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -101,15 +101,15 @@ K_1 = 0.9_
 
 ```calc
 > Inside diameter, corroded
-D_c = D + 2 c = ?? mm
+D_c = D + 2 × c = ?? mm
 > Inside depth, corroded
-h_c = D / (2 ratio) + c = ?? mm
+h_c = D / (2 × ratio) + c = ?? mm
 > Axis ratio, corroded
-ratio_c = D_c / (2 h_c) = ??
+ratio_c = D_c / (2 × h_c) = ??
 > Appendix 1-4(c) factor (1 for a 2:1 head)
 K = (2 + ratio_c^2) / 6 = ??
 > Required thickness, 1-4(c) eq. (1) (UG-32(d) eq. (1) when K = 1)
-t = P D_c K / (2 S E - 0.2 P) = ?? mm
+t = P × D_c × K / (2 × S × E - 0.2 × P) = ?? mm
 > Thickness with the corrosion allowance (before forming allowances)
 t_c = t + c = ?? mm
 ```
@@ -120,7 +120,7 @@ t_c = t + c = ?? mm
 > Thickness available, corroded
 t_a = t_n - c = ?? mm
 > MAWP at the corroded thickness, 1-4(c) eq. (1)
-MAWP = 2 S E t_a / (K D_c + 0.2 t_a) = ?? MPa
+MAWP = 2 × S × E × t_a / (K × D_c + 0.2 × t_a) = ?? MPa
 ```
 
 ### Geometry
@@ -129,9 +129,9 @@ The new head's inside depth from the tangent line and its inside capacity, dish 
 
 ```calc
 > Inside depth
-h = D / (2 ratio) = ?? mm
+h = D / (2 × ratio) = ?? mm
 > Inside capacity, dish (πD²h/6) and straight flange
-V = π D^2 h / 6 + π D^2 / 4 h_1 = ?? m³
+V = π × D^2 × h / 6 + π × D^2 / 4 × h_1 = ?? m³
 ```
 
 ### Checks
@@ -147,5 +147,5 @@ The nominal plate must reach the required thickness; the axis ratio must be with
 ```
 
 ```calc
-@test t_a / (K_1 D_c) ≥ 0.002
+@test t_a / (K_1 × D_c) ≥ 0.002
 ```

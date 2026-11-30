@@ -113,15 +113,15 @@ t_p = 0.5 in_
 > Effective throat of an equal-leg fillet, 0.707 w (J2.2a)
 t_e = w / sqrt(2) = ?? in
 > Allowable shear stress on the throat, 0.60 F_EXX / Ω with Ω = 2.00
-τ_all = 0.60 F_EXX / 2.00 = ?? ksi
+τ_all = 0.60 × F_EXX / 2.00 = ?? ksi
 > Directional strength factor, 1.0 + 0.50 sin^1.5 θ (Eq. J2-5)
-k_ds = 1.0 + 0.50 sin(θ)^1.5 = ??
+k_ds = 1.0 + 0.50 × sin(θ)^1.5 = ??
 > Allowable load per length of weld
-q_all = k_ds τ_all t_e = ?? kips/in
+q_all = k_ds × τ_all × t_e = ?? kips/in
 > Allowable load on the weld
-F_all = q_all L = ?? kips
+F_all = q_all × L = ?? kips
 > Shear stress on the throat under the service load
-τ = F / (t_e L) = ?? ksi
+τ = F / (t_e × L) = ?? ksi
 ```
 
 ### Size and length limits
@@ -143,5 +143,5 @@ w_max = { t_p if t_p < 0.25 'in'; t_p - 0.0625 'in' otherwise } = ?? in
 ```
 
 ```calc
-@test L ≥ 4 w
+@test L ≥ 4 × w
 ```

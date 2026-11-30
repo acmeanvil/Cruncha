@@ -115,26 +115,26 @@ S_y = 175 kpsi_
 
 ```calc
 > Wrap on the small pulley, Eq. 17-1
-φ = π - 2 asin((D - d) / (2 C)) = ??
+φ = π - 2 × asin((D - d) / (2 × C)) = ??
 > Tension ratio at full friction, exp(fφ)
-r_t = exp(f φ) = ??
+r_t = exp(f × φ) = ??
 > Endurance strength, Eq. 17-15 or p. 889 step 2
-S_f = {14.17e6 'psi' N_p^(-0.407) if stainless == 1; S_y / 3 if stainless == 0} = ?? psi
+S_f = {14.17e6 'psi' × N_p^(-0.407) if stainless == 1; S_y / 3 if stainless == 0} = ?? psi
 > Bending stress over the small pulley, Eq. 17-14
-σ_b = E t / ((1 - ν^2) d) = ?? psi
+σ_b = E × t / ((1 - ν^2) × d) = ?? psi
 > Allowable tension per width, p. 889 step 3
-a = (S_f - σ_b) t = ?? lbf/in
+a = (S_f - σ_b) × t = ?? lbf/in
 ```
 
 ### Tensions and width
 
 ```calc
 > Tension difference, p. 889 step 4
-ΔF = 2 T / d = ?? lbf
+ΔF = 2 × T / d = ?? lbf
 > Narrowest belt with friction just fully developed, p. 889 step 7
-b_min = ΔF / a r_t / (r_t - 1) = ?? in
+b_min = ΔF / a × r_t / (r_t - 1) = ?? in
 > Tight-side tension at the allowable, p. 889 step 8
-F_(1,a) = a b = ?? lbf
+F_(1,a) = a × b = ?? lbf
 > Slack-side tension
 F_2 = F_(1,a) - ΔF = ?? lbf
 > Initial tension

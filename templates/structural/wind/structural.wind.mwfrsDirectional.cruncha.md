@@ -108,41 +108,41 @@ Positive pressures act toward the surface, negative away from it. Pressures numb
 
 ```calc
 > Windward wall at z, with +GCpi
-p_(ww,1) = q_z G C_(p,ww) - q_h GC_pi = ?? psf
+p_(ww,1) = q_z × G × C_(p,ww) - q_h × GC_pi = ?? psf
 > Windward wall at z, with −GCpi
-p_(ww,2) = q_z G C_(p,ww) + q_h GC_pi = ?? psf
+p_(ww,2) = q_z × G × C_(p,ww) + q_h × GC_pi = ?? psf
 ```
 
 ```calc
 > Leeward wall, with +GCpi
-p_(lw,1) = q_h G C_(p,lw) - q_h GC_pi = ?? psf
+p_(lw,1) = q_h × G × C_(p,lw) - q_h × GC_pi = ?? psf
 > Leeward wall, with −GCpi
-p_(lw,2) = q_h G C_(p,lw) + q_h GC_pi = ?? psf
+p_(lw,2) = q_h × G × C_(p,lw) + q_h × GC_pi = ?? psf
 ```
 
 ```calc
 > Side walls, with +GCpi
-p_(sw,1) = q_h G C_(p,sw) - q_h GC_pi = ?? psf
+p_(sw,1) = q_h × G × C_(p,sw) - q_h × GC_pi = ?? psf
 > Side walls, with −GCpi
-p_(sw,2) = q_h G C_(p,sw) + q_h GC_pi = ?? psf
+p_(sw,2) = q_h × G × C_(p,sw) + q_h × GC_pi = ?? psf
 ```
 
 ```calc
 > Roof, first surface or zone, with +GCpi
-p_(r1,1) = q_h G C_(p,r1) - q_h GC_pi = ?? psf
+p_(r1,1) = q_h × G × C_(p,r1) - q_h × GC_pi = ?? psf
 > Roof, first surface or zone, with −GCpi
-p_(r1,2) = q_h G C_(p,r1) + q_h GC_pi = ?? psf
+p_(r1,2) = q_h × G × C_(p,r1) + q_h × GC_pi = ?? psf
 ```
 
 ```calc
 > Roof, second surface or zone, with +GCpi
-p_(r2,1) = q_h G C_(p,r2) - q_h GC_pi = ?? psf
+p_(r2,1) = q_h × G × C_(p,r2) - q_h × GC_pi = ?? psf
 > Roof, second surface or zone, with −GCpi
-p_(r2,2) = q_h G C_(p,r2) + q_h GC_pi = ?? psf
+p_(r2,2) = q_h × G × C_(p,r2) + q_h × GC_pi = ?? psf
 ```
 
 The internal pressures cancel across the building, so the frames resisting wind in this direction carry the windward less the leeward pressure. At roof level:
 
 ```calc {description="Net windward plus leeward wall pressure at h"}
-p_net = q_h G (C_(p,ww) - C_(p,lw)) = ?? psf
+p_net = q_h × G × (C_(p,ww) - C_(p,lw)) = ?? psf
 ```

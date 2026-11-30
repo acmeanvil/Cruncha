@@ -110,20 +110,20 @@ d_c = 40 mm_
 > Mean thread diameter, Fig. 8-3
 d_m = d - p / 2 = ?? mm
 > Lead: how far the nut moves in one turn
-l = N_s p = ?? mm
+l = N_s × p = ?? mm
 > Lead angle at the mean diameter
-λ = atan(l / (π d_m)) = ?? °
+λ = atan(l / (π × d_m)) = ?? °
 ```
 
 ### Torques
 
 ```calc
 > Thread torque to raise the load, Eqs. 8-1 and 8-5
-T_R = F d_m / 2 (l + π f d_m sec(α)) / (π d_m - f l sec(α)) = ?? N·m
+T_R = F × d_m / 2 × (l + π × f × d_m × sec(α)) / (π × d_m - f × l × sec(α)) = ?? N·m
 > Thread torque to lower the load, Eq. 8-2 with sec α
-T_L = F d_m / 2 (π f d_m sec(α) - l) / (π d_m + f l sec(α)) = ?? N·m
+T_L = F × d_m / 2 × (π × f × d_m × sec(α) - l) / (π × d_m + f × l × sec(α)) = ?? N·m
 > Collar friction torque, Eq. 8-6
-T_c = F f_c d_c / 2 = ?? N·m
+T_c = F × f_c × d_c / 2 = ?? N·m
 ```
 
 ```calc {description="Total torque to raise the load"}
@@ -137,15 +137,15 @@ T_lower = T_L + T_c = ?? N·m
 ### Efficiency and self-locking
 
 ```calc {description="Overall efficiency in raising, collar friction included, Eq. 8-4"}
-e = F l / (2 π T_raise) = ??
+e = F × l / (2 × π × T_raise) = ??
 ```
 
 ```calc {description="Efficiency of the screw alone, collar neglected (as on a ball thrust bearing)"}
-e_s = F l / (2 π T_R) = ??
+e_s = F × l / (2 × π × T_R) = ??
 ```
 
 The thread alone holds the load when its friction exceeds the slope of the lead, f sec α > tan λ (Eq. 8-3): then T_L is positive. A ratio above 1 is self-locking; below 1 the load turns the screw (it overhauls) unless the collar or a brake holds it. A screw self-locking under static load can still creep under vibration.
 
 ```calc {description="Self-locking ratio f sec α / tan λ: above 1, the thread alone holds the load"}
-r_lock = f sec(α) / tan(λ) = ??
+r_lock = f × sec(α) / tan(λ) = ??
 ```

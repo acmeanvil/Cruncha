@@ -45,7 +45,7 @@ pub struct CellView {
 /// A cell's result, as the engine produced it.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct ResultView {
-    /// The plain-text result line (`M = w L^2 / 8 = 108 kip·ft`).
+    /// The plain-text result line (`M = w × L^2 / 8 = 108 kip·ft`).
     pub text: String,
     pub error: Option<String>,
     pub warnings: Vec<String>,
@@ -323,6 +323,13 @@ pub trait Backend: Clone + Send + Sync + 'static {
     /// The documents open in the app (ADR-0024).
     fn documents(&self) -> impl Future<Output = Result<Vec<DocumentInfo>, String>> + Send {
         async { Ok(Vec::new()) }
+    }
+    /// This backend for the MCP client that named itself `name` in `initialize` (its
+    /// `clientInfo.name`), so a shared server tells its clients apart (ADR-0032 AGENT-7).
+    /// Unchanged by default.
+    fn for_client(&self, name: &str) -> Self {
+        let _ = name;
+        self.clone()
     }
     /// This backend acting on another open document, named by ID or name.
     fn for_document(&self, document: String) -> impl Future<Output = Result<Self, String>> + Send {

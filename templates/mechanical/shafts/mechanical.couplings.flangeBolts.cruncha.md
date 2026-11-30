@@ -10,6 +10,7 @@ from = "lacewing:mechanical.couplings"
 license = "GPL-3.0-or-later"
 inputs = ["n_b", "d_b", "D_c", "t_f", "S_(sy,b)", "S_(y,f)", "T", "n_d"]
 outputs = ["F_b", "τ_b", "σ_br", "T_s", "T_br", "n_s", "n_br"]
+no_independent_case = "The template is only the statics of bolts sharing a torque on their circle (F = 2T/(n D_c)) and the definitions of average shear and bearing stress; any second method is the same moment sum. No worked example with its result was found in Marks 10th, Machinery's 26th, Shigley 9th/10th, Juvinall 5th or the Mechanics of Materials text in the library (the one coupling problem there has no answer)."
 
 [[references]]
 work = "Juvinall, Marshek: Fundamentals of Machine Component Design"
@@ -78,15 +79,15 @@ n_d = 2_
 
 ```calc
 > Force on each bolt at the bolt circle
-F_b = 2 abs(T) / (n_b D_c) = ?? lbf
+F_b = 2 × abs(T) / (n_b × D_c) = ?? lbf
 > Shear stress in each bolt
-τ_b = F_b / (π d_b^2 / 4) = ?? psi
+τ_b = F_b / (π × d_b^2 / 4) = ?? psi
 > Bearing stress on the flange
-σ_br = F_b / (d_b t_f) = ?? psi
+σ_br = F_b / (d_b × t_f) = ?? psi
 > Torque at which the bolts reach shear yield
-T_s = n_b π d_b^2 / 4 S_(sy,b) D_c / 2 = ?? lbf·in
+T_s = n_b × π × d_b^2 / 4 × S_(sy,b) × D_c / 2 = ?? lbf·in
 > Torque at which the flange reaches bearing yield
-T_br = n_b d_b t_f S_(y,f) D_c / 2 = ?? lbf·in
+T_br = n_b × d_b × t_f × S_(y,f) × D_c / 2 = ?? lbf·in
 > Factor of safety of the bolts in shear
 n_s = T_s / abs(T) = ??
 > Factor of safety of the flange in bearing

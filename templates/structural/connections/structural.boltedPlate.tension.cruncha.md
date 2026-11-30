@@ -79,7 +79,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -159,9 +159,9 @@ The clear distance l_c runs from the hole's edge to the plate's end (end bolts) 
 
 ```calc
 > Nominal bolt area
-A_b = π d_b^2 / 4 = ?? in²
+A_b = π × d_b^2 / 4 = ?? in²
 > Nominal shear strength of one bolt, Eq. J3-1
-r_nv = F_nv A_b n_s = ?? kips
+r_nv = F_nv × A_b × n_s = ?? kips
 > Bearing coefficient, Eq. J3-6a or J3-6b
 c_br = { 2.4 if deform == 1; 3.0 otherwise } = ??
 > Tearout coefficient, Eq. J3-6c or J3-6d
@@ -171,11 +171,11 @@ l_(c,end) = l_e - d_h / 2 = ?? in
 > Clear distance, inner bolts
 l_(c,in) = s - d_h = ?? in
 > Nominal strength of an end bolt
-r_(n,end) = min(r_nv, c_br d_b t F_u, c_to l_(c,end) t F_u) = ?? kips
+r_(n,end) = min(r_nv, c_br × d_b × t × F_u, c_to × l_(c,end) × t × F_u) = ?? kips
 > Nominal strength of an inner bolt
-r_(n,in) = min(r_nv, c_br d_b t F_u, c_to l_(c,in) t F_u) = ?? kips
+r_(n,in) = min(r_nv, c_br × d_b × t × F_u, c_to × l_(c,in) × t × F_u) = ?? kips
 > Nominal strength of the bolt group
-R_(n,bolts) = n_l (r_(n,end) + (n_r - 1) r_(n,in)) = ?? kips
+R_(n,bolts) = n_l × (r_(n,end) + (n_r - 1) × r_(n,in)) = ?? kips
 ```
 
 ```calc {description="Available strength of the bolts (ϕ 0.75, Ω 2.00)"}
@@ -188,23 +188,23 @@ Each hole's width in the net area is the hole plus 1/16 in. (B4.3b).
 
 ```calc
 > Plate width
-b_p = (n_l - 1) g + 2 e_g = ?? in
+b_p = (n_l - 1) × g + 2 × e_g = ?? in
 > Gross area
-A_g = b_p t = ?? in²
+A_g = b_p × t = ?? in²
 > Width deducted per hole (B4.3b)
 d_n = d_h + 0.0625 'in' = ?? in
 > Net area across one row of holes
-A_n = (b_p - n_l d_n) t = ?? in²
+A_n = (b_p - n_l × d_n) × t = ?? in²
 > Effective net area (U = 1)
 A_e = A_n = ?? in²
 ```
 
 ```calc {description="Available strength in gross yielding, Eq. J4-1 (ϕ 0.90, Ω 1.67)"}
-R_(a,y) = avail(F_y A_g, 0.90, 1.67, LRFD) = ?? kips
+R_(a,y) = avail(F_y × A_g, 0.90, 1.67, LRFD) = ?? kips
 ```
 
 ```calc {description="Available strength in net rupture, Eq. J4-2 (ϕ 0.75, Ω 2.00)"}
-R_(a,r) = avail(F_u A_e, 0.75, 2.00, LRFD) = ?? kips
+R_(a,r) = avail(F_u × A_e, 0.75, 2.00, LRFD) = ?? kips
 ```
 
 ### Block shear (J4.3)
@@ -213,15 +213,15 @@ The end pattern tears out with shear along the two outer lines, from the plate's
 
 ```calc
 > Gross area in shear, two planes
-A_gv = 2 (l_e + (n_r - 1) s) t = ?? in²
+A_gv = 2 × (l_e + (n_r - 1) × s) × t = ?? in²
 > Net area in shear
-A_nv = A_gv - 2 (n_r - 0.5) d_n t = ?? in²
+A_nv = A_gv - 2 × (n_r - 0.5) × d_n × t = ?? in²
 > Net area in tension, middle block
-A_(nt,mid) = (n_l - 1) (g - d_n) t = ?? in²
+A_(nt,mid) = (n_l - 1) × (g - d_n) × t = ?? in²
 > Net area in tension, outer blocks
-A_(nt,out) = 2 (e_g - d_n / 2) t = ?? in²
+A_(nt,out) = 2 × (e_g - d_n / 2) × t = ?? in²
 > Nominal block shear strength, Eq. J4-5, the smaller block
-R_(n,bs) = min(0.60 F_u A_nv, 0.60 F_y A_gv) + F_u min(A_(nt,mid), A_(nt,out)) = ?? kips
+R_(n,bs) = min(0.60 × F_u × A_nv, 0.60 × F_y × A_gv) + F_u × min(A_(nt,mid), A_(nt,out)) = ?? kips
 ```
 
 ```calc {description="Available strength in block shear (ϕ 0.75, Ω 2.00)"}
@@ -249,7 +249,7 @@ Edge distances at least Table J3.4's (J3.5). Its note permits less where J3.11 a
 Spacing at least 2⅔ d_b, with at least d_b clear between holes (J3.4); 3 d_b is preferred.
 
 ```calc
-@test s ≥ 8 / 3 d_b and g ≥ 8 / 3 d_b
+@test s ≥ 8 / 3 × d_b and g ≥ 8 / 3 × d_b
 ```
 
 ```calc

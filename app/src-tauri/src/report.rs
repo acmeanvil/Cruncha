@@ -364,7 +364,13 @@ fn calc_status(r: &CellResult) -> Status {
         return Status::NotCalculated { reason: reason.clone() };
     }
     match (&r.error, r.check) {
-        (Some(e), _) => Status::Error { message: e.clone() },
+        // An implied product (ADR-0035): the reason, then the calc written out.
+        (Some(e), _) => Status::Error {
+            message: match &r.written_out {
+                Some(w) => format!("{e} Written out: {w}"),
+                None => e.clone(),
+            },
+        },
         (None, Some(true)) => Status::Pass,
         (None, Some(false)) => Status::Fail,
         _ => Status::Ok,

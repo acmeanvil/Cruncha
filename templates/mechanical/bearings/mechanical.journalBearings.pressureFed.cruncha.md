@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: Ex. 12-6's converged trial exactly"
 source = "By hand: P = 900/(4 × 0.875 × 0.875) = 293.87755 psi, S = 583.333² × 1.693e-6 × 50/293.87755 = 0.0980154, Qs = π × 30 × 0.875 × 0.0015³ × (1 + 1.5 × 0.793²)/(3 × 1.693e-6 × 0.875) = 0.1217028 in³/s, f = 3.4 × 0.0015/0.875 = 0.00582857, T = 4.59 lbf·in, H = 2π × 4.59 × 50 lbf·in/s = 0.2184835 hp, ΔT = H/(ρCp·Qs) = 97.13974 °F, Tmax = 217.13974 °F, Tav,2 = 168.56987 °F, h0 = 0.0003105 in, pmax = 293.87755/0.271 + 30 = 1114.4190 psi"
 inputs = { d = "1.750 in", "l′" = "0.875 in", c = "0.0015 in", N = "3000 rpm", W = "900 lbf", p_s = "30 psi", T_s = "120 °F", T_av = "168.5 °F", "μ" = "1.693e-6 lbf·s/in²", "ε" = "0.793", f_v = "3.40", p_v = "0.271" }
-expect = { P = "293.877551 psi", S = "0.0980153598", Q_s = "0.121702814 in³/s", f = "0.00582857143", T_q = "4.59 lbf·in", H = "0.218483489 hp", "ΔT" = "97.1397409 Δ°F", T_max = "217.139741 °F", "T_(av,2)" = "168.56987 °F", h_0 = "0.0003105 in", p_max = "1114.41901 psi" }
+expect = { r = "0.875 in", P = "293.877551 psi", S = "0.0980153598", Q_s = "0.121702814 in³/s", f = "0.00582857143", T_q = "4.59 lbf·in", H = "0.218483489 hp", "ΔT" = "97.1397409 Δ°F", T_max = "217.139741 °F", "T_(av,2)" = "168.56987 °F", h_0 = "0.0003105 in", p_max = "1114.41901 psi" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -80,7 +80,7 @@ r = d / 2 = ?? in
 > Speed in revolutions per second
 n = N / (1 'rev') = ?? 1/s
 > Unit load: each land carries half the load, Eq. 12-23
-P = W / (4 r l′) = ?? psi
+P = W / (4 × r × l′) = ?? psi
 > Land length to diameter: the charts' curve to read
 λ = l′ / d = ??
 ```
@@ -116,7 +116,7 @@ C_p = 0.42 Btu/(lbm·°F)_
 ```
 
 ```calc {description="Sommerfeld number at the trial viscosity, Eq. 12-7"}
-S = (r / c)^2 μ n / P = ??
+S = (r / c)^2 × μ × n / P = ??
 ```
 
 ### Chart readings
@@ -139,15 +139,15 @@ p_v = 0.271_
 
 ```calc
 > Side flow driven by the supply pressure, both ends, Eq. 12-22
-Q_s = π p_s r c^3 (1 + 1.5 ε^2) / (3 μ l′) = ?? in³/s
+Q_s = π × p_s × r × c^3 × (1 + 1.5 × ε^2) / (3 × μ × l′) = ?? in³/s
 > Coefficient of friction
-f = f_v c / r = ?? 
+f = f_v × c / r = ?? 
 > Friction torque on the whole journal
-T_q = f W r = ?? lbf·in
+T_q = f × W × r = ?? lbf·in
 > Friction heat, all carried off by the side flow
-H = 2 π T_q n = ?? Btu/s
+H = 2 × π × T_q × n = ?? Btu/s
 > Temperature rise, Eq. (o) of Sec. 12-11
-ΔT = H / (ρ_o C_p Q_s) = ?? Δ°F
+ΔT = H / (ρ_o × C_p × Q_s) = ?? Δ°F
 > Outlet temperature
 T_max = T_s + ΔT = ?? °F
 > Film temperature the heat balance returns
@@ -158,11 +158,11 @@ T_(av,2) = T_s + ΔT / 2 = ?? °F
 
 ```calc
 > Minimum film thickness
-h_0 = (1 - ε) c = ?? in
+h_0 = (1 - ε) × c = ?? in
 > Maximum film pressure, the supply pressure added
 p_max = P / p_v + p_s = ?? psi
 > Trumpler's least film thickness
-h_(0,min) = 0.0002 'in' + 0.00004 d = ?? in
+h_(0,min) = 0.0002 'in' + 0.00004 × d = ?? in
 ```
 
 ### Checks

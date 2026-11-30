@@ -31,9 +31,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: 1 m steel bar and shaft, both ends clamped, forced near the first torsional mode"
-source = "By hand: cL = √(200e9/7850) = 5047.5446 m/s, cT = √(79e9/7850) = 3172.3326 m/s; both ends alike, ω = nπc/l: ω_ax,1 = 15857.329 rad/s (2523.7723 Hz), ω_tor,1 = 9966.1769 rad/s (1586.1663 Hz). Forcing at 9000 rad/s is 9.7 % below the torsional mode"
+source = "By hand: cL = √(200e9/7850) = 5047.5446 m/s, cT = √(79e9/7850) = 3172.3326 m/s; both ends alike, ω = nπc/l: ω_ax,1 = 15857.329 rad/s (2523.7723 Hz), ω_tor,1 = 9966.1769 rad/s (1586.1663 Hz), and n = 2 to 5 times these. Forcing at 9000 rad/s is 9.7 % below the torsional mode"
 inputs = { E = "200 GPa", G = "79 GPa", "ρ" = "7850 kg/m³", l = "1 m", ends = "2", "ω_f" = "9000 rad/s", s_min = "0.15" }
-expect = { c_L = "5047.5446 m/s", c_T = "3172.3326 m/s", "ω_(ax,1)" = "15857.329 rad/s", "f_(ax,1)" = "2523.7723 Hz", "ω_(tor,1)" = "9966.1769 rad/s", "f_(tor,1)" = "1586.1663 Hz", s = "0.0969456" }
+expect = { c_L = "5047.5446 m/s", c_T = "3172.3326 m/s", "ω_(ax,1)" = "15857.329 rad/s", "f_(ax,1)" = "2523.7723 Hz", "ω_(tor,1)" = "9966.1769 rad/s", "f_(tor,1)" = "1586.1663 Hz", s = "0.0969456", "ω_ax" = "[15857.3292; 31714.6584; 47571.9876; 63429.3168; 79286.646] rad/s", "ω_tor" = "[9966.17686; 19932.3537; 29898.5306; 39864.7074; 49830.8843] rad/s" }
 tolerance = "1e-6"
 checks = "fail"
 +++
@@ -75,18 +75,18 @@ n_m = {[0.5; 1.5; 2.5; 3.5; 4.5] if ends == 1; [1; 2; 3; 4; 5] if ends == 2} = ?
 
 ```calc
 > Longitudinal natural frequencies, Den Hartog Eqs. 19 and 20
-ω_ax = n_m π c_L / l = ?? rad/s
+ω_ax = n_m × π × c_L / l = ?? rad/s
 > Torsional natural frequencies of a round shaft
-ω_tor = n_m π c_T / l = ?? rad/s
+ω_tor = n_m × π × c_T / l = ?? rad/s
 ```
 
 ```calc
 > First longitudinal mode
 ω_(ax,1) = ω_ax[1] = ?? rad/s
-f_(ax,1) = ω_(ax,1) / (2 π) = ?? Hz
+f_(ax,1) = ω_(ax,1) / (2 × π) = ?? Hz
 > First torsional mode
 ω_(tor,1) = ω_tor[1] = ?? rad/s
-f_(tor,1) = ω_(tor,1) / (2 π) = ?? Hz
+f_(tor,1) = ω_(tor,1) / (2 × π) = ?? Hz
 ```
 
 ### Separation from the forcing frequency

@@ -47,9 +47,9 @@ checks = "pass"
 
 [[tests]]
 name = "Plate 100 × 10 mm, 10-mm hole, Sut = 500 MPa, 20 kN and 50 N·m"
-source = "By hand: d/H = 0.1, h/d = 1: Chart 4.1 Kt = 2.731 88; Chart 4.92 C1 = 2.193 51, C2 = −2.373 68, C3 = 2.693 76 give Kt = 1.983 08. r = 5 mm caps at 0.16 in; at 72.52 kpsi √a = 0.091 870 √in, q = 0.813 22; Kfa = 2.408 41, Kfb = 1.799 46. σa = 20 kN/(90 × 10 mm²) = 22.222 MPa, σb = 6 × 50 N·m/(90 × 10² mm³) = 33.333 MPa."
+source = "By hand: d/H = 0.1, h/d = 1: Chart 4.1 Kt = 2.731 88; Chart 4.92 C1 = 2.193 51, C2 = −2.373 68, C3 = 2.693 76 give Kt = 1.983 08. r = 5 mm caps at 0.16 in; at 72.52 kpsi √a = 0.091 870 √in, q = 0.813 22; Kfa = 2.408 41, Kfb = 1.799 46. σa = 20 kN/(90 × 10 mm²) = 22.222 MPa, σb = 6 × 50 N·m/(90 × 10² mm³) = 33.333 MPa; peaks Kt σ = 60.708 and 66.103 MPa, fatigue stresses Kf σ = 53.520 and 59.982 MPa."
 inputs = { H = "100 mm", d = "10 mm", h = "10 mm", S_ut = "500 MPa", P = "20 kN", M = "50 N·m" }
-expect = { K_ta = "2.73188", K_tb = "1.98308", q = "0.813223", K_fa = "2.408405", K_fb = "1.799463", "σ_a" = "22.2222 MPa", "σ_b" = "33.3333 MPa" }
+expect = { K_ta = "2.73188", K_tb = "1.98308", q = "0.813223", K_fa = "2.408405", K_fb = "1.799463", "σ_a" = "22.2222 MPa", "σ_b" = "33.3333 MPa", "σ_(a,max)" = "60.70844 MPa", "σ_(b,max)" = "66.10265 MPa", "σ_(a,f)" = "53.52011 MPa", "σ_(b,f)" = "59.98211 MPa" }
 tolerance = "1e-5"
 checks = "pass"
 +++
@@ -103,18 +103,18 @@ x = d / H = ??
 ```
 
 ```calc {description="Tension, on P/((H − d)h), Peterson Chart 4.1 (Howland)"}
-K_ta = 2 + 0.284 (1 - x) - 0.600 (1 - x)^2 + 1.32 (1 - x)^3 = ??
+K_ta = 2 + 0.284 × (1 - x) - 0.600 × (1 - x)^2 + 1.32 × (1 - x)^3 = ??
 ```
 
 ```calc
 > Chart 4.92 coefficient C1
-C_1 = 1.82 + 0.3901 β - 0.01659 β^2 = ??
+C_1 = 1.82 + 0.3901 × β - 0.01659 × β^2 = ??
 > Chart 4.92 coefficient C2
-C_2 = -1.9164 - 0.4376 β - 0.01968 β^2 = ??
+C_2 = -1.9164 - 0.4376 × β - 0.01968 × β^2 = ??
 > Chart 4.92 coefficient C3
-C_3 = 2.0828 + 0.643 β - 0.03204 β^2 = ??
+C_3 = 2.0828 + 0.643 × β - 0.03204 × β^2 = ??
 > Simple bending, on 6M/((H − d)h²), Chart 4.92
-K_tb = C_1 + C_2 x + C_3 x^2 = ??
+K_tb = C_1 + C_2 × x + C_3 × x^2 = ??
 ```
 
 ### Range of the fits
@@ -139,31 +139,31 @@ s_u = S_ut / 1 'ksi' = ??
 > Notch radius for q: the hole's radius, Fig. 6-20 stops at 0.16 in
 r_q = min(d / 2, 0.16 'in') = ?? mm
 > Neuber constant, Eq. 6-35a (squared)
-a_N = (0.246 - 3.08e-3 s_u + 1.51e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_N = (0.246 - 3.08e-3 × s_u + 1.51e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 > Notch sensitivity, Eq. 6-34
 q = 1 / (1 + sqrt(a_N / r_q)) = ??
 > Fatigue factor, tension, Eq. 6-32
-K_fa = 1 + q (K_ta - 1) = ??
+K_fa = 1 + q × (K_ta - 1) = ??
 > Fatigue factor, bending
-K_fb = 1 + q (K_tb - 1) = ??
+K_fb = 1 + q × (K_tb - 1) = ??
 ```
 
 ### Stresses
 
 ```calc
 > Nominal stress, tension, net section
-σ_a = P / ((H - d) h) = ?? MPa
+σ_a = P / ((H - d) × h) = ?? MPa
 > Nominal stress, bending, net section
-σ_b = 6 M / ((H - d) h^2) = ?? MPa
+σ_b = 6 × M / ((H - d) × h^2) = ?? MPa
 ```
 
 ```calc
 > Peak stress, tension
-σ_(a,max) = K_ta σ_a = ?? MPa
+σ_(a,max) = K_ta × σ_a = ?? MPa
 > Peak stress, bending
-σ_(b,max) = K_tb σ_b = ?? MPa
+σ_(b,max) = K_tb × σ_b = ?? MPa
 > Fatigue stress, tension, Kf·σ
-σ_(a,f) = K_fa σ_a = ?? MPa
+σ_(a,f) = K_fa × σ_a = ?? MPa
 > Fatigue stress, bending
-σ_(b,f) = K_fb σ_b = ?? MPa
+σ_(b,f) = K_fb × σ_b = ?? MPa
 ```

@@ -16,6 +16,11 @@ work = "Den Hartog, Mechanical Vibrations"
 edition = "4th (1956; Dover reprint 1985)"
 locator = "§48 (balancing by influence numbers, Eq. 150a, here with one plane and one bearing)"
 
+[[references]]
+work = "Oberg, Jones, Horton and Ryffel, Machinery's Handbook"
+edition = "26th (2000)"
+locator = "Balancing Rotating Parts: Balancing Calculations, counterbalancing several masses in a single plane, Eqs. (1) and (2) and the example, pp. 168-169"
+
 [[tests]]
 name = "Hand check: a known unbalance recovered"
 source = "By hand: influence number 0.15∠30° mil/g, unbalance 40 g at 250°, trial weight 10 g at 0°; readings V = αU: as found 6.0 mil at 280°, with the trial 5.665125 mil at 294.407098°. The correction is 40 g at 70°"
@@ -30,6 +35,15 @@ source = "By hand: as found 4 mm/s at 90°; 20 g at 90° brings it to 2 mm/s at 
 inputs = { V_0 = "4 mm/s", "θ_0" = "90°", W_t = "20 g", "φ_t" = "90°", V_1 = "2 mm/s", "θ_1" = "90°" }
 expect = { A = "0.1 m/(s·kg)", "θ_A" = "180°", W_c = "40 g", "ψ_c" = "90°" }
 tolerance = "1e-9"
+checks = "pass"
+
+[[tests]]
+name = "Machinery's Handbook example: three weights in one plane, balanced by trial weight"
+source = "Machinery's Handbook, 26th ed., Balancing Calculations, example on p. 169: 10 lb at 10 in and 30°, 5 lb at 20 in and 120°, 15 lb at 15 in and 200° are balanced by 18.5 lb at 10 in at 341°10′, found there by summing the Mr components. Here the same unbalance is found instead by influence numbers: readings made by hand for an assumed linear machine (0.02 mil per lb·in at 40°) as found, 3.694473 mil at 201.161359°, and with a 5 lb trial weight at 10 in and 90°, 4.127354 mil at 187.905075° (Python, complex arithmetic)"
+basis = "other-method"
+inputs = { V_0 = "3.694472580 mil", "θ_0" = "201.161359187°", W_t = "5 lb", "φ_t" = "90°", V_1 = "4.127353628 mil", "θ_1" = "187.905074853°" }
+expect = { W_c = "18.5 lb", "ψ_c" = "341.1667°", A = "0.2 mil/lb", "θ_A" = "40°" }
+tolerance = "0.2%"
 checks = "pass"
 +++
 
@@ -73,20 +87,20 @@ The readings become complex numbers in units of the first reading V_0, and the w
 
 ```calc
 function polar(r, θ)
-    return [r cos(θ), r sin(θ)]
+    return [r * cos(θ), r * sin(θ)]
 end
 ```
 
 ```calc
 function cmul(a, b)
-    return [a[1] b[1] - a[2] b[2], a[1] b[2] + a[2] b[1]]
+    return [a[1] * b[1] - a[2] * b[2], a[1] * b[2] + a[2] * b[1]]
 end
 ```
 
 ```calc
 function cdiv(a, b)
     d = b[1]^2 + b[2]^2
-    return [(a[1] b[1] + a[2] b[2]) / d, (a[2] b[1] - a[1] b[2]) / d]
+    return [(a[1] * b[1] + a[2] * b[2]) / d, (a[2] * b[1] - a[1] * b[2]) / d]
 end
 ```
 
@@ -98,7 +112,7 @@ end
 
 ```calc
 function carg(a)
-    return mod(atan2(a[1], a[2]), 2 π)
+    return mod(atan2(a[1], a[2]), 2 * π)
 end
 ```
 
@@ -118,7 +132,7 @@ The influence number holds for this machine at this speed, and can be reused to 
 
 ```calc
 > Size of the influence number: vibration per unit weight
-A = cabs(α) V_0 / W_t = ??
+A = cabs(α) × V_0 / W_t = ??
 > Its phase
 θ_A = carg(α) = ?? °
 ```
@@ -127,7 +141,7 @@ The correction equals the unbalance and lies 180° opposite it. Remove the trial
 
 ```calc
 > Correction weight
-W_c = cabs(u) W_t = ?? g
+W_c = cabs(u) × W_t = ?? g
 > Its angle from the reference mark
 ψ_c = carg(-u) = ?? °
 ```

@@ -42,9 +42,9 @@ checks = "fail"
 
 [[tests]]
 name = "Hand check: bearing B carries the thrust"
-source = "By hand: FrA = 4000 N, FrB = 2000 N, Fae = 200 N, K = 1.5 both: FiA = 0.47 × 4000/1.5 = 1253.3333 N exceeds FiB + Fae = 826.66667 N, so FeA = FrA = 4000 N and FeB = 0.4 × 2000 + 1.5 × (1253.3333 − 200) = 2380 N; 20 000 h at 1200 rev/min, xD = 16: C10 needed 16892.054 N (A) and 10050.772 N (B); with 30 and 20 kN, R = 0.99955462"
+source = "By hand: FrA = 4000 N, FrB = 2000 N, Fae = 200 N, K = 1.5 both: FiA = 0.47 × 4000/1.5 = 1253.3333 N exceeds FiB + Fae = 826.66667 N, so FeA = FrA = 4000 N and FeB = 0.4 × 2000 + 1.5 × (1253.3333 − 200) = 2380 N; 20 000 h at 1200 rev/min, xD = 16; each bearing sized for √0.99 = 0.994987437: C10 needed 16892.054 N (A) and 10050.772 N (B); with 30 and 20 kN, R = 0.99955462"
 inputs = { F_rA = "4000 N", F_rB = "2000 N", F_ae = "200 N", K_A = "1.5", K_B = "1.5", C_10A = "30000 N", C_10B = "20000 N", n = "1200 rpm", L_D = "20000 h", R_D = "0.99" }
-expect = { F_iA = "1253.3333 N", F_eA = "4000 N", F_eB = "2380 N", x_D = "16", "C_(req,A)" = "16892.054 N", "C_(req,B)" = "10050.772 N", R = "0.99955462" }
+expect = { F_iA = "1253.3333 N", F_eA = "4000 N", F_eB = "2380 N", x_D = "16", R_i = "0.994987437", "C_(req,A)" = "16892.054 N", "C_(req,B)" = "10050.772 N", R = "0.99955462" }
 tolerance = "1e-6"
 checks = "pass"
 +++
@@ -79,13 +79,13 @@ K_B = 1.5_
 
 ```calc
 > Induced thrust of bearing A, Eq. 11-18
-F_iA = 0.47 F_rA / K_A = ?? N
+F_iA = 0.47 × F_rA / K_A = ?? N
 > Induced thrust of bearing B, Eq. 11-18
-F_iB = 0.47 F_rB / K_B = ?? N
+F_iB = 0.47 × F_rB / K_B = ?? N
 > Equivalent load of A, Eqs. 11-19 and 11-20
-F_eA = {max(F_rA, 0.4 F_rA + K_A (F_iB + F_ae)) if F_iA ≤ F_iB + F_ae; F_rA otherwise} = ?? N
+F_eA = {max(F_rA, 0.4 × F_rA + K_A × (F_iB + F_ae)) if F_iA ≤ F_iB + F_ae; F_rA otherwise} = ?? N
 > Equivalent load of B, Eqs. 11-19 and 11-20
-F_eB = {F_rB if F_iA ≤ F_iB + F_ae; max(F_rB, 0.4 F_rB + K_B (F_iA - F_ae)) otherwise} = ?? N
+F_eB = {F_rB if F_iA ≤ F_iB + F_ae; max(F_rB, 0.4 × F_rB + K_B × (F_iA - F_ae)) otherwise} = ?? N
 ```
 
 ### Life and reliability
@@ -136,21 +136,21 @@ Cruncha's rpm is an angular speed (2π radians a revolution), so the revolutions
 
 ```calc
 > Design life in rating lives
-x_D = L_D n / (2 π L_R) = ??
+x_D = L_D × n / (2 × π × L_R) = ??
 > Reliability each bearing is sized for
 R_i = sqrt(R_D) = ??
 > Weibull life measure at R_i, Eq. 11-8
-x_R = x_0 + (θ - x_0) ln(1 / R_i)^(1 / b_W) = ??
+x_R = x_0 + (θ - x_0) × ln(1 / R_i)^(1 / b_W) = ??
 > Rating bearing A needs, Eq. 11-9
-C_(req,A) = a_f F_eA (x_D / x_R)^(3 / 10) = ?? N
+C_(req,A) = a_f × F_eA × (x_D / x_R)^(3 / 10) = ?? N
 > Rating bearing B needs, Eq. 11-9
-C_(req,B) = a_f F_eB (x_D / x_R)^(3 / 10) = ?? N
+C_(req,B) = a_f × F_eB × (x_D / x_R)^(3 / 10) = ?? N
 > Reliability of bearing A at the design life, Eq. 11-21
-R_A = exp(-(max(x_D (a_f F_eA / C_10A)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
+R_A = exp(-(max(x_D × (a_f × F_eA / C_10A)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
 > Reliability of bearing B at the design life, Eq. 11-21
-R_B = exp(-(max(x_D (a_f F_eB / C_10B)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
+R_B = exp(-(max(x_D × (a_f × F_eB / C_10B)^(10 / 3) - x_0, 0) / (θ - x_0))^b_W) = ??
 > Reliability of the pair
-R = R_A R_B = ??
+R = R_A × R_B = ??
 ```
 
 ### Checks

@@ -32,9 +32,9 @@ tolerance = "1e-7"
 
 [[tests]]
 name = "Juvinall Sample Problem 7.1: the stepped rod holds 5/8 of the plain rod"
-source = "Lacewing Lab impact_loading_test, after Juvinall 5th Sample Problem 7.1: half the length at area A, half at 4A, no stress raisers, takes 5/8 of the energy of a plain rod of area A (S²AL/2E = 22.5 J here) with 2.5 times the volume: a quarter of the ideal. S = 300 MPa, E = 200 GPa, A = 100 mm², L = 1 m"
+source = "Lacewing Lab impact_loading_test, after Juvinall 5th Sample Problem 7.1: half the length at area A, half at 4A, no stress raisers, takes 5/8 of the energy of a plain rod of area A (S²AL/2E = 22.5 J here) with 2.5 times the volume: a quarter of the ideal; u = 14.0625 J/2.5e-4 m³ = 56.25 kJ/m³. S = 300 MPa, E = 200 GPa, A = 100 mm², L = 1 m"
 inputs = { S = "300 MPa", E = "200 GPa", A_1 = "100 mm^2", L_1 = "500 mm", K_1 = "1", A_2 = "400 mm^2", L_2 = "500 mm", K_2 = "1", A_3 = "100 mm^2", L_3 = "0 mm", K_3 = "1" }
-expect = { P = "30000 N", U = "14.0625 J", V = "250000 mm^3", U_ideal = "56.25 J", "η" = "0.25", u_R = "225 kJ/m^3" }
+expect = { P = "30000 N", U = "14.0625 J", V = "250000 mm^3", U_ideal = "56.25 J", "η" = "0.25", u = "56.25 kJ/m^3", u_R = "225 kJ/m^3" }
 tolerance = "1e-9"
 +++
 
@@ -98,17 +98,17 @@ K_3 = 1_
 
 ```calc
 > Force at which the most severe point reaches S
-P = min(S A_1 / K_1, S A_2 / K_2, S A_3 / K_3) = ?? kN
+P = min(S × A_1 / K_1, S × A_2 / K_2, S × A_3 / K_3) = ?? kN
 > Energy capacity, Eq. 7.5a summed over the lengths
-U = P^2 (L_1 / A_1 + L_2 / A_2 + L_3 / A_3) / (2 E) = ?? J
+U = P^2 × (L_1 / A_1 + L_2 / A_2 + L_3 / A_3) / (2 × E) = ?? J
 > Volume of the bar
-V = A_1 L_1 + A_2 L_2 + A_3 L_3 = ?? mm³
+V = A_1 × L_1 + A_2 × L_2 + A_3 × L_3 = ?? mm³
 > Ideal: the same volume all stressed to S
-U_ideal = S^2 V / (2 E) = ?? J
+U_ideal = S^2 × V / (2 × E) = ?? J
 > Share of the ideal
 η = U / U_ideal = ??
 > Energy per unit volume
 u = U / V = ?? kJ/m³
 > Modulus of resilience of the material, Sample Problem 7.2
-u_R = S^2 / (2 E) = ?? kJ/m³
+u_R = S^2 / (2 × E) = ?? kJ/m³
 ```

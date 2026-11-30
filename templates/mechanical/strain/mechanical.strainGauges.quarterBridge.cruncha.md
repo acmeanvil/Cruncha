@@ -52,9 +52,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: TN-504 Sec. 4 exactly"
-source = "By hand: F(T) = 2.07 × (1 + (−0.869565/100)(−69/100)) = 2.08242; εT/O = (−200 µε) × 2.0/2.08242 = −192.0842 µε; r = −0.925 mV/V, a = 350 × 0.499075/0.500925 = 348.70753 Ω; ε = (a/350 − 1)/2.08242 − εT/O = −1581.41376 µε; σ = 200 GPa × ε = −316.28275 MPa"
+source = "By hand: F(T) = 2.07 × (1 + (−0.869565/100)(−69/100)) = 2.08242; εT/O = (−200 µε) × 2.0/2.08242 = −192.0842 µε; r = −0.925 mV/V, a = 350 × 0.499075/0.500925 = 348.70753 Ω; ε = (a/350 − 1)/2.08242 − εT/O = −1581.41376 µε; σ = 200 GPa × ε = −316.28275 MPa; the 350 Ω gauge in a balanced bridge carries 5 V/700 Ω, (5 V)²/(4 × 350 Ω) = 17.857 mW"
 inputs = { F_0 = "2.07", w = "3", R_L = "0 ohm", V_ex = "5 V", V_o = "-4.625 mV", "V_(o,0)" = "0 mV", T = "-45 °C", T_0 = "24 °C", A_1 = "2.898550725", "β_F" = "-0.8695652174", E = "200 GPa" }
-expect = { F_T = "2.08242", "ε_TO" = "-192.0842097 µm/m", "ε" = "-1581.413759 µm/m", "σ" = "-316.2827518 MPa" }
+expect = { F_T = "2.08242", "ε_TO" = "-192.0842097 µm/m", "ε" = "-1581.413759 µm/m", "σ" = "-316.2827518 MPa", P_g = "17.85714286 mW" }
 tolerance = "1e-8"
 checks = "pass"
 
@@ -160,15 +160,15 @@ t_0 = (T_0 - 0 '°C') / (1 'K') = ??
 ```
 
 ```calc {description="Gauge factor at the test temperature, TN-504 Eq. 10"}
-F_T = F_0 (1 + β_F / 100 × (t - 24) / 100) = ??
+F_T = F_0 × (1 + β_F / 100 × (t - 24) / 100) = ??
 ```
 
 ```calc {description="Gauge factor at the zero-balance temperature, TN-504 Eq. 10"}
-F_T0 = F_0 (1 + β_F / 100 × (t_0 - 24) / 100) = ??
+F_T0 = F_0 × (1 + β_F / 100 × (t_0 - 24) / 100) = ??
 ```
 
 ```calc {description="Thermal output of the gauge, T₀ to T, at F(T) on this part, TN-504 Eqs. 5 and 8"}
-ε_TO = (A_1 (t - t_0) + A_2 (t^2 - t_0^2) + A_3 (t^3 - t_0^3) + A_4 (t^4 - t_0^4)) × 10^-6 × 2.0 / F_T + (α_S - α_ref) (T - T_0) = ?? µm/m
+ε_TO = (A_1 × (t - t_0) + A_2 × (t^2 - t_0^2) + A_3 × (t^3 - t_0^3) + A_4 × (t^4 - t_0^4)) × 10^-6 × 2.0 / F_T + (α_S - α_ref) × (T - T_0) = ?? µm/m
 ```
 
 ### The bridge at zero strain
@@ -177,13 +177,13 @@ What the leads and the thermal output do by themselves: the output with no strai
 
 ```calc
 > Gauge arm at zero strain, with its leads
-R_(a,0) = R_g (1 + F_T ε_TO) + n_a R_L = ?? ohm
+R_(a,0) = R_g × (1 + F_T × ε_TO) + n_a × R_L = ?? ohm
 > Adjacent arm, the completion resistor with its lead
-R_b = R_g + n_b R_L = ?? ohm
+R_b = R_g + n_b × R_L = ?? ohm
 > Apparent strain from leads and thermal output, indicator at F₀
 ε_off = 4 / F_0 × (R_(a,0) / (R_(a,0) + R_b) - 1 / 2) = ?? µm/m
 > Sensitivity at zero strain, relative to the bridge without leads
-s_L = 4 R_g R_b / (R_(a,0) + R_b)^2 = ??
+s_L = 4 × R_g × R_b / (R_(a,0) + R_b)^2 = ??
 ```
 
 ### Reading
@@ -206,13 +206,13 @@ The gauge arm follows from the output: a/(a + b) − ½ = Eo/E, so a = b·q/(1 �
 
 ```calc
 > Gauge arm under load
-R_a = R_b (V_o / V_ex + 1 / 2) / (1 / 2 - V_o / V_ex) = ?? ohm
+R_a = R_b × (V_o / V_ex + 1 / 2) / (1 / 2 - V_o / V_ex) = ?? ohm
 > Gauge arm unloaded, at T₀
-R_(a,z) = R_b (V_(o,0) / V_ex + 1 / 2) / (1 / 2 - V_(o,0) / V_ex) = ?? ohm
+R_(a,z) = R_b × (V_(o,0) / V_ex + 1 / 2) / (1 / 2 - V_(o,0) / V_ex) = ?? ohm
 > Strain under load, thermal output removed
-ε_raw = ((R_a - n_a R_L) / R_g - 1) / F_T - ε_TO = ?? µm/m
+ε_raw = ((R_a - n_a × R_L) / R_g - 1) / F_T - ε_TO = ?? µm/m
 > Strain of the zero reading
-ε_z = ((R_(a,z) - n_a R_L) / R_g - 1) / F_T0 = ?? µm/m
+ε_z = ((R_(a,z) - n_a × R_L) / R_g - 1) / F_T0 = ?? µm/m
 ```
 
 ```calc {description="Mechanical strain along the gauge"}
@@ -226,11 +226,11 @@ E = 200 GPa_
 ```
 
 ```calc {description="Uniaxial stress along the gauge (an axial member, or a beam's extreme fibre)"}
-σ = E ε = ?? MPa
+σ = E × ε = ?? MPa
 ```
 
 The heat in the gauge rises with the square of the excitation. Whether a grid of this size on this part can shed it is a matter for the gauge maker's guidance (Micro-Measurements TN-502).
 
 ```calc {description="Power dissipated in the gauge, balanced bridge"}
-P_g = V_ex^2 / (4 R_g) = ?? mW
+P_g = V_ex^2 / (4 × R_g) = ?? mW
 ```

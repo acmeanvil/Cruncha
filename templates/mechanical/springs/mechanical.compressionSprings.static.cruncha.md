@@ -41,9 +41,9 @@ tolerance = "1e-6"
 checks = "fail"
 [[tests]]
 name = "Hand check: a music-wire spring inside every recommended range"
-source = "By hand: d = 0.105 in music wire (Sut = 201/0.105^0.145 = 278.69143 kpsi, Ssy = 125.41114 kpsi), OD 0.9 in, D = 0.795 in, C = 7.5714286, KB = 1.1832461, 8 active coils squared and ground, L0 = 2.0 in, F = 20 lbf: k = 0.105⁴ × 11.75e6/(8 × 0.795³ × 8) = 44.413367 lbf/in, Ls = 1.05 in, Fs = 42.192699 lbf, τs = 87.307535 kpsi, ns = 1.4364298, ξ = 1.1096350, τ = 41.385139 kpsi, n = 3.0303424, p = 0.22375 in, L0cr = 4.0092924 in, mass 0.049135322 lb, fn = 295.37479 Hz"
+source = "By hand: d = 0.105 in music wire (Sut = 201/0.105^0.145 = 278.69143 kpsi, Ssy = 125.41114 kpsi), OD 0.9 in, D = 0.795 in, C = 7.5714286, KB = 1.1832461, 8 active coils squared and ground, L0 = 2.0 in, F = 20 lbf: k = 0.105⁴ × 11.75e6/(8 × 0.795³ × 8) = 44.413367 lbf/in, y = 20/k = 0.45031487 in, Ls = 1.05 in, Fs = 42.192699 lbf, τs = 87.307535 kpsi, ns = 1.4364298, ξ = 1.1096350, τ = 41.385139 kpsi, n = 3.0303424, p = 0.22375 in, L0cr = 4.0092924 in, mass 0.049135322 lb, fn = 295.37479 Hz"
 inputs = { d = "0.105 in", OD = "0.9 in", N_a = "8", ends = "4", L_0 = "2.0 in", A = "201 kpsi", m = "0.145", d_A = "1 in", f_sy = "0.45", G = "11.75 Mpsi", E = "28.5 Mpsi", "ρ" = "0.284 lb/in³", "α" = "0.5", F = "20 lbf" }
-expect = { S_ut = "278.69143 kpsi", C = "7.5714286", K_B = "1.1832461", k = "44.413367 lbf/in", L_s = "1.05 in", F_s = "42.192699 lbf", "τ_s" = "87.307535 kpsi", n_s = "1.4364298", "ξ" = "1.1096350", "τ" = "41.385139 kpsi", n = "3.0303424", p = "0.22375 in", "L_(0,cr)" = "4.0092924 in", m_a = "0.049135322 lb", f_n = "295.37479 Hz" }
+expect = { S_ut = "278.69143 kpsi", C = "7.5714286", K_B = "1.1832461", k = "44.413367 lbf/in", y = "0.45031487 in", L_s = "1.05 in", F_s = "42.192699 lbf", "τ_s" = "87.307535 kpsi", n_s = "1.4364298", "ξ" = "1.1096350", "τ" = "41.385139 kpsi", n = "3.0303424", p = "0.22375 in", "L_(0,cr)" = "4.0092924 in", m_a = "0.049135322 lb", f_n = "295.37479 Hz" }
 tolerance = "1e-6"
 checks = "pass"
 +++
@@ -92,7 +92,7 @@ E = 28.5 Mpsi_
 > Minimum tensile strength, Eq. 10-14
 S_ut = A / (d / d_A)^m = ?? kpsi
 > Static torsional allowable, Table 10-6
-S_sy = f_sy S_ut = ?? kpsi
+S_sy = f_sy × S_ut = ?? kpsi
 ```
 
 ### Coils and ends
@@ -121,9 +121,9 @@ D = OD - d = ?? in
 > Spring index, Eq. 10-1
 C = D / d = ??
 > Bergsträsser factor, Eq. 10-5
-K_B = (4 C + 2) / (4 C - 3) = ??
+K_B = (4 × C + 2) / (4 × C - 3) = ??
 > Spring rate, Eq. 10-9
-k = d^4 G / (8 D^3 N_a) = ?? lbf/in
+k = d^4 × G / (8 × D^3 × N_a) = ?? lbf/in
 ```
 
 ```calc
@@ -132,9 +132,9 @@ N_e = {0 if ends == 1; 1 if ends == 2; 2 if ends == 3; 2 if ends == 4} = ??
 > Total coils
 N_t = N_a + N_e = ??
 > Solid length, Table 10-1
-L_s = {d (N_t + 1) if ends == 1; d N_t if ends == 2; d (N_t + 1) if ends == 3; d N_t if ends == 4} = ?? in
+L_s = {d × (N_t + 1) if ends == 1; d × N_t if ends == 2; d × (N_t + 1) if ends == 3; d × N_t if ends == 4} = ?? in
 > Pitch of the body coils, Table 10-1
-p = {(L_0 - d) / N_a if ends == 1; L_0 / (N_a + 1) if ends == 2; (L_0 - 3 d) / N_a if ends == 3; (L_0 - 2 d) / N_a if ends == 4} = ?? in
+p = {(L_0 - d) / N_a if ends == 1; L_0 / (N_a + 1) if ends == 2; (L_0 - 3 × d) / N_a if ends == 3; (L_0 - 2 × d) / N_a if ends == 4} = ?? in
 ```
 
 ### Working load
@@ -147,7 +147,7 @@ F = 20 lbf_
 > Deflection at the working load
 y = F / k = ?? in
 > Shear stress at the working load, Eq. 10-7
-τ = K_B 8 F D / (π d^3) = ?? kpsi
+τ = K_B × 8 × F × D / (π × d^3) = ?? kpsi
 > Static safety factor at the working load
 n = S_sy / τ = ??
 ```
@@ -158,15 +158,15 @@ A spring that can be closed solid in service, or in assembly, should not take a 
 
 ```calc
 > Force to close the spring solid
-F_s = k (L_0 - L_s) = ?? lbf
+F_s = k × (L_0 - L_s) = ?? lbf
 > Shear stress closed solid
-τ_s = K_B 8 F_s D / (π d^3) = ?? kpsi
+τ_s = K_B × 8 × F_s × D / (π × d^3) = ?? kpsi
 > Safety factor closed solid, Eq. 10-21
 n_s = S_sy / τ_s = ??
 > Fractional overrun to closure, Eq. 10-17
 ξ = F_s / F - 1 = ??
 > Load that reaches the allowable S_sy
-F_sy = S_sy π d^3 / (8 K_B D) = ?? lbf
+F_sy = S_sy × π × d^3 / (8 × K_B × D) = ?? lbf
 > Solid-safe free length, Ex. 10-1(f)
 L_(0,safe) = L_s + F_sy / k = ?? in
 ```
@@ -180,7 +180,7 @@ A spring longer than L_(0,cr) can buckle (Eq. 10-12); it must then be guided on 
 ```
 
 ```calc {description="Free length below which the spring cannot buckle, Eq. 10-12"}
-L_(0,cr) = π D / α sqrt(2 (E - G) / (2 G + E)) = ?? in
+L_(0,cr) = π × D / α × sqrt(2 × (E - G) / (2 × G + E)) = ?? in
 ```
 
 ### Surge
@@ -189,9 +189,9 @@ The first natural frequency of a spring between two flat plates is half the squa
 
 ```calc
 > Mass of the active coils, Eq. 10-27
-m_a = π^2 d^2 D N_a ρ / 4 = ?? lb
+m_a = π^2 × d^2 × D × N_a × ρ / 4 = ?? lb
 > Surge (first natural) frequency, both ends on plates, Eq. 10-25
-f_n = 1 / 2 sqrt(k / m_a) = ?? Hz
+f_n = 1 / 2 × sqrt(k / m_a) = ?? Hz
 ```
 
 ### Checks

@@ -79,13 +79,13 @@ u_max = 25°_
 
 ```calc
 > Speed ratio at the input angle a, Marks p. 8-36
-r_ω = cos(u) / (1 - sin(u)^2 cos(a)^2) = ??
+r_ω = cos(u) / (1 - sin(u)^2 × cos(a)^2) = ??
 > Speed of the driven shaft
-ω_2 = r_ω ω_1 = ?? rpm
+ω_2 = r_ω × ω_1 = ?? rpm
 > Greatest speed of the driven shaft (a = 0°, 180°), Machinery's p. 2327
 ω_(2,max) = ω_1 / cos(u) = ?? rpm
 > Least speed of the driven shaft (a = 90°, 270°)
-ω_(2,min) = ω_1 cos(u) = ?? rpm
+ω_(2,min) = ω_1 × cos(u) = ?? rpm
 > Fluctuation of the driven speed, twice per turn
 Δω_2 = ω_(2,max) - ω_(2,min) = ?? rpm
 ```
@@ -94,15 +94,15 @@ The output angle is found on the same turn as a: the engine's atan2 takes (x, y)
 
 ```calc
 > Driven shaft's angle on the input's turn, tan θ₂ = tan a/cos u (derived)
-θ_2 = atan2(cos(a), sin(a) / cos(u)) + 2 π round((a - atan2(cos(a), sin(a) / cos(u))) / (2 π)) = ?? deg
+θ_2 = atan2(cos(a), sin(a) / cos(u)) + 2 × π × round((a - atan2(cos(a), sin(a) / cos(u))) / (2 × π)) = ?? deg
 > Phase error of the driven shaft
 e_θ = θ_2 - a = ?? deg
 > Angular acceleration of the driven shaft at constant input speed (derived)
-α_2 = -ω_1^2 cos(u) sin(u)^2 sin(2 a) / (1 - sin(u)^2 cos(a)^2)^2 = ?? rad/s²
+α_2 = -ω_1^2 × cos(u) × sin(u)^2 × sin(2 × a) / (1 - sin(u)^2 × cos(a)^2)^2 = ?? rad/s²
 > Efficiency, Marks p. 8-36 (u in degrees, to 15°)
-η = 1 - 0.003 u / 1° = ??
+η = 1 - 0.003 × u / 1° = ??
 > Torque on the driven shaft at this position, from the power through the joint
-T_2 = η T_1 / r_ω = ?? N·m
+T_2 = η × T_1 / r_ω = ?? N·m
 ```
 
 ### Check

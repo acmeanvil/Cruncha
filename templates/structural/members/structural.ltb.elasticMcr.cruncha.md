@@ -132,11 +132,11 @@ K_z = 1_
 
 ```calc
 > Load-height and monosymmetry term
-U = C_1 g_0 + C_2 β_x / 2 = ?? in
+U = C_1 × g_0 + C_2 × β_x / 2 = ?? in
 > Effective length for lateral bending
-L_y = K_y L_b = ?? ft
+L_y = K_y × L_b = ?? ft
 ```
 
 ```calc {description="Elastic critical moment, SSRC Eqs. 5.10 to 5.13, ADM Eq. F.4-9"}
-M_cr = C_b π^2 E I_y / L_y^2 (U + sqrt(U^2 + C_w / I_y (K_y / K_z)^2 + G J L_y^2 / (π^2 E I_y))) = ?? kip·in
+M_cr = C_b × π^2 × E × I_y / L_y^2 × (U + sqrt(U^2 + C_w / I_y × (K_y / K_z)^2 + G × J × L_y^2 / (π^2 × E × I_y))) = ?? kip·in
 ```

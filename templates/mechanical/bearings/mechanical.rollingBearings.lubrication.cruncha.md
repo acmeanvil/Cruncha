@@ -24,7 +24,7 @@ locator = "Viscosity ratio κ (pp. 101-103), speed factor n·dm (p. 102), fricti
 [[references]]
 work = "JTEKT (Koyo) Basic Bearing Knowledge"
 edition = "Catalogue technical section"
-locator = "Friction torque M = μ·P·d/2, Eq. 8-2; reference friction coefficients μ, Table 8-1"
+locator = "Reference kinematic viscosity ν1, Fig. 5-6 (cited from JIS B 1518:2013, the adoption of ISO 281:2007); friction torque M = μ·P·d/2, Eq. 8-2; reference friction coefficients μ, Table 8-1"
 
 [[tests]]
 name = "6210 deep groove ball bearing, 5 kN, 1500 rev/min, oil at 20 mm²/s"
@@ -32,6 +32,24 @@ source = "Lacewing Lab rolling_bearings_test ('the whole check'): d = 50 mm, D =
 inputs = { d = "50 mm", D = "90 mm", n = "1500 rpm", "ν" = "20 mm²/s", n_ref = "15000 rpm", n_lim = "10000 rpm", P = "5 kN", "μ" = "0.00125" }
 expect = { d_m = "70 mm", n_d = "105000 mm/min", "ν_1" = "13.887301 mm²/s", "κ" = "1.4401645", r_lim = "0.15", r_ref = "0.1", M = "0.15625 N·m", P_loss = "24.543693 W" }
 tolerance = "1e-6"
+checks = "pass"
+
+[[tests]]
+name = "Reference viscosity read from the ISO 281 chart: dm 300 mm at 500 rev/min"
+source = "JTEKT Basic Bearing Knowledge Fig. 5-6 (reference kinematic viscosity ν1 against pitch diameter Dpw and speed, cited from JIS B 1518:2013, the Japanese adoption of ISO 281:2007), read on its 500 min⁻¹ line at Dpw = 300 mm: ν1 = 14.9 mm²/s, to about ±2 % (the same reading gives 32.0 on the 200 and 8.1 on the 1000 min⁻¹ line); with 30 mm²/s oil κ = 30/14.9 = 2.01. A d = 260, D = 340 mm bearing has dm = 300 mm"
+basis = "table"
+inputs = { d = "260 mm", D = "340 mm", n = "500 rpm", "ν" = "30 mm²/s", n_ref = "2000 rpm", n_lim = "2600 rpm", P = "50 kN", "μ" = "0.0018" }
+expect = { d_m = "300 mm", "ν_1" = "14.9 mm²/s", "κ" = "2.01" }
+tolerance = "3%"
+checks = "pass"
+
+[[tests]]
+name = "Reference viscosity read from the ISO 281 chart: dm 300 mm at 3000 rev/min"
+source = "JTEKT Basic Bearing Knowledge Fig. 5-6 (after JIS B 1518:2013 / ISO 281:2007), read on its 3000 min⁻¹ line at Dpw = 300 mm: ν1 = 4.75 mm²/s, to about ±2 %; with 10 mm²/s oil κ = 10/4.75 = 2.11"
+basis = "table"
+inputs = { d = "260 mm", D = "340 mm", n = "3000 rpm", "ν" = "10 mm²/s", n_ref = "4000 rpm", n_lim = "5000 rpm", P = "50 kN", "μ" = "0.0018" }
+expect = { "ν_1" = "4.75 mm²/s", "κ" = "2.11" }
+tolerance = "3%"
 checks = "pass"
 
 [[tests]]
@@ -65,11 +83,11 @@ Cruncha's rpm is an angular speed (2π radians a revolution), so the revolutions
 
 ```calc
 > Revolutions per unit time
-n_r = n / (2 π) = ?? 1/min
+n_r = n / (2 × π) = ?? 1/min
 > Mean (pitch) diameter
 d_m = (d + D) / 2 = ?? mm
 > Speed factor n·dm
-n_d = n_r d_m = ?? mm/min
+n_d = n_r × d_m = ?? mm/min
 ```
 
 Below about 10 000 mm/min the speed is too low to build a full film without a high viscosity; above about 500 000 (400 000 for d_m over 200 mm) the operating temperature needs watching (SKF p. 102).
@@ -84,7 +102,7 @@ Below about 10 000 mm/min the speed is too low to build a full film without a hi
 
 ```calc
 > Reference viscosity, ISO 281 (n in r/min, dm in mm)
-ν_1 = {45000 (n_r · 1 'min')^(-0.83) (d_m / 1 'mm')^(-0.5) if n_r < 1000 '1/min'; 4500 (n_r · 1 'min')^(-0.5) (d_m / 1 'mm')^(-0.5) otherwise} × 1 'mm²/s' = ?? mm²/s
+ν_1 = {45000 × (n_r × 1 'min')^(-0.83) × (d_m / 1 'mm')^(-0.5) if n_r < 1000 '1/min'; 4500 × (n_r × 1 'min')^(-0.5) × (d_m / 1 'mm')^(-0.5) otherwise} × 1 'mm²/s' = ?? mm²/s
 > Viscosity ratio
 κ = ν / ν_1 = ??
 ```
@@ -122,9 +140,9 @@ P = 5 kN_
 
 ```calc
 > Friction torque, JTEKT Eq. 8-2
-M = μ P d / 2 = ?? N·m
+M = μ × P × d / 2 = ?? N·m
 > Power lost to friction
-P_loss = M n = ?? W
+P_loss = M × n = ?? W
 ```
 
 ### Checks

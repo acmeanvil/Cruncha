@@ -105,17 +105,17 @@ The term (m b/a + a/(m b))² is least for the whole number of half-waves m next 
 m_1 = max(floor(α), 1) = ??
 m_2 = m_1 + 1 = ??
 > Buckling coefficient, Bryan (Roark Table 15.2 case 1a)
-K = π^2 / 12 min((m_1 / α + α / m_1)^2, (m_2 / α + α / m_2)^2) = ??
+K = π^2 / 12 × min((m_1 / α + α / m_1)^2, (m_2 / α + α / m_2)^2) = ??
 ```
 
 ### Critical stress
 
 ```calc {description="Elastic critical compressive stress"}
-σ_cr = K E / (1 - ν^2) (t / b)^2 = ?? MPa
+σ_cr = K × E / (1 - ν^2) × (t / b)^2 = ?? MPa
 ```
 
 ```calc {description="Critical load per unit width of the loaded edge"}
-N_cr = σ_cr t = ?? N/mm
+N_cr = σ_cr × t = ?? N/mm
 ```
 
 ```calc {description="Critical stress over yield: above 1, the plate yields first"}

@@ -55,6 +55,14 @@ inputs = { d = "1 in", d_i = "0 in", l = "30 in", G = "11.5 Mpsi", T = "18000 lb
 expect = { n = "0.8726646" }
 tolerance = "1e-6"
 checks = "fail"
+[[tests]]
+name = "Shigley Ex. 3-11: a 1 in by 0.9 in tube, τ = 14.809 T"
+source = "Shigley 10th, Example 3-11 (p. 123): for a tube of 1 in outside and 0.9 in inside diameter, Eq. 3-37 gives τmax = 14.809T (psi for T in lbf·in); taken at T = 1000 lbf·in. The length, modulus and strength are chosen for the run, not from the book"
+basis = "published"
+inputs = { d = "1 in", d_i = "0.9 in", l = "30 in", G = "11.5 Mpsi", T = "1000 lbf·in", S_sy = "80 ksi", R = "10 in", "φ" = "0 °" }
+expect = { "τ_max" = "14809 psi" }
+tolerance = "1e-4"
+checks = "pass"
 +++
 
 ## Torsion bar spring, round bar or tube
@@ -83,9 +91,9 @@ G = 79 GPa_
 
 ```calc
 > Polar second moment of area, Eqs. 3-38 and 3-39
-J = π (d^4 - d_i^4) / 32 = ?? mm^4
+J = π × (d^4 - d_i^4) / 32 = ?? mm^4
 > Torsional rate, torque per radian, from Eq. 3-35
-k = G J / l = ?? N·m/rad
+k = G × J / l = ?? N·m/rad
 ```
 
 ### Torque
@@ -104,13 +112,13 @@ Torsion bars are often preset, twisted past yield in the working direction, whic
 > Twist, Eq. 3-35
 θ = T / k = ?? °
 > Shear stress at the surface, Eq. 3-37
-τ_max = T (d / 2) / J = ?? MPa
+τ_max = T × (d / 2) / J = ?? MPa
 > Factor of safety against torsional yield
 n = S_sy / τ_max = ??
 > Twist at which the surface reaches S_sy
-θ_max = n θ = ?? °
+θ_max = n × θ = ?? °
 > Energy stored
-U = T θ / 2 = ?? J
+U = T × θ / 2 = ?? J
 ```
 
 ### Lever arm
@@ -129,11 +137,11 @@ R = 300 mm_
 > Force at the arm's end, square to the arm
 F = T / R = ?? N
 > Arc travelled by the arm's end
-s = R θ = ?? mm
+s = R × θ = ?? mm
 > Rate at the arm's end
 k_R = k / R^2 = ?? N/mm
 > Rate along the inclined load
-k_φ = k / (R cos(φ))^2 = ?? N/mm
+k_φ = k / (R × cos(φ))^2 = ?? N/mm
 ```
 
 ### Checks

@@ -24,6 +24,14 @@ expect = { h = "10.350906 m", p = "202.65 kPa" }
 tolerance = "1e-6"
 
 [[tests]]
+name = "Marks Sec. 3.3 example: benzene tank, 10 psi on the surface, 14.19 psi at 11 ft"
+source = "Marks' Standard Handbook, 10th ed., Sec. 3.3 (Fluid Statics), worked example on p. 3-33: benzene at 68 °F, ρ = 1.705 slug/ft³, g = 32.17 ft/s², 10 lbf/in² on the surface gives 14.19 lbf/in² at 11 ft. Run backwards: the 4.19 psi rise is reached at 11 ft (to the example's rounding)"
+basis = "published"
+inputs = { "ρ" = "1.705 slug/ft^3", g = "32.17 ft/s^2", p_0 = "10 psi", p_g = "4.19 psi" }
+expect = { h = "11 ft", p = "14.19 psi" }
+tolerance = "0.1%"
+
+[[tests]]
 name = "Hand check: 100 kPa gauge in fresh water, Marks Table 3.3.1 at 20 °C"
 source = "By hand: ρ = 1.937 slug/ft³ = 998.28877 kg/m³, h = 100 000/(998.28877 × 9.80665) = 10.214642 m"
 inputs = { "ρ" = "1.937 slug/ft^3", p_g = "100 kPa" }
@@ -55,7 +63,7 @@ p_g = 100 kPa_
 
 ```calc
 > Depth at which the gauge pressure is reached
-h = p_g / (ρ g) = ?? m
+h = p_g / (ρ × g) = ?? m
 > Absolute pressure there
 p = p_0 + p_g = ?? kPa
 ```

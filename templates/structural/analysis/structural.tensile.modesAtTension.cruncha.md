@@ -16,19 +16,25 @@ work = "Den Hartog, Mechanical Vibrations"
 edition = "3rd (McGraw-Hill, 1947)"
 locator = "§31, Strings and organ pipes, pp. 170 to 175: the equation of the string (Eq. 93) and its natural frequencies ωn = (nπ/l)√(T/μ1) from Eqs. 94 to 97 (Lacewing Lab cites the same section of the 4th edition)"
 
+[[references]]
+work = "Roark's Formulas for Stress and Strain (Young, Budynas)"
+edition = "7th"
+locator = "Table 16.1, case 1b (uniform beam, both ends simply supported, Kn = n²π²), p. 765"
+
 [[tests]]
 name = "Lacewing Lab's opening rod at 72.04 kN: 7.5 Hz in mode 1"
 source = "Lacewing Lab tensile_test (pinned, with tension: exactly the string × √(1 + n²π²EI/(TL²))), on the page's 25 mm A36 rod, 9.144 m: by hand f1 = 7.5 Hz at the tension the tension-from-frequency template gives, string 7.4766 Hz; modes 2 to 6 by hand. A beam-element eigenvalue check (200 elements) gives 7.5000, 15.1398 and 23.0550 Hz for the first three"
 inputs = { "ρ" = "7850 kg/m^3", A = "490.87385 mm^2", E = "199.95 GPa", I = "19174.760 mm^4", L = "9.144 m", T = "72.040176 kN" }
-expect = { "μ" = "3.8533597 kg/m", f_1 = "7.5 Hz", "f_(s,1)" = "7.4765526 Hz", f_2 = "15.139813 Hz", f_3 = "23.055013 Hz", s_b = "0.0062428683" }
+expect = { "μ" = "3.8533597 kg/m", f_s = "[7.47655259; 14.9531052; 22.4296578; 29.9062104; 37.382763; 44.8593156] Hz", f_1 = "7.5 Hz", "f_(s,1)" = "7.4765526 Hz", f_2 = "15.139813 Hz", f_3 = "23.055013 Hz", s_b = "0.0062428683" }
 tolerance = "1e-6"
 checks = "pass"
 
 [[tests]]
 name = "Pinned beam with no tension: (n²π/2L²)√(EI/μ)"
-source = "Lacewing Lab tensile_test (pinned beam, no tension): L 2 m, μ 3 kg/m, EI 500 N·m² (here A = 1000 mm² at ρ = 3000 kg/m³, E 200 GPa, I = 2500 mm⁴): f2 = 4π/8 × √(500/3) = 20.278893 Hz, f1 a quarter of it"
+source = "The limit T = 0 is the simply supported beam of Roark's Formulas for Stress and Strain, 7th ed., Table 16.1 case 1b (p. 765): fn = (Kn/2π)√(EI/μl⁴) with Kn = n²π² (tabulated 9.87, 39.5, 88.8, 158, 247). L 2 m, μ 3 kg/m, EI 500 N·m² (A = 1000 mm² at ρ = 3000 kg/m³, E 200 GPa, I = 2500 mm⁴), as in Lacewing Lab tensile_test: f1 = π/8 × √(500/3) = 5.0697233 Hz, fn = n² f1; mode 6 182.51004 Hz"
+basis = "closed-form"
 inputs = { "ρ" = "3000 kg/m^3", A = "1000 mm^2", E = "200 GPa", I = "2500 mm^4", L = "2 m", T = "0 N" }
-expect = { "μ" = "3 kg/m", f_1 = "5.0697233 Hz", f_2 = "20.278893 Hz", f_3 = "45.62751 Hz", s_b = "1" }
+expect = { "μ" = "3 kg/m", f = "[5.06972334; 20.2788934; 45.6275101; 81.1155735; 126.743084; 182.51004] Hz", f_1 = "5.0697233 Hz", f_2 = "20.278893 Hz", f_3 = "45.62751 Hz", s_b = "1" }
 tolerance = "1e-6"
 checks = "pass"
 +++
@@ -71,13 +77,13 @@ T = 72 kN_
 
 ```calc
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Mode numbers
 n = [1; 2; 3; 4; 5; 6] = !
 > Frequencies with the bending stiffness, pinned ends
-f = n / (2 L) ∘ sqrt((T + n^2 π^2 E I / L^2) / μ) = ?? Hz
+f = n / (2 × L) ∘ sqrt((T + n^2 × π^2 × E × I / L^2) / μ) = ?? Hz
 > Frequencies as a taut string
-f_s = n / (2 L) sqrt(T / μ) = ?? Hz
+f_s = n / (2 × L) × sqrt(T / μ) = ?? Hz
 ```
 
 The first three modes with the bending stiffness, and the string's fundamental:
@@ -96,11 +102,11 @@ f_(s,1) = f_s[1] = ?? Hz
 s_b is the share of mode 1's stiffness that comes from bending: zero for a string, one for a beam with no tension. In terms of the stiffness parameter ξ = L√(T/EI) it is π²/(ξ² + π²); ξ above about 50 means the member is nearly a string.
 
 ```calc {description="Share of the fundamental's stiffness from bending"}
-s_b = π^2 E I / (T L^2 + π^2 E I) = ??
+s_b = π^2 × E × I / (T × L^2 + π^2 × E × I) = ??
 ```
 
 ### Checks
 
 ```calc
-@test T ≥ 0 'N' and T L^2 + π^2 E I > 0 'N·m^2'
+@test T ≥ 0 'N' and T × L^2 + π^2 × E × I > 0 'N·m^2'
 ```

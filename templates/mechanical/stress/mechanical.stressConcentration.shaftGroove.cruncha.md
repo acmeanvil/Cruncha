@@ -14,7 +14,7 @@ outputs = ["K_ta", "K_tb", "K_ts", "q", "q_s", "K_fa", "K_fb", "K_fs", "σ_a", "
 [[references]]
 work = "Peterson's Stress Concentration Factors (W. D. Pilkey, D. F. Pilkey)"
 edition = "3rd"
-locator = "Charts 2.41 (p. 122) and 2.47 (p. 128): the curve-fit equations for a U-grooved round bar in bending and torsion; Sec. 2.5.2 (p. 68) and Chart 2.19 (tension, drawn without a fit)"
+locator = "Charts 2.41 (p. 122) and 2.47 (p. 128): the curve-fit equations for a U-grooved round bar in bending and torsion; Sec. 2.5.2 (p. 68) and Chart 2.19 (tension, drawn without a fit); Examples 2.1 and 2.2 (pp. 72-75)"
 
 [[references]]
 work = "Roark's Formulas for Stress and Strain (Young, Budynas)"
@@ -34,9 +34,28 @@ locator = "Sec. 4.12, Fig. 4.36; Sec. 8.10, Eq. 8.2"
 [[tests]]
 name = "Peterson Sec. 2.5.2: grooved bar in tension, D/d = 1.505, r/d = 0.209"
 source = "Peterson 3rd ed., Sec. 2.5.2 (p. 68): Ktn = 1.92 read from Chart 2.19; the Roark case 15a fit gives 1.938 (Lacewing Lab stress_concentration_test)."
+basis = "table"
 inputs = { D = "1.505 in", d = "1 in", r = "0.209 in" }
 expect = { K_ta = "1.92" }
 tolerance = "1.5%"
+checks = "pass"
+
+[[tests]]
+name = "Peterson Example 2.2: groove 70/49 mm, r = 7 mm, 1 kN·m bending and 2.5 kN·m torque"
+source = "Peterson 3rd ed., Example 2.2 (pp. 74-75): D = 70 mm, t = 10.5 mm, r = 7 mm (D/d = 1.43, r/d = 0.143); Ktn = 1.82 read from Chart 2.41 and Kts = 1.46 from Chart 2.48; σnom = 32M/(πd³) = 86.58 MPa, σmax = 157.6 MPa; τnom = 16T/(πd³) = 108.2 MPa, τmax = 158.0 MPa. The Chart 2.41 and 2.47 fits give 1.779 and 1.411, within 3.5 % of the curves as read (Peterson calls the values approximate)"
+basis = "published"
+inputs = { D = "70 mm", d = "49 mm", r = "7 mm", M = "1 kN·m", T = "2.5 kN·m" }
+expect = { K_tb = "1.82", K_ts = "1.46", "σ_b" = "86.58 MPa", "τ" = "108.2 MPa", "σ_(b,max)" = "157.6 MPa", "τ_max" = "158.0 MPa" }
+tolerance = "5%"
+checks = "pass"
+
+[[tests]]
+name = "Peterson Example 2.1: groove 1.378/1.253 in, r = 1/32 in, bending"
+source = "Peterson 3rd ed., Example 2.1 (p. 72): D/d = 1.10, r/d = 0.025, Ktn = 2.90 read from Chart 2.41; the fit gives 3.005, 3.6 % higher"
+basis = "table"
+inputs = { D = "1.378 in", d = "1.253 in", r = "0.03125 in" }
+expect = { K_tb = "2.90" }
+tolerance = "5%"
 checks = "pass"
 
 [[tests]]
@@ -56,10 +75,10 @@ tolerance = "1.5%"
 checks = "pass"
 
 [[tests]]
-name = "Groove 50/45 mm, r = 2.5 mm, Sut = 600 MPa, 200 N·m bending and 300 N·m torque"
-source = "By hand: t = 2.5 mm, t/r = 1, 2t/D = 0.1; Roark 15a C1..C4 = 3.040, −5.422, 6.273, −2.891 give Kt = 2.5576; Chart 2.41 C = 3.032, −7.431, 10.390, −5.009 give 2.3878; Chart 2.47 C = 2.000, −3.555, 4.898, −2.365 give Kts = 1.6911. At 87.02 kpsi √a = 0.074 726 √in, 0.056 212 √in (torsion); √r = 0.313 75 √in; q = 0.807 63, qs = 0.848 05; Kfb = 2.1208, Kfs = 1.5861. σb = 32 × 200/(π 45³) = 22.356 MPa, τ = 16 × 300/(π 45³) = 16.767 MPa."
-inputs = { D = "50 mm", d = "45 mm", r = "2.5 mm", S_ut = "600 MPa", M = "200 N·m", T = "300 N·m" }
-expect = { K_ta = "2.55764", K_tb = "2.38779", K_ts = "1.69111", q = "0.807632", q_s = "0.848051", K_fb = "2.12083", K_fs = "1.58610", "σ_b" = "22.3559 MPa", "τ" = "16.7669 MPa" }
+name = "Groove 50/45 mm, r = 2.5 mm, Sut = 600 MPa, 10 kN, 200 N·m bending and 300 N·m torque"
+source = "By hand: t = 2.5 mm, t/r = 1, 2t/D = 0.1; Roark 15a C1..C4 = 3.040, −5.422, 6.273, −2.891 give Kt = 2.5576; Chart 2.41 C = 3.032, −7.431, 10.390, −5.009 give 2.3878; Chart 2.47 C = 2.000, −3.555, 4.898, −2.365 give Kts = 1.6911. At 87.02 kpsi √a = 0.074 726 √in, 0.056 212 √in (torsion); √r = 0.313 75 √in; q = 0.807 63, qs = 0.848 05; Kfb = 2.1208, Kfs = 1.5861. σb = 32 × 200/(π 45³) = 22.356 MPa, τ = 16 × 300/(π 45³) = 16.767 MPa; σa = 4 × 10 kN/(π 45²) = 6.2876 MPa, Kfa = 1 + 0.80763 × 1.55764 = 2.2580; σb,max = 53.381, σb,f = 47.413, τmax = 28.355, τf = 26.594 MPa."
+inputs = { D = "50 mm", d = "45 mm", r = "2.5 mm", S_ut = "600 MPa", P = "10 kN", M = "200 N·m", T = "300 N·m" }
+expect = { K_ta = "2.55764", K_tb = "2.38779", K_ts = "1.69111", q = "0.807632", q_s = "0.848051", K_fb = "2.12083", K_fs = "1.58610", "σ_b" = "22.3559 MPa", "τ" = "16.7669 MPa", K_fa = "2.258000", "σ_a" = "6.287603 MPa", "σ_(b,max)" = "53.38127 MPa", "σ_(b,f)" = "47.41300 MPa", "τ_max" = "28.35482 MPa", "τ_f" = "26.59405 MPa" }
 tolerance = "1e-4"
 checks = "pass"
 +++
@@ -114,7 +133,7 @@ t = (D - d) / 2 = ?? mm
 > Groove depth over root radius
 β = t / r = ??
 > Relative groove depth, 2t/D
-x = 2 t / D = ??
+x = 2 × t / D = ??
 ```
 
 ### Theoretical factors
@@ -122,11 +141,11 @@ x = 2 t / D = ??
 ```calc
 function ktPeterson(c, β, x)
     s = sqrt(β)
-    C_1 = c[1, 1] + c[1, 2] s + c[1, 3] β
-    C_2 = c[2, 1] + c[2, 2] s + c[2, 3] β
-    C_3 = c[3, 1] + c[3, 2] s + c[3, 3] β
-    C_4 = c[4, 1] + c[4, 2] s + c[4, 3] β
-    return max(1, C_1 + C_2 x + C_3 x^2 + C_4 x^3)
+    C_1 = c[1, 1] + c[1, 2] * s + c[1, 3] * β
+    C_2 = c[2, 1] + c[2, 2] * s + c[2, 3] * β
+    C_3 = c[3, 1] + c[3, 2] * s + c[3, 3] * β
+    C_4 = c[4, 1] + c[4, 2] * s + c[4, 3] * β
+    return max(1, C_1 + C_2 * x + C_3 * x^2 + C_4 * x^3)
 end
 ```
 
@@ -189,9 +208,9 @@ s_u = S_ut / 1 'ksi' = ??
 > Notch radius for q: Figs. 6-20 and 6-21 stop at 0.16 in
 r_q = min(r, 0.16 'in') = ?? mm
 > Neuber constant, bending and axial, Eq. 6-35a (squared)
-a_N = (0.246 - 3.08e-3 s_u + 1.51e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_N = (0.246 - 3.08e-3 × s_u + 1.51e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 > Neuber constant, torsion, Eq. 6-35b (squared)
-a_Ns = (0.190 - 2.51e-3 s_u + 1.35e-5 s_u^2 - 2.67e-8 s_u^3)^2 × 1 'in' = ?? in
+a_Ns = (0.190 - 2.51e-3 × s_u + 1.35e-5 × s_u^2 - 2.67e-8 × s_u^3)^2 × 1 'in' = ?? in
 > Notch sensitivity, bending and axial, Eq. 6-34
 q = 1 / (1 + sqrt(a_N / r_q)) = ??
 > Notch sensitivity, torsion
@@ -200,38 +219,38 @@ q_s = 1 / (1 + sqrt(a_Ns / r_q)) = ??
 
 ```calc
 > Fatigue factor, tension, Eq. 6-32
-K_fa = 1 + q (K_ta - 1) = ??
+K_fa = 1 + q × (K_ta - 1) = ??
 > Fatigue factor, bending
-K_fb = 1 + q (K_tb - 1) = ??
+K_fb = 1 + q × (K_tb - 1) = ??
 > Fatigue factor, torsion
-K_fs = 1 + q_s (K_ts - 1) = ??
+K_fs = 1 + q_s × (K_ts - 1) = ??
 ```
 
 ### Stresses
 
 ```calc
 > Nominal axial stress
-σ_a = 4 P / (π d^2) = ?? MPa
+σ_a = 4 × P / (π × d^2) = ?? MPa
 > Nominal bending stress
-σ_b = 32 M / (π d^3) = ?? MPa
+σ_b = 32 × M / (π × d^3) = ?? MPa
 > Nominal shear stress
-τ = 16 T / (π d^3) = ?? MPa
+τ = 16 × T / (π × d^3) = ?? MPa
 ```
 
 ```calc
 > Peak axial stress
-σ_(a,max) = K_ta σ_a = ?? MPa
+σ_(a,max) = K_ta × σ_a = ?? MPa
 > Peak bending stress
-σ_(b,max) = K_tb σ_b = ?? MPa
+σ_(b,max) = K_tb × σ_b = ?? MPa
 > Peak shear stress
-τ_max = K_ts τ = ?? MPa
+τ_max = K_ts × τ = ?? MPa
 ```
 
 ```calc
 > Fatigue stress, axial, Kf·σ
-σ_(a,f) = K_fa σ_a = ?? MPa
+σ_(a,f) = K_fa × σ_a = ?? MPa
 > Fatigue stress, bending
-σ_(b,f) = K_fb σ_b = ?? MPa
+σ_(b,f) = K_fb × σ_b = ?? MPa
 > Fatigue stress, torsion
-τ_f = K_fs τ = ?? MPa
+τ_f = K_fs × τ = ?? MPa
 ```

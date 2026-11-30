@@ -30,7 +30,7 @@ const para = (text: string) => JSON.stringify({ type: "paragraph", content: [{ t
 const SAMPLE: Cell[] = [
   cell("P", "prose", "a0", para("Simply supported beam.")),
   cell("H", "prose", "a1", JSON.stringify({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Loads" }] })),
-  cell("C", "calc", "b1", "M = w L^2 / 8 = ?? kip·ft", { attrs: { display: "?" }, reads: ["w", "L"], defines: ["M"] }),
+  cell("C", "calc", "b1", "M = w × L^2 / 8 = ?? kip·ft", { attrs: { display: "?" }, reads: ["w", "L"], defines: ["M"] }),
   cell("Y", "python", "c0", "import numpy as np\nx = 1"),
   cell("D", "data", "d0", "a\tb\n1\t2"),
 ];

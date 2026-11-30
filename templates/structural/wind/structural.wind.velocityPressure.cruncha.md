@@ -111,19 +111,19 @@ K_d = 0.85_
 ### Velocity pressures
 
 ```calc {description="Velocity pressure exposure coefficient at z, Table 27.3-1 note 1"}
-K_z = 2.01 (min(max(z, 15 'ft'), z_g) / z_g)^(2 / α) = ??
+K_z = 2.01 × (min(max(z, 15 'ft'), z_g) / z_g)^(2 / α) = ??
 ```
 
 ```calc {description="Velocity pressure exposure coefficient at h, Table 27.3-1 note 1"}
-K_h = 2.01 (min(max(h, 15 'ft'), z_g) / z_g)^(2 / α) = ??
+K_h = 2.01 × (min(max(h, 15 'ft'), z_g) / z_g)^(2 / α) = ??
 ```
 
 The coefficient 0.00256 is ½ρ of standard air in psf per mph² (0.613 Pa per (m/s)² in SI); it works in either system here.
 
 ```calc {description="Velocity pressure at z, Eq. 27.3-1"}
-q_z = 0.00256 'psf/mph^2' K_z K_zt K_d V^2 = ?? psf
+q_z = 0.00256 'psf/mph^2' × K_z × K_zt × K_d × V^2 = ?? psf
 ```
 
 ```calc {description="Velocity pressure at h, Eq. 27.3-1"}
-q_h = 0.00256 'psf/mph^2' K_h K_zt K_d V^2 = ?? psf
+q_h = 0.00256 'psf/mph^2' × K_h × K_zt × K_d × V^2 = ?? psf
 ```

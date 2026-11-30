@@ -25,7 +25,7 @@ locator = "Sec. 18.3 (caliper disk brakes sized with the plate-clutch equations)
 name = "Shigley Ex. 16-3: two annular pads, 13 000 lbf·in, 1.5 in cylinders"
 source = "Lacewing Lab brakes_test, after Shigley 10th Example 16-3: ro 5.5, ri 3.875 in, 108° pads, f 0.37: pa 315.8 psi, F 3748 lbf, re 4.688 in, r̄ 4.024 in, hydraulic pressure 2121 psi"
 inputs = { r_o = "5.5 in", r_i = "3.875 in", "θ_p" = "108°", f = "0.37", T = "13000 lbf·in", n_p = "2", d_c = "1.5 in", p_allow = "400 psi" }
-expect = { p_a = "315.8 psi", F = "3748 lbf", r_e = "4.688 in", "r̄" = "4.024 in", p_h = "2121 psi" }
+expect = { p_a = "315.8 psi", F = "3748 lbf", r_e = "4.688 in", "r̄" = "4.024 in", p_h = "2121 psi", T_pad = "6500 lbf·in" }
 tolerance = "0.05%"
 checks = "pass"
 
@@ -92,24 +92,24 @@ p_allow = 400 psi_
 > Torque each pad carries
 T_pad = T / n_p = ?? lbf·in
 > Largest pressure, at the inner radius, from the pad torque, Eq. 16-34
-p_a = 2 T_pad / (θ_p f r_i (r_o^2 - r_i^2)) = ?? psi
+p_a = 2 × T_pad / (θ_p × f × r_i × (r_o^2 - r_i^2)) = ?? psi
 > Actuating force on each pad, Eq. 16-33
-F = θ_p p_a r_i (r_o - r_i) = ?? lbf
+F = θ_p × p_a × r_i × (r_o - r_i) = ?? lbf
 > Equivalent (friction) radius, T_pad = f F r_e, Eq. 16-35
 r_e = (r_o + r_i) / 2 = ?? in
 > Radius of the line of action of F, where the piston goes, Eq. 16-36
-r̄ = 2 sin(θ_p / 2) / θ_p r_e = ?? in
+r̄ = 2 × sin(θ_p / 2) / θ_p × r_e = ?? in
 ```
 
 ```calc
 > Friction radius of a new pad, uniform pressure, Eq. 16-39
-r_(e,new) = 2 (r_o^3 - r_i^3) / (3 (r_o^2 - r_i^2)) = ?? in
+r_(e,new) = 2 × (r_o^3 - r_i^3) / (3 × (r_o^2 - r_i^2)) = ?? in
 > Line of action of F on a new pad, Eq. 16-40
-r̄_new = 2 sin(θ_p / 2) / θ_p r_(e,new) = ?? in
+r̄_new = 2 × sin(θ_p / 2) / θ_p × r_(e,new) = ?? in
 ```
 
 ```calc {description="Hydraulic pressure that makes F in one cylinder"}
-p_h = F / (π d_c^2 / 4) = ?? psi
+p_h = F / (π × d_c^2 / 4) = ?? psi
 ```
 
 ### Checks

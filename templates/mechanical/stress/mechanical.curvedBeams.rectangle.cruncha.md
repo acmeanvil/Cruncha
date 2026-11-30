@@ -23,9 +23,9 @@ locator = "Sec. 4.6, Eqs. 4.9 to 4.11, Fig. 4.11; Sample Problem 4.1"
 
 [[tests]]
 name = "Shigley Ex. 3-15: crane hook 0.75 × 4 in at ri = 2 in, 5000 lbf through the centre of curvature"
-source = "Shigley 10th ed., Example 3-15: rn = 3.641 in, e = 0.359 in, σi = 16.9 kpsi, σo = −5.63 kpsi (M = F rc = 20 000 lbf·in, F = 5000 lbf at the centroid)."
+source = "Shigley 10th ed., Example 3-15: rn = 3.641 in, e = 0.359 in, σi = 16.9 kpsi, σo = −5.63 kpsi (M = F rc = 20 000 lbf·in, F = 5000 lbf at the centroid); A = 3 in², rc = 4 in, ci = 1.641 in, co = 2.359 in. By hand, Shigley's Eq. 3-66 approximation e ≈ I/(rc A) = h²/(12 rc) = 16/48 = 0.3333 in."
 inputs = { b = "0.75 in", h = "4 in", r_i = "2 in", M = "20000 lbf·in", F = "5000 lbf" }
-expect = { r_n = "3.641 in", e = "0.359 in", "σ_i" = "16.9 ksi", "σ_o" = "-5.63 ksi" }
+expect = { A = "3 in^2", r_c = "4 in", r_n = "3.641 in", e = "0.359 in", c_i = "1.641 in", c_o = "2.359 in", e_approx = "0.3333 in", "σ_i" = "16.9 ksi", "σ_o" = "-5.63 ksi" }
 tolerance = "0.1%"
 
 [[tests]]
@@ -72,7 +72,7 @@ F = 5000 lbf_
 > Radius of the outer fibre
 r_o = r_i + h = ?? in
 > Area
-A = b h = ?? in²
+A = b × h = ?? in²
 > Radius of the centroidal axis
 r_c = r_i + h / 2 = ?? in
 > Radius of the neutral axis, Table 3-4
@@ -89,22 +89,22 @@ c_o = r_o - r_n = ?? in
 
 ```calc
 > Inner fibre stress, Eq. 3-65 with F/A
-σ_i = F / A + M c_i / (A e r_i) = ?? ksi
+σ_i = F / A + M × c_i / (A × e × r_i) = ?? ksi
 > Outer fibre stress
-σ_o = F / A - M c_o / (A e r_o) = ?? ksi
+σ_o = F / A - M × c_o / (A × e × r_o) = ?? ksi
 ```
 
 ### Against straight-beam theory
 
 ```calc
 > Second moment of area about the centroidal axis
-I = b h^3 / 12 = ?? in⁴
+I = b × h^3 / 12 = ?? in⁴
 > Shigley's approximation e ≈ I/(r_c A), Eq. 3-66
-e_approx = I / (r_c A) = ?? in
+e_approx = I / (r_c × A) = ?? in
 > Straight-beam bending stress M c/I at the inner fibre
-σ_st = M (r_c - r_i) / I = ?? ksi
+σ_st = M × (r_c - r_i) / I = ?? ksi
 > Curvature factor, inner fibre, Eq. 4.11
-K_i = (c_i / (A e r_i)) / ((r_c - r_i) / I) = ??
+K_i = (c_i / (A × e × r_i)) / ((r_c - r_i) / I) = ??
 > Curvature factor, outer fibre
-K_o = (c_o / (A e r_o)) / ((r_o - r_c) / I) = ??
+K_o = (c_o / (A × e × r_o)) / ((r_o - r_c) / I) = ??
 ```

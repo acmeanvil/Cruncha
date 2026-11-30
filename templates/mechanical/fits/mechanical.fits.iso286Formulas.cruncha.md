@@ -30,7 +30,7 @@ locator = "BS 4500 Tables 22 and 23 (standard tolerances, shaft fundamental devi
 name = "Hand check: 40 mm H7/g6 sliding fit, unrounded"
 source = "By hand: D = √(30 × 50) = 38.72983 mm, i = 0.45 × 38.72983^(1/3) + 0.001 × 38.72983 = 1.561243 µm, IT7 = 16i = 24.97989, IT6 = 10i = 15.61243, es = −2.5 × 38.72983^0.34 = −8.667134, ei = −24.27956 µm; clearance 8.667 to 49.259 µm"
 inputs = { D_1 = "30 mm", D_2 = "50 mm", n_h = "7", n_s = "6", pos = "4" }
-expect = { D = "38.72983346 mm", i = "1.5612430 µm", IT_h = "24.979888 µm", IT_s = "15.612430 µm", es = "-8.6671342 µm", ei = "-24.279564 µm", C_min = "8.6671342 µm", C_max = "49.259452 µm" }
+expect = { D = "38.72983346 mm", i = "1.5612430 µm", IT_h = "24.979888 µm", IT_s = "15.612430 µm", es = "-8.6671342 µm", ei = "-24.279564 µm", C_min = "8.6671342 µm", C_max = "49.259452 µm", "D_(h,max)" = "38.75481335 mm", "D_(h,min)" = "38.72983346 mm", d_max = "38.72116633 mm", d_min = "38.70555390 mm" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -125,13 +125,13 @@ end
 
 ```calc
 > Geometric mean of the size row
-D = sqrt(max(D_1, 1 'mm') D_2) = ?? mm
+D = sqrt(max(D_1, 1 'mm') × D_2) = ?? mm
 > Standard tolerance unit
-i = { (0.45 (D / 1 'mm')^(1/3) + 0.001 D / 1 'mm') × 1 'µm' if D ≤ 500 'mm'; (0.004 D / 1 'mm' + 2.1) × 1 'µm' otherwise } = ?? µm
+i = { (0.45 × (D / 1 'mm')^(1/3) + 0.001 × D / 1 'mm') × 1 'µm' if D ≤ 500 'mm'; (0.004 × D / 1 'mm' + 2.1) × 1 'µm' otherwise } = ?? µm
 > Hole standard tolerance
-IT_h = gradeFactor(n_h) i = ?? µm
+IT_h = gradeFactor(n_h) × i = ?? µm
 > Shaft standard tolerance
-IT_s = gradeFactor(n_s) i = ?? µm
+IT_s = gradeFactor(n_s) × i = ?? µm
 ```
 
 ### Shaft deviations
@@ -140,7 +140,7 @@ The fundamental deviation of a clearance shaft is its upper deviation es, a func
 
 ```calc
 > Upper deviation of the shaft, its fundamental deviation
-es = { -16 (D / 1 'mm')^0.44 if pos == 1; -11 (D / 1 'mm')^0.41 if pos == 2; -5.5 (D / 1 'mm')^0.41 if pos == 3; -2.5 (D / 1 'mm')^0.34 if pos == 4; 0 if pos == 5 } × 1 'µm' = ?? µm
+es = { -16 × (D / 1 'mm')^0.44 if pos == 1; -11 × (D / 1 'mm')^0.41 if pos == 2; -5.5 × (D / 1 'mm')^0.41 if pos == 3; -2.5 × (D / 1 'mm')^0.34 if pos == 4; 0 if pos == 5 } × 1 'µm' = ?? µm
 > Lower deviation of the shaft
 ei = es - IT_s = ?? µm
 ```

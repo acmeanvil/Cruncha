@@ -20,7 +20,7 @@ locator = "Sec. 13.1 and Table 13.1, case 3a (sphere under uniform pressure), p.
 name = "Lacewing Lab: 2 m bore, 10 mm wall, 1 MPa, steel"
 source = "Lacewing Lab pressure_vessels_test (thin sphere): σ = qR/2t = 1 × 1005/20 = 50.25 MPa; by hand ΔD = qR²(1 − ν)/(Et) = 0.35350875 mm (E 200 GPa, ν 0.3), n = 250/50.25 = 4.9751244"
 inputs = { D_i = "2000 mm", t = "10 mm", p_i = "1 MPa", p_o = "0 MPa", E = "200 GPa", "ν" = "0.3", S_y = "250 MPa", n_d = "1.5" }
-expect = { R = "1005 mm", R_t = "100.5", "σ" = "50.25 MPa", "σ_vm" = "50.25 MPa", n_y = "4.9751244", "ΔD" = "0.35350875 mm" }
+expect = { q = "1 MPa", R = "1005 mm", R_t = "100.5", "σ" = "50.25 MPa", "σ_vm" = "50.25 MPa", n_y = "4.9751244", "ΔD" = "0.35350875 mm" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -85,7 +85,7 @@ R = D_i / 2 + t / 2 = ?? mm
 > Slenderness; the membrane formulas need R/t > 10
 R_t = R / t = ??
 > Meridional and hoop stress, Table 13.1 case 3a
-σ = q R / (2 t) = ?? MPa
+σ = q × R / (2 × t) = ?? MPa
 ```
 
 With two equal principal stresses and the radial stress neglected, the von Mises stress is the membrane stress itself.
@@ -96,7 +96,7 @@ With two equal principal stresses and the radial stress neglected, the von Mises
 > Factor of safety on yield, distortion energy
 n_y = S_y / σ_vm = ??
 > Change in mid-surface diameter, Table 13.1 case 3a
-ΔD = q R^2 (1 - ν) / (E t) = ?? mm
+ΔD = q × R^2 × (1 - ν) / (E × t) = ?? mm
 ```
 
 ### Checks

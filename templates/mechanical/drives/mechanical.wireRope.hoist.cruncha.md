@@ -129,19 +129,19 @@ n_(s,min) = 5_
 
 ```calc
 > Rope weight per length, Table 17-24
-w = c_w d^2 = ?? lbf/ft
+w = c_w × d^2 = ?? lbf/ft
 > Largest tension in one rope, Eq. 17-47
-F_t = (W / m + w l) (1 + a / (9.80665 'm/s²')) = ?? lbf
+F_t = (W / m + w × l) × (1 + a / (9.80665 'm/s²')) = ?? lbf
 > Breaking strength on the nominal area, Table 17-24
-F_u = S_(u,r) π d^2 / 4 = ?? lbf
+F_u = S_(u,r) × π × d^2 / 4 = ?? lbf
 > Wire diameter, Table 17-27
-d_w = k_w d = ?? in
+d_w = k_w × d = ?? in
 > Metal area, Table 17-27
-A_m = k_A d^2 = ?? in²
+A_m = k_A × d^2 = ?? in²
 > Equivalent bending load over the sheave, Eq. 17-41
-F_b = E_r d_w A_m / D = ?? lbf
+F_b = E_r × d_w × A_m / D = ?? lbf
 > Allowable fatigue tension for the life chosen, Eq. 17-44
-F_f = r_p S_u D d / 2 = ?? lbf
+F_f = r_p × S_u × D × d / 2 = ?? lbf
 ```
 
 ### Factors of safety and sheave pressure
@@ -154,9 +154,9 @@ n_su = F_u / F_t = ??
 > Fatigue factor of safety, Eq. 17-45
 n_f = (F_f - F_b) / F_t = ??
 > Bearing pressure on the sheave, Eq. 17-42
-p = 2 F_t / (d D) = ?? psi
+p = 2 × F_t / (d × D) = ?? psi
 > Wire strength for a long life (p/Su = 0.001), Eq. 17-43
-S_(u,long) = 2000 F_t / (d D) = ?? psi
+S_(u,long) = 2000 × F_t / (d × D) = ?? psi
 ```
 
 ### Checks

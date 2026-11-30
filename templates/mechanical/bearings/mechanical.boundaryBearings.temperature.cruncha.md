@@ -91,15 +91,15 @@ T_lim = 300 °F_
 > Speed in revolutions per second
 n = N / (1 'rev') = ?? 1/s
 > Sliding velocity
-V = π D n = ?? ft/min
+V = π × D × n = ?? ft/min
 > Friction heat at the running load, Eq. 12-34
-H_gen = f_s F V = ?? W
+H_gen = f_s × F × V = ?? W
 > Housing area of a pillow block, Eq. 12-37 (replace with the housing's own if known)
-A = 2 π D L = ?? in²
+A = 2 × π × D × L = ?? in²
 > Film temperature, Eq. 12-36
-T_f = T_a + 2 H_gen / (h_CR A) = ?? °F
+T_f = T_a + 2 × H_gen / (h_CR × A) = ?? °F
 > Least length for the allowed temperature, Eq. 12-38
-L_min = f_s n_d F n / (h_CR (T_lim - T_a)) = ?? in
+L_min = f_s × n_d × F × n / (h_CR × (T_lim - T_a)) = ?? in
 ```
 
 ### Checks

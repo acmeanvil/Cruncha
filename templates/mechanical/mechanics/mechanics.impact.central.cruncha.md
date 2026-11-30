@@ -81,24 +81,24 @@ e = 0.6_
 
 ```calc
 > Velocity of body 1 after impact, Eq. 29
-v_1 = (m_1 V_1 - m_2 e V_1 + m_2 V_2 (1 + e)) / (m_1 + m_2) = ?? m/s
+v_1 = (m_1 × V_1 - m_2 × e × V_1 + m_2 × V_2 × (1 + e)) / (m_1 + m_2) = ?? m/s
 > Velocity of body 2 after impact, Eq. 29
-v_2 = (m_2 V_2 - m_1 e V_2 + m_1 V_1 (1 + e)) / (m_1 + m_2) = ?? m/s
+v_2 = (m_2 × V_2 - m_1 × e × V_2 + m_1 × V_1 × (1 + e)) / (m_1 + m_2) = ?? m/s
 > Velocity of the common centre of gravity, unchanged by the impact
-v_c = (m_1 V_1 + m_2 V_2) / (m_1 + m_2) = ?? m/s
+v_c = (m_1 × V_1 + m_2 × V_2) / (m_1 + m_2) = ?? m/s
 ```
 
 ### Energy and impulse
 
 ```calc
 > Kinetic energy before impact
-T_b = m_1 V_1^2 / 2 + m_2 V_2^2 / 2 = ?? J
+T_b = m_1 × V_1^2 / 2 + m_2 × V_2^2 / 2 = ?? J
 > Kinetic energy lost, Eq. 30
-ΔT = (1 - e × e) / 2 × m_1 m_2 / (m_1 + m_2) × (V_1 - V_2)^2 = ?? J
+ΔT = (1 - e × e) / 2 × m_1 × m_2 / (m_1 + m_2) × (V_1 - V_2)^2 = ?? J
 > Share of the kinetic energy lost
 η_T = ΔT / T_b = ??
 > Impulse on body 2 (equal and opposite on body 1)
-J = m_2 (v_2 - V_2) = ?? N·s
+J = m_2 × (v_2 - V_2) = ?? N·s
 ```
 
 ### Checks

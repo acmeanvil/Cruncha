@@ -95,31 +95,31 @@ The alternating and midrange loads combine as A = √(4(K_f M_a)² + 3(K_fs T_a)
 
 ```calc
 > Alternating distortion-energy moment
-A_DE = sqrt(4 (K_f M_a)^2 + 3 (K_fs T_a)^2) = ?? lbf·in
+A_DE = sqrt(4 × (K_f × M_a)^2 + 3 × (K_fs × T_a)^2) = ?? lbf·in
 > Midrange distortion-energy moment
-B_DE = sqrt(4 (K_f M_m)^2 + 3 (K_fs T_m)^2) = ?? lbf·in
+B_DE = sqrt(4 × (K_f × M_m)^2 + 3 × (K_fs × T_m)^2) = ?? lbf·in
 ```
 
 ```calc {description="Diameter by DE-Goodman, Eq. 7-8"}
-d_Goodman = (16 n_d / π (A_DE / S_e + B_DE / S_ut))^(1/3) = ?? in
+d_Goodman = (16 × n_d / π × (A_DE / S_e + B_DE / S_ut))^(1/3) = ?? in
 ```
 
 ```calc {description="Diameter by DE-Gerber, Eq. 7-10 (no alternating load: the static limit on S_ut)"}
-d_Gerber = { (16 n_d B_DE / (π S_ut))^(1/3) if A_DE ≤ 0 'lbf·in'; (8 n_d A_DE / (π S_e) (1 + sqrt(1 + (2 B_DE S_e / (A_DE S_ut))^2)))^(1/3) otherwise } = ?? in
+d_Gerber = { (16 × n_d × B_DE / (π × S_ut))^(1/3) if A_DE ≤ 0 'lbf·in'; (8 × n_d × A_DE / (π × S_e) × (1 + sqrt(1 + (2 × B_DE × S_e / (A_DE × S_ut))^2)))^(1/3) otherwise } = ?? in
 ```
 
 ```calc {description="Diameter by DE-ASME elliptic, Eq. 7-12"}
-d_ASME = (16 n_d / π sqrt((A_DE / S_e)^2 + (B_DE / S_y)^2))^(1/3) = ?? in
+d_ASME = (16 × n_d / π × sqrt((A_DE / S_e)^2 + (B_DE / S_y)^2))^(1/3) = ?? in
 ```
 
 ```calc {description="Diameter by DE-Soderberg, Eq. 7-14"}
-d_Soderberg = (16 n_d / π (A_DE / S_e + B_DE / S_y))^(1/3) = ?? in
+d_Soderberg = (16 × n_d / π × (A_DE / S_e + B_DE / S_y))^(1/3) = ?? in
 ```
 
 First-cycle yield: the von Mises maximum stress of Eq. 7-15 is 16/(πd³)·√(4(K_f(M_m + M_a))² + 3(K_fs(T_m + T_a))²), so the diameter at which S_y/σ′max reaches n_d follows directly (derived from Eqs. 7-15 and 7-16).
 
 ```calc {description="Diameter for first-cycle yield at the design factor, from Eqs. 7-15, 7-16"}
-d_y = (16 n_d / (π S_y) sqrt(4 (K_f (abs(M_m) + abs(M_a)))^2 + 3 (K_fs (abs(T_m) + abs(T_a)))^2))^(1/3) = ?? in
+d_y = (16 × n_d / (π × S_y) × sqrt(4 × (K_f × (abs(M_m) + abs(M_a)))^2 + 3 × (K_fs × (abs(T_m) + abs(T_a)))^2))^(1/3) = ?? in
 ```
 
 The diameter needed is the larger of the chosen fatigue diameter and d_y; DE-Goodman is Shigley's choice for a first design.

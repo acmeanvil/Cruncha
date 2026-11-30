@@ -88,9 +88,9 @@ z = float(norm.ppf(1 - float(R)))
 
 ```calc
 > Strength term of Eq. 1-12; it must be positive
-a_S = 1 - z^2 C_S^2 = ??
+a_S = 1 - z^2 × C_S^2 = ??
 > Design factor for the reliability goal, Shigley Eq. 1-12
-n_d = (1 + sqrt(1 - a_S (1 - z^2 C_σ^2))) / a_S = ??
+n_d = (1 + sqrt(1 - a_S × (1 - z^2 × C_σ^2))) / a_S = ??
 ```
 
 ### Checks

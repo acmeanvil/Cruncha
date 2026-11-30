@@ -243,18 +243,20 @@ class Run(unittest.TestCase):
         # interrupted again (otherwise only killing its worker would stop it).
         # Windows has no signal masks (it interrupts by message, ADR-0030): only SIG_IGN there.
         import signal
-        masks = hasattr(signal, "pthread_sigmask")
-        block = "signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})\n" if masks else ""
+        # Blocking a signal is Unix only (no `pthread_sigmask` on Windows, where a cell is
+        # interrupted by a message, ADR-0030); ignoring it exists everywhere.
+        mask = hasattr(signal, "pthread_sigmask")
+        block = "signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})\n" if mask else ""
         try:
             r = main.run({"cell": "A", "source": "import signal\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\n"
                           + block + "x = 1", "defines": ["x"]}, [])
             self.assertEqual(r["status"], "done", r["error"])
             self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
-            if masks:
+            if mask:
                 self.assertNotIn(signal.SIGINT, signal.pthread_sigmask(signal.SIG_BLOCK, set()))
         finally:
             signal.signal(signal.SIGINT, signal.default_int_handler)
-            if masks:
+            if mask:
                 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})
 
     def test_errors_point_at_the_cell_line(self):

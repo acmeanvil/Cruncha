@@ -101,9 +101,9 @@ n_d = 2_
 > Preload stress
 σ_i = F_i / A_t = ?? ksi
 > Alternating stress, Eq. 8-35
-σ_a = C (P_max - P_min) / (2 A_t) = ?? ksi
+σ_a = C × (P_max - P_min) / (2 × A_t) = ?? ksi
 > Mean stress, Eq. 8-36
-σ_m = C (P_max + P_min) / (2 A_t) + σ_i = ?? ksi
+σ_m = C × (P_max + P_min) / (2 × A_t) + σ_i = ?? ksi
 > Slope of the load line, ΔSm/ΔSa
 s_L = (σ_m - σ_i) / σ_a = ??
 ```
@@ -113,25 +113,25 @@ s_L = (σ_m - σ_i) / σ_a = ??
 Goodman has a closed form on this load line (Eq. 8-38). For Gerber and ASME-elliptic the point S_a on the load line where S_m = σ_i + s_L S_a meets the curve is the positive root of a quadratic; for P_min = 0 these are Shigley's Eqs. 8-46 and 8-47.
 
 ```calc {description="Fatigue factor of safety, Goodman, Eq. 8-38"}
-n_f = S_e (S_ut - σ_i) / (S_ut σ_a + S_e (σ_m - σ_i)) = ??
+n_f = S_e × (S_ut - σ_i) / (S_ut × σ_a + S_e × (σ_m - σ_i)) = ??
 ```
 
 ```calc
 > Gerber: S_a/S_e + ((σ_i + s_L S_a)/S_ut)² = 1, as a S_a² + b S_a + c = 0
 a_G = s_L^2 / S_ut^2 = ?? 1/ksi²
-b_G = 1 / S_e + 2 σ_i s_L / S_ut^2 = ?? 1/ksi
+b_G = 1 / S_e + 2 × σ_i × s_L / S_ut^2 = ?? 1/ksi
 c_G = σ_i^2 / S_ut^2 - 1 = ??
 > Fatigue factor of safety, Gerber, Eq. 8-43 on the load line
-n_(f,Gerber) = (sqrt(b_G^2 - 4 a_G c_G) - b_G) / (2 a_G σ_a) = ??
+n_(f,Gerber) = (sqrt(b_G^2 - 4 × a_G × c_G) - b_G) / (2 × a_G × σ_a) = ??
 ```
 
 ```calc
 > ASME-elliptic: (S_a/S_e)² + ((σ_i + s_L S_a)/S_p)² = 1, as a S_a² + b S_a + c = 0
 a_A = 1 / S_e^2 + s_L^2 / S_p^2 = ?? 1/ksi²
-b_A = 2 σ_i s_L / S_p^2 = ?? 1/ksi
+b_A = 2 × σ_i × s_L / S_p^2 = ?? 1/ksi
 c_A = σ_i^2 / S_p^2 - 1 = ??
 > Fatigue factor of safety, ASME-elliptic, Eq. 8-44 on the load line
-n_(f,ASME) = (sqrt(b_A^2 - 4 a_A c_A) - b_A) / (2 a_A σ_a) = ??
+n_(f,ASME) = (sqrt(b_A^2 - 4 × a_A × c_A) - b_A) / (2 × a_A × σ_a) = ??
 ```
 
 Goodman is the most conservative of the three on this load line; Gerber and ASME-elliptic follow test data more closely. The proof, load and separation factors are in the bolted joint in tension template.

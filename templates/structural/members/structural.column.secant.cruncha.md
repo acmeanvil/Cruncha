@@ -100,24 +100,24 @@ S_y = 345 MPa_
 > Radius of gyration in the plane of bending
 k = sqrt(I / A) = ?? mm
 > Eccentricity ratio
-ε = e_P c / k^2 = ??
+ε = e_P × c / k^2 = ??
 > Euler load in the plane of bending
-P_E = π^2 E I / L_e^2 = ?? kN
+P_E = π^2 × E × I / L_e^2 = ?? kN
 ```
 
 ```calc {description="Largest compressive stress, Eq. 4-49"}
-σ_max = P / A (1 + ε sec(L_e / (2 k) sqrt(P / (A E)))) = ?? MPa
+σ_max = P / A × (1 + ε × sec(L_e / (2 × k) × sqrt(P / (A × E)))) = ?? MPa
 ```
 
 The load to first yield solves Eq. 4-50 for P by bisection between zero and the lesser of the Euler load and the squash load S_y A.
 
 ```calc
 function secantYieldLoad(S_y, A, k, ε, L_e, E, P_E)
-    lo = 0 P_E
-    hi = 0.999999999 min(P_E, S_y A)
+    lo = 0 * P_E
+    hi = 0.999999999 * min(P_E, S_y * A)
     for i in 1:60
         m = (lo + hi) / 2
-        if m / A (1 + ε sec(L_e / (2 k) sqrt(m / (A E)))) < S_y
+        if m / A * (1 + ε * sec(L_e / (2 * k) * sqrt(m / (A * E)))) < S_y
             lo = m
         else
             hi = m
@@ -140,9 +140,9 @@ Without the deflection, the stress is (P/A)(1 + e_P c/k²) (Eq. 4-55). That is c
 
 ```calc
 > Short-strut stress, Eq. 4-55
-σ_strut = P / A (1 + ε) = ?? MPa
+σ_strut = P / A × (1 + ε) = ?? MPa
 > Slenderness below which the strut formula applies, Eq. 4-56
-λ_2 = 0.282 sqrt(A E / P) = ??
+λ_2 = 0.282 × sqrt(A × E / P) = ??
 > Slenderness of this column
 λ = L_e / k = ??
 ```
@@ -150,7 +150,7 @@ Without the deflection, the stress is (P/A)(1 + e_P c/k²) (Eq. 4-55). That is c
 ### Checks
 
 ```calc {description="Euler load about the other principal axis"}
-P_(E,o) = π^2 E I_o / L_e^2 = ?? kN
+P_(E,o) = π^2 × E × I_o / L_e^2 = ?? kN
 ```
 
 ```calc

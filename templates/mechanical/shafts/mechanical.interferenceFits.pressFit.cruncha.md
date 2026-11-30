@@ -129,7 +129,7 @@ n_d = 1.5_
 
 ```calc
 function fitPressure(δ, d, d_i, d_o, E_i, ν_i, E_o, ν_o)
-    return δ / (d ((d_o^2 + d^2) / (E_o (d_o^2 - d^2)) + ν_o / E_o + (d^2 + d_i^2) / (E_i (d^2 - d_i^2)) - ν_i / E_i))
+    return δ / (d * ((d_o^2 + d^2) / (E_o * (d_o^2 - d^2)) + ν_o / E_o + (d^2 + d_i^2) / (E_i * (d^2 - d_i^2)) - ν_i / E_i))
 end
 ```
 
@@ -144,17 +144,17 @@ p_min = fitPressure(max(δ_min, 0 'mm'), d, d_i, d_o, E_i, ν_i, E_o, ν_o) = ??
 
 ```calc
 > Tangential stress at the hub bore, Eq. 7-45 (its largest)
-σ_(t,o) = p_max (d_o^2 + d^2) / (d_o^2 - d^2) = ?? MPa
+σ_(t,o) = p_max × (d_o^2 + d^2) / (d_o^2 - d^2) = ?? MPa
 > Tangential stress at the hub's outside surface, Eq. 3-49
-σ_(t,o,OD) = 2 p_max d^2 / (d_o^2 - d^2) = ?? MPa
+σ_(t,o,OD) = 2 × p_max × d^2 / (d_o^2 - d^2) = ?? MPa
 > Tangential stress at the shaft surface, Eq. 7-44
-σ_(t,i) = -p_max (d^2 + d_i^2) / (d^2 - d_i^2) = ?? MPa
+σ_(t,i) = -p_max × (d^2 + d_i^2) / (d^2 - d_i^2) = ?? MPa
 > Tangential stress at the shaft bore (the radial stress is zero there), Eq. 3-49
-σ_(t,i,bore) = { -2 p_max d^2 / (d^2 - d_i^2) if d_i > 0 'mm'; -p_max otherwise } = ?? MPa
+σ_(t,i,bore) = { -2 × p_max × d^2 / (d^2 - d_i^2) if d_i > 0 'mm'; -p_max otherwise } = ?? MPa
 > Von Mises stress at the hub bore, σr = −p, Eq. 5-13
-σ_o′ = sqrt(σ_(t,o)^2 + σ_(t,o) p_max + p_max^2) = ?? MPa
+σ_o′ = sqrt(σ_(t,o)^2 + σ_(t,o) × p_max + p_max^2) = ?? MPa
 > Von Mises stress in the shaft: the larger of its surface and its bore
-σ_i′ = max(sqrt(σ_(t,i)^2 + σ_(t,i) p_max + p_max^2), abs(σ_(t,i,bore))) = ?? MPa
+σ_i′ = max(sqrt(σ_(t,i)^2 + σ_(t,i) × p_max + p_max^2), abs(σ_(t,i,bore))) = ?? MPa
 > Yield factor of safety of the hub
 n_o = S_(y,o) / σ_o′ = ??
 > Yield factor of safety of the shaft
@@ -181,13 +181,13 @@ F_x = 0 N_
 
 ```calc
 > Torque the fit holds at the least interference, Eq. 7-49
-T_cap = π / 2 f p_min l d^2 = ?? N·m
+T_cap = π / 2 × f × p_min × l × d^2 = ?? N·m
 > Axial force the fit holds at the least interference, Eq. 7-48
-F_cap = π f p_min l d = ?? N
+F_cap = π × f × p_min × l × d = ?? N
 > Friction force needed for the torque and thrust together
-F_dem = hypot(F_x, 2 T / d) = ?? N
+F_dem = hypot(F_x, 2 × T / d) = ?? N
 > Force to press the hub on at the greatest interference, Eq. 7-48
-F_press = π f_as p_max l d = ?? kN
+F_press = π × f_as × p_max × l × d = ?? kN
 ```
 
 ### Shrink fit and operating temperature
@@ -210,21 +210,21 @@ c = 0 mm_
 
 ```calc
 > Heat the hub this much above the shaft to slide it on, Machinery's p. 627
-ΔT_hub = (δ_max + c) / (α_o d) = ?? ΔK
+ΔT_hub = (δ_max + c) / (α_o × d) = ?? ΔK
 > Or cool the shaft this much below the hub
-ΔT_shaft = (δ_max + c) / (α_i d) = ?? ΔK
+ΔT_shaft = (δ_max + c) / (α_i × d) = ?? ΔK
 > Least interference at the operating temperature (none once lost)
-δ_op = max(δ_min + (α_i - α_o) ΔT_op d, 0 'mm') = ?? μm
+δ_op = max(δ_min + (α_i - α_o) × ΔT_op × d, 0 'mm') = ?? μm
 > Contact pressure at the operating temperature
 p_op = fitPressure(δ_op, d, d_i, d_o, E_i, ν_i, E_o, ν_o) = ?? MPa
 > Torque held at the operating temperature
-T_op = π / 2 f p_op l d^2 = ?? N·m
+T_op = π / 2 × f × p_op × l × d^2 = ?? N·m
 > Axial force held at the operating temperature
-F_(cap,op) = π f p_op l d = ?? N
+F_(cap,op) = π × f × p_op × l × d = ?? N
 ```
 
 ```calc {description="Temperature rise at which a hub of greater expansion loses the least interference (0 if it never does)"}
-ΔT_rel = { δ_min / ((α_o - α_i) d) if α_o > α_i; 0 'ΔK' otherwise } = ?? ΔK
+ΔT_rel = { δ_min / ((α_o - α_i) × d) if α_o > α_i; 0 'ΔK' otherwise } = ?? ΔK
 ```
 
 ### Checks

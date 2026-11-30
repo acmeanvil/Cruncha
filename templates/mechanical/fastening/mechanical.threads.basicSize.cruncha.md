@@ -101,21 +101,21 @@ S = 640 MPa_
 ### Basic diameters
 
 ```calc {description="Height of the fundamental triangle, Fig. 8-2"}
-H = sqrt(3) / 2 P = ?? mm
+H = sqrt(3) / 2 × P = ?? mm
 ```
 
 ```calc {description="Basic pitch diameter"}
-d_p = d - 0.649519 P = ?? mm
+d_p = d - 0.649519 × P = ?? mm
 ```
 
 The minor diameter used for the stress area is the external thread's: d − 1.299038P for Unified threads and d − 1.226869P for metric ones (the notes to Shigley's Tables 8-1 and 8-2).
 
 ```calc {description="Minor (root) diameter of the external thread"}
-d_r = { d - 1.299038 P if UN == 1; d - 1.226869 P otherwise } = ?? mm
+d_r = { d - 1.299038 × P if UN == 1; d - 1.226869 × P otherwise } = ?? mm
 ```
 
 ```calc {description="Basic minor diameter of the internal thread, 5H/4 below the major"}
-D_1 = d - 1.082532 P = ?? mm
+D_1 = d - 1.082532 × P = ?? mm
 ```
 
 ### Areas
@@ -123,15 +123,15 @@ D_1 = d - 1.082532 P = ?? mm
 The tensile-stress area is that of the mean of the pitch and minor diameters. For a Unified thread this is ASME B1.1's 0.7854(d − 0.9743/n)²; for a metric thread B1.13M's 0.7854(d − 0.9382P)².
 
 ```calc {description="Tensile-stress area"}
-A_t = π / 4 ((d_p + d_r) / 2)^2 = ?? mm²
+A_t = π / 4 × ((d_p + d_r) / 2)^2 = ?? mm²
 ```
 
 ```calc {description="Area at the minor diameter"}
-A_r = π / 4 d_r^2 = ?? mm²
+A_r = π / 4 × d_r^2 = ?? mm²
 ```
 
 ### Load
 
 ```calc {description="Axial load at the strength S over the tensile-stress area"}
-F_S = A_t S = ?? kN
+F_S = A_t × S = ?? kN
 ```

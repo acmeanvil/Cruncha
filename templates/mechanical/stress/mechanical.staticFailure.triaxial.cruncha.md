@@ -18,9 +18,9 @@ locator = "Eqs. 3-15, 3-16 (principal stresses as the roots of the cubic, maximu
 
 [[tests]]
 name = "A general 3D state: 80, −30, 20 MPa; τ 40, −15, 25 MPa"
-source = "Lacewing Lab stress_test's 3D state; principal stresses checked independently with numpy.linalg.eigvalsh: 97.923206, 22.240559, −50.163765 MPa; σ′ = 128.257553 MPa; I3 = −109 250 MPa³"
+source = "Lacewing Lab stress_test's 3D state; principal stresses checked independently with numpy.linalg.eigvalsh: 97.923206, 22.240559, −50.163765 MPa (and again by Jacobi rotation), so τmax = (σ₁ − σ₃)/2 = 74.043485 MPa; σ′ = 128.257553 MPa; I3 = −109 250 MPa³"
 inputs = { "σ_x" = "80 MPa", "σ_y" = "-30 MPa", "σ_z" = "20 MPa", "τ_xy" = "40 MPa", "τ_yz" = "-15 MPa", "τ_zx" = "25 MPa", S_yt = "250 MPa", S_yc = "250 MPa", n_d = "1.5" }
-expect = { I_1 = "70 MPa", I_2 = "-3850 MPa^2", I_3 = "-109250 MPa^3", "σ_1" = "97.9232058 MPa", "σ_2" = "22.2405590 MPa", "σ_3" = "-50.1637648 MPa", "σ′" = "128.2575534 MPa", "τ_oct" = "60.4611905 MPa", n_DE = "1.9492029", n_MSS = "1.6881971", n = "1.9492029" }
+expect = { I_1 = "70 MPa", I_2 = "-3850 MPa^2", I_3 = "-109250 MPa^3", "σ_1" = "97.9232058 MPa", "σ_2" = "22.2405590 MPa", "σ_3" = "-50.1637648 MPa", "τ_max" = "74.0434853 MPa", "σ′" = "128.2575534 MPa", "τ_oct" = "60.4611905 MPa", n_DE = "1.9492029", n_MSS = "1.6881971", n = "1.9492029" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -42,9 +42,9 @@ checks = "pass"
 
 [[tests]]
 name = "Shear in the yz plane with unequal yield strengths"
-source = "Checked independently with numpy.linalg.eigvalsh: σ = 45.413813, −15.413813, −50 MPa; σ′ = 83.666003 MPa; n_DCM = 1/(45.413813/160 + 50/170) = 1.730242"
+source = "Checked independently with numpy.linalg.eigvalsh: σ = 45.413813, −15.413813, −50 MPa, τmax = 47.706906 MPa; σ′ = 83.666003 MPa; n_DCM = 1/(45.413813/160 + 50/170) = 1.730242"
 inputs = { "σ_x" = "-50 MPa", "σ_y" = "20 MPa", "σ_z" = "10 MPa", "τ_xy" = "0 MPa", "τ_yz" = "30 MPa", "τ_zx" = "0 MPa", S_yt = "160 MPa", S_yc = "170 MPa", n_d = "1.5" }
-expect = { "σ_1" = "45.4138127 MPa", "σ_2" = "-15.4138127 MPa", "σ_3" = "-50 MPa", "σ′" = "83.6660027 MPa", n_DE = "1.9123658", n_DCM = "1.7302416", n = "1.7302416" }
+expect = { "σ_1" = "45.4138127 MPa", "σ_2" = "-15.4138127 MPa", "σ_3" = "-50 MPa", "τ_max" = "47.7069063 MPa", "σ′" = "83.6660027 MPa", n_DE = "1.9123658", n_DCM = "1.7302416", n = "1.7302416" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -113,9 +113,9 @@ The principal stresses are the roots of the cubic σ³ − I₁σ² + I₂σ −
 > First invariant
 I_1 = σ_x + σ_y + σ_z = ?? MPa
 > Second invariant
-I_2 = σ_x σ_y + σ_y σ_z + σ_z σ_x - τ_xy^2 - τ_yz^2 - τ_zx^2 = ?? MPa^2
+I_2 = σ_x × σ_y + σ_y × σ_z + σ_z × σ_x - τ_xy^2 - τ_yz^2 - τ_zx^2 = ?? MPa^2
 > Third invariant, the determinant of the stress tensor
-I_3 = σ_x σ_y σ_z + 2 τ_xy τ_yz τ_zx - σ_x τ_yz^2 - σ_y τ_zx^2 - σ_z τ_xy^2 = ?? MPa^3
+I_3 = σ_x × σ_y × σ_z + 2 × τ_xy × τ_yz × τ_zx - σ_x × τ_yz^2 - σ_y × τ_zx^2 - σ_z × τ_xy^2 = ?? MPa^3
 ```
 
 ```calc
@@ -124,20 +124,20 @@ I_3 = σ_x σ_y σ_z + 2 τ_xy τ_yz τ_zx - σ_x τ_yz^2 - σ_y τ_zx^2 - σ_z 
 > Second deviatoric invariant
 J_2 = I_1^2 / 3 - I_2 = ?? MPa^2
 > Third deviatoric invariant
-J_3 = 2 I_1^3 / 27 - I_1 I_2 / 3 + I_3 = ?? MPa^3
+J_3 = 2 × I_1^3 / 27 - I_1 × I_2 / 3 + I_3 = ?? MPa^3
 > Lode angle, 0 to π/3
-θ_L = acos(min(max(J_3 / 2 (3 / J_2)^(3/2), -1), 1)) / 3 = ??
+θ_L = acos(min(max(J_3 / 2 × (3 / J_2)^(3/2), -1), 1)) / 3 = ??
 > Radius of the deviatoric roots
-r_d = 2 sqrt(J_2 / 3) = ?? MPa
+r_d = 2 × sqrt(J_2 / 3) = ?? MPa
 ```
 
 ```calc
 > Largest principal stress
-σ_1 = σ_m + r_d cos(θ_L) = ?? MPa
+σ_1 = σ_m + r_d × cos(θ_L) = ?? MPa
 > Middle principal stress
-σ_2 = σ_m + r_d cos(θ_L - 2 π / 3) = ?? MPa
+σ_2 = σ_m + r_d × cos(θ_L - 2 × π / 3) = ?? MPa
 > Smallest principal stress
-σ_3 = σ_m + r_d cos(θ_L + 2 π / 3) = ?? MPa
+σ_3 = σ_m + r_d × cos(θ_L + 2 × π / 3) = ?? MPa
 > Maximum shear stress, Eq. 3-16
 τ_max = (σ_1 - σ_3) / 2 = ?? MPa
 ```
@@ -146,9 +146,9 @@ r_d = 2 sqrt(J_2 / 3) = ?? MPa
 
 ```calc
 > Von Mises stress from the components, Eq. 5-14
-σ′ = sqrt(((σ_x - σ_y)^2 + (σ_y - σ_z)^2 + (σ_z - σ_x)^2 + 6 (τ_xy^2 + τ_yz^2 + τ_zx^2)) / 2) = ?? MPa
+σ′ = sqrt(((σ_x - σ_y)^2 + (σ_y - σ_z)^2 + (σ_z - σ_x)^2 + 6 × (τ_xy^2 + τ_yz^2 + τ_zx^2)) / 2) = ?? MPa
 > Octahedral shear stress, Eq. 5-16
-τ_oct = sqrt(2) / 3 σ′ = ?? MPa
+τ_oct = sqrt(2) / 3 × σ′ = ?? MPa
 ```
 
 ### Factors of safety
@@ -170,7 +170,7 @@ n_DCM = 1 / (max(σ_1, 0 'MPa') / S_yt - min(σ_3, 0 'MPa') / S_yc) = ??
 Fig. 5-21 recommends distortion energy for a ductile material with equal yield strengths (maximum shear stress is the conservative alternative) and ductile Coulomb-Mohr where they differ.
 
 ```calc {description="Factor of safety by the theory Fig. 5-21 recommends"}
-n = { n_DE if abs(S_yc - S_yt) ≤ 0.05 S_yt; n_DCM otherwise } = ??
+n = { n_DE if abs(S_yc - S_yt) ≤ 0.05 × S_yt; n_DCM otherwise } = ??
 ```
 
 ### Check

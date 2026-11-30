@@ -86,7 +86,7 @@ Axis x runs along gauge a and y along gauge c. The 45° gauge gives the shear st
 > Normal strain along gauge c
 ε_y = ε_c = ?? µm/m
 > Engineering shear strain on the x and y axes
-γ_xy = 2 ε_b - ε_a - ε_c = ?? µm/m
+γ_xy = 2 × ε_b - ε_a - ε_c = ?? µm/m
 ```
 
 ### Principal strains
@@ -116,11 +116,11 @@ At a free surface σ₃ = 0, and Hooke's law for plane stress (Eq. 5.5) gives th
 
 ```calc
 > Maximum principal stress, Eq. 5.5
-σ_1 = E / (1 - ν^2) (ε_1 + ν ε_2) = ?? MPa
+σ_1 = E / (1 - ν^2) × (ε_1 + ν × ε_2) = ?? MPa
 > Minimum principal stress, Eq. 5.5
-σ_2 = E / (1 - ν^2) (ε_2 + ν ε_1) = ?? MPa
+σ_2 = E / (1 - ν^2) × (ε_2 + ν × ε_1) = ?? MPa
 > Strain normal to the surface, which no gauge reads, Eq. 5.5
-ε_3 = -ν / (1 - ν) (ε_1 + ε_2) = ?? µm/m
+ε_3 = -ν / (1 - ν) × (ε_1 + ε_2) = ?? µm/m
 ```
 
 ```calc {description="Maximum shear stress, the largest of the three Mohr circles with σ₃ = 0"}
@@ -128,18 +128,18 @@ At a free surface σ₃ = 0, and Hooke's law for plane stress (Eq. 5.5) gives th
 ```
 
 ```calc {description="Von Mises stress, plane stress"}
-σ′ = sqrt(σ_1^2 - σ_1 σ_2 + σ_2^2) = ?? MPa
+σ′ = sqrt(σ_1^2 - σ_1 × σ_2 + σ_2^2) = ?? MPa
 ```
 
 The stresses on the gauge axes are often what a drawing or a finite element model gives, for comparison.
 
 ```calc
 > Normal stress along gauge a
-σ_x = E / (1 - ν^2) (ε_x + ν ε_y) = ?? MPa
+σ_x = E / (1 - ν^2) × (ε_x + ν × ε_y) = ?? MPa
 > Normal stress along gauge c
-σ_y = E / (1 - ν^2) (ε_y + ν ε_x) = ?? MPa
+σ_y = E / (1 - ν^2) × (ε_y + ν × ε_x) = ?? MPa
 > Shear stress on the gauge axes, τ = G γ with G = E / 2(1 + ν)
-τ_xy = E / (2 (1 + ν)) γ_xy = ?? MPa
+τ_xy = E / (2 × (1 + ν)) × γ_xy = ?? MPa
 ```
 
 For a factor of safety against yield, take σ₁ and σ₂ (with σ₃ = 0) to the plane stress static failure template.

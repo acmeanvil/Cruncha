@@ -16,6 +16,11 @@ work = "Shigley's Mechanical Engineering Design (Budynas, Nisbett)"
 edition = "10th"
 locator = "Sec. 4-2, Eqs. 4-3 (δ = Fl/(AE)) and 4-4 (k = AE/l); the free thermal strain αΔT is not from this source"
 
+[[references]]
+work = "Shigley's Mechanical Engineering Design (Budynas, Nisbett)"
+edition = "10th"
+locator = "Prob. 4-7, p. 208, answer in App. B, p. 1068 (the worked case)"
+
 [[tests]]
 name = "Lacewing Lab: 100 kN on 1000 mm², 10 m, ΔT 20 K"
 source = "Lacewing Lab tensile_test (elongation and stiffness): σ = 100 MPa, elastic 5 mm, thermal 12e-6 × 20 × 10 m = 2.4 mm, k = 2e7 N/m; FS and μ by hand: Fu = 400 MPa × 1000 mm² = 400 kN, FS = 4, μ = 7.85 kg/m"
@@ -30,6 +35,15 @@ source = "By hand: A = π/4 = 0.78540 in², σ = 19.099 ksi, δel = 15 000 × 24
 inputs = { A = "0.78539816 in^2", E = "29000 ksi", "ρ" = "490 lb/ft^3", "σ_u" = "58 ksi", L = "20 ft", T = "15 kips", "α" = "6.5e-6 1/Δ°F", "ΔT" = "-40 Δ°F" }
 expect = { "σ" = "19.098593 ksi", "δ_el" = "0.15805732 in", "δ_th" = "-0.0624 in", "δ" = "0.09565732 in", k = "94902.278 lbf/in", F_u = "45.553093 kips", FS = "3.0368729" }
 tolerance = "1e-7"
+checks = "pass"
+
+[[tests]]
+name = "Shigley 10th Prob. 4-7: 500 ft of 0.5 in steel cable lifting 5000 lbf"
+source = "Shigley's Mechanical Engineering Design, 10th ed., Prob. 4-7 (p. 208) and its answer (App. B, p. 1068): total elongation 5.262 in, of which 3.21 % is from the cable's own weight, so the load stretches it 5.262 × (1 − 0.0321) = 5.0931 in (E = 30 Mpsi, Table A-5). This template leaves out the self-weight share, γl²/2E"
+basis = "published"
+inputs = { A = "0.19634954 in^2", E = "30000 ksi", "ρ" = "0.282 lb/in^3", "σ_u" = "100 ksi", L = "500 ft", T = "5000 lbf", "α" = "6.5e-6 1/Δ°F", "ΔT" = "0 Δ°F" }
+expect = { "δ_el" = "5.0931 in", "δ" = "5.0931 in" }
+tolerance = "0.05%"
 checks = "pass"
 
 [[tests]]
@@ -93,9 +107,9 @@ T = 100 kN_
 > Elastic strain
 ε = σ / E = ??
 > Elastic elongation
-δ_el = T L / (E A) = ?? mm
+δ_el = T × L / (E × A) = ?? mm
 > Free thermal elongation
-δ_th = α ΔT L = ?? mm
+δ_th = α × ΔT × L = ?? mm
 > Total change of length
 δ = δ_el + δ_th = ?? mm
 ```
@@ -106,11 +120,11 @@ Between fixed ends the thermal part cannot happen: the tension changes by E A α
 
 ```calc
 > Axial stiffness, the spring rate of the member
-k = E A / L = ?? kN/mm
+k = E × A / L = ?? kN/mm
 > Mass per length
-μ = ρ A = ?? kg/m
+μ = ρ × A = ?? kg/m
 > Breaking load on the metallic area
-F_u = σ_u A = ?? kN
+F_u = σ_u × A = ?? kN
 > Factor of safety against breaking
 FS = F_u / T = ??
 ```

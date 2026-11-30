@@ -26,6 +26,16 @@ work = "ISO 1101:2012 Geometrical tolerancing"
 edition = "2012"
 locator = "18.12.2 (position of a line: cylindrical zone about the theoretically exact position)"
 
+[[references]]
+work = "Budynas and Nisbett, Shigley's Mechanical Engineering Design"
+edition = "10th (2015)"
+locator = "Ch. 20, Fig. 20-33 (bonus tolerance at MMC), p. 995"
+
+[[references]]
+work = "Tornincasa, Technical Drawing for Product Design: Mastering ISO GPS and ASME GD&T (Springer Tracts in Mechanical Engineering)"
+edition = "2021"
+locator = "9.2 Position tolerances, Figs. 9.4 to 9.6, pp. 210-211"
+
 [[tests]]
 name = "Y14.5-2018 Fig. 5-14's hole produced at 30.3, measured 0.084 and 0.112 off"
 source = "Lacewing Lab tolerance_calcs_test: r = √(0.084² + 0.112²) = 0.14, Ø0.28 against the 0.3 allowed at 30.3 (Ø30.1-30.5, Ø0.1 at MMC), margin 0.02; basic coordinates 40, 25 chosen for the example"
@@ -64,6 +74,33 @@ source = "By hand: LMC 9.9, bonus 9.98 − 9.9 = 0.08, allowed 0.13; dx = 0.05, 
 inputs = { X = "12 mm", Y = "8 mm", x = "12.05 mm", y = "8.03 mm", hole = "0", LL = "9.9 mm", UL = "10 mm", t = "0.05 mm", mc = "2", t_MAX = "0 mm", AS = "9.98 mm" }
 expect = { MMC = "10 mm", LMC = "9.9 mm", b = "0.08 mm", t_a = "0.13 mm", d_p = "0.1166190 mm" }
 tolerance = "1e-6"
+checks = "pass"
+
+[[tests]]
+name = "Shigley Fig. 20-33(b): pin Ø50.0-50.3, Ø0.2 at MMC, produced at 50.1"
+source = "Budynas and Nisbett, Shigley's Mechanical Engineering Design, 10th ed., Fig. 20-33(b), p. 995: the external feature at 50.1 gets a bonus of 0.2 and a Ø0.4 zone (MMC 50.3, LMC 50.0); centre measured at true position"
+basis = "published"
+inputs = { X = "20 mm", Y = "15 mm", x = "20 mm", y = "15 mm", hole = "0", LL = "50 mm", UL = "50.3 mm", t = "0.2 mm", mc = "1", t_MAX = "0 mm", AS = "50.1 mm" }
+expect = { MMC = "50.3 mm", LMC = "50 mm", b = "0.2 mm", t_a = "0.4 mm", d_p = "0 mm" }
+tolerance = "1e-9"
+checks = "pass"
+
+[[tests]]
+name = "Shigley Fig. 20-33(c): hole Ø30.0-30.3, Ø0.2 at MMC, produced at its LMC"
+source = "Budynas and Nisbett, Shigley's Mechanical Engineering Design, 10th ed., Fig. 20-33(c), p. 995: the internal feature at 30.3 (LMC) gets a bonus of 0.3 and a Ø0.5 zone (MMC 30.0)"
+basis = "published"
+inputs = { X = "20 mm", Y = "15 mm", x = "20 mm", y = "15 mm", hole = "1", LL = "30 mm", UL = "30.3 mm", t = "0.2 mm", mc = "1", t_MAX = "0 mm", AS = "30.3 mm" }
+expect = { MMC = "30 mm", LMC = "30.3 mm", b = "0.3 mm", t_a = "0.5 mm" }
+tolerance = "1e-9"
+checks = "pass"
+
+[[tests]]
+name = "Tornincasa 9.2: hole Ø9.9-10.1, Ø0.28 at MMC, produced at 10.1"
+source = "Tornincasa, Technical Drawing for Product Design (Springer, 2021), 9.2, p. 211 (Fig. 9.6): a Ø0.28 position tolerance at MMC (Ø9.9) becomes Ø0.48 with the hole at LMC (Ø10.1)"
+basis = "published"
+inputs = { X = "20 mm", Y = "15 mm", x = "20 mm", y = "15 mm", hole = "1", LL = "9.9 mm", UL = "10.1 mm", t = "0.28 mm", mc = "1", t_MAX = "0 mm", AS = "10.1 mm" }
+expect = { t_a = "0.48 mm" }
+tolerance = "1e-9"
 checks = "pass"
 +++
 
@@ -135,7 +172,7 @@ dy = y - Y = ?? mm
 > Radial distance from true position
 r = hypot(dx, dy) = ?? mm
 > Position deviation, the diameter of the smallest zone holding the centre, Y14.5.1 7.2.2(c)
-d_p = 2 r = ?? mm
+d_p = 2 × r = ?? mm
 ```
 
 ### Tolerance allowed at the actual size

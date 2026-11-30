@@ -25,7 +25,7 @@ locator = "Sec. 17.4: Eqs. 17.1, 17.2 (Rayleigh), 17.4 (Dunkerley)"
 name = "Shigley Ex. 7-5: 1 in steel shaft, 31 in span, 35 lbf at 7 in and 55 lbf at 20 in"
 source = "Lacewing Lab critical_speed_test, after Shigley 10th Example 7-5: Rayleigh 124.8 rad/s (1192 rev/min), ω11 231.4 rad/s, Dunkerley 120.3 rad/s, the shaft alone 520.4 rad/s (γ = 0.282 lbf/in³), Dunkerley with the shaft 117.3 rad/s. The exact lumped value 124.677 rad/s (between the two) is the largest eigenvalue of M^½DM^½ computed by hand (NumPy). At 600 rev/min the lowest estimate is 1.87 times the operating speed, under Shigley's 2"
 inputs = { W = "[35; 55] lbf", a = "[7; 20] in", l = "31 in", d = "1 in", E = "30 Mpsi", "ρ" = "0.282 lb/in³", n_op = "600 rpm" }
-expect = { "ω_R" = "124.8 rad/s", "ω_11" = "231.4 rad/s", "ω_D" = "120.3 rad/s", "ω_s" = "520.4 rad/s", "ω_(D,s)" = "117.3 rad/s", "ω_1" = "124.677 rad/s", n_cr = "1120 rpm" }
+expect = { I = "0.049087385 in^4", EI = "1472621.6 lbf·in²", "ω_R" = "124.8 rad/s", "ω_11" = "231.4 rad/s", "ω_D" = "120.3 rad/s", "ω_s" = "520.4 rad/s", "ω_(D,s)" = "117.3 rad/s", "ω_1" = "124.677 rad/s", n_cr = "1120 rpm" }
 tolerance = "0.1%"
 checks = "fail"
 
@@ -70,9 +70,9 @@ g = 9.80665 m/s²
 
 ```calc
 > Second moment of area
-I = π d^4 / 64 = ?? in^4
+I = π × d^4 / 64 = ?? in^4
 > Bending stiffness
-EI = E I = ?? lbf·in²
+EI = E × I = ?? lbf·in²
 ```
 
 ### Masses
@@ -95,9 +95,9 @@ n_op = 600 rpm_
 function influence(x, s, l, EI)
     if x ≤ s
         b = l - s
-        return b x (l^2 - b^2 - x^2) / (6 EI l)
+        return b * x * (l^2 - b^2 - x^2) / (6 * EI * l)
     end
-    return s (l - x) (2 l x - s^2 - x^2) / (6 EI l)
+    return s * (l - x) * (2 * l * x - s^2 - x^2) / (6 * EI * l)
 end
 ```
 
@@ -109,12 +109,12 @@ function rayleigh(W, a, l, EI, g)
     for i in 1:n
         y = 0 'm'
         for j in 1:n
-            y = y + W[j] influence(a[i], a[j], l, EI)
+            y = y + W[j] * influence(a[i], a[j], l, EI)
         end
-        p = p + W[i] y
-        q = q + W[i] y^2
+        p = p + W[i] * y
+        q = q + W[i] * y^2
     end
-    return sqrt(g p / q)
+    return sqrt(g * p / q)
 end
 ```
 
@@ -122,7 +122,7 @@ end
 function dunkerleySum(W, a, l, EI, g)
     s = 0 's^2'
     for i in 1:length(W)
-        s = s + W[i] / g influence(a[i], a[i], l, EI)
+        s = s + W[i] / g * influence(a[i], a[i], l, EI)
     end
     return s
 end
@@ -135,12 +135,12 @@ function exactSpeed(W, a, l, EI, g)
     λ = 0
     λ_0 = -1
     k = 0
-    while abs(λ - λ_0) > 1e-13 abs(λ) and k < 200
+    while abs(λ - λ_0) > 1e-13 * abs(λ) and k < 200
         λ_0 = λ
         for i in 1:n
             t = 0
             for j in 1:n
-                t = t + sqrt(W[i] W[j]) / g influence(a[i], a[j], l, EI) / 1 's^2' v[j]
+                t = t + sqrt(W[i] * W[j]) / g * influence(a[i], a[j], l, EI) / 1 's^2' * v[j]
             end
             if i == 1
                 w = [t]
@@ -151,14 +151,14 @@ function exactSpeed(W, a, l, EI, g)
         p = 0
         q = 0
         for i in 1:n
-            p = p + w[i] v[i]
+            p = p + w[i] * v[i]
             q = q + w[i]^2
         end
         λ = p
         v = w / sqrt(q)
         k = k + 1
     end
-    return 1 / sqrt(λ 1 's^2')
+    return 1 / sqrt(λ * 1 's^2')
 end
 ```
 
@@ -170,14 +170,14 @@ end
 > Exact first critical speed of the lumped masses on a massless shaft, Eq. 7-26
 ω_1 = exactSpeed(W, a, l, EI, g) = ?? rad/s
 > The first mass alone on the shaft, 1/√(m₁δ₁₁)
-ω_11 = sqrt(g / (W[1] influence(a[1], a[1], l, EI))) = ?? rad/s
+ω_11 = sqrt(g / (W[1] × influence(a[1], a[1], l, EI))) = ?? rad/s
 ```
 
 ### The shaft's own mass
 
 ```calc
 > First critical speed of the uniform shaft alone, Eq. 7-22
-ω_s = (π / l)^2 sqrt(EI / (ρ π d^2 / 4)) = ?? rad/s
+ω_s = (π / l)^2 × sqrt(EI / (ρ × π × d^2 / 4)) = ?? rad/s
 > Dunkerley with the shaft, Eq. 7-34
 ω_(D,s) = 1 / sqrt(1 / ω_s^2 + dunkerleySum(W, a, l, EI, g)) = ?? rad/s
 > The same in revolutions per minute

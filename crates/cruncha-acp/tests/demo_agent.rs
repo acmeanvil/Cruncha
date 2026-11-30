@@ -42,6 +42,7 @@ fn a_turn_with_the_demo_agent() {
             headers: vec![("Authorization".into(), "Bearer x".into())],
             bridge: None,
         }],
+        ..Default::default()
     });
     let start = Instant::now();
     let (mut connected, mut ready, mut text, mut ended) = (false, false, String::new(), None);

@@ -23,9 +23,9 @@ locator = "Secs. 2.6 (free vibration with viscous damping), 3.4 (forced response
 
 [[tests]]
 name = "Lacewing Lab hand check: m = 10 kg, k = 10 kN/m, c = 20 N·s/m, 100 N at 20 rad/s"
-source = "Lacewing Lab vibration_test (Eqs. 32a, 36 by hand): ωn = √1000 = 31.622777 rad/s, cc = 2√(10 × 10⁴) = 632.45553 N·s/m, ζ = 20/632.45553 = 0.031622777, r = 0.63245553, x0/xst = 1/√((1 − 0.4)² + 0.04²) = 1.6629753, x0 = 1.6629753 × 100/10⁴ m = 16.629753 mm, δ = 2πζ/√(1 − ζ²) = 0.19879119; T = √(1 + 0.04²) β = 1.6643051"
+source = "Lacewing Lab vibration_test (Eqs. 32a, 36 by hand): ωn = √1000 = 31.622777 rad/s, cc = 2√(10 × 10⁴) = 632.45553 N·s/m, ζ = 20/632.45553 = 0.031622777, r = 0.63245553, x0/xst = 1/√((1 − 0.4)² + 0.04²) = 1.6629753, xst = 100/10⁴ m = 10 mm, x0 = 1.6629753 × 100/10⁴ m = 16.629753 mm, δ = 2πζ/√(1 − ζ²) = 0.19879119; T = √(1 + 0.04²) β = 1.6643051"
 inputs = { m = "10 kg", k = "10000 N/m", "ζ" = "0.0316227766", P_0 = "100 N", "ω" = "20 rad/s", x_allow = "20 mm", TR_max = "2" }
-expect = { "ω_n" = "31.622777 rad/s", c_c = "632.45553 N·s/m", c = "20 N·s/m", r = "0.63245553", "β" = "1.6629753", x_0 = "16.629753 mm", "δ" = "0.19879119", TR = "1.6643051" }
+expect = { "ω_n" = "31.622777 rad/s", c_c = "632.45553 N·s/m", c = "20 N·s/m", r = "0.63245553", "β" = "1.6629753", x_st = "10 mm", x_0 = "16.629753 mm", "δ" = "0.19879119", TR = "1.6643051" }
 tolerance = "1e-6"
 checks = "pass"
 figures = 1
@@ -82,25 +82,25 @@ In Cruncha a circular frequency (rad/s, rpm) and a frequency in Hz share a dimen
 > Undamped natural frequency, Eq. 12
 ω_n = sqrt(k / m) = ?? rad/s
 > The same in cycles per second
-f_n = ω_n / (2 π) = ?? Hz
+f_n = ω_n / (2 × π) = ?? Hz
 > Static deflection under the mass's own weight (a vertical spring)
 δ_st = 9.80665 'm/s²' / ω_n^2 = ?? mm
 ```
 
 ```calc
 > Critical damping, Eq. 22
-c_c = 2 sqrt(k m) = ?? N·s/m
+c_c = 2 × sqrt(k × m) = ?? N·s/m
 > Damping coefficient
-c = ζ c_c = ?? N·s/m
+c = ζ × c_c = ?? N·s/m
 ```
 
 Free vibration oscillates only below critical damping. For ζ ≥ 1 the damped frequency is given as 0 and the decrement is meaningless.
 
 ```calc
 > Damped natural frequency, Eq. 24b (0 if overdamped)
-ω_d = {ω_n sqrt(1 - ζ^2) if ζ < 1; 0 ω_n otherwise} = ?? rad/s
+ω_d = {ω_n × sqrt(1 - ζ^2) if ζ < 1; 0 × ω_n otherwise} = ?? rad/s
 > Logarithmic decrement, ln(x_n / x_(n+1)), Eq. 25
-δ = 2 π ζ / sqrt(1 - ζ^2) = ??
+δ = 2 × π × ζ / sqrt(1 - ζ^2) = ??
 ```
 
 ### Forced response
@@ -119,29 +119,29 @@ P_0 = 100 N_
 > Frequency ratio
 r = ω / ω_n = ??
 > Magnification x_0 / x_st, Eq. 32a
-β = 1 / sqrt((1 - r^2)^2 + (2 ζ r)^2) = ??
+β = 1 / sqrt((1 - r^2)^2 + (2 × ζ × r)^2) = ??
 > Phase by which the displacement lags the force, Eq. 32b
-φ = atan2(1 - r^2, 2 ζ r) = ?? °
+φ = atan2(1 - r^2, 2 × ζ × r) = ?? °
 > Transmissibility, force to the foundation over force applied, Eq. 36
-TR = sqrt(1 + (2 ζ r)^2) β = ??
+TR = sqrt(1 + (2 × ζ × r)^2) × β = ??
 ```
 
 ```calc
 > Static deflection under P_0
 x_st = P_0 / k = ?? mm
 > Amplitude of the mass, Eq. 32a
-x_0 = β x_st = ?? mm
+x_0 = β × x_st = ?? mm
 > Amplitude of the force to the foundation, Eqs. 35 and 36
-F_T = TR P_0 = ?? N
+F_T = TR × P_0 = ?? N
 ```
 
 The amplitude peaks a little below ω_n, at r = √(1 − 2ζ²), where the magnification is 1/(2ζ√(1 − ζ²)), about 1/(2ζ) for light damping. Above ζ = 1/√2 there is no peak and the largest magnification is 1, at r = 0.
 
 ```calc
 > Frequency ratio of the resonant peak
-r_peak = {sqrt(1 - 2 ζ^2) if ζ < 1 / sqrt(2); 0 otherwise} = ??
+r_peak = {sqrt(1 - 2 × ζ^2) if ζ < 1 / sqrt(2); 0 otherwise} = ??
 > Resonant magnification
-β_peak = {1 / (2 ζ sqrt(1 - ζ^2)) if ζ < 1 / sqrt(2); 1 otherwise} = ??
+β_peak = {1 / (2 × ζ × sqrt(1 - ζ^2)) if ζ < 1 / sqrt(2); 1 otherwise} = ??
 ```
 
 ### Response curves

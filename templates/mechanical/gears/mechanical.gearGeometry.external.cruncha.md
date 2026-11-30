@@ -35,7 +35,7 @@ locator = "Sec. 4 (tooth thickness at the base circle, Eq. 4.11)"
 name = "Shigley Ex. 14-5: helical 17/52, Pn 10, φn 20°, ψ 30°, 1.5 in face"
 source = "Shigley 10th Example 14-5 (also Lacewing Lab geometry_test): φt = 22.80°, dP = 1.963 in, Z = 0.4501 in, mN = 0.6903"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "30°", N_P = "17", N_G = "52", F = "1.5 in" }
-expect = { "φ_t" = "22.796°", d_P = "1.963 in", Z = "0.4501 in", m_N = "0.6903" }
+expect = { "φ_t" = "22.796°", d_P = "1.963 in", Z = "0.4501 in", m_N = "0.6903", m_t = "0.1154700538 in", p_b = "0.3344250739 in", "ψ_b" = "28.02432067°", m_G = "3.058823529", d_G = "6.0044428 in", "d_(b,P)" = "1.809663723 in", "d_(b,G)" = "5.535441975 in", "d_(f,P)" = "1.712990915 in", "d_(f,G)" = "5.7544428 in", "a₀" = "3.983716857 in", m_F = "2.387324146" }
 tolerance = "0.05%"
 checks = "pass"
 
@@ -136,11 +136,11 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle, Eq. 13-19
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Transverse base pitch, Eq. 13-7
-p_b = π m_t cos(φ_t) = ?? in
+p_b = π × m_t × cos(φ_t) = ?? in
 > Normal base pitch, Eq. 14-24
-p_N = π m_n cos(φ_n) = ?? in
+p_N = π × m_n × cos(φ_n) = ?? in
 > Base helix angle
-ψ_b = atan(tan(ψ) cos(φ_t)) = ?? °
+ψ_b = atan(tan(ψ) × cos(φ_t)) = ?? °
 > Gear ratio
 m_G = N_G / N_P = ??
 ```
@@ -151,20 +151,20 @@ The normal tooth thickness on the standard pitch circle is half the normal pitch
 
 ```calc
 > Pitch diameters, Eq. 13-2
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Base diameters, Eq. 13-6
-d_(b,P) = d_P cos(φ_t) = ?? in
-d_(b,G) = d_G cos(φ_t) = ?? in
+d_(b,P) = d_P × cos(φ_t) = ?? in
+d_(b,G) = d_G × cos(φ_t) = ?? in
 > Tip (outside) diameters
-d_(a,P) = d_P + 2 (k_a + x_P) m_n = ?? in
-d_(a,G) = d_G + 2 (k_a + x_G) m_n = ?? in
+d_(a,P) = d_P + 2 × (k_a + x_P) × m_n = ?? in
+d_(a,G) = d_G + 2 × (k_a + x_G) × m_n = ?? in
 > Root diameters
-d_(f,P) = d_P - 2 (k_f - x_P) m_n = ?? in
-d_(f,G) = d_G - 2 (k_f - x_G) m_n = ?? in
+d_(f,P) = d_P - 2 × (k_f - x_P) × m_n = ?? in
+d_(f,G) = d_G - 2 × (k_f - x_G) × m_n = ?? in
 > Normal tooth thicknesses on the standard pitch circle
-s_(n,P) = m_n (π / 2 + 2 x_P tan(φ_n)) = ?? in
-s_(n,G) = m_n (π / 2 + 2 x_G tan(φ_n)) = ?? in
+s_(n,P) = m_n × (π / 2 + 2 × x_P × tan(φ_n)) = ?? in
+s_(n,G) = m_n × (π / 2 + 2 × x_G × tan(φ_n)) = ?? in
 ```
 
 ### Tight-mesh centre distance
@@ -173,7 +173,7 @@ On the operating pitch circles the two transverse tooth thicknesses fill one pit
 
 ```calc
 function invInverse(x)
-    φ = (3 x)^(1 / 3)
+    φ = (3 * x)^(1 / 3)
     for k in 1:40
         s = (tan(φ) - φ - x) / tan(φ)^2
         if abs(s) > 1e-15
@@ -186,13 +186,13 @@ end
 
 ```calc
 > Standard centre distance
-a_0 = (N_P + N_G) m_t / 2 = ?? in
+a_0 = (N_P + N_G) × m_t / 2 = ?? in
 > Involute of the operating pressure angle, tight mesh (Machinery's p. 2028)
-inv_w = tan(φ_t) - φ_t + ((s_(n,P) + s_(n,G)) / cos(ψ) - π m_t) / ((N_P + N_G) m_t) = ??
+inv_w = tan(φ_t) - φ_t + ((s_(n,P) + s_(n,G)) / cos(ψ) - π × m_t) / ((N_P + N_G) × m_t) = ??
 > Operating transverse pressure angle
 φ_w = invInverse(inv_w) = ?? °
 > Operating centre distance
-a = a_0 cos(φ_t) / cos(φ_w) = ?? in
+a = a_0 × cos(φ_t) / cos(φ_w) = ?? in
 ```
 
 ### Contact ratios and load sharing
@@ -201,13 +201,13 @@ The length of the line of action in the transverse plane is Shigley's Eq. 14-25 
 
 ```calc
 > Length of the line of action, Eq. 14-25
-Z = sqrt((d_(a,P) / 2)^2 - (d_(b,P) / 2)^2) + sqrt((d_(a,G) / 2)^2 - (d_(b,G) / 2)^2) - a sin(φ_w) = ?? in
+Z = sqrt((d_(a,P) / 2)^2 - (d_(b,P) / 2)^2) + sqrt((d_(a,G) / 2)^2 - (d_(b,G) / 2)^2) - a × sin(φ_w) = ?? in
 > Transverse contact ratio, Eq. 13-9
 m_p = Z / p_b = ??
 > Face contact ratio, Eq. 14-19 (F/p_x)
-m_F = F sin(ψ) / (π m_n) = ??
+m_F = F × sin(ψ) / (π × m_n) = ??
 > Load-sharing ratio, Eq. 14-21
-m_N = {1 if ψ == 0; p_N / (0.95 Z) otherwise} = ??
+m_N = {1 if ψ == 0; p_N / (0.95 × Z) otherwise} = ??
 ```
 
 ### Interference
@@ -216,11 +216,11 @@ A tip that reaches past the mate's interference point, where the line of action 
 
 ```calc
 > Largest pinion tip radius free of interference, Juvinall Eq. 15.8
-r_(a,max,P) = sqrt((d_(b,P) / 2)^2 + (a sin(φ_w))^2) = ?? in
+r_(a,max,P) = sqrt((d_(b,P) / 2)^2 + (a × sin(φ_w))^2) = ?? in
 > Largest gear tip radius free of interference
-r_(a,max,G) = sqrt((d_(b,G) / 2)^2 + (a sin(φ_w))^2) = ?? in
+r_(a,max,G) = sqrt((d_(b,G) / 2)^2 + (a × sin(φ_w))^2) = ?? in
 > Fewest pinion teeth without interference, unshifted, Eq. 13-22
-N_(P,min) = 2 k_a cos(ψ) / ((1 + 2 m_G) sin(φ_t)^2) (m_G + sqrt(m_G^2 + (1 + 2 m_G) sin(φ_t)^2)) = ??
+N_(P,min) = 2 × k_a × cos(ψ) / ((1 + 2 × m_G) × sin(φ_t)^2) × (m_G + sqrt(m_G^2 + (1 + 2 × m_G) × sin(φ_t)^2)) = ??
 ```
 
 ### Checks

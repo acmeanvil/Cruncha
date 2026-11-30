@@ -48,8 +48,16 @@ tolerance = "1e-7"
 name = "Segment force: 100 ft square tower, 115 mph, exposure C"
 source = "By hand: qz from velocityPressure at the segment's mid-height, 50 ft (Kd 0.85): Kz = 2.01 (50/900)^(2/9.5) = 1.09378, qz = 0.00256 × 1.09378 × 0.85 × 115² = 31.476 psf; Cf 2.98 (ε 0.2, flat, normal); Af 120 ft²: F = 31.476 × 0.85 × 2.98 × 120 = 9567.5 lb"
 inputs = { q_z = "31.47623 psf", h = "100 ft", z_b = "0 ft", section = '"square"', members = '"flat"', direction = '"normal"', "ε" = "0.2", A_f = "120 ft^2" }
-expect = { z_m = "50 ft", F_tower = "9567.5 lbf" }
+expect = { z_m = "50 ft", F_tower = "9567.5 lbf", "F_(tower,d)" = "9567.5 lbf" }
 tolerance = "1e-4"
+checks = "pass"
+
+[[tests]]
+name = "Low wind pressure: the 16 psf minimum on Af governs"
+source = "By hand, Sec. 29.8: qz = 5 psf on the same segment: F = 5 × 0.85 × 2.98 × 120 = 1519.8 lb, less than 16 × 120 = 1920 lb"
+inputs = { q_z = "5 psf", h = "100 ft", z_b = "0 ft", section = '"square"', members = '"flat"', direction = '"normal"', "ε" = "0.2", A_f = "120 ft^2" }
+expect = { F_tower = "1519.8 lbf", "F_(tower,d)" = "1920 lbf" }
+tolerance = "1e-6"
 checks = "pass"
 +++
 
@@ -106,18 +114,18 @@ A_f = 120 ft²_
 ### Force coefficient (Figure 29.5-3)
 
 ```calc {description="Force coefficient for flat-sided members, wind normal to a face"}
-C_(f,0) = {4.0 ε^2 - 5.9 ε + 4.0 if section == "square"; 3.4 ε^2 - 4.7 ε + 3.4 otherwise} = ??
+C_(f,0) = {4.0 × ε^2 - 5.9 × ε + 4.0 if section == "square"; 3.4 × ε^2 - 4.7 × ε + 3.4 otherwise} = ??
 ```
 
 ```calc
 > Factor for rounded members, note 3
-k_r = {min(0.51 ε^2 + 0.57, 1.0) if members == "rounded"; 1 otherwise} = ??
+k_r = {min(0.51 × ε^2 + 0.57, 1.0) if members == "rounded"; 1 otherwise} = ??
 > Factor for wind on the diagonal of a square tower, note 4
-k_d = {min(1 + 0.75 ε, 1.2) if section == "square" and direction == "diagonal"; 1 otherwise} = ??
+k_d = {min(1 + 0.75 × ε, 1.2) if section == "square" and direction == "diagonal"; 1 otherwise} = ??
 ```
 
 ```calc {description="Force coefficient of the tower segment"}
-C_(f,tw) = C_(f,0) k_r k_d = ??
+C_(f,tw) = C_(f,0) × k_r × k_d = ??
 ```
 
 ### Force
@@ -133,9 +141,9 @@ q_z = 31.48 psf_
 ```
 
 ```calc {description="Design wind force on the segment, Eq. 29.5-1"}
-F_tower = q_z G C_(f,tw) A_f = ?? lbf
+F_tower = q_z × G × C_(f,tw) × A_f = ?? lbf
 ```
 
 ```calc {description="Design force with the 16 psf minimum on Af, Sec. 29.8"}
-F_(tower,d) = max(F_tower, 16 'psf' A_f) = ?? lbf
+F_(tower,d) = max(F_tower, 16 'psf' × A_f) = ?? lbf
 ```

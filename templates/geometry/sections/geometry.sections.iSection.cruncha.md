@@ -38,8 +38,17 @@ checks = "pass"
 name = "Thin-walled constants of the same plates"
 source = "By hand: J = (2 × 133 × 7.8³ + 195.2 × 5.8³)/3 = 54 772.2 mm⁴, Cw = Iy × 195.2²/4 = 2.916 29 × 10¹⁰ mm⁶"
 inputs = { d = "203 mm", b_f = "133 mm", t_f = "7.8 mm", t_w = "5.8 mm" }
-expect = { h_o = "195.2 mm", J = "54772.2315 mm^4", C_w = "29162877040 mm^6" }
+expect = { h_o = "195.2 mm", J = "54772.2315 mm^4", C_w = "29162877040 mm^6", r_ts = "36.347945 mm" }
 tolerance = "1e-6"
+
+[[tests]]
+name = "Plates 400 deep, 180 × 14 flanges, 8 web (mm), as a rectangle less two voids"
+source = "Other method: the 180 × 400 outer rectangle less the two 86 × 372 voids beside the web, each with the parallel-axis theorem (signed areas), and the plastic moduli from a bisected neutral axis and the first moments of the signed parts: A 8016 mm², Ix 222 136 512, Iy 13 623 872 mm⁴, Zx 1 249 488, Zy 232 752 mm³. rts from the other form in the User Note to AISC 360-22 Sec. F2.2 (pp. 16.1-54 to 55) for a doubly symmetric I with rectangular flanges, rts² = Iy ho/(2Sx), with ho = 386 mm: 48.655726 mm"
+basis = "other-method"
+inputs = { d = "400 mm", b_f = "180 mm", t_f = "14 mm", t_w = "8 mm" }
+expect = { A = "8016 mm^2", I_x = "222136512 mm^4", I_y = "13623872 mm^4", S_x = "1110682.56 mm^3", S_y = "151376.3556 mm^3", Z_x = "1249488 mm^3", Z_y = "232752 mm^3", r_x = "166.46814 mm", r_y = "41.226021 mm", r_ts = "48.655726 mm", h_o = "386 mm" }
+tolerance = "1e-7"
+checks = "pass"
 +++
 
 ## Section properties: doubly symmetric I-section
@@ -67,7 +76,7 @@ t_w = 5.8 mm_
 ```
 
 ```calc
-@test 2 t_f < d
+@test 2 × t_f < d
 ```
 
 ```calc
@@ -77,31 +86,31 @@ t_w = 5.8 mm_
 ### Area and bending
 
 ```calc {description="Clear depth of the web between flanges"}
-h_w = d - 2 t_f = ?? mm
+h_w = d - 2 × t_f = ?? mm
 ```
 
 ```calc {description="Area"}
-A = 2 b_f t_f + h_w t_w = ?? mm²
+A = 2 × b_f × t_f + h_w × t_w = ?? mm²
 ```
 
 ```calc
 > Second moment of area about x
-I_x = (b_f d^3 - (b_f - t_w) h_w^3) / 12 = ?? mm⁴
+I_x = (b_f × d^3 - (b_f - t_w) × h_w^3) / 12 = ?? mm⁴
 > Elastic section modulus about x
-S_x = 2 I_x / d = ?? mm³
+S_x = 2 × I_x / d = ?? mm³
 > Plastic section modulus about x
-Z_x = b_f t_f (d - t_f) + t_w h_w^2 / 4 = ?? mm³
+Z_x = b_f × t_f × (d - t_f) + t_w × h_w^2 / 4 = ?? mm³
 > Radius of gyration about x
 r_x = sqrt(I_x / A) = ?? mm
 ```
 
 ```calc
 > Second moment of area about y
-I_y = (2 t_f b_f^3 + h_w t_w^3) / 12 = ?? mm⁴
+I_y = (2 × t_f × b_f^3 + h_w × t_w^3) / 12 = ?? mm⁴
 > Elastic section modulus about y
-S_y = 2 I_y / b_f = ?? mm³
+S_y = 2 × I_y / b_f = ?? mm³
 > Plastic section modulus about y
-Z_y = t_f b_f^2 / 2 + h_w t_w^2 / 4 = ?? mm³
+Z_y = t_f × b_f^2 / 2 + h_w × t_w^2 / 4 = ?? mm³
 > Radius of gyration about y
 r_y = sqrt(I_y / A) = ?? mm
 ```
@@ -112,9 +121,9 @@ r_y = sqrt(I_y / A) = ?? mm
 > Distance between flange centroids
 h_o = d - t_f = ?? mm
 > Torsional constant, thin-walled
-J = (2 b_f t_f^3 + h_o t_w^3) / 3 = ?? mm⁴
+J = (2 × b_f × t_f^3 + h_o × t_w^3) / 3 = ?? mm⁴
 > Warping constant, doubly symmetric I
-C_w = I_y h_o^2 / 4 = ?? mm⁶
+C_w = I_y × h_o^2 / 4 = ?? mm⁶
 > Effective radius of gyration for lateral-torsional buckling, Eq. F2-7
-r_ts = sqrt(sqrt(I_y C_w) / S_x) = ?? mm
+r_ts = sqrt(sqrt(I_y × C_w) / S_x) = ?? mm
 ```

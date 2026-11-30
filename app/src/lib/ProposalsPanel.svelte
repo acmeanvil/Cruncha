@@ -7,6 +7,7 @@
   import { logAction } from "./log";
   import { proseText } from "./editor/cells";
   import { imageSummary } from "./editor/imageEdit";
+  import { lineDiff, wordDiff } from "./diff";
 
   let {
     proposals,
@@ -57,6 +58,14 @@
 
   const verb = (c: ProposalChange) => ({ insert: "Add", modify: "Change", delete: "Delete" })[c.op];
 
+  /** A change to an existing cell, marked (ADR-0032 AGENT-5): lines for code and calcs, words
+   *  for prose; `null` when there is nothing to compare. */
+  function changed(c: ProposalChange) {
+    if (c.op !== "modify" || c.before == null || c.source == null) return null;
+    const [a, b] = [shown(c.kind, c.before), shown(c.kind, c.source)];
+    return c.kind === "prose" ? { words: true, parts: wordDiff(a, b) } : { words: false, parts: lineDiff(a, b) };
+  }
+
   async function act(id: string, f: () => Promise<void>) {
     busy = id;
     try {
@@ -88,6 +97,7 @@
         </p>
       {/if}
       {#each p.changes as c (c.id + c.op)}
+        {@const d = changed(c)}
         <section class="change" class:stale={c.stale}>
           <div class="what">
             <span class="op {c.op}">{verb(c)}</span>
@@ -100,11 +110,17 @@
             {/if}
             {#if c.stale}<span class="badge">changed since</span>{/if}
           </div>
-          {#if c.op !== "insert" && c.before != null && (c.op === "delete" || c.source != null)}
-            <pre class="src del">{shown(c.kind, c.before)}</pre>
-          {/if}
-          {#if c.source != null}
-            <pre class="src add">{shown(c.kind, c.source)}</pre>
+          {#if d && d.words}
+            <pre class="src diff words">{#each d.parts as part, i (i)}{#if part.op === "del"}<del>{part.text}</del>{:else if part.op === "add"}<ins>{part.text}</ins>{:else}{part.text}{/if}{/each}</pre>
+          {:else if d}
+            <pre class="src diff lines">{#each d.parts as part, i (i)}<span class="line {part.op}"><span class="sign" aria-hidden="true">{part.op === "del" ? "−" : part.op === "add" ? "+" : " "}</span>{part.text || " "}</span>{/each}</pre>
+          {:else}
+            {#if c.op === "delete" && c.before != null}
+              <pre class="src del">{shown(c.kind, c.before)}</pre>
+            {/if}
+            {#if c.source != null}
+              <pre class="src add">{shown(c.kind, c.source)}</pre>
+            {/if}
           {/if}
           {#if c.description != null && c.description !== c.descriptionBefore}
             <p class="small desc">
@@ -218,6 +234,13 @@
   }
   .src.del { background: var(--danger-bg); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--danger) 50%, transparent); }
   .src.add { background: var(--accent-bg); }
+  .src.diff { background: var(--sunken); }
+  .src.diff .line { display: block; }
+  .src.diff .line.same { color: var(--muted); }
+  .src.diff .line.del, .src.diff del { background: var(--danger-bg); color: var(--text); }
+  .src.diff .line.add, .src.diff ins { background: var(--accent-bg); color: var(--text); text-decoration: none; }
+  .src.diff del { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+  .src.diff .sign { display: inline-block; width: 1.2em; color: var(--muted); user-select: none; }
   .desc { margin: 0; }
   .effects { border-top: 1px solid var(--border); padding-top: 6px; display: grid; gap: 4px; }
   h4 { margin: 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }

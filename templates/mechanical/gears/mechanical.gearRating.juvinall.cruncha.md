@@ -34,10 +34,17 @@ checks = "fail"
 
 [[tests]]
 name = "Hand check: Sample Problem 15.4's gears at 2 hp"
-source = "By hand: V = π 1.8 × 1720/12 = 810.53090 ft/min, Ft = 66 000/V = 81.428110 lb, Kv = (1200 + V)/1200 = 1.6754424, σP = Ft × 10/(1.25 × 0.235) × Kv × 1.25 × 1.6 = 9288.7224 psi, SnP = 82 500 × 0.68 × 0.814 × 1.4 = 63 931.56 psi, SF = 6.8827076; σH = 2289.8342 √(Ft/(1.25 × 1.8 × 0.10713127) × Kv × 1.25 × 1.6) = 77 040.942 psi, SF surface (97 600/σH)² = 1.6049314 and (84 800/σH)² = 1.2115701; capacity 2 × 1.2115701 = 2.4231401 hp"
+source = "By hand: V = π 1.8 × 1720/12 = 810.53090 ft/min, Ft = 66 000/V = 81.428110 lb, Kv = (1200 + V)/1200 = 1.6754424, σP = Ft × 10/(1.25 × 0.235) × Kv × 1.25 × 1.6 = 9288.7224 psi, SnP = 82 500 × 0.68 × 0.814 × 1.4 = 63 931.56 psi, SF = 6.8827076; σH = 2289.8342 √(Ft/(1.25 × 1.8 × 0.10713127) × Kv × 1.25 × 1.6) = 77 040.942 psi, SF surface (97 600/σH)² = 1.6049314 and (84 800/σH)² = 1.2115701; capacity 2 × 1.2115701 = 2.4231401 hp; CG = 1 (P 10 > 5), σG = Ft × 10/(1.25 × 0.28) × Kv × 1.25 × 1.6 = 7795.8920 psi against SnG = 72 500 × 0.70 × 0.814 × 1.4 = 57 834.7 psi, SF 7.4186122; contact ratio of the standard 18/36 P 10 teeth (√(1² − 0.9² cos² 20°) + √(1.9² − 1.8² cos² 20°) − 2.7 sin 20°)/(π cos 20°/10) = 1.6111061; SHG = 106 × 0.8 = 84.8 ksi"
 inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "0°", N_P = "18", N_G = "36", b = "1.25 in", H = "2 hp", n_P = "1720 rpm", curve = "4", K_o = "1.25", K_m = "1.6", J_P = "0.235", J_G = "0.28", "S_(n,P)′" = "82.5 ksi", "S_(n,G)′" = "72.5 ksi", "C_(S,P)" = "0.68", "C_(S,G)" = "0.70", k_r = "0.814", "S_(fe,P)" = "122 ksi", "S_(fe,G)" = "106 ksi", "C_(Li,P)" = "0.8", "C_(Li,G)" = "0.8", C_R = "1" }
-expect = { V = "810.53090 ft/min", F_t = "81.428110 lbf", K_v = "1.6754424", "σ_P" = "9288.7224 psi", "S_(n,P)" = "63931.56 psi", "SF_(b,P)" = "6.8827076", "σ_H" = "77040.942 psi", "SF_(s,P)" = "1.6049314", "SF_(s,G)" = "1.2115701", H_cap = "2.4231401 hp" }
+expect = { m_t = "0.1 in", "φ_t" = "20°", d_P = "1.8 in", "K_(m,eff)" = "1.6", C_G = "1", V = "810.53090 ft/min", F_t = "81.428110 lbf", K_v = "1.6754424", "σ_P" = "9288.7224 psi", "σ_G" = "7795.8920 psi", "S_(n,P)" = "63931.56 psi", "SF_(b,P)" = "6.8827076", "SF_(b,G)" = "7.4186122", CR = "1.6111061", "S_(H,G)" = "84.8 ksi", "σ_H" = "77040.942 psi", "SF_(s,P)" = "1.6049314", "SF_(s,G)" = "1.2115701", H_cap = "2.4231401 hp" }
 tolerance = "1e-6"
+checks = "pass"
+[[tests]]
+name = "Hand check: helical 20/50, Pn 4, ψ 20°, b 2.5 in, 30 hp at 1200 rev/min, curve B"
+source = "By hand from Juvinall 5th Eqs. 16.2, 16.3, 16.12, 16.13, 15.9, 15.18 and 15.25: P = 4 cos 20° = 3.7587705, mt = 0.26604444 in, φ = atan(tan 20°/cos 20°) = 21.172832°, dP = 5.3208889 in, V = 1671.6065 ft/min, Ft = 592.24463 lb, Kv (B) = (78 + √V)/78 = 1.5241703, 0.93 Km = 1.209, CG = 0.85 (Pn 4 ≤ 5), σP = 3646.3153 and σG = 3155.4652 psi (J 0.45 and 0.52), Sn = 54 244.96 and 48 820.464 psi, SF 14.876651 and 15.471717; Cp = 0.564/√(2(1 − 0.09)/30e6) = 2289.8342, I = 0.12028603, CR = 1.5205160, σH = Cp √(Ft cos ψ/(b dP I 0.95 CR) Kv 1.209) = 48 233.683 psi, SH = 108 and 95 ksi, SF 5.0135652 and 3.8792375; capacity 30 × 3.8792375 = 116.37712 hp"
+inputs = { m_n = "0.25 in", "φ_n" = "20°", "ψ" = "20°", N_P = "20", N_G = "50", b = "2.5 in", H = "30 hp", n_P = "1200 rpm", curve = "2", K_o = "1", K_m = "1.3", J_P = "0.45", J_G = "0.52", "S_(n,P)′" = "80 ksi", "S_(n,G)′" = "70 ksi", "C_(S,P)" = "0.70", "C_(S,G)" = "0.72", k_r = "0.814", k_t = "1", k_ms = "1.4", "S_(fe,P)" = "120 ksi", "S_(fe,G)" = "100 ksi", "C_(Li,P)" = "0.9", "C_(Li,G)" = "0.95", C_R = "1" }
+expect = { m_t = "0.2660444431 in", "φ_t" = "21.17283219°", d_P = "5.320888862 in", V = "1671.606536 ft/min", F_t = "592.2446333 lbf", K_v = "1.524170322", "K_(m,eff)" = "1.209", C_G = "0.85", "σ_P" = "3646.315311 psi", "σ_G" = "3155.465173 psi", "S_(n,P)" = "54244.96 psi", "S_(n,G)" = "48820.464 psi", "SF_(b,P)" = "14.87665091", "SF_(b,G)" = "15.47171695", C_p = "2289.834199 psi^0.5", I = "0.1202860323", CR = "1.520515957", "σ_H" = "48233.68264 psi", "S_(H,P)" = "108 ksi", "S_(H,G)" = "95 ksi", "SF_(s,P)" = "5.013565207", "SF_(s,G)" = "3.879237482", H_cap = "116.3771245 hp" }
+tolerance = "1e-8"
 checks = "pass"
 +++
 
@@ -87,10 +94,10 @@ m_t = m_n / cos(ψ) = ?? in
 > Transverse pressure angle
 φ_t = atan(tan(φ_n) / cos(ψ)) = ?? °
 > Pitch diameters
-d_P = N_P m_t = ?? in
-d_G = N_G m_t = ?? in
+d_P = N_P × m_t = ?? in
+d_G = N_G × m_t = ?? in
 > Pitch-line velocity, Eq. 15.13
-V = n_P d_P / 2 = ?? ft/min
+V = n_P × d_P / 2 = ?? ft/min
 > Transmitted tangential load, Eq. 15.14
 F_t = H / V = ?? lbf
 ```
@@ -117,7 +124,7 @@ v = V / (1 'ft/min') = ??
 > Velocity factor, Fig. 15.24
 K_v = {sqrt((78 + sqrt(v)) / 78) if curve == 1; (78 + sqrt(v)) / 78 if curve == 2; (50 + sqrt(v)) / 50 if curve == 3; (1200 + v) / 1200 if curve == 4; (600 + v) / 600 if curve == 5} = ??
 > Mounting factor as used (0.93 K_m for helical gears, Eq. 16.12)
-K_(m,eff) = {K_m if ψ == 0; 0.93 K_m otherwise} = ??
+K_(m,eff) = {K_m if ψ == 0; 0.93 × K_m otherwise} = ??
 ```
 
 ### Bending
@@ -164,11 +171,11 @@ k_ms = 1.4_
 > Gradient factor by the normal diametral pitch, Sec. 15.8
 C_G = {0.85 if m_n ≥ 0.2 'in'; 1 otherwise} = ??
 > Bending stresses, Eq. 15.17 (16.12 helical)
-σ_P = F_t / (m_t b J_P) K_v K_o K_(m,eff) = ?? psi
-σ_G = F_t / (m_t b J_G) K_v K_o K_(m,eff) = ?? psi
+σ_P = F_t / (m_t × b × J_P) × K_v × K_o × K_(m,eff) = ?? psi
+σ_G = F_t / (m_t × b × J_G) × K_v × K_o × K_(m,eff) = ?? psi
 > Endurance limits, Eq. 15.18
-S_(n,P) = S_(n,P)′ C_G C_(S,P) k_r k_t k_ms = ?? ksi
-S_(n,G) = S_(n,G)′ C_G C_(S,G) k_r k_t k_ms = ?? ksi
+S_(n,P) = S_(n,P)′ × C_G × C_(S,P) × k_r × k_t × k_ms = ?? ksi
+S_(n,G) = S_(n,G)′ × C_G × C_(S,G) × k_r × k_t × k_ms = ?? ksi
 > Bending factors of safety (ratios of load)
 SF_(b,P) = S_(n,P) / σ_P = ??
 SF_(b,G) = S_(n,G) / σ_G = ??
@@ -212,18 +219,18 @@ C_R = 1_
 
 ```calc
 > Elastic coefficient, Eq. 15.22
-C_p = 0.564 sqrt(1 / ((1 - ν^2) / E_P + (1 - ν^2) / E_G)) = ?? √psi
+C_p = 0.564 × sqrt(1 / ((1 - ν^2) / E_P + (1 - ν^2) / E_G)) = ?? √psi
 > Ratio of pitch diameters
 R = N_G / N_P = ??
 > Geometry factor, Eq. 15.23
-I = sin(φ_t) cos(φ_t) / 2 R / (R + 1) = ??
+I = sin(φ_t) × cos(φ_t) / 2 × R / (R + 1) = ??
 > Transverse contact ratio of standard full-depth teeth, Eq. 15.9
-CR = (sqrt((d_P / 2 + m_n)^2 - (d_P cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G cos(φ_t) / 2)^2) - (d_P + d_G) / 2 sin(φ_t)) / (π m_t cos(φ_t)) = ??
+CR = (sqrt((d_P / 2 + m_n)^2 - (d_P × cos(φ_t) / 2)^2) + sqrt((d_G / 2 + m_n)^2 - (d_G × cos(φ_t) / 2)^2) - (d_P + d_G) / 2 × sin(φ_t)) / (π × m_t × cos(φ_t)) = ??
 > Hertz stress at the pitch point, Eq. 15.24 (16.13 helical)
-σ_H = C_p sqrt(F_t / (b d_P I) {1 if ψ == 0; cos(ψ) / (0.95 CR) otherwise} K_v K_o K_(m,eff)) = ?? psi
+σ_H = C_p × sqrt(F_t / (b × d_P × I) × {1 if ψ == 0; cos(ψ) / (0.95 × CR) otherwise} × K_v × K_o × K_(m,eff)) = ?? psi
 > Surface fatigue strengths, Eq. 15.25
-S_(H,P) = S_(fe,P) C_(Li,P) C_R = ?? ksi
-S_(H,G) = S_(fe,G) C_(Li,G) C_R = ?? ksi
+S_(H,P) = S_(fe,P) × C_(Li,P) × C_R = ?? ksi
+S_(H,G) = S_(fe,G) × C_(Li,G) × C_R = ?? ksi
 > Surface factors of safety (ratios of load)
 SF_(s,P) = (S_(H,P) / σ_H)^2 = ??
 SF_(s,G) = (S_(H,G) / σ_H)^2 = ??
@@ -232,7 +239,7 @@ SF_(s,G) = (S_(H,G) / σ_H)^2 = ??
 ### Capacity
 
 ```calc {description="Power at which the first factor of safety reaches 1"}
-H_cap = H min(SF_(b,P), SF_(b,G), SF_(s,P), SF_(s,G)) = ?? hp
+H_cap = H × min(SF_(b,P), SF_(b,G), SF_(s,P), SF_(s,G)) = ?? hp
 ```
 
 ```calc

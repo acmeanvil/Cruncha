@@ -69,13 +69,13 @@ I = 1e8 mm⁴_
 > Reaction at the fixed end
 R_A = P = ?? kN
 > Moment at the fixed end (hogging)
-M_A = -P a = ?? kN·m
+M_A = -P × a = ?? kN·m
 > Slope at the load and beyond it, to the free end
-θ_tip = P a^2 / (2 E I) = ??
+θ_tip = P × a^2 / (2 × E × I) = ??
 > Deflection under the load
-y_P = P a^3 / (3 E I) = ?? mm
+y_P = P × a^3 / (3 × E × I) = ?? mm
 > Deflection at the free end
-y_tip = P a^2 (3 L - a) / (6 E I) = ?? mm
+y_tip = P × a^2 × (3 × L - a) / (6 × E × I) = ?? mm
 ```
 
 ### Diagrams

@@ -95,7 +95,7 @@ pub(crate) fn plug_vals_into_echo(
             continue;
         } else {
             let Some(cell) = scope.get(&var_name) else {
-                return Err(err("V_NAME", &var_name));
+                return Err(ctx.not_found(&var_name));
             };
             if cell.error {
                 return Err(err("NULL", &var_name));

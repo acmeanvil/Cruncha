@@ -47,9 +47,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: a pack of two 50 × 5 mm leaves, 1 m, 20 N·m, Ssy 600 MPa"
-source = "By hand, Roark Table 10.1 case 4 with a = 25, b = 2.5 mm (b/a = 0.1): K = 25 × 2.5³ (16/3 − 0.336(1 − 0.1⁴/12)) = 1952.0844 mm⁴ per leaf; k = 2 × 79e3 × 1952.0844e-12 / 1 = 308.42934 N·m/rad; τ = 3 × 20/(8 × 2 × 25 × 2.5²) mm⁻³ × (1 + 0.06095 + 0.008865 − 0.0018023 + 0.000091) = 25.634489 MPa; θ = 20/308.42934 = 0.064845 rad"
+source = "By hand, Roark Table 10.1 case 4 with a = 25, b = 2.5 mm (b/a = 0.1): K = 25 × 2.5³ (16/3 − 0.336(1 − 0.1⁴/12)) = 1952.0844 mm⁴ per leaf; k = 2 × 79e3 × 1952.0844e-12 / 1 = 308.42934 N·m/rad; τ = 3 × 20/(8 × 2 × 25 × 2.5²) mm⁻³ × (1 + 0.06095 + 0.008865 − 0.0018023 + 0.000091) = 25.634489 MPa; θ = 20/308.42934 = 0.064845 rad; n = 600/25.634489 = 23.405967, θmax = nθ = 1.5177523 rad, U = Tθ/2 = 0.64844674 J; at R = 200 mm, s = Rθ = 12.968935 mm and with φ = 0 the inclined rate equals k/R² = 7710.734 N/m"
 inputs = { b = "50 mm", c = "5 mm", n_L = "2", l = "1 m", G = "79 GPa", T = "20 N·m", S_sy = "600 MPa", R = "200 mm", "φ" = "0 °" }
-expect = { K = "1952.0844 mm^4", k = "308.42934 N·m/rad", "τ_max" = "25.634489 MPa", "θ" = "0.06484467 rad", F = "100 N", k_R = "7710.734 N/m" }
+expect = { K = "1952.0844 mm^4", k = "308.42934 N·m/rad", "τ_max" = "25.634489 MPa", "θ" = "0.06484467 rad", n = "23.405967", "θ_max" = "1.5177523 rad", U = "0.64844674 J", F = "100 N", s = "12.968935 mm", k_R = "7710.734 N/m", "k_φ" = "7710.734 N/m" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -97,9 +97,9 @@ b_h = c / 2 = ?? mm
 > Side ratio
 r = b_h / a_h = ??
 > Torsion constant of one bar or leaf, Roark Table 10.1 case 4
-K = a_h b_h^3 (16 / 3 - 3.36 r (1 - r^4 / 12)) = ?? mm^4
+K = a_h × b_h^3 × (16 / 3 - 3.36 × r × (1 - r^4 / 12)) = ?? mm^4
 > Torsional rate, torque per radian
-k = n_L G K / l = ?? N·m/rad
+k = n_L × G × K / l = ?? N·m/rad
 ```
 
 ### Torque
@@ -116,15 +116,15 @@ S_sy = 600 MPa_
 > Twist
 θ = T / k = ?? °
 > Largest shear stress, middle of the long side, Roark Table 10.1 case 4
-τ_max = 3 T / (8 n_L a_h b_h^2) (1 + 0.6095 r + 0.8865 r^2 - 1.8023 r^3 + 0.9100 r^4) = ?? MPa
+τ_max = 3 × T / (8 × n_L × a_h × b_h^2) × (1 + 0.6095 × r + 0.8865 × r^2 - 1.8023 × r^3 + 0.9100 × r^4) = ?? MPa
 > Shigley's approximate stress, Eq. 3-40
-τ_S = T / (n_L b c^2) (3 + 1.8 c / b) = ?? MPa
+τ_S = T / (n_L × b × c^2) × (3 + 1.8 × c / b) = ?? MPa
 > Factor of safety against torsional yield
 n = S_sy / τ_max = ??
 > Twist at which the bar reaches S_sy
-θ_max = n θ = ?? °
+θ_max = n × θ = ?? °
 > Energy stored
-U = T θ / 2 = ?? J
+U = T × θ / 2 = ?? J
 ```
 
 ### Lever arm
@@ -143,11 +143,11 @@ R = 300 mm_
 > Force at the arm's end, square to the arm
 F = T / R = ?? N
 > Arc travelled by the arm's end
-s = R θ = ?? mm
+s = R × θ = ?? mm
 > Rate at the arm's end
 k_R = k / R^2 = ?? N/mm
 > Rate along the inclined load
-k_φ = k / (R cos(φ))^2 = ?? N/mm
+k_φ = k / (R × cos(φ))^2 = ?? N/mm
 ```
 
 ### Checks

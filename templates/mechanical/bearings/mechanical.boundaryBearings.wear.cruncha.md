@@ -86,13 +86,13 @@ n_d = 2_
 > Speed in revolutions per second
 n = N / (1 'rev') = ?? 1/s
 > Nominal (projected-area) pressure, Eq. 12-28
-P = n_d F / (D L) = ?? psi
+P = n_d × F / (D × L) = ?? psi
 > Peak pressure of the cosine distribution round the loaded half, Eq. 12-31
-P_max = 4 n_d F / (π D L) = ?? psi
+P_max = 4 × n_d × F / (π × D × L) = ?? psi
 > Sliding velocity, Eq. 12-29
-V = π D n = ?? ft/min
+V = π × D × n = ?? ft/min
 > PV, Eq. 12-30
-PV = P V = ?? psi·ft/min
+PV = P × V = ?? psi·ft/min
 ```
 
 ### Material limits
@@ -145,11 +145,11 @@ w_a = 0.001 in_
 
 ```calc
 > Radial wear in the running time, Eq. 12-32
-w = f_1 f_2 K P_max V t = ?? in
+w = f_1 × f_2 × K × P_max × V × t = ?? in
 > Running time to the wear allowance, Ex. 12-7
-t_w = w_a / (f_1 f_2 K P_max V) = ?? h
+t_w = w_a / (f_1 × f_2 × K × P_max × V) = ?? h
 > Journal revolutions in that time
-N_w = n t_w = ??
+N_w = n × t_w = ??
 ```
 
 ### Checks

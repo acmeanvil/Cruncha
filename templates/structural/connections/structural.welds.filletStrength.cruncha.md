@@ -25,7 +25,7 @@ locator = "Part 8, p. 8-8: Eq. 8-1, Eqs. 8-2a and 8-2b (E70 fillet strength per 
 name = "1/4 in. E70 fillet, 10 in., longitudinal load, LRFD"
 source = "AISC Manual 15th, p. 8-8, Eq. 8-2a (verified): ϕR_n = 1.392 kip/in × D × l = 1.392 × 4 × 10 = 55.68 kips; also Lacewing Lab connections_test. Eqs. J2-4 and J2-5 and Table J2.5 checked in AISC 360-22 (pp. 16.1-130, 16.1-132)"
 inputs = { LRFD = "1", w = "0.25 in", l = "10 in", F_EXX = "70 ksi", "θ" = "0 deg", endLoaded = "0", w_min = "0.1875 in", t_edge = "0.5 in", P_r = "40 kips" }
-expect = { t_e = "0.176777 in", r_a = "5.568 kips/in", R_a = "55.68 kips", w_max = "0.4375 in" }
+expect = { t_e = "0.176777 in", r_a = "5.568 kips/in", R_a = "55.68 kips", w_max = "0.4375 in", A_we = "1.76776695 in²", R_n = "74.2462120 kips" }
 tolerance = "0.05%"
 checks = "pass"
 
@@ -100,7 +100,7 @@ LRFD = 1_
 
 ```calc
 function avail(R, ϕ, Ω, m)
-    return { ϕ R if m == 1; R / Ω otherwise }
+    return { ϕ * R if m == 1; R / Ω otherwise }
 end
 ```
 
@@ -149,23 +149,23 @@ t_e = w / sqrt(2) = ?? in
 ```
 
 ```calc {description="Directional strength increase factor, Eq. J2-5"}
-k_ds = 1 + 0.50 sin(θ)^1.5 = ??
+k_ds = 1 + 0.50 × sin(θ)^1.5 = ??
 ```
 
 ```calc
 > Long-weld reduction factor, Eq. J2-1 (end-loaded, over 100w)
-β = { min(1.2 - 0.002 l / w, 1) if endLoaded == 1 and l > 100 w; 1 otherwise } = ??
+β = { min(1.2 - 0.002 × l / w, 1) if endLoaded == 1 and l > 100 × w; 1 otherwise } = ??
 > Effective length: β l, or 180w over 300w, J2.2b(d)
-l_e = { 180 w if endLoaded == 1 and l > 300 w; β l otherwise } = ?? in
+l_e = { 180 × w if endLoaded == 1 and l > 300 × w; β × l otherwise } = ?? in
 ```
 
 ```calc
 > Nominal stress of the weld metal, Table J2.5
-F_nw = 0.60 F_EXX = ?? ksi
+F_nw = 0.60 × F_EXX = ?? ksi
 > Effective area of the weld (J2.2a)
-A_we = t_e l_e = ?? in²
+A_we = t_e × l_e = ?? in²
 > Nominal strength, Eq. J2-4
-R_n = F_nw A_we k_ds = ?? kips
+R_n = F_nw × A_we × k_ds = ?? kips
 ```
 
 ϕ = 0.75 and Ω = 2.00 for fillet welds (Table J2.5).
@@ -175,7 +175,7 @@ R_a = avail(R_n, 0.75, 2.00, LRFD) = ?? kips
 ```
 
 ```calc {description="Available strength per length of weld"}
-r_a = avail(F_nw t_e k_ds, 0.75, 2.00, LRFD) = ?? kips/in
+r_a = avail(F_nw × t_e × k_ds, 0.75, 2.00, LRFD) = ?? kips/in
 ```
 
 ### Size and length limits
@@ -197,5 +197,5 @@ w_max = { t_edge if t_edge < 0.25 'in'; t_edge - 0.0625 'in' otherwise } = ?? in
 ```
 
 ```calc
-@test l ≥ 4 w
+@test l ≥ 4 × w
 ```

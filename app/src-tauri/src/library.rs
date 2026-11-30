@@ -416,6 +416,7 @@ impl Library {
             license: None,
             inputs: cruncha_templates::placeholder_inputs(cells),
             outputs: Vec::new(),
+            no_independent_case: None,
             references: Vec::new(),
             tests: Vec::new(),
             table: None,
@@ -594,7 +595,7 @@ mod tests {
             CellView { kind: "prose".into(), source: r#"{"type":"paragraph","content":[{"type":"text","text":"Factored load"}]}"#.into(), attrs: serde_json::json!({}) },
             CellView { kind: "calc".into(), source: "D = 10 kN_".into(), attrs: serde_json::json!({ "description": "Dead load" }) },
             CellView { kind: "calc".into(), source: "L = 5 kN_".into(), attrs: serde_json::json!({}) },
-            CellView { kind: "calc".into(), source: "U = 1.2 D + 1.6 L = ?? kN".into(), attrs: serde_json::json!({}) },
+            CellView { kind: "calc".into(), source: "U = 1.2 × D + 1.6 × L = ?? kN".into(), attrs: serde_json::json!({}) },
         ]
     }
 

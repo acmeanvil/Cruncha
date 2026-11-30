@@ -90,22 +90,22 @@ T_lim = 260 °C_
 
 ```calc
 > Energy absorbed, Eq. 18.11
-E = I (n_0^2 - n_f^2) / 2 = ?? J
+E = I × (n_0^2 - n_f^2) / 2 = ?? J
 > Stop time at constant torque
-t = I (n_0 - n_f) / T = ?? s
+t = I × (n_0 - n_f) / T = ?? s
 > Revolutions made while braking
-N_rev = (n_0 + n_f) t / 2 / (1 'rev') = ??
+N_rev = (n_0 + n_f) × t / 2 / (1 'rev') = ??
 > Average braking power
 P_avg = E / t = ?? W
 > Peak braking power, at the start of the stop
-P_peak = T n_0 = ?? W
+P_peak = T × n_0 = ?? W
 ```
 
 ### Temperature
 
 ```calc
 > Temperature rise of the parts, Eq. 16-55
-ΔT = E / (m c_p) = ?? ΔK
+ΔT = E / (m × c_p) = ?? ΔK
 > Temperature at the end of the stop
 T_end = T_amb + ΔT = ?? °C
 ```

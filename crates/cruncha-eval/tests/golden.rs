@@ -15,10 +15,36 @@ const RPN_CORRECTIONS: &[(&str, &str)] = &[(
     "ADR-0025: `e` before `^` stays a variable (Euler's number when the document doesn't define e)",
 )];
 
-const KNOWN_GAPS: &[(&str, &str)] = &[(
-    "|matrix| = @",
-    "ADR-0022 item 11: |A| is the determinant, 184.05; Hurmet gave its reciprocal, 0.0054333",
-)];
+const KNOWN_GAPS: &[(&str, &str)] = &[
+    (
+        "|matrix| = @",
+        "ADR-0022 item 11: |A| is the determinant, 184.05; Hurmet gave its reciprocal, 0.0054333",
+    ),
+    ("2 × 3ft·in = @@ in²", R35),
+    ("2 × 3ft·in/ft = @@ in", R35),
+    ("1micron = @@ m", R35),
+    ("2ft + 3inch = @@ inch", R35),
+    ("'2025-01-20' + 12weeks = @@", R35),
+    ("aDate + 12weeks = @@", R35),
+    ("1USD = @@ USD", R35),
+    ("2CAD = C$@@", R35),
+    // ADR-0035 §3: a mixed fraction is two numbers side by side, refused; the rewriter writes
+    // the literal as its decimal, which displays as a decimal, not as Hurmet's ⅞.
+    ("mixedFrac = 0 7/8", R35_MIXED),
+    ("frac = 5 7/8", R35_MIXED),
+    ("negFrac = -3 3/8", R35_MIXED),
+];
+
+const R35_MIXED: &str = "ADR-0035 §3: `5 7/8` is two numbers in a row; the rewriter writes 5.875, shown as a decimal";
+
+const R35: &str = "ADR-0035 §2: letters against a number are an implied product, which Cruncha refuses, and which Hurmet read as a unit; the rewriter leaves them for the error, which says to quote the unit (`2 'ft'`)";
+
+/// Hurmet's inputs use implied multiplication, which Cruncha refuses (ADR-0035 §2): each
+/// goes through the rewriter first (checked against the variables so far, so a product of
+/// two matrices gets `*`), so these goldens check it against Hurmet's values too.
+fn explicit(input: &str, vars: &Vars, opts: &Options) -> String {
+    cruncha_eval::explicit_products_checked(input, vars, opts).source
+}
 
 fn load(name: &str) -> serde_json::Value {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -63,8 +89,10 @@ fn run_all() -> Run {
         let entry = case[0].as_str().unwrap();
         let template = case[1].as_str().unwrap();
         let expected = case[2].as_str().unwrap();
-        calculate(entry, &mut run.vars, &run.opts);
-        let value = calculate(template, &mut run.vars, &run.opts);
+        let e = explicit(entry, &run.vars, &run.opts);
+        calculate(&e, &mut run.vars, &run.opts);
+        let t = explicit(template, &run.vars, &run.opts);
+        let value = calculate(&t, &mut run.vars, &run.opts);
         if expected.is_empty() {
             continue;
         }
@@ -79,7 +107,8 @@ fn run_all() -> Run {
 
     let functions = load("functions.json");
     for f in functions.as_array().unwrap() {
-        calculate(f.as_str().unwrap(), &mut run.vars, &run.opts);
+        let e = explicit(f.as_str().unwrap(), &run.vars, &run.opts);
+        calculate(&e, &mut run.vars, &run.opts);
     }
 
     let lang_opts = cruncha_lang::Options {
@@ -104,10 +133,13 @@ fn run_all() -> Run {
             .strip_prefix("@@test ")
             .or_else(|| s.strip_prefix("@test "))
             .unwrap_or(s);
-        let rpn = cruncha_lang::parse_calc(s, &lang_opts)
+        // The RPN in Hurmet's reading (implied multiplication); the result after the rewriter.
+        let rpn = cruncha_lang::hurmet::with_implied(|| cruncha_lang::parse_calc(s, &lang_opts))
+            .0
             .map(|c| c.rpn)
             .unwrap_or_default();
-        let output = calculate(input, &mut run.vars, &run.opts);
+        let e = explicit(input, &run.vars, &run.opts);
+        let output = calculate(&e, &mut run.vars, &run.opts);
         // An RPN Cruncha corrects on purpose (cruncha-lang's golden CORRECTIONS) still has to
         // give Hurmet's result.
         let rpn_corrected = RPN_CORRECTIONS.iter().any(|(i, _)| *i == input);

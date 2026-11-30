@@ -40,6 +40,19 @@ impl Ctx<'_> {
     pub fn unit(&self, name: &str) -> Result<Unit, Operand> {
         cruncha_units::unit_from_name(name, self.currencies).map_err(|e| unit_err(&e))
     }
+
+    /// "Variable not found", saying how to write the unit when the name is one: a number
+    /// against a name multiplies it (`2h` is 2·h, ADR-0035 §2), so a unit is quoted.
+    pub fn not_found(&self, name: &str) -> Operand {
+        let o = err("V_NAME", name);
+        if cruncha_units::unit_from_name(name, self.currencies).is_err() {
+            return o;
+        }
+        let V::S(msg) = &o.value else { return o };
+        err_msg(format!(
+            "{msg} If you mean the unit, quote it: '{name}' (as in 2 '{name}')."
+        ))
+    }
 }
 
 /// Variables visible to an evaluation: locals (function parameters, `∑` indices) over the
@@ -146,6 +159,9 @@ pub(crate) fn from_assignment(cell: &Value, unit_aware: bool) -> Operand {
         });
     } else {
         o.value = cell.value.clone();
+    }
+    if o.stated.is_none() && unit_aware {
+        o.stated = cell.stated.clone();
     }
     o
 }
@@ -516,7 +532,7 @@ pub(crate) fn eval_rpn(
                 stack.push(Operand::rational(Rational::e()));
             } else {
                 let Some(cell) = scope.get(var_name) else {
-                    return err("V_NAME", var_name);
+                    return ctx.not_found(var_name);
                 };
                 let o = from_assignment(cell, unit_aware);
                 if o.is_error() {
@@ -2511,6 +2527,7 @@ fn assign_in_function(scope: &mut Scope, names: &[String], result: Operand) {
             value,
             unit: result.unit,
             dtype,
+            stated: result.stated,
             ..Default::default()
         };
         scope.locals.insert(names[0].clone(), v);

@@ -96,11 +96,11 @@ w = 0.5625 in_
 
 ```calc
 > Total length of weld
-L_w = π d = ?? in
+L_w = π × d = ?? in
 > Section modulus of the line, π d²/4
-Z_w = π d^2 / 4 = ?? in²
+Z_w = π × d^2 / 4 = ?? in²
 > Polar moment of the line about the centre, π d³/4
-J_w = π d^3 / 4 = ?? in³
+J_w = π × d^3 / 4 = ?? in³
 ```
 
 ### Forces per length
@@ -109,23 +109,23 @@ J_w = π d^3 / 4 = ?? in³
 > Direct shear per length, V/Lw
 f_V = V / L_w = ?? lbf/in
 > Twist per length at the weld, T·(d/2)/Jw, at right angles to the radius
-f_T = V e_V (d / 2) / J_w = ?? lbf/in
+f_T = V × e_V × (d / 2) / J_w = ?? lbf/in
 > Direct pull per length, P/Lw
 f_P = P / L_w = ?? lbf/in
 > Largest bending force per length, M/Zw, at the top and bottom
-f_M = V a_V / Z_w = ?? lbf/in
+f_M = V × a_V / Z_w = ?? lbf/in
 ```
 
 At an angle θ round the circle from the side where the twist adds to V, the twist gives f_T sin θ across V and f_T cos θ along it, and the bending f_M |sin θ| normal to the plane, with the pull. The three directions are at right angles, so the resultant is √[(f_T sin θ)² + (f_V + f_T cos θ)² + (f_P + f_M |sin θ|)²]. With only one of twist and bending its largest value is at the side (twist) or the top (bending); with both it lies between, so the function searches the circle: every degree, then every hundredth of a degree round the best.
 
 ```calc
 function circleWeldForce(f_V, f_T, f_P, f_M)
-    best = 0 f_V
+    best = 0 * f_V
     θ_b = 0
     k = 0
     while k < 360
-        θ = 2 π k / 360
-        g = sqrt((f_T sin(θ))^2 + (f_V + f_T cos(θ))^2 + (f_P + f_M abs(sin(θ)))^2)
+        θ = 2 * π * k / 360
+        g = sqrt((f_T * sin(θ))^2 + (f_V + f_T * cos(θ))^2 + (f_P + f_M * abs(sin(θ)))^2)
         if g > best
             best = g
             θ_b = θ
@@ -134,8 +134,8 @@ function circleWeldForce(f_V, f_T, f_P, f_M)
     end
     k = -100
     while k ≤ 100
-        θ = θ_b + π k / 18000
-        g = sqrt((f_T sin(θ))^2 + (f_V + f_T cos(θ))^2 + (f_P + f_M abs(sin(θ)))^2)
+        θ = θ_b + π * k / 18000
+        g = sqrt((f_T * sin(θ))^2 + (f_V + f_T * cos(θ))^2 + (f_P + f_M * abs(sin(θ)))^2)
         if g > best
             best = g
         end
@@ -152,11 +152,11 @@ f = circleWeldForce(f_V, f_T, f_P, f_M) = ?? lbf/in
 ### Leg and throat stress
 
 ```calc {description="Leg that carries f at the allowable throat shear, f / (0.707 τ_all)"}
-w_req = f / (sqrt(2) / 2 τ_all) = ?? in
+w_req = f / (sqrt(2) / 2 × τ_all) = ?? in
 ```
 
 ```calc {description="Shear stress on the throat of the leg chosen, f / (0.707 w)"}
-τ = f / (sqrt(2) / 2 w) = ?? ksi
+τ = f / (sqrt(2) / 2 × w) = ?? ksi
 ```
 
 Round the leg up to a size that can be welded and check it against the code's minimum fillet size for the thicker part joined (AWS D1.1 Table 5.8, AISC 360 Table J2.4). The bar and plate at the weld need their own checks.

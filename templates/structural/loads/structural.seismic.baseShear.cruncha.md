@@ -25,7 +25,7 @@ locator = "Design Example 30 (seismic base shear), Example 31 (approximate perio
 name = "Lacewing's opening building: 60 ft steel special moment frame, site D"
 source = "Lacewing Lab help and asce7_loads_test (no published example; checked by hand against ASCE 7-10, the library copy, which is the same file as Lacewing's): SS 1.5, S1 0.6, site D (Fa 1.0, Fv 1.5, Tables 11.4-1 and 11.4-2, checked against the PDF), SDS 1.000, SD1 0.600, category D; Ta = 0.028 × 60^0.8 = 0.74076 s; Cs = SD1/(T R/Ie) = 0.6/(0.74076 × 8) = 0.10125 (Eq. 12.8-3); V = 0.10125 × 5000 = 506.2 kN (Lacewing: 'about 506 kN')"
 inputs = { S_S = "1.5", S_1 = "0.6", F_a = "1.0", F_v = "1.5", T_L = "8 s", k_IV = "0", I_e = "1.0", R = "8", C_t = "0.028", x = "0.8", h_n = "60 ft", C_u = "1.4", T_an = "0 s", W = "5000 kN" }
-expect = { S_DS = "1.0", S_D1 = "0.6", n_SDC = "4", T_a = "0.740763 s", T = "0.740763 s", C_s = "0.101247", V = "506.24 kN", k = "1.120382" }
+expect = { S_DS = "1.0", S_D1 = "0.6", n_SDC = "4", T_a = "0.740763 s", T = "0.740763 s", C_s = "0.101247", V = "506.24 kN", k = "1.120382", S_MS = "1.5", S_M1 = "0.9", SDC = "\"D\"" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -49,7 +49,7 @@ checks = "pass"
 name = "Near-fault site, S1 ≥ 0.6: Eq. 12.8-6 governs, category E"
 source = "Lacewing Lab asce7_loads_test: SDS 1.0, SD1 0.9, S1 1.2, R 8, Ie 1, T 4 s = TL: Eq. 12.8-3 gives 0.9/(4 × 8) = 0.0281, Eq. 12.8-6 0.5 × 1.2/8 = 0.075 governs; S1 ≥ 0.75 puts risk category II in category E (Sec. 11.6). Fv = 1.125 is chosen to give SD1 = 0.9."
 inputs = { S_S = "1.5", S_1 = "1.2", F_a = "1.0", F_v = "1.125", T_L = "4 s", k_IV = "0", I_e = "1.0", R = "8", C_t = "0.028", x = "0.8", h_n = "500 ft", C_u = "1.4", T_an = "4 s", W = "1000 kips" }
-expect = { S_D1 = "0.9", "C_(s,min)" = "0.075", C_s = "0.075", V = "75 kips", n_SDC = "5" }
+expect = { S_D1 = "0.9", "C_(s,min)" = "0.075", C_s = "0.075", V = "75 kips", n_SDC = "5", S_MS = "1.5", S_M1 = "1.35", SDC = "\"E\"" }
 tolerance = "1e-9"
 checks = "pass"
 
@@ -166,13 +166,13 @@ W = 5000 kN_
 
 ```calc
 > MCE_R spectral acceleration at short periods, Eq. 11.4-1
-S_MS = F_a S_S = ??
+S_MS = F_a × S_S = ??
 > MCE_R spectral acceleration at 1 s, Eq. 11.4-2
-S_M1 = F_v S_1 = ??
+S_M1 = F_v × S_1 = ??
 > Design spectral acceleration at short periods, Eq. 11.4-3
-S_DS = 2/3 S_MS = ??
+S_DS = 2/3 × S_MS = ??
 > Design spectral acceleration at 1 s, Eq. 11.4-4
-S_D1 = 2/3 S_M1 = ??
+S_D1 = 2/3 × S_M1 = ??
 ```
 
 ### Seismic design category
@@ -195,11 +195,11 @@ SDC = {"A" if n_SDC == 1; "B" if n_SDC == 2; "C" if n_SDC == 3; "D" if n_SDC == 
 ### Period
 
 ```calc {description="Approximate fundamental period, Eq. 12.8-7"}
-T_a = C_t (h_n / (1 'ft'))^x × 1 's' = ?? s
+T_a = C_t × (h_n / (1 'ft'))^x × 1 's' = ?? s
 ```
 
 ```calc {description="Period used: Ta, or the analysis period not above Cu Ta (Sec. 12.8.2)"}
-T = {T_a if T_an ≤ 0 's'; min(T_an, C_u T_a) otherwise} = ?? s
+T = {T_a if T_an ≤ 0 's'; min(T_an, C_u × T_a) otherwise} = ?? s
 ```
 
 ### Seismic response coefficient and base shear
@@ -208,15 +208,15 @@ T = {T_a if T_an ≤ 0 's'; min(T_an, C_u T_a) otherwise} = ?? s
 > Cs, Eq. 12.8-2
 C_(s,2) = S_DS / (R / I_e) = ??
 > Upper limit, Eq. 12.8-3 (T ≤ T_L) or 12.8-4 (T > T_L)
-C_(s,max) = {S_D1 × 1 's' / (T R / I_e) if T ≤ T_L; S_D1 T_L × 1 's' / (T^2 R / I_e) otherwise} = ??
+C_(s,max) = {S_D1 × 1 's' / (T × R / I_e) if T ≤ T_L; S_D1 × T_L × 1 's' / (T^2 × R / I_e) otherwise} = ??
 > Lower limit, Eq. 12.8-5, and Eq. 12.8-6 where S_1 ≥ 0.6
-C_(s,min) = max(0.044 S_DS I_e, 0.01, {0.5 S_1 / (R / I_e) if S_1 ≥ 0.6; 0 otherwise}) = ??
+C_(s,min) = max(0.044 × S_DS × I_e, 0.01, {0.5 × S_1 / (R / I_e) if S_1 ≥ 0.6; 0 otherwise}) = ??
 > Seismic response coefficient
 C_s = max(min(C_(s,2), C_(s,max)), C_(s,min)) = ??
 ```
 
 ```calc {description="Seismic base shear, Eq. 12.8-1 (strength level)"}
-V = C_s W = ?? kN
+V = C_s × W = ?? kN
 ```
 
 ```calc {description="Distribution exponent k, Sec. 12.8.3"}

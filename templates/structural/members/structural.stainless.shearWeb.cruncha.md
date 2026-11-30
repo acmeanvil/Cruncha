@@ -25,7 +25,7 @@ locator = "Sec. 12.3, Design Example 3 (C12×30 beam, S30400: shear), pp. 383-38
 name = "DG27 Example 3: C12×30, S30400"
 source = "AISC Design Guide 27, 2nd ed., Design Example 3, pp. 383-384 (checked against the PDF): 0.59√(kvE/Fy) = 41.7, Cv1 1.2, Vn 130 kips, ϕvVn 117 kips, Vn/Ωv 77.8 kips (the book rounds Vn to 130 first). By hand: h/tw 22.0 ≤ 0.59 √(5.34 × 28 000/30) = 41.65, Cv1 1.2; Vn = 0.6 × 30 × 12 × 0.5 × 1.2 = 129.6 kips"
 inputs = { F_y = "30 ksi", E = "28000 ksi", d = "12 in", t_w = "0.5 in", "λ_w" = "22.0", V_u = "40 kips", V_a = "30 kips" }
-expect = { C_v1 = "1.2", V_n = "129.6 kips", "ϕV_n" = "116.64 kips", "V_(n,ASD)" = "77.604790 kips" }
+expect = { C_v1 = "1.2", V_n = "129.6 kips", "ϕV_n" = "116.64 kips", "V_(n,ASD)" = "77.604790 kips", A_w = "6 in²" }
 tolerance = "1e-7"
 checks = "pass"
 
@@ -33,7 +33,7 @@ checks = "pass"
 name = "Slender welded web, duplex: Cv1 below 1.2"
 source = "By hand: √(5.34 × 29 000/65) = 48.811; h/tw 60 > 0.59 × 48.811 = 28.80; Cv1 = 1.55 × 48.811/(0.7 × 48.811 + 60) = 75.657/94.168 = 0.80343; Aw = 18 × 0.3 = 5.4 in²; Vn = 0.6 × 65 × 5.4 × 0.80343 = 169.202 kips; ϕVn 152.28 < 160"
 inputs = { F_y = "65 ksi", E = "29000 ksi", d = "18 in", t_w = "0.3 in", "λ_w" = "60", V_u = "160 kips", V_a = "100 kips" }
-expect = { C_v1 = "0.803428", V_n = "169.202 kips" }
+expect = { C_v1 = "0.803428", V_n = "169.202 kips", A_w = "5.4 in²" }
 tolerance = "1e-5"
 checks = "fail"
 
@@ -88,19 +88,19 @@ V_a = 30 kips_
 
 ```calc
 > Shear area
-A_w = d t_w = ?? in²
+A_w = d × t_w = ?? in²
 > √(k_v E / F_y), unstiffened web
-r_v = sqrt(5.34 E / F_y) = ??
+r_v = sqrt(5.34 × E / F_y) = ??
 > Web shear strength coefficient, Eqs. G2-2 and G2-3
-C_v1 = { 1.2 if λ_w ≤ 0.59 r_v; 1.55 r_v / (0.7 r_v + λ_w) otherwise } = ??
+C_v1 = { 1.2 if λ_w ≤ 0.59 × r_v; 1.55 × r_v / (0.7 × r_v + λ_w) otherwise } = ??
 ```
 
 ```calc {description="Nominal shear strength, Eq. G2-1"}
-V_n = 0.6 F_y A_w C_v1 = ?? kips
+V_n = 0.6 × F_y × A_w × C_v1 = ?? kips
 ```
 
 ```calc {description="Design shear strength (LRFD, ϕv = 0.90)"}
-ϕV_n = 0.90 V_n = ?? kips
+ϕV_n = 0.90 × V_n = ?? kips
 ```
 
 ```calc {description="Allowable shear strength (ASD, Ωv = 1.67)"}

@@ -47,9 +47,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: L outline (top and side), twist, bending and a pull together"
-source = "By hand: b = 5, d = 10 in, top and left side; Lw = 15 in, centroid 0.8333 in from the side and 3.3333 in below the top; Iw = 166.667 in³, Zw = Iw/6.6667 = 25 in² (Schaum's d²(4b + d)/6(2b + d)), Jw = 197.917 in³ (Schaum's [(b + d)⁴ − 6b²d²]/12(b + d)); V = 8000 lbf at e = 10 in, a = 3 in, P = 1000 lbf: at the bottom of the side, T·Y/Jw = 2694.7, V/Lw + T·X/Jw = 870.2 and P/Lw + M·Y/Iw = 1026.7 lb/in, f = 3012.118 lb/in"
+source = "By hand: b = 5, d = 10 in, top and left side; Lw = 15 in, centroid 0.8333 in from the side and 3.3333 in below the top; Iw = 166.667 in³, Zw = Iw/6.6667 = 25 in² (Schaum's d²(4b + d)/6(2b + d)), Jw = 197.917 in³ (Schaum's [(b + d)⁴ − 6b²d²]/12(b + d)); V = 8000 lbf at e = 10 in, a = 3 in, P = 1000 lbf: T = 8000 × 10 = 80 000 lbf·in, M = 8000 × 3 = 24 000 lbf·in; at the bottom of the side, T·Y/Jw = 2694.7, V/Lw + T·X/Jw = 870.2 and P/Lw + M·Y/Iw = 1026.7 lb/in, f = 3012.118 lb/in"
 inputs = { n_t = "1", n_b = "0", n_l = "1", n_r = "0", b = "5 in", d = "10 in", V = "8000 lbf", e_V = "10 in", a_V = "3 in", P = "1000 lbf", "τ_all" = "21 ksi", w = "0.25 in" }
-expect = { L_w = "15 in", x_c = "0.833333333 in", y_c = "6.666666667 in", I_w = "166.6666667 in³", Z_w = "25 in²", J_w = "197.9166667 in³", f = "3012.118256 lbf/in" }
+expect = { L_w = "15 in", x_c = "0.833333333 in", y_c = "6.666666667 in", I_w = "166.6666667 in³", Z_w = "25 in²", J_w = "197.9166667 in³", T = "80000 lbf·in", M = "24000 lbf·in", f = "3012.118256 lbf/in" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -138,15 +138,15 @@ The origin is the outline's bottom-left corner. The second moments are of the li
 
 ```calc
 > Total length of weld
-L_w = (n_t + n_b) b + (n_l + n_r) d = ?? in
+L_w = (n_t + n_b) × b + (n_l + n_r) × d = ?? in
 > Centroid from the left side
-x_c = ((n_t + n_b) b^2 / 2 + n_r b d) / L_w = ?? in
+x_c = ((n_t + n_b) × b^2 / 2 + n_r × b × d) / L_w = ?? in
 > Centroid from the bottom
-y_c = (n_t b d + (n_l + n_r) d^2 / 2) / L_w = ?? in
+y_c = (n_t × b × d + (n_l + n_r) × d^2 / 2) / L_w = ?? in
 > Second moment of the line about the horizontal centroidal axis
-I_w = n_t b d^2 + (n_l + n_r) d^3 / 3 - L_w y_c^2 = ?? in³
+I_w = n_t × b × d^2 + (n_l + n_r) × d^3 / 3 - L_w × y_c^2 = ?? in³
 > Second moment of the line about the vertical centroidal axis
-I_wy = (n_t + n_b) b^3 / 3 + n_r d b^2 - L_w x_c^2 = ?? in³
+I_wy = (n_t + n_b) × b^3 / 3 + n_r × d × b^2 - L_w × x_c^2 = ?? in³
 > Polar moment of the line about the centroid, Jw = Iw + Iwy
 J_w = I_w + I_wy = ?? in³
 > Section modulus of the line, at the fibre farther from the axis
@@ -156,11 +156,11 @@ Z_w = I_w / max(y_c, d - y_c) = ?? in²
 ### Forces per length
 
 ```calc {description="Twisting moment about the centroid, V·e_V"}
-T = V e_V = ?? lbf·in
+T = V × e_V = ?? lbf·in
 ```
 
 ```calc {description="Bending moment about the horizontal centroidal axis, V·a_V"}
-M = V a_V = ?? lbf·in
+M = V × a_V = ?? lbf·in
 ```
 
 ```calc
@@ -176,10 +176,10 @@ At a point (X, Y) from the centroid, the twist adds a force per length T·r/Jw a
 
 ```calc
 function weldPoint(X, Y, on, V, P, T, M, L, I, J)
-    f_h = T Y / J
-    f_v = abs(V) / L + abs(T X) / J
-    f_n = abs(P) / L + abs(M Y / I)
-    return min(on, 1) sqrt(f_h^2 + f_v^2 + f_n^2)
+    f_h = T * Y / J
+    f_v = abs(V) / L + abs(T * X) / J
+    f_n = abs(P) / L + abs(M * Y / I)
+    return min(on, 1) * sqrt(f_h^2 + f_v^2 + f_n^2)
 end
 ```
 
@@ -199,11 +199,11 @@ f = max(f_1, f_2, f_3, f_4) = ?? lbf/in
 ### Leg and throat stress
 
 ```calc {description="Leg that carries f at the allowable throat shear, f / (0.707 τ_all)"}
-w_req = f / (sqrt(2) / 2 τ_all) = ?? in
+w_req = f / (sqrt(2) / 2 × τ_all) = ?? in
 ```
 
 ```calc {description="Shear stress on the throat of the leg chosen, f / (0.707 w)"}
-τ = f / (sqrt(2) / 2 w) = ?? ksi
+τ = f / (sqrt(2) / 2 × w) = ?? ksi
 ```
 
 Round the leg up to a size that can be welded and check it against the code's minimum fillet size for the thicker part joined (AWS D1.1 Table 5.8, AISC 360 Table J2.4). The base metal at the weld needs its own check. Long welds don't share load evenly; Schaum reduces the allowable to about 90 %.
