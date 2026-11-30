@@ -278,6 +278,9 @@ const AUDIT_ARCH: u32 = 0xc000_00b7;
 #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 const AUDIT_ARCH: u32 = 0;
 const THREAD_FLAG: u32 = 0x0001_0000;
+/// `CLONE_NEWNS | NEWCGROUP | NEWUTS | NEWIPC | NEWUSER | NEWPID | NEWNET` (`CLONE_NEWTIME`
+/// shares its bit with `clone`'s exit signal and is only read by `clone3` and `unshare`).
+const NAMESPACE_FLAGS: u32 = 0x0002_0000 | 0x0200_0000 | 0x0400_0000 | 0x0800_0000 | 0x1000_0000 | 0x2000_0000 | 0x4000_0000;
 /// Placeholder for the process's own id, written in the child before the filter is installed.
 const PID: u32 = 0xffff_fffe;
 
@@ -362,6 +365,14 @@ pub(crate) fn filter(processes: bool) -> Filter {
     for nr in refused {
         f.deny(nr, eperm);
     }
+    // No new namespaces through `clone` either (`unshare` and `setns` are refused above, and
+    // `clone3` isn't there): a build may start processes, but not in a user namespace, where
+    // it would hold capabilities. The syscall number is loaded again for what follows.
+    f.op(BPF_JEQ_K, 0, 4, SYS_clone as u32);
+    f.load(arg_lo(0));
+    f.op(BPF_JSET_K, 0, 1, NAMESPACE_FLAGS);
+    f.ret(eperm);
+    f.load(NR);
     if !processes {
         // Threads only.
         f.op(BPF_JEQ_K, 0, 4, SYS_clone as u32);
@@ -454,6 +465,70 @@ mod tests {
             assert!(!f.pid_slots.is_empty());
             assert!(f.pid_slots.iter().all(|&i| f.code[i].k == PID));
         }
+    }
+
+    /// What the filter answers for a system call, by running its instructions (the pid
+    /// placeholder stands for this process, as it does before the child fills it in).
+    fn answer(processes: bool, nr: libc::c_long, args: [u32; 2]) -> u32 {
+        let f = filter(processes);
+        let word = |offset: u32| match offset {
+            NR => nr as u32,
+            ARCH => AUDIT_ARCH,
+            o if o == arg_lo(0) => args[0],
+            o if o == arg_lo(1) => args[1],
+            o => panic!("the filter reads offset {o}"),
+        };
+        let (mut a, mut pc) = (0u32, 0usize);
+        loop {
+            let ins = &f.code[pc];
+            pc += 1;
+            let jump = |yes: bool| if yes { ins.jt as usize } else { ins.jf as usize };
+            match ins.code {
+                BPF_LD_W_ABS => a = word(ins.k),
+                BPF_JEQ_K => pc += jump(a == ins.k),
+                BPF_JSET_K => pc += jump(a & ins.k != 0),
+                0x35 => pc += jump(a >= ins.k),
+                BPF_RET_K => return ins.k,
+                c => panic!("instruction {c:#x}"),
+            }
+        }
+    }
+
+    #[test]
+    fn the_filter_answers_as_adr_0040_says() {
+        use libc::*;
+        let eperm = ret_errno(EPERM);
+        const SIGCHLD_ONLY: u32 = 17;
+        const THREAD: u32 = 0x003d_0f00; // what pthread_create passes
+        const NEWUSER: u32 = 0x1000_0000;
+        for processes in [false, true] {
+            assert_eq!(answer(processes, SYS_read, [0, 0]), RET_ALLOW);
+            assert_eq!(answer(processes, SYS_socket, [2, 1]), ret_errno(EACCES));
+            assert_eq!(answer(processes, SYS_socketpair, [1, 1]), ret_errno(EACCES));
+            assert_eq!(answer(processes, SYS_clone3, [0, 0]), ret_errno(ENOSYS));
+            assert_eq!(answer(processes, SYS_io_uring_setup, [0, 0]), ret_errno(ENOSYS));
+            assert_eq!(answer(processes, SYS_ptrace, [0, 0]), eperm);
+            assert_eq!(answer(processes, SYS_unshare, [NEWUSER, 0]), eperm);
+            assert_eq!(answer(processes, SYS_clone, [THREAD, 0]), RET_ALLOW);
+            // A new namespace, with or without a thread.
+            assert_eq!(answer(processes, SYS_clone, [NEWUSER | SIGCHLD_ONLY, 0]), eperm);
+            assert_eq!(answer(processes, SYS_clone, [NEWUSER | THREAD, 0]), eperm);
+            assert_eq!(answer(processes, SYS_clone, [0x4000_0000 | SIGCHLD_ONLY, 0]), eperm);
+            // Signals, limits and priority: itself only.
+            assert_eq!(answer(processes, SYS_kill, [PID, 9]), RET_ALLOW);
+            assert_eq!(answer(processes, SYS_kill, [1, 9]), eperm);
+            assert_eq!(answer(processes, SYS_kill, [0, 9]), eperm);
+            assert_eq!(answer(processes, SYS_kill, [u32::MAX, 9]), eperm);
+            assert_eq!(answer(processes, SYS_prlimit64, [0, 0]), RET_ALLOW);
+            assert_eq!(answer(processes, SYS_prlimit64, [1, 0]), eperm);
+            assert_eq!(answer(processes, SYS_setpriority, [0, 0]), RET_ALLOW);
+            assert_eq!(answer(processes, SYS_setpriority, [0, PID]), RET_ALLOW);
+            assert_eq!(answer(processes, SYS_setpriority, [0, 1]), eperm);
+            assert_eq!(answer(processes, SYS_setpriority, [1, 0]), eperm);
+        }
+        // A new process: a build's only.
+        assert_eq!(answer(false, SYS_clone, [SIGCHLD_ONLY, 0]), eperm);
+        assert_eq!(answer(true, SYS_clone, [SIGCHLD_ONLY, 0]), RET_ALLOW);
     }
 
     #[test]
