@@ -328,7 +328,7 @@ async fn survives_sigkill_mid_commit() {
     let mut rng = Rng(seed());
     let mut version = 1;
     let mut kills = 0;
-    // Varied delays so kills land in different phases (merge, log write, checkpoint at v%100).
+    // Varied delays so kills land in different phases (the append, the log write, the squash, a checkpoint).
     let d = delays(&mut rng, 150, 6000);
     for &delay_ms in &d {
         kill_after(&exe, "crash_child", &path, delay_ms);

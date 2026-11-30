@@ -79,7 +79,7 @@ Hurmet's lexer also decided a sign, a unit or a second number next to a number l
 
 `atan2(x, y)` keeps Hurmet's order, x first (as Excel's `ATAN2`, unlike C, Python and MATLAB); the reference says so and its example is asymmetric (EVAL-12).
 
-Hurmet's golden tests: the parser goldens (`crates/cruncha-lang/tests/golden.rs`) run in Hurmet's reading (`cruncha_lang::hurmet::with_implied`), so they keep checking the port; `2ft + 3inch`, `1micron`, `12weeks`, `1USD`, `2CAD`, `3ft·in` and the TeX of `f_c′=4500psi` are corrections there (a number against letters is a product in that reading, not a unit). The evaluator goldens (`crates/cruncha-eval/tests/golden.rs`) run each input through the rewriter first; the same eight, which the rewriter leaves for the error, are known differences.
+Hurmet's golden tests: the parser goldens (`crates/cruncha-lang/tests/golden.rs`) run in Hurmet's reading (`cruncha_lang::hurmet::with_implied`), so they keep checking the port; `2ft + 3inch`, `1micron`, `12weeks`, `1USD`, `2CAD`, `3ft·in` and the TeX of `f_c′=4500psi` are corrections there (a number against letters is a product in that reading, not a unit). The evaluator goldens (`crates/cruncha-eval/tests/golden.rs`) run each input through the rewriter first: 238 of 250 pass. The 12 known differences, each with its reason in the test's `KNOWN_GAPS`, are the same eight (which the rewriter leaves for the error), three mixed fractions (`0 7/8`, `5 7/8`, `-3 3/8`: the rewriter writes their decimal, which displays as a decimal, not as Hurmet's ⅞), and `|matrix|` (ADR-0022, above).
 
 ## Statements
 
@@ -99,6 +99,7 @@ Hurmet's golden tests: the parser goldens (`crates/cruncha-lang/tests/golden.rs`
 | A `for` loop over a range, unit-aware (ADR-0025) | The index had no unit, so `sin(k)` or `k + 0` failed. | The index is a plain number. |
 | `e^x` where the document defines `e` (ADR-0025) | Always Euler's number: the parser replaced `e` before `^` with its value (Hurmet's golden `e^z1` expects that). | The document's `e`; Euler's number only when the document doesn't define `e`, as everywhere else (ADR-0022). |
 | A unit after a power, `(…)^2 'in'` (ADR-0025) | "Calculated units are not compatible…": `2 'in'` is read as the exponent. | The grammar is the same; the error says to write `(…)^2 × 1 'in'`. |
+| `@test` of something that isn't a comparison (`@test 5`, `@test "text"`) | Shows the value and sets no check. | An error, "a test needs a comparison…" (the app's engine; ADR-0032 REP-7), so a report never counts it as a pass. |
 | A name with a comma in its subscript, `X_(CO2,dry) = … = ?` | Read as a multiple assignment (`a, b = …`) and refused; only a literal assignment worked. | One name, as the lexer reads it; a multiple assignment still needs names that are valid on their own. |
 
 ## Language extensions (ADR-0025)
@@ -126,4 +127,4 @@ Cruncha accepts these; Hurmet doesn't. A Hurmet document never uses them, so imp
 
 Internally, `Rational::power` for a negative base and a fractional exponent p/q now returns the real root only when q is odd (Hurmet's test went through its broken `mod`). Calcs aren't affected: a negative base takes the complex principal root there, as before (`(-8)^(1/3)` = 1 + j 1.732).
 
-Hurmet's golden tests still pass: none of them encoded these bugs. `crates/cruncha-eval/tests/functions.rs` covers each row.
+None of Hurmet's golden tests encoded these function and unit bugs except `|matrix|` (above). `crates/cruncha-eval/tests/functions.rs` covers each row of ADR-0022's tables, `tests/units_of_builtins.rs` and `tests/numbers.rs` those of ADR-0032 and ADR-0035, and `crates/cruncha-units/tests/conversions.rs` the corrected factors.
