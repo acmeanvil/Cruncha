@@ -360,7 +360,7 @@ pub fn prepare(source: &str, opts: &Options) -> Result<Statement, Error> {
         if m.contains("no implied multiplication") {
             let e = explicit_products(source, opts);
             if e.changed() && e.left.is_empty() {
-                return Error::Parse(format!("{m} The calc with its operators: {}", e.source.trim()));
+                return Error::Parse(format!("{m}{WRITTEN_OUT}{}", e.source.trim()));
             }
         }
         Error::Parse(m)
@@ -565,6 +565,19 @@ fn value_of(a: &Attrs, name: &str) -> Value {
         expos: a.expos,
         error: a.error,
         stated: None,
+    }
+}
+
+/// Where an implied-product error's message gives the calc written out (ADR-0035 §8):
+/// `prepare`'s message is the error, then this, then the rewritten calc. The app shows the two
+/// apart ([`split_written_out`]).
+pub const WRITTEN_OUT: &str = " The calc with its operators: ";
+
+/// A `prepare` error split into its message and, for an implied product, the calc written out.
+pub fn split_written_out(message: &str) -> (&str, Option<&str>) {
+    match message.split_once(WRITTEN_OUT) {
+        Some((m, w)) => (m, Some(w)),
+        None => (message, None),
     }
 }
 

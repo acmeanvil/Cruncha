@@ -126,9 +126,14 @@ fn result_view(r: &CellResult) -> ResultView {
     let single = r.values.len() == 1;
     ResultView {
         text: r.text.clone(),
+        // An implied product (ADR-0035): agents get the calc written out with the error.
         error: r
             .error
             .clone()
+            .map(|e| match &r.written_out {
+                Some(w) => format!("{e} Written out: {w}"),
+                None => e,
+            })
             .or_else(|| r.python.as_ref().and_then(|p| p.error.as_ref()).map(|e| format!("{}: {}", e.kind, e.message))),
         warnings: r.warnings.clone(),
         check: r.check,

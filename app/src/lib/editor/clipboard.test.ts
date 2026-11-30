@@ -43,7 +43,7 @@ const A = () =>
   editor(
     [
       cell("P", "prose", "a0", bold),
-      cell("C", "calc", "a1", "M = w L^2 / 8 = ?? kip·ft", { description: "Midspan moment" }),
+      cell("C", "calc", "a1", "M = w × L^2 / 8 = ?? kip·ft", { description: "Midspan moment" }),
       cell("Y", "python", "a2", "x = np.linspace(0, L, 50)\nmoment = w * x"),
     ],
     "document:DOC_A@v7",
@@ -136,9 +136,9 @@ test("the plain-text copy: one cell is its source; more is Markdown with fenced 
   const a = A();
   const calcPos = a.state.doc.child(0).nodeSize;
   const calcOnly = a.state.doc.slice(calcPos, calcPos + a.state.doc.child(1).nodeSize);
-  expect(a.serializeForClipboard(calcOnly).text).toBe("M = w L^2 / 8 = ?? kip·ft");
+  expect(a.serializeForClipboard(calcOnly).text).toBe("M = w × L^2 / 8 = ?? kip·ft");
   const all = a.serializeForClipboard(a.state.doc.slice(0, a.state.doc.content.size)).text;
-  expect(all).toBe("plain bold\n\n```calc\nM = w L^2 / 8 = ?? kip·ft\n```\n\n```python\nx = np.linspace(0, L, 50)\nmoment = w * x\n```");
+  expect(all).toBe("plain bold\n\n```calc\nM = w × L^2 / 8 = ?? kip·ft\n```\n\n```python\nx = np.linspace(0, L, 50)\nmoment = w * x\n```");
 });
 
 test("moving a cell by dragging within a document isn't an import", () => {
@@ -173,13 +173,13 @@ test("the cells a paste holds, and the paste rebuilt with renamed or left-out ce
   const p = a.state.doc.child(0);
   const slice = TextSelection.create(a.state.doc, p.nodeSize - 5, a.state.doc.content.size).content();
   expect(pastedCells(slice)).toEqual([
-    { kind: "calc", source: "M = w L^2 / 8 = ?? kip·ft" },
+    { kind: "calc", source: "M = w × L^2 / 8 = ?? kip·ft" },
     { kind: "python", source: "x = np.linspace(0, L, 50)\nmoment = w * x" },
   ]);
-  const out = withSources(slice, ["M2 = w L^2 / 8 = ?? kip·ft", null]);
+  const out = withSources(slice, ["M2 = w × L^2 / 8 = ?? kip·ft", null]);
   const types: string[] = [];
   out.content.forEach((n) => types.push(n.type.name));
   expect(types).toEqual(["paragraph", "calc"]);
-  expect(out.content.child(1).attrs.source).toBe("M2 = w L^2 / 8 = ?? kip·ft");
+  expect(out.content.child(1).attrs.source).toBe("M2 = w × L^2 / 8 = ?? kip·ft");
   expect(out.content.child(1).attrs.cellAttrs).toBe('{"description":"Midspan moment"}');
 });

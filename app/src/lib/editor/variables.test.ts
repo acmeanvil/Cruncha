@@ -18,7 +18,7 @@ const cells = [
   cell("L", "calc", "a1", "L = 24ft", { display: "?", description: "Span" }),
   cell("W", "calc", "a2", "w = 1.5kip/ft"),
   cell("H2", "prose", "a3", heading("Moment")),
-  cell("M", "calc", "a4", "M = w L^2 / 8 = ?? kip·ft", { description: "Midspan moment" }),
+  cell("M", "calc", "a4", "M = w × L^2 / 8 = ?? kip·ft", { description: "Midspan moment" }),
   cell("T", "calc", "a5", "@test M < 150kip·ft"),
   cell("PY", "python", "a6", "x = 2"),
 ];

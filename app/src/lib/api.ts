@@ -533,6 +533,8 @@ export interface CellResult {
   python?: PyView | null;
   /** `@test` calcs that evaluated: whether the check holds. */
   check?: boolean | null;
+  /** A calc with an implied product (ADR-0035): the calc written out with its operators. */
+  writtenOut?: string;
 }
 
 export type PyState =

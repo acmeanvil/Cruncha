@@ -37,7 +37,7 @@ function themed(tex: string): string {
   return tex.replaceAll("\\textcolor{#0000ff}", `\\textcolor{${echo}}`).replaceAll("\\textcolor{firebrick}", `\\textcolor{${danger}}`);
 }
 
-function sourceWithError(el: HTMLElement, source: string, message: string) {
+function sourceWithError(el: HTMLElement, source: string, message: string, writtenOut?: string) {
   const code = document.createElement("code");
   code.className = "calc-source";
   code.textContent = source;
@@ -45,6 +45,16 @@ function sourceWithError(el: HTMLElement, source: string, message: string) {
   err.className = "calc-error";
   err.textContent = message;
   el.append(code, err);
+  if (writtenOut) {
+    // Cruncha has no implied multiplication (ADR-0035): the calc with its operators.
+    const w = document.createElement("div");
+    w.className = "calc-written-out";
+    w.append("Written out: ");
+    const c = document.createElement("code");
+    c.textContent = writtenOut;
+    w.append(c);
+    el.append(w);
+  }
 }
 
 function appendDescription(el: HTMLElement, description: string) {
@@ -75,7 +85,7 @@ export function renderMath(el: HTMLElement, r: CellResult | undefined, source: s
   }
   if (!r.tex) {
     // Blocked before evaluation (malformed, a duplicate name, a cycle, …).
-    sourceWithError(el, source, r.error!);
+    sourceWithError(el, source, r.error!, r.writtenOut);
   } else {
     try {
       // Temml emits MathML markup; it never passes raw HTML through (trust is off).

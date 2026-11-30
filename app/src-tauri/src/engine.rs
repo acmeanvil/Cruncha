@@ -91,6 +91,16 @@ pub struct CellResult {
     /// REP-2), never as an ordinary calc; the editor shows the same text as its error or warning.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub not_calculated: Option<String>,
+    /// For a calc with an implied product (ADR-0035): the calc written out with its operators,
+    /// keeping the value it had, shown under the error (and printed by the report).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub written_out: Option<String>,
+}
+
+/// A prepare error as the cell's error and, for an implied product, its written-out form.
+fn prepare_error(e: &str) -> (Option<String>, Option<String>) {
+    let (m, w) = cruncha_eval::split_written_out(e);
+    (Some(m.to_owned()), w.map(str::to_owned))
 }
 
 /// A `@test` (or `@@test`) calc: its result is a check.
@@ -102,7 +112,7 @@ pub fn is_test(source: &str) -> bool {
 /// The error for a `@test` whose expression isn't a comparison (REP-7): it evaluated, but there
 /// is nothing to pass or fail.
 pub const TEST_NEEDS_COMPARISON: &str =
-    "a test needs a comparison that is true or false, e.g. @test M_u ≤ φ M_n";
+    "a test needs a comparison that is true or false, e.g. @test M_u ≤ φ × M_n";
 
 /// One variable's value, for the variable browser.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -1210,7 +1220,7 @@ impl Engine {
             let stmt = match self.prepare(source) {
                 Ok(s) => s.clone(),
                 Err(e) => {
-                    result.error = Some(e.clone());
+                    (result.error, result.written_out) = prepare_error(e);
                     out.insert(id.clone(), result);
                     continue;
                 }
@@ -1544,10 +1554,8 @@ impl Engine {
         let stmt = match self.prepare(source) {
             Ok(s) => s.clone(),
             Err(e) => {
-                return CellResult {
-                    error: Some(e.clone()),
-                    ..CellResult::default()
-                };
+                let (error, written_out) = prepare_error(e);
+                return CellResult { error, written_out, ..CellResult::default() };
             }
         };
         let o = cruncha_eval::evaluate(&stmt, &self.vars, &self.opts);
