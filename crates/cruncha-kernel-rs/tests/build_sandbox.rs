@@ -238,4 +238,23 @@ async fn the_linker_starts_in_the_build_sandbox() {
     let o = rules.command(std::path::Path::new("/bin/sh"), None, &[]).unwrap().arg("-c").arg(format!("{} --version; echo rc=$?", linker.display())).output().await.unwrap();
     println!("second hop: {o:?}");
     assert!(String::from_utf8_lossy(&o.stdout).contains("rc=0"), "{o:?}");
+    // By PATH, as rustc names it.
+    let path = format!("PATH={}:/usr/bin:/bin", bin.display());
+    let o = rules.command(std::path::Path::new("/usr/bin/env"), None, &[]).unwrap().args([path.as_str(), "wasm-component-ld", "--version"]).output().await.unwrap();
+    println!("env by PATH: {o:?}");
+    // rustc itself, linking a tiny module, with the linker by name and by path.
+    let src = out.path().join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(src.join("lib.rs"), "#[unsafe(no_mangle)] pub extern \"C\" fn f() -> i32 { 1 }\n").unwrap();
+    for linker_arg in [None, Some(format!("linker={}", linker.display()))] {
+        let rules = Rules { read: vec![src.clone()], exec: vec![sysroot.clone()], write: vec![out.path().join("o"), out.path().join("t")] };
+        let t = out.path().join("t");
+        let mut c = rules.command(&rustc, None, &[("TMPDIR", t.as_os_str())]).unwrap();
+        c.args(["--crate-type", "cdylib", "--target", "wasm32-wasip2", "--out-dir"]).arg(out.path().join("o")).arg(src.join("lib.rs"));
+        if let Some(l) = &linker_arg {
+            c.args(["-C", l]);
+        }
+        let o = c.output().await.unwrap();
+        println!("rustc ({linker_arg:?}): {} {}", o.status, String::from_utf8_lossy(&o.stderr).chars().take(1500).collect::<String>());
+    }
 }
