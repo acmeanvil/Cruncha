@@ -93,8 +93,7 @@ impl LogIndexStore {
         let generic = |e: std::io::Error| deltalake::logstore::object_store::Error::Generic { store: "LogIndexStore", source: Box::new(e) };
         tokio::task::spawn_blocking(move || -> std::io::Result<()> {
             if let Some(f) = file {
-                // Opened for writing: Windows flushes only a handle that may write.
-                crate::durable::flush(&std::fs::OpenOptions::new().write(true).open(f)?)?;
+                crate::durable::flush_path(&f)?;
             }
             for d in dirs {
                 crate::durable::sync_dir(&d)?;
