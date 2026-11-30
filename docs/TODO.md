@@ -25,7 +25,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
 | 0038 | The owner checks the list in ADR-0032's Progress | Not started | ADR-0038 accepted 2026-11-30; "Run code" and unread code: ADR-0042 |
 | 0038 | 8. The Windows run of Stop and trust on CI | Not started | |
-| 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). `login_path`'s test waits 4 s for the login shell and fails under load (reported by five agents): make it not depend on the machine's speed. `build_sandbox::sessions_build_the_same_cell_at_once` failed once on a cold prelude; a per-kind frame cap and read deadline for the worker protocol; a "starting Python" state |
+| 0032 | Package 10 (left over). SBX-7's remainder: a cell can tell whether a path exists, and read the host name; stored result rows are read whole into memory before they are cut; an idle-CPU kill shows only in the debug log; the app's Python-cell tests skip on Windows CI (they look for the environment only at `default_base()`) | Not started | |
 | 0032 | Package 11 (left over). Confirm the reopen-after-close fix on Linux CI; the 1,000-step store model run (`CRUNCHA_STORE_MODEL_STEPS=250`); flush the checkpoint a prune writes | **Partial** | Built and tested (d07b1ed) |
 | 0041 | 5. The owner checks the CJK font download and a CJK report in the running app | Not started | Tests never fetch the real file |
 | 0041 | 6. A document or house-style language that picks the CJK face | Not started | Later |
