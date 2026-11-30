@@ -1,13 +1,13 @@
 ---
 name: cruncha-history
-description: Use a Cruncha document's version history, which is kept automatically because every change is committed with no Save step. Covers listing versions and who made them (human, AI, CLI), diffing versions or tags, explaining what changed since a revision and which results moved, and proposing a rollback. Use it for questions like "what changed since rev A?", "who changed this load?", or "undo yesterday's edits".
+description: Use a Cruncha document's version history, which is kept automatically because every change is committed with no Save step. Covers listing versions and who made them, what changed since a version, explaining what changed since a revision and which results moved, and proposing a rollback. Use it for questions like "what changed since rev A?", "who changed this load?", or "undo yesterday's edits".
 ---
 
 # Document history
 
 Every change to a Cruncha document is an atomic, versioned commit (ADR-0003):
 - Versions are numbered `0, 1, 2…`.
-- Each records its **actor** (`user:<name>`, `ai:<session>`, `cli`), a message, a timestamp, and a kind (`edit`, `restore`, `maintenance`).
+- Each records its **actor** (`user:<name>`), a message, a timestamp, and a kind (`create`, `edit`, `restore`, `maintenance`). Agents never commit: an accepted proposal is the engineer's commit, and its message names the proposal.
 - **Snapshots** (tags, or refs, in the store) name known-good versions between major changes, such as "Checked" or "Rev A, issued for review", with an optional note. Users take them from the History panel. Snapshot names are unique within a document. A snapshot is the natural baseline for "what changed since…?". Snapshots are also the **revisions** on a report's cover (name, date, note, who took it), oldest first, so short names like `A`, `B`, `IFC` read well there. Any snapshot or past version can be printed again (Export report… while viewing it): it uses that version's cells, title block and stored Python results, lists only the snapshots taken up to it, and runs nothing, so the same version gives the same PDF.
 
 History is never rewritten:
@@ -18,22 +18,22 @@ History is never rewritten:
 
 ## Tools
 
-- `history(cell_id?, since?)`: the version list, or the versions that touched one cell. A last line says how much was archived, if anything.
+- `history(cell_id?, since?)`: the version list, newest first, or the versions that touched one cell. With `since` (a version number), also the cells that changed from that version to the latest, with their sources before and after. A last line says how much was archived, if anything.
 - `history(archived: true, cell_id?)`: the archive: snapshots kept from removed history, and the save log (newest first; with `cell_id`, the saves that changed that cell).
 - `read_doc(snapshot: "Rev A")`: the document as it was at a snapshot, archived or not, read-only, with its results. Edits are still proposed against the latest version.
-- `history(diff: {from, to})`: per-cell changes (added, removed, modified), with source and result diffs. `from` and `to` can be version numbers or tag names.
+- There is no diff between two arbitrary versions or tags yet: use `history(since: v)` with a snapshot's version (from `history()`), and `read_doc(snapshot: …)` for the snapshot's results.
 - *(Planned, not available yet)* `propose_edit(restore: version | snapshot)`: proposes a rollback as a normal proposal, which the user accepts. For now, tell the user which version or snapshot to restore from the History tab. Restoring adds a new version with the old content (message "restore to version *v*" or "restore to “*name*”").
 - Agents don't take snapshots: a snapshot asserts that a human considers the version good. Suggest one when a check is complete instead.
 
 ## Answering "what changed?"
 
 1. Resolve the baseline: a tag name, a date (the latest version at or before it), or "my last session".
-2. Diff the baseline against the current version.
+2. `history(since: <its version>)` for the changed cells, and `read_doc(snapshot: …)` beside `read_doc()` for the results.
 3. Report in this order:
    1. **Changed inputs.** Old → new value, with the actor and version.
    2. **Results that moved.** Old → new, with the percentage change. Lead with those that affect `@test`s, and any test that changed between pass and fail.
    3. Structural changes (cells added or removed), and prose edits (summarized).
-4. Point out changes by `ai:*` actors that are still `ai:proposed`.
+4. Point out cells that came from accepted AI proposals (`ai:accepted`), and open proposals that would change the result (`proposals()`).
 
 ## Rollback
 

@@ -2,7 +2,7 @@
 
 An open-source, AI-enabled engineering calculation worksheet: a Mathcad replacement built on Rust and Python.
 
-Status: research and design. See [docs/research/01-landscape-survey.md](docs/research/01-landscape-survey.md).
+Status: early, not released. A desktop app (Tauri) with unit-aware calcs, Python and Rust cells, versioned documents, PDF reports, templates and agents exists; see [CLAUDE.md](CLAUDE.md) for what is built and how to run it, [docs/CHANGES.md](docs/CHANGES.md) for what changed, and [docs/research/01-landscape-survey.md](docs/research/01-landscape-survey.md) and [docs/adr/](docs/adr/) for why.
 
 ## License
 

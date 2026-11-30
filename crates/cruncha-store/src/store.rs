@@ -10,6 +10,7 @@
 //! ├── pins/          Delta table: copies of named versions whose history was pruned (ADR-0011;
 //! │                  created by the first prune that needs it)
 //! ├── blobs/         large cell sources, zstd-compressed, named by SHA-256 (ADR-0013)
+//! ├── assets/        images as they were imported, named by SHA-256 (ADR-0031; format 7)
 //! ├── proposals/     Delta table: agents' proposed changes and their decisions (ADR-0016;
 //! │                  created by the first proposal)
 //! ├── results/       Delta table: stored runs of code cells, keyed by their inputs (ADR-0018;
@@ -18,10 +19,13 @@
 //!                    (ADR-0023; created by the first one)
 //! ```
 //!
-//! Every [`Store::commit`] is one atomic Delta transaction, so there is no "save": a crash
-//! loses at most the changes not yet handed to `commit`.
+//! Every [`Store::commit`] is one atomic Delta transaction, so there is no "save": a killed
+//! process loses at most the changes not yet handed to `commit` (`tests/crash.rs`). Every write
+//! is flushed (`durable.rs`), so a power cut may lose the last commits on macOS, whose flush is a
+//! barrier, but never leaves a commit whose files are missing (not testable here: no test cuts
+//! the power).
 //!
-//! `doc/` layout (format 2, ADR-0010): a commit appends only the changed cells' rows, tagged
+//! `doc/` layout (ADR-0010; format 2 and later): a commit appends only the changed cells' rows, tagged
 //! with `rev` (the Delta version being written) and a `deleted` tombstone flag. Reading any
 //! version reduces the log to the highest-`rev` row per cell. Every [`DEFAULT_SQUASH_EVERY`]
 //! commits the table is *squashed* (overwritten with just the current rows) to keep reads
@@ -29,6 +33,7 @@
 //!
 //! Large sources are out of line (format 3, ADR-0013): a row stores `source_hash` and the
 //! text lives once in `blobs/`, so squashes, restores and pins don't copy it again.
+//! A row also lists the assets (images) it uses in its `assets` column (format 7, ADR-0031).
 //!
 //! History is kept forever unless the document has a retention policy (ADR-0011), and even then
 //! only [`Store::prune`] deletes anything, only after new edits, and never by the calendar.

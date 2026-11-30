@@ -65,7 +65,7 @@ Some templates are **tables**: a standard's size table, such as hex cap screws (
     2. one calc per column the row has a value for (`s_max = 13 mm`), with the column's name as its description;
     3. the template's own cells, if any. A pipe table adds the inside diameter, areas, I, J, section moduli and radius of gyration.
   - The proposal's message is `Insert template <title> <version>: <row>` followed by yours.
-- **Values are the standard's, as printed:** lengths in the table's unit (inches or millimetres; EN section properties in cm, cm², cm⁴), stresses in ksi or MPa, percentages with `%`. An AISC shape's `W` is its nominal weight in lbf/ft; an EN section's `G` is its mass in kg/m. Threads per inch (`n_UNC`) are plain numbers. Quote the row and the source line when you use a value.
+- **Values are the standard's, as printed,** except the EN I, H and channel shapes' radii of gyration (`i_y`, `i_z`), which the catalogue prints to one decimal and the table computes as √(I/A) from the row's own I and A (ADR-0032 TPL-1). Lengths are in the table's unit (inches or millimetres; EN section properties in cm, cm², cm⁴), stresses in ksi or MPa, percentages with `%`. An AISC shape's `W` is its nominal weight in lbf/ft; an EN section's `G` is its mass in kg/m. Threads per inch (`n_UNC`) are plain numbers. Quote the row and the source line when you use a value.
 - **Clashes:** the column names are short (`d`, `P`, `F`), so a second part often clashes with the first. Give a `suffix` (`"nut"`), or rename as for any template (`rename: {"d": "d_nut"}`).
 - A bolt grade's strengths (`S_p`, `S_y`, `S_(ut,min)`) are minimums from its specification. Say which grade and size range you picked.
 
@@ -73,12 +73,12 @@ You can't save templates or snippets to a library, edit them, or delete them: th
 
 ## The file format
 
-An abridged, LRFD-only version of the built-in bolt template (the real one, version 1.1.0, also does ASD, with `R_(a,nv)` and an `LRFD = 1_` input):
+A shortened, LRFD-only version of the built-in bolt template (the real one, `structural.bolts.shearTension` 1.1.0, also does ASD and has more cases). It is complete: `crates/cruncha-templates/tests/skill_example.rs` validates it and runs its cases.
 
 ````markdown
 +++
 cruncha-template = 1
-id = "structural.bolts.shearTension"     # dotted, stable: documents' provenance points to it
+id = "example.bolts.shearTensionLrfd"     # dotted, stable: documents' provenance points to it
 version = "1.0.0"                         # major.minor.patch
 title = "Bolt shear and tension, AISC 360 (LRFD)"
 summary = "Design shear and tension strength of one bolt, and tension reduced by shear."
@@ -86,19 +86,28 @@ category = ["Structural engineering", "Connections"]
 tags = ["bolt", "AISC 360", "LRFD"]
 license = "GPL-3.0-or-later"
 inputs = ["d_b", "n_s", "F_nv", "F_nt", "V_u", "T_u"]
-outputs = ["A_b", "ϕR_nv", "ϕR_nt"]
+outputs = ["A_b", "ϕR_nv", "ϕR_nt", "f_rv", "F_nt′", "ϕR_ntc"]
 
 [[references]]
 work = "ANSI/AISC 360-22 Specification for Structural Steel Buildings"
 edition = "2022"
-locator = "Sec. J3.7, Eq. J3-1; Table J3.2"
+locator = "Sec. J3.7, Eq. J3-1; J3.8, Eqs. J3-2, J3-3a; Table J3.2"
 
 [[tests]]
-name = "3/4 in. A325-N, single shear"
-source = "By hand: A_b = π 0.75²/4 = 0.4418 in², ϕR_nv = 0.75 × 54 × 0.4418 = 17.89 kips"
-inputs = { d_b = "0.75 in", F_nv = "54 ksi" }
-expect = { A_b = "0.4418 in²", "ϕR_nv" = "17.89 kips" }
-tolerance = "0.1%"
+name = "3/4 in. Group 120, threads included (N)"
+source = "AISC Manual 15th Tables 7-1 and 7-2, 3/4 in. Group A: ϕr_n 17.9 kips single shear N, 29.8 kips tension"
+basis = "table"
+inputs = { d_b = "0.75 in", F_nv = "54 ksi", F_nt = "90 ksi" }
+expect = { "ϕR_nv" = "17.9 kips", "ϕR_nt" = "29.8 kips" }
+tolerance = "0.3%"
+checks = "pass"
+
+[[tests]]
+name = "Combined tension and shear at f_rv = 20 ksi"
+source = "By hand: A_b = π × 0.75²/4 = 0.44179 in²; F′nt = 1.3 × 90 − 90 / (0.75 × 54) × 20 = 72.556 ksi; ϕR_ntc = 0.75 × 72.556 × 0.44179 = 24.04 kips"
+inputs = { V_u = "8.83573 kips" }
+expect = { A_b = "0.44179 in²", f_rv = "20 ksi", "F_nt′" = "72.556 ksi", "ϕR_ntc" = "24.04 kips" }
+tolerance = "0.05%"
 checks = "pass"
 +++
 
@@ -110,21 +119,60 @@ Prose is ordinary Markdown: one paragraph, heading, list or quote per cell.
 d_b = 0.75 in_
 ```
 
+```calc {description="Shear planes through the bolt"}
+n_s = 1_
+```
+
+```calc {description="Nominal shear stress, AISC 360 Table J3.2"}
+F_nv = 54 ksi_
+```
+
+```calc {description="Nominal tensile stress, AISC 360 Table J3.2"}
+F_nt = 90 ksi_
+```
+
+```calc {description="Required shear on the bolt (factored)"}
+V_u = 5 kips_
+```
+
+```calc {description="Required tension on the bolt (factored)"}
+T_u = 10 kips_
+```
+
+```calc {description="Resistance factor (J3.7, J3.8)"}
+ϕ = 0.75
+```
+
 ```calc {description="Nominal unthreaded body area"}
 A_b = π × d_b^2 / 4 = ?? in²
 ```
 
 ```calc
+> Design shear strength, Eq. J3-1
+ϕR_nv = ϕ × F_nv × A_b × n_s = ?? kips
+> Design tensile strength, Eq. J3-1
+ϕR_nt = ϕ × F_nt × A_b = ?? kips
+```
+
+```calc
 > Required shear stress
 f_rv = V_u / (A_b × n_s) = ?? ksi
+> Tensile stress reduced for shear, Eq. J3-3a
+F_nt′ = min(1.3 × F_nt - F_nt / (ϕ × F_nv) × f_rv, F_nt) = ?? ksi
 > Design tensile strength with shear, Eq. J3-2
 ϕR_ntc = ϕ × F_nt′ × A_b = ?? kips
 ```
 
-```python {description="Darcy friction factor (Colebrook)"}
-f = brentq(lambda x: …, 1e-4, 1.0)
+```calc
+@test V_u ≤ ϕR_nv
+```
+
+```calc
+@test T_u ≤ ϕR_ntc
 ```
 ````
+
+A Python or Rust cell is a `python` or `rust` fence, with the same optional description: ```` ```python {description="Darcy friction factor (Colebrook)"} ````.
 
 ### Front matter (the manifest)
 

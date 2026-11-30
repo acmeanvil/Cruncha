@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Rust cells (ADR-0006; spike S5): a cell is a small crate built with Cruncha's own Rust
 //! toolchain for `wasm32-wasip2`, and run as a WebAssembly component in wasmtime with an
-//! empty WASI context: no files, no network, no environment, no clock beyond a monotonic one whose sleeps ■ Stop ends (ADR-0038).
+//! empty WASI context: no files, no network, no environment. The clocks and random numbers are
+//! wasmtime's defaults (the host's wall clock; a cell can read the time), except the monotonic
+//! clock, whose sleeps ■ Stop ends (ADR-0038).
 //!
 //! - [`Toolchain`] finds the toolchain (rustup home under the app's data, with the
 //!   `wasm32-wasip2` target); [`build::Builder`] builds the prelude once into a shared target

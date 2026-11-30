@@ -107,4 +107,4 @@ Both decisions trade a little convenience for a reading and a run that can't sur
 2. [x] §1: "Make multiplication and function calls explicit" (label, commit message; `session.rs` test).
 3. [x] §1: the repository converted with the tool (nothing to convert outside the tests); differences doc, skill, function reference.
 4. [x] §2: run-all skips and lists unvetted cells; `Prefs.run_code_runs_new_code` with its warning and confirmation; `trust_tests.rs` and `App.trust.test.ts`.
-5. [ ] The release note says that Run code no longer runs new or changed code by default, and the command's new name.
+5. [x] The release note says that Run code no longer runs new or changed code by default, and the command's new name. *(2026-11-30: `docs/CHANGES.md`, the first entry.)*

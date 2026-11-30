@@ -9,7 +9,7 @@ You are the second set of eyes. **Report findings; don't fix silently.** Fixes a
 
 ## Procedure
 
-1. **Read and run.** Use `read_doc`, then `run()` so every result is current, then `check()` for the automatic findings: unit errors, names used before they're defined, unfilled placeholders, failing tests and cycles.
+1. **Read and run.** Use `read_doc`, then `run()` for every current result (it doesn't run code: a code cell not yet run is reported as not calculated, which is itself a finding), then `check()` for the automatic findings: errors (unit mismatches, duplicate names, cycles), failing tests, cells not calculated, names used before they're defined, unfilled placeholders.
 2. **Inventory the inputs.** List every input cell: its value, unit, and stated source. Flag:
    - values with no source;
    - placeholders (`_`) still present;
@@ -17,14 +17,14 @@ You are the second set of eyes. **Report findings; don't fix silently.** Fixes a
 3. **Check the assumptions in the prose.** Support conditions, load combinations, code edition, units system, and load paths. Flag missing or contradictory assumptions.
 4. **Trace the governing result.** For each `@test` and each key result, `explain(cell_id)` and follow its dependencies back to the inputs. Confirm that the formula matches the cited clause.
 5. **Re-derive independently.** For the most important results, compute them a second way in a **scratch proposal**:
-   - a SymPy derivation;
+   - a SymPy derivation (in a Python cell);
    - an alternative formula;
    - a hand-check simplification;
    - or a Python cross-check.
 
    Compare the engine results. A disagreement beyond rounding is a finding. Never quote your own arithmetic as the check; run it.
 6. **Coverage.** Every acceptance criterion should be an `@test`. Missing tests are findings.
-7. **Provenance.** Count results that depend on cells still marked `ai:proposed` or `imported`, and list them. They need human acceptance before the document is issued.
+7. **Provenance.** Count results that depend on cells marked `ai:accepted` or `imported`, and list them, with any open proposals (`proposals()`). They need a human's review before the document is issued.
 
 ## Findings format
 

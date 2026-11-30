@@ -41,4 +41,26 @@ start of its fix. They were written against scratch copies of the repository, so
 - Paths in the reports that start `<copy A>`, `<copy B>` or `<review scratch>` were the reviewers'
   scratch folders; `docs/adr/0032/repro/a` and `…/b` are where their work folders' sources are now.
 
-[`briefs/`](briefs/) has what each reviewer was asked.
+### Which reproductions became tests
+
+The fix packages turned most reproductions into the crates' and the app's own tests, which now
+assert the fixed behaviour; run those, not the files here. `repro/` is the record of what the
+reviewers ran against 828c1cc, where these scripts and tests fail as reported.
+
+| Reproduction | Now kept by |
+| --- | --- |
+| `a/in-tree/crates/cruncha-store/tests/review_a_cases.rs`, `review_a_model.rs` | the same files in `crates/cruncha-store/tests/` (package 11) |
+| `a/in-tree/app/src-tauri/src/review_a.rs` (ENG-1 to ENG-3) | `app/src-tauri/src/code_cell_tests.rs` (package 6) |
+| `a/calc/findings.txt` through `a/probe-calc` (EVAL, UNIT) | `crates/cruncha-eval/tests/numbers.rs`, `functions.rs`, `units_of_builtins.rs`, `reference.rs`; `crates/cruncha-units/tests/conversions.rs` (packages 3 to 5) |
+| `a/a4/en_radii.py` (TPL-1) | `crates/cruncha-templates/tests/table.rs` `the_en_tables_compute_their_radii_of_gyration` (package 13) |
+| `b/in-tree/app/src/reviewb/tabswitch`, `closetab`, `asyncinsert` | `app/src/App.saving.test.ts` (package 1) |
+| `b/in-tree/app/src/reviewb/calcopen` | `app/src/App.leaving.test.ts` (package 2) |
+| `b/in-tree/app/src/reviewb/roundtrip`, `scale`, `figures` | `app/src/lib/editor/roundtrip.test.ts`, `scale.test.ts`, `figures.test.ts` (packages 15, 10) |
+| `b/in-tree/app/src-tauri/src/reviewb_tests.rs` | `trust_tests.rs`, `stop_tests.rs` (package 9), `agent_tests.rs` (package 14), `session.rs`'s commit tests (package 1) |
+| `b/probes/sbx` | `crates/cruncha-kernel-py/tests/escape.rs`, `limits.rs` (package 10) |
+| `b/probes/rustcell` | `crates/cruncha-kernel-rs/tests/build_sandbox.rs` (package 8) |
+| `b/probes/guard` | `crates/cruncha-mcp/tests/http.rs` (package 14) |
+
+Not carried over: `b/in-tree/app/src/reviewb/imagemath.test.ts` (property tests of the image maths, which held), `b/proseprobe` and `a/eng/worker_store.py` (the worker half of ENG-1, covered by the worker's own tests in `python/tests/test_worker.py`).
+
+[`briefs/`](briefs/) has what each reviewer was asked; `briefs/brief-fix.md` is what each fix agent was asked.

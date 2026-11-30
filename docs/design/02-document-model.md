@@ -2,6 +2,8 @@
 
 *Status: proposal, 2026-11-18. Builds on [01-landscape-survey](../research/01-landscape-survey.md). The Hurmet references come from reading its source at commit `87f30ed` (MIT).*
 
+*Much of this is still design. Where the built code differs, an **As built** note says so (checked 2026-11-30, ADR-0032 package 16); the ADRs are the record of each decision.*
+
 ## 0. Goal
 
 A modern, AI-forward **calculation and report tool**: Mathcad's live, readable, unit-aware math in one document with Jupyter-style **Python and Rust code blocks** (NumPy, SciPy, Polars and so on). Everything lives in a single reactive dependency graph, and storage is **versioned and continuous, with no Save button**. Hurmet's document model is our starting point.
@@ -20,7 +22,7 @@ Hurmet is a ProseMirror rich-text editor with inline calculation cells.
 | **Display selectors** `?` (full plus blue echo), `%` (no echo), `@` (result only), `!` (hidden) | **Keep** | The "blue echo" with substituted values is what makes a calc reviewable. |
 | **Dual-value quantities** (`{plain, inBaseUnits}`; a doubled selector means unit-aware) | **Change** | This means `2 × L = ?` and `2 × L = ??` give different numbers for the same variable, which is a trap. **Cruncha is always unit-aware**, and a selector controls display only. |
 | **8-dimension unit vector plus factor and gauge; about 541 units; currency as a dimension** | **Keep the design, port the data** | Fix the known defects found in Hurmet (both fixed in the port): the ℉ gauge is 459 instead of 459.67, and one `Å` entry has the wrong exponent array length. Merge the unit table with Numbat's and qalculate's. |
-| **Exact rationals** (BigInt) for `+ − × ÷` and integer powers | **Keep** | Transcendental functions fall back to f64, as in Hurmet. We also normalize after `×` and `÷`. |
+| **Exact rationals** (BigInt) for `+ − × ÷` and integer powers | **Keep** | Transcendental functions fall back to f64, as in Hurmet. We also normalize after `×` and `÷` (**as built:** not yet; fractions grow unreduced, an open ADR-0025 item). |
 | **Data frames with a units row**, row keys, `df.col` and `df["row","col"]` access | **Keep the semantics, replace the storage** | We back them with Polars/Arrow, not raw string columns, and accept CSV, Parquet and Delta as well as TSV. |
 | **User functions** (`function … end`, hoisted, pure) | **Keep** | They are pure, so they are safe to call from anywhere. Python and Rust functions join the same namespace. |
 | **`@test` assertions and `_` placeholders** | **Keep** | Assertions are a basis for CI. Placeholders mark template inputs. |
@@ -61,6 +63,8 @@ Document
      └─ page       page break, header and footer regions, TOC
 ```
 
+**As built:** the kinds are `prose` (paragraph, heading, list, quote, rule, page break (ADR-0028), image and image row (ADR-0031); no inline calcs), `calc`, `python`, `rust`, `tex` and the hidden `meta` cell. The store's schema also names `data`, `plot`, `drawing`, `test` and `page`, but nothing makes them (`@test` is a calc; a page break is prose).
+
 Each cell record:
 
 ```text
@@ -68,11 +72,13 @@ id, kind, order_key, parent_id (for inline cells), source (text), display (selec
 format, unit), defines[] (names), reads[] (names), provenance, created/modified (by actor)
 ```
 
+**As built** (`cruncha-store` `Cell`): the display is part of the source; a cell also has `attrs` (JSON: a calc's description, a prose block's attributes) and `assets` (the images it uses).
+
 A calc's **description** (`attrs.description`, one line of text) says what the quantity it defines is. It is not part of the statement, so it never affects a result. It is shown beside the typeset calc and in the variable browser (a sidebar list of every defined name with its value, description, section and users, searchable and sortable).
 
 **Results are not part of the document.** Results live in a separate results table keyed by `(cell_id, input_hash)` (§5.2).
 
-**Provenance**, per cell: `human` | `ai:proposed` | `ai:accepted(by, at)` | `imported(source)`. Reports can display it.
+**Provenance**, per cell: `human` | `ai:proposed` | `ai:accepted(by, at)` | `imported(source)`. Reports can display it. **As built:** proposals live in their own table (ADR-0016), so a stored cell is `human`, `ai:accepted` or `imported`; `ai:proposed` marks only the "if accepted" preview. A cell whose source a person changes becomes `human`.
 
 ---
 
@@ -86,15 +92,15 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
 4. **Cycles are errors**, highlighted along the whole cycle.
 5. **Invalidation compares what a cell defines before and after an edit.** Renaming `x` to `y` invalidates readers of `x`, which fixes the stale-result bug found in Hurmet.
 6. **Results are memoized** by `hash(source, input values, engine version)`. Unchanged inputs mean no re-run, even across reopening the document.
-7. **Scheduling is asynchronous, with cancellation and timeouts.** Slow Python or Rust cells don't block math cells that don't depend on them. Running cells show a spinner. Infinite loops can be killed, which Hurmet can't do.
+7. **Scheduling is asynchronous, with cancellation and timeouts.** Slow Python or Rust cells don't block math cells that don't depend on them. Running cells show a spinner. Infinite loops can be killed, which Hurmet can't do. **As built:** code cells run one at a time per document; ■ Stop interrupts and kills a cell that ignores it after 3 s (ADR-0038); a stored run stands in for an unchanged cell (ADR-0018), never for an explicit Run.
 
 > **Open decision D1:** Mathcad users often reuse names (`M` for several different checks). Rule 1 forbids that. A possible relaxation later: **section scopes**, where a heading can declare `scope` so names defined inside it are local to it. Start strict.
 
 ### 3.2 Calc cells (native Rust engine)
 
-- The parser is Hurmet-compatible (implicit multiplication, Unicode identifiers, subscripts, `20 N·m` unit parsing) and produces a typed AST. Echo templates are built from the AST, not by string surgery.
+- The parser is Hurmet-compatible (implicit multiplication, Unicode identifiers, subscripts, `20 N·m` unit parsing) and produces a typed AST. Echo templates are built from the AST, not by string surgery. **As built:** Hurmet's lexer and parser were ported (RPN, not an AST; `cruncha-lang`), and Cruncha has **no implied multiplication** and needs a function's parentheses (ADR-0035, ADR-0042); every deliberate difference is in [03-hurmet-differences](03-hurmet-differences.md).
 - Values have the type `Value = Number(Rational|f64|Complex) | Quantity(Value, Dim, display unit) | Array(ndarray of Quantity) | Frame(Polars) | Map | Tuple | String | Date | Bool | Function | Module`.
-- Built-ins cover Hurmet's set, plus solve, root, integrate, ODE and optimize, via `faer`, `argmin`, `roots` and `diffsol`.
+- Built-ins cover Hurmet's set, plus solve, root, integrate, ODE and optimize, via `faer`, `argmin`, `roots` and `diffsol`. **As built:** Hurmet's set (corrected: ADR-0022, ADR-0025, ADR-0032) on Hurmet's value model; frames are Hurmet's, not Polars; solvers are not built.
 
 ### 3.3 Python cells
 
@@ -115,15 +121,15 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
   | Frame | **`polars.DataFrame`**, with column units stored in Arrow field metadata |
   | Function | a callable (Python functions can be called from calc cells) |
 
-  Frames and arrays travel as **Arrow IPC through shared memory**, so we don't copy large data.
+  Frames and arrays travel as **Arrow IPC through shared memory**, so we don't copy large data. **As built:** values travel as `Plain` JSON over the worker's pipes (`cruncha_eval::exchange`); frame column units aren't carried, and calcs can't call Python functions yet. Each reading cell gets its own copy of a Python value (ADR-0036).
 - **Outputs:** the assigned names, plus the value of the last expression. Rich output is captured as data, never HTML: matplotlib figures as PNG, Polars tables, and interactive figures as JSON specs of allowlisted MIME types (Plotly, Vega-Lite), drawn in sandboxed frames (ADR-0017, ADR-0020).
-- **When cells run:** only in documents this computer trusts. A cell re-runs on its own when its inputs change; an edited cell waits for Run (Shift+Enter). Each cell runs in a fresh namespace holding only what it reads, and imports are local to the cell. Results are memoized by source and inputs; a slow cell can be stopped (SIGINT, then a kill).
+- **When cells run:** only code this computer approved for the document (ADR-0038: trust is bound to each cell's code hash, not to the document). A cell re-runs on its own when its inputs change; an edited, new or changed cell waits for Run (Shift+Enter), and ▶ Run code skips unapproved code (ADR-0042, Proposed). Each cell runs in a fresh namespace holding only what it reads, and imports are local to the cell. Results are memoized by source and inputs; a slow cell can be stopped (SIGINT, then a kill after 3 s). The worker is sandboxed on macOS and Windows; on Linux not yet (ADR-0040, in progress).
 - **Reproducibility:** the document records its environment (a lockfile of package versions), which is stored in the doc. *Today:* one app-wide environment from `python/requirements.lock` (hashed, installed by uv); the per-document lockfile is still to do.
 
 ### 3.4 Rust cells
 
 - **Runtime:** cells compile to **WASM (`wasm32-wasip2`) and run in `wasmtime`**. That gives us sandboxing, determinism, no native ABI problems, and the same behavior on desktop and web. Compiled modules are cached by source hash. The first compile takes seconds and later runs are instant; the UI shows a "compiling…" state.
-- **Prelude crate:** `cruncha-prelude` provides `Quantity`, `Array`, the `Frame` view (Arrow), and an `#[cruncha::export]` macro. Exported functions and statics become names in the graph:
+- **Prelude crate:** `cruncha-prelude` provides `Quantity`, `Array`, the `Frame` view (Arrow), and an `#[cruncha::export]` macro. Exported functions and statics become names in the graph (**as built:** a cell is written like a Python cell, top-level `let`s define and free names read; `Quantity` and `Plain` values, no frames or exports; ADR-0006 item 2):
 
   ```rust
   use cruncha::prelude::*;
@@ -133,12 +139,14 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
 
 - **Dependencies:** an allowlist of crates that build for WASM (nalgebra, faer, statrs, …), configured per document.
 - **Escape hatch (later):** native `cdylib` builds for heavy compute, behind an explicit "trust this document" prompt.
+- **As built:** only the prelude (no crate allowlist, no native builds). The build is confined (ADR-0037): one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources, with no environment, network or files beyond the toolchain and the cell; the cache is `cell.wasm`, compiled in memory. On Linux Rust cells don't build until ADR-0040.
 
 ### 3.5 Symbolic math
 
 - Calc cells can request symbolic results (`f'(x) = d/dx(...) = ?sym`).
 - The calls go through a `SymbolicEngine` trait. The first backend is SymPy in the Python worker, and a Giac backend comes later.
 - Results come back as ASTs, so they render and echo like any other calc.
+- **As built:** not started (ADR-0005 item 4).
 
 ---
 
@@ -150,7 +158,7 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
   - revisions are snapshots;
   - the house style is in Preferences;
   - results that weren't computed print as NOT CALCULATED.
-- **Export targets:** PDF, HTML, Markdown mirror (§5.4), DOCX (through Typst or Pandoc, later).
+- **Export targets:** PDF, HTML, Markdown mirror (§5.4), DOCX (through Typst or Pandoc, later). **As built:** PDF only.
 
 ---
 
@@ -166,6 +174,8 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
 ### 5.2 Container layout
 
 A document is a **directory**, `beam-check.cruncha/`, containing Delta tables:
+
+**As built** (container format 7; `crates/cruncha-store/src/store.rs` has the current diagram): `cruncha.json` (the manifest) and `.lock` beside the tables; `doc/` also has `assets` (the images a row uses) and `attrs`; `refs/`, `pins/`, `blobs/`, `assets/` (images only), `results/`, `archive/` and `proposals/` (ADR-0016: agents' proposals and their decisions) exist. `data/`, `env/` and `README.md` are not built.
 
 ```
 beam-check.cruncha/
@@ -192,13 +202,13 @@ beam-check.cruncha/
 
 - **Commit cadence:** a calc, Python or Rust cell commits when it is **submitted**, as in Hurmet's prompt model. Prose commits after about **1–2 s of idle** and on blur. Each commit appends only the rows that changed (ADR-0010), with large sources written once to `blobs/` (ADR-0013). A typical commit writes one Parquet file of a few KB plus one log entry.
 - **Who made each change:** every commit records `actor` (a human user, `ai:<session>`, or `cli`) in Delta's `commitInfo`. The history then answers "who changed what, and when", AI included.
-- **Small-file control:** a checkpoint every N commits, and a background `OPTIMIZE` (compaction) when the app is idle. A heavy editing session might produce a few hundred commits an hour. That's well within what Delta can handle after compaction, but **Spike S3 must measure it.**
-- **Concurrency:** a single writer per document, namely the engine process holding a lock file. The UI, the AI/MCP agents and the CLI all go **through that process**. If no engine is running, the CLI writes directly using Delta's optimistic concurrency.
+- **Small-file control:** a checkpoint every N commits, and a background `OPTIMIZE` (compaction) when the app is idle. A heavy editing session might produce a few hundred commits an hour. That's well within what Delta can handle after compaction, but **Spike S3 must measure it.** **As built** (S3, ADR-0010): no background `OPTIMIZE`; every 50 commits the commit squashes `doc/` (overwrites it with the current rows, old files kept).
+- **Concurrency:** a single writer per document, namely the engine process holding a lock file. The UI, the AI/MCP agents and the CLI all go **through that process**. If no engine is running, the CLI writes directly using Delta's optimistic concurrency. **As built:** there is no CLI, and nothing writes a container except the process holding its `.lock`.
 - **Data frames:** importing a CSV writes `data/<name>` once. Python cells that return frames write new versions. Results reference data by `(table, version)`, so a cached result is always tied to the exact data that produced it.
 
 ### 5.4 Text mirror (for git, review and AI)
 
-On idle, Cruncha regenerates `README.md` inside the container, and `cruncha export --md` writes it anywhere. It is a Hurmet-flavored Markdown that **includes results**, the way Hurmet's `〔…〕` saved results do, but with ASCII-friendly fences:
+On idle, Cruncha regenerates `README.md` inside the container, and `cruncha export --md` writes it anywhere. (**As built:** the mirror exists only as agents' `read_doc`, `cruncha-mcp` `mirror.rs`; no file or export, ADR-0003 item 4.) It is a Hurmet-flavored Markdown that **includes results**, the way Hurmet's `〔…〕` saved results do, but with ASCII-friendly fences:
 
 ````markdown
 ## Beam check
@@ -229,7 +239,7 @@ sections = pl.read_parquet("aisc_w_shapes.parquet").filter(pl.col("Zx") > Z_req)
 | Named snapshot ("Issued for review rev A") | A row in `refs` that pins `doc_version` and every `data/*` version. Taken by a person from the History panel ("Take snapshot", with a note), at the latest version; agents may suggest but not take one. The panel shows how many edits came after the newest snapshot. |
 | Diff two versions | Delta Change Data Feed / version diff on `doc`, rendered per cell (source diff plus result diff) |
 | Roll back | A **new commit** that restores the old rows ("Restore this version/snapshot" when viewing it). History is never rewritten, so a rollback can itself be undone. A snapshot whose version was pruned is restored from its pin. |
-| Branch / AI proposal | **D3:** a proposal is a set of pending rows (`doc` rows with `proposal_id`) shown as tracked changes. Accepting commits them; rejecting deletes them. We avoid full Delta branching for now. |
+| Branch / AI proposal | ~~**D3:** a proposal is a set of pending rows (`doc` rows with `proposal_id`).~~ Superseded by ADR-0016: an append-only `proposals/` table; accepting is one human commit, rejecting appends a decision row. |
 
 **Retention:** `VACUUM` deletes Parquet files older than the retention window, and that breaks time travel to versions older than it. Policy (details in ADR-0011, implemented in `Store::prune`):
 - **Retain all history by default.** Document tables are tiny, so this is cheap.
@@ -254,8 +264,8 @@ sections = pl.read_parquet("aisc_w_shapes.parquet").filter(pl.col("Zx") > Z_req)
 
 ## 6. AI-forward by construction
 
-- **Everything is addressable:** cell IDs, names, versions and data tables. Agents work through an **MCP server built into the engine** with a small set of coarse tools: `read_doc` (the text mirror with results), `propose_edit` (cells), `run`, `explain(cell)`, `check(doc)`, `history(cell)` and `query_data(sql or polars)`.
-- **The AI never writes numbers.** It writes cells; the engine computes them. AI edits arrive as proposals with `ai:proposed` provenance until a human accepts them.
+- **Everything is addressable:** cell IDs, names, versions and data tables. Agents work through an **MCP server built into the engine** with a small set of coarse tools: `read_doc` (the text mirror with results), `propose_edit` (cells), `run`, `explain(cell)`, `check(doc)`, `history(cell)` and `query_data(sql or polars)`. **As built:** `query_data` doesn't exist; the tool list is `skills/cruncha-core`'s (also `view_image`, `proposals`, `withdraw`, `documents`, `propose_copy`, `templates`, `propose_template`). `run` never runs or approves code (ADR-0042).
+- **The AI never writes numbers.** It writes cells; the engine computes them. AI edits arrive as proposals (ADR-0016's table) until a human accepts them.
 - **Checker passes:**
   - unit sanity;
   - lint for names used before they are defined;
@@ -267,6 +277,8 @@ sections = pl.read_parquet("aisc_w_shapes.parquet").filter(pl.col("Zx") > Z_req)
 ---
 
 ## 7. Code layout (proposed)
+
+**As built:** the crates are listed in `CLAUDE.md`'s Layout; `cruncha-cli` and `tests/conformance/` don't exist (Hurmet's goldens are in `cruncha-lang` and `cruncha-eval`), and `cruncha-prose`, `cruncha-templates`, `cruncha-agent` and `cruncha-acp` were added.
 
 ```
 crates/

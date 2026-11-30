@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Evaluating a document: calc and Python cells run in dependency order (`cruncha-graph`),
+//! Evaluating a document: calc, Python and Rust cells run in dependency order (`cruncha-graph`),
 //! and results are memoized by their source and input values (design 02 §3.1, rule 6), so
 //! an edit re-runs only what it affects.
 //!
 //! Calcs run here, synchronously, with `cruncha-eval`; they are always unit-aware (ADR-0007).
-//! Python cells run in the document's worker (ADR-0005), which is slow and asynchronous, so
-//! [`Engine::run`] never runs them: it returns the Python cells that are due as [`PyJob`]s,
-//! the caller (`python.rs`) runs them one at a time and [`Engine::record`]s each outcome, then
-//! calls `run` again: calcs downstream pick up the new values, and the next job is due.
+//! Code cells run in the document's Python worker (ADR-0005) or in wasmtime (Rust, ADR-0006),
+//! which is slow and asynchronous, so [`Engine::run`] never runs them: it returns the code cells
+//! that are due as [`PyJob`]s (of either kind), the caller (`python.rs`) runs them one at a time
+//! and [`Engine::record`]s each outcome, then calls `run` again: calcs downstream pick up the new
+//! values, and the next job is due.
 //!
 //! A code cell runs on its own only when the document is trusted and the cell's source has
 //! been approved ([`Engine::approve`]): its code's hash is one this computer approved for the

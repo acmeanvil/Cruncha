@@ -1,0 +1,48 @@
+# What's changed in Cruncha
+
+Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
+
+## The design-review fixes (November 2026)
+
+A review of the whole app found places where Cruncha could give a wrong number, lose an edit or run code you hadn't seen. These changes fix them. Some of them change how a calc is read, so **existing documents may need one command** (below).
+
+### How calcs are read
+
+- **Write every multiplication.** Two things side by side no longer multiply: write `w × L^2 / 8`, not `w L^2 / 8`, and `2 × h`, not `2h`. A calc written the old way shows an error that says what to write, with the calc written out in full.
+- **A function needs its parentheses:** `sin(x)`, never `sin x`. `√x` still works without them.
+- **Existing documents:** open the document and choose **File → Make multiplication and function calls explicit**. It rewrites every calc in one step, keeping every value as it was, and you can undo it from the History tab. Calcs it can't decide on (such as `2h`, which might mean two hours or two times h) are left showing their error for you to fix.
+- `-2^2` is now −4, as in mathematics (write `(-2)^2` for 4).
+- Two numbers separated by a space (`12 500`), a mixed fraction (`3 1/2`) and a comma used as a decimal point (`1,5`) are errors instead of giving an unexpected number. Write `12500`, `3 + 1/2` and `1.5`. Numbers in calcs are always typed with a dot and no thousands separators, whatever separators your results are shown with.
+- A power right after a quoted unit (`3 'm'^2`) is an error: write `(3 'm')^2` or `3 'm^2'`.
+
+### Units
+
+- **Temperatures:** two temperatures in °C or °F can no longer be added, or multiplied by a number, because the zero point would count twice. `(T_1 + T_2) / 2` now shows an error: use `mean(T_1, T_2)`. The difference of two temperatures is a temperature difference: show it in Δ°C, Δ°F or K. The same goes for gauge pressures (psig, barg).
+- **rpm and Hz:** showing a speed given in rpm in Hz (or the reverse) is an error, because the conversion would be off by 2π. Write `n / 1 'rev'` to get cycles per second.
+- **Rounding** happens in the unit you wrote: `round(5.3 'in')` is 5 in (it used to round the value in metres).
+- `min`, `max`, `sum` and `mean` of two lists work element by element; interpolation (`lerp`) keeps its units.
+- Corrected unit values: mmHg, inHg and the water columns, barg (now a gauge pressure), the dalton, the poundal and a few others. New: atm, torr, cP, cSt, St, nmi, ozf, arcmin, arcsec. If a calc used one of the corrected units, its result changes.
+
+### Python and Rust cells
+
+- **Stored code results run again once.** Results saved by an earlier version of Cruncha aren't reused as current: each code cell runs again once (after you approve its code, below) and is stored afresh.
+- **Trust is now for the code, not the document.** The first time you open each trusted document after this update, Cruncha lists its code cells once and asks before running them. After that, a cell that changes outside your own editing (in a copy someone sent back, a restored version, an accepted AI proposal) waits for you to press Run, and is listed.
+- **▶ Run code skips code you haven't approved** and lists it; press Run on a cell, or **Run them**, to approve it. A setting in Settings → Trusted documents brings back the old behaviour, with a warning.
+- **■ Stop always stops.** A cell that ignores Stop is ended after 3 seconds; Restart, closing a document and quitting never wait for a running cell.
+- Python cells no longer share one value: a cell that changes a list or array it read changes only its own copy.
+- Code cells can't reach Cruncha's own settings, keys or environment, and runaway cells (memory, disk, output) are stopped with a message saying which limit they hit. On Linux, Python cells aren't confined yet and Rust cells don't build: that is being worked on.
+
+### Reports
+
+- A version you have edited since its last snapshot prints as revision **Draft**, not as that snapshot.
+- Reports use only Cruncha's own fonts (and the fonts your report style names), so the same version prints byte for byte the same on another computer with the same report settings. Thai and emoji are included; for Chinese, Japanese and Korean, Cruncha offers to download a font the first time a report needs it. A character no font has is reported when you export.
+- A calc that couldn't be calculated prints as NOT CALCULATED with the reason, never as a pass.
+
+### Templates
+
+- **EN steel sections:** the radii of gyration (i_y, i_z) of the EN I, H and channel tables (IPE, IPN, HE, HD, HL, HP, UB, UC, UPE, UPN, PFC) are now calculated from each section's I and A. The catalogue printed them to one decimal, so some were noticeably off (IPE 80's i_z was 1.0 cm; it is 1.057 cm), a few on the unsafe side. Calcs that inserted one of these values keep the old value: insert the row again to get the new one.
+
+### Agents
+
+- Agents in the Agent panel that are programs on your computer (Claude Code, Codex, …) can no longer edit files, run commands or fetch web pages through the panel unless you allow it in Settings → Agents, and then they ask each time.
+- An agent asks before reading a document other than its own.
