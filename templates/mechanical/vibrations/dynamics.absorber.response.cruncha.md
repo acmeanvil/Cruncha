@@ -42,9 +42,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: the Lacewing Lab page's entered design, f = 0.8 and c/cc = 0.1"
-source = "By hand from Eq. 57 (a Python evaluation of the same formula): M = 200 kg, K = 2 MN/m, m = 50 kg, Ωn = 100 rad/s, k = 50 × 80² = 320 kN/m, c = 0.1 × 2 × 50 × 100 = 1000 N·s/m; at ω = Ωn, x1/xst = 2.4567432; largest over g in 0.3 to 2 is 4.9137030 (under-damped: the two peaks rise above the optimum's 3), x_peak = 1.2284257 mm, over 1 mm"
+source = "By hand from Eq. 57 (a Python evaluation of the same formula): M = 200 kg, K = 2 MN/m, m = 50 kg, Ωn = √(2e6/200) = 100 rad/s, xst = 500/2e6 m = 0.25 mm, k = 50 × 80² = 320 kN/m, c = 0.1 × 2 × 50 × 100 = 1000 N·s/m; at ω = Ωn, x1/xst = 2.4567432; largest over g in 0.3 to 2 is 4.9137030 (under-damped: the two peaks rise above the optimum's 3), x_peak = 1.2284257 mm, over 1 mm"
 inputs = { M = "200 kg", K = "2e6 N/m", m = "50 kg", P_0 = "500 N", f = "0.8", "ζ_a" = "0.1", "ω" = "100 rad/s", x_allow = "1 mm" }
-expect = { k_a = "320 kN/m", c = "1000 N·s/m", "β" = "2.4567432", x_1 = "0.6141858 mm", "β_peak" = "4.9137030", x_peak = "1.2284257 mm" }
+expect = { "Ω_n" = "100 rad/s", x_st = "0.25 mm", k_a = "320 kN/m", c = "1000 N·s/m", "β" = "2.4567432", x_1 = "0.6141858 mm", "β_peak" = "4.9137030", x_peak = "1.2284257 mm" }
 tolerance = "1e-6"
 checks = "fail"
 +++

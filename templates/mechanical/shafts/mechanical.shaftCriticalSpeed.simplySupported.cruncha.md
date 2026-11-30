@@ -25,7 +25,7 @@ locator = "Sec. 17.4: Eqs. 17.1, 17.2 (Rayleigh), 17.4 (Dunkerley)"
 name = "Shigley Ex. 7-5: 1 in steel shaft, 31 in span, 35 lbf at 7 in and 55 lbf at 20 in"
 source = "Lacewing Lab critical_speed_test, after Shigley 10th Example 7-5: Rayleigh 124.8 rad/s (1192 rev/min), ω11 231.4 rad/s, Dunkerley 120.3 rad/s, the shaft alone 520.4 rad/s (γ = 0.282 lbf/in³), Dunkerley with the shaft 117.3 rad/s. The exact lumped value 124.677 rad/s (between the two) is the largest eigenvalue of M^½DM^½ computed by hand (NumPy). At 600 rev/min the lowest estimate is 1.87 times the operating speed, under Shigley's 2"
 inputs = { W = "[35; 55] lbf", a = "[7; 20] in", l = "31 in", d = "1 in", E = "30 Mpsi", "ρ" = "0.282 lb/in³", n_op = "600 rpm" }
-expect = { "ω_R" = "124.8 rad/s", "ω_11" = "231.4 rad/s", "ω_D" = "120.3 rad/s", "ω_s" = "520.4 rad/s", "ω_(D,s)" = "117.3 rad/s", "ω_1" = "124.677 rad/s", n_cr = "1120 rpm" }
+expect = { I = "0.049087385 in^4", EI = "1472621.6 lbf·in²", "ω_R" = "124.8 rad/s", "ω_11" = "231.4 rad/s", "ω_D" = "120.3 rad/s", "ω_s" = "520.4 rad/s", "ω_(D,s)" = "117.3 rad/s", "ω_1" = "124.677 rad/s", n_cr = "1120 rpm" }
 tolerance = "0.1%"
 checks = "fail"
 

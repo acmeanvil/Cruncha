@@ -20,7 +20,7 @@ locator = "Ch. 7, Sec. 7.2: Eq. g (kinetic energy), Eqs. 7.3a, 7.3b and 7.4b (mo
 name = "Lacewing Lab: 100 N at 2 m/s into a 100 kN/m spring"
 source = "Lacewing Lab impact_loading_test (Eqs. 7.3b, 7.4b): U = ½(100/9.80665) × 2² = 20.394324 J, Fe = √(2Uk) = 2 019.6200 N, τ = 2π√(m/k) = 0.063448233 s. By hand: δ = √(2U/k) = 20.196200 mm, δst = 1 mm, IF = 20.196200"
 inputs = { W = "100 N", v = "2 m/s", k = "100000 N/m" }
-expect = { U = "20.394324 J", "δ" = "20.196200 mm", F_e = "2019.6200 N", IF = "20.196200", "τ_n" = "0.063448233 s" }
+expect = { U = "20.394324 J", "δ" = "20.196200 mm", F_e = "2019.6200 N", "δ_st" = "1 mm", IF = "20.196200", "τ_n" = "0.063448233 s" }
 tolerance = "1e-7"
 
 [[tests]]

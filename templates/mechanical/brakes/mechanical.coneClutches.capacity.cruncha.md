@@ -25,7 +25,7 @@ locator = "Sec. 16-7: Figs. 16-21 and 16-22, Eqs. 16-44 to 16-49; Table 16-3"
 name = "Hand check: 250 mm cone of 12°, 15 mm deep face, uniform wear"
 source = "By hand (neither book works a cone example; this is the Lacewing Lab page's opening illustration): ro 125, ri 110 mm, f 0.30, pa 400 kPa: b = 15/sin 12° = 72.146015 mm, re = 117.5 mm, Fmax = 2π × 400e3 × 0.110 × 0.015 = 4146.9023 N, T = 4146.9023 × 0.30 × 0.1175/sin 12° = 703.07882 N·m; for 500 N·m, F = 500 sin 12°/(0.3 × 0.1175) = 2949.1020 N; at 3000 N, T = 508.62941 N·m, p inner = 289.37262 kPa, n = 1.0172588"
 inputs = { model = "1", r_o = "125 mm", r_i = "110 mm", "α" = "12°", f = "0.30", p_a = "400 kPa", T_req = "500 N·m", F = "3000 N" }
-expect = { b = "72.146015 mm", r_e = "117.5 mm", F_max = "4146.9023 N", T_cap = "703.07882 N·m", "k_α" = "4.8097343", F_T = "2949.1020 N", T_F = "508.62941 N·m", p_F = "289.37262 kPa", n_F = "1.0172588" }
+expect = { b = "72.146015 mm", r_e = "117.5 mm", F_max = "4146.9023 N", T_cap = "703.07882 N·m", "k_α" = "4.8097343", F_T = "2949.1020 N", T_F = "508.62941 N·m", p_F = "289.37262 kPa", n_F = "1.0172588", n = "1.40615764" }
 tolerance = "1e-7"
 checks = "pass"
 
@@ -44,6 +44,24 @@ inputs = { model = "2", r_o = "100 mm", r_i = "60 mm", "α" = "90°", f = "0.3",
 expect = { T_cap = "492.60172 N·m", "k_α" = "1" }
 tolerance = "1e-7"
 checks = "fail"
+
+[[tests]]
+name = "Shigley Prob. 16-19, uniform wear: 12 and 11 in cone, 1.8 kip·in"
+source = "Shigley 10th Prob. 16-19, p. 867, answer in App. B (F 243 lbf by uniform wear): D 12, d 11 in, cone length 2.25 in taken along the axis as the book's answers do (tan α = 0.5/2.25, α = 12.528808°), f 0.28, 1800 lbf·in. The book's uniform-wear pa of 14.04 psi is half of what its own Eq. 16-44 gives (28.07 psi) and is not used; p_a here (100 psi, Table 16-3 molded linings) is not part of the problem"
+basis = "published"
+inputs = { model = "1", r_o = "6 in", r_i = "5.5 in", "α" = "12.528808°", f = "0.28", p_a = "100 psi", T_req = "1800 lbf·in", F = "243 lbf" }
+expect = { F_T = "243 lbf" }
+tolerance = "0.3%"
+checks = "pass"
+
+[[tests]]
+name = "Shigley Prob. 16-19, uniform pressure"
+source = "Shigley 10th Prob. 16-19, p. 867, answer in App. B: uniform pressure, pa 13.42 psi and F 242 lbf; here pa is entered and the force at it (F_max) and the force for the torque (F_T) are both the book's 242 lbf; F = 242.4 lbf, the force at 13.42 psi, keeps the checks at their limits"
+basis = "published"
+inputs = { model = "2", r_o = "6 in", r_i = "5.5 in", "α" = "12.528808°", f = "0.28", p_a = "13.42 psi", T_req = "1800 lbf·in", F = "242.4 lbf" }
+expect = { F_T = "242 lbf", F_max = "242 lbf" }
+tolerance = "0.3%"
+checks = "pass"
 +++
 
 ## Cone clutch or brake

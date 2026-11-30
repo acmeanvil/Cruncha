@@ -20,7 +20,7 @@ locator = "Sec. 13.5 and Table 13.5, cases 2a (internal pressure, with the yield
 name = "Roark case 2a: 200 mm bore, 300 mm outside, 10 MPa inside"
 source = "Lacewing Lab pressure_vessels_test, against Roark 7th Table 13.5 case 2a's own formulas (b = 100, a = 150 mm, E 200 GPa, ν 0.3): σ2 at b = q(a³ + 2b³)/(2(a³ − b³)) = 11.315789 MPa, τmax = 3qa³/(4(a³ − b³)) = 10.657895 MPa, Δa = qa·3(1 − ν)b³/(2E(a³ − b³)) (ΔDo = 0.0066315789 mm), Δb = qb[(1 − ν)(a³ + 2b³)/(2(a³ − b³)) + ν]/E (ΔDi = 0.010921053 mm), qy = (2/3)250(1 − b³/a³) = 117.28395 MPa"
 inputs = { D_i = "200 mm", t = "50 mm", p_i = "10 MPa", p_o = "0 MPa", E = "200 GPa", "ν" = "0.3", S_y = "250 MPa", n_d = "1.5" }
-expect = { "σ_(2,b)" = "11.315789 MPa", "σ_(3,b)" = "-10 MPa", "σ_(2,a)" = "6.3157895 MPa", "τ_max" = "10.657895 MPa", "σ_vm" = "21.315789 MPa", n_y = "11.728395", q_y = "117.28395 MPa", "ΔD_i" = "0.010921053 mm", "ΔD_o" = "0.0066315789 mm" }
+expect = { b = "100 mm", a = "150 mm", "σ_(2,b)" = "11.315789 MPa", "σ_(3,b)" = "-10 MPa", "σ_(2,a)" = "6.3157895 MPa", "τ_max" = "10.657895 MPa", "σ_vm" = "21.315789 MPa", n_y = "11.728395", q_y = "117.28395 MPa", "ΔD_i" = "0.010921053 mm", "ΔD_o" = "0.0066315789 mm" }
 tolerance = "1e-6"
 checks = "pass"
 

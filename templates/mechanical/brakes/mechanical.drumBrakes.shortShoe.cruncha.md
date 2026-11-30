@@ -25,7 +25,7 @@ locator = "Sec. 16-1 (static analysis of a short shoe); Table 16-3"
 name = "Juvinall Sample Problem 18.2, shoe 3 (self-energizing): 4F at 700 mm, F = 1074 N"
 source = "Lacewing Lab brakes_test, after Juvinall & Marshek 5th Sample Problem 18.2: f 0.2, r 250, a 170, b 300 mm, shoe 80 mm wide over 90°: N3 = 10.53F, projected area 28 284 mm², 0.40 MPa, the allowable; b/a = 1.765 locks"
 inputs = { f = "0.2", r = "250 mm", a = "170 mm", b = "300 mm", F = "4296 N", c = "700 mm", w = "80 mm", "θ_s" = "90°", p_a = "0.4 MPa" }
-expect = { N_en = "11309 N", A_p = "28284 mm²", p_en = "0.3999 MPa", F_max = "4297 N", f_lock = "1.7647" }
+expect = { N_en = "11309 N", A_p = "28284 mm²", p_en = "0.3999 MPa", F_max = "4297 N", f_lock = "1.7647", T_en = "565.263 N·m" }
 tolerance = "0.1%"
 checks = "pass"
 
@@ -41,7 +41,7 @@ checks = "pass"
 name = "Self-locking shoe: f a ≥ b"
 source = "By hand: f 0.4, a 300, b 100 mm, so f a = 120 mm ≥ b: the shoe locks; deenergizing N = 100 × 1/(0.1 + 0.12) = 454.54545 N"
 inputs = { f = "0.4", r = "200 mm", a = "300 mm", b = "100 mm", F = "100 N", c = "1 m", w = "50 mm", "θ_s" = "60°", p_a = "1 MPa" }
-expect = { N_de = "454.54545 N", f_lock = "0.33333333" }
+expect = { N_de = "454.54545 N", f_lock = "0.33333333", p_de = "0.0454545455 MPa" }
 tolerance = "1e-7"
 checks = "fail"
 +++

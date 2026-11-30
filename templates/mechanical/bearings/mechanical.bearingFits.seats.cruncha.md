@@ -25,7 +25,7 @@ locator = "Limit deviations es, ei of shafts and ES, EI of holes for each tolera
 name = "6208 ball bearing, ABEC-1, normal load: k5 shaft and H7 housing"
 source = "Lacewing Lab inch_bearing_fits_test, after Machinery's Handbook 26th Tables 1, 13, 14 and the ISO deviations: 40 mm bore 0/−12 µm on k5 (+13/+2 µm), interference 2 to 25 µm; 80 mm outside diameter 0/−13 µm in H7 (+30/0 µm), clearance 0 to 43 µm. Load 3 kN on C10 = 30.7 kN (Shigley Table 11-2, 02-40), 0.098 C: a normal load"
 inputs = { d = "40 mm", D = "80 mm", "Δ_dmp" = "-12 µm", "Δ_Dmp" = "-13 µm", es = "13 µm", ei = "2 µm", ES = "30 µm", EI = "0 µm", P = "3 kN", C = "30.7 kN" }
-expect = { i_max = "25 µm", i_min = "2 µm", c_max = "43 µm", c_min = "0 µm", r_P = "0.0977198697" }
+expect = { "d_(b,max)" = "40 mm", "d_(b,min)" = "39.988 mm", "d_(s,max)" = "40.013 mm", "d_(s,min)" = "40.002 mm", "D_(o,max)" = "80 mm", i_max = "25 µm", i_min = "2 µm", c_max = "43 µm", c_min = "0 µm", r_P = "0.0977198697" }
 tolerance = "1e-9"
 
 [[tests]]

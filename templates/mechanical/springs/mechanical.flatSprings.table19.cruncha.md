@@ -28,9 +28,9 @@ locator = "Sec. 12.10, Fig. 12.22, Eqs. 12.13 to 12.15 (triangular plate); Sampl
 
 [[tests]]
 name = "Uniform cantilever: PL³/(3EI)"
-source = "Lacewing Lab coil_springs_test: L = 100 mm, b = 20 mm, t = 1 mm, E = 200 GPa, P = 10 N; f = 10 × 0.1³ / (3 × 200e9 × 0.02 × 1e-9/12) = 10 mm; by hand Sb = 6 × 10 × 100 / (20 × 1) = 300 MPa, U = 10 × 0.01/2 = 0.05 J"
+source = "Lacewing Lab coil_springs_test: L = 100 mm, b = 20 mm, t = 1 mm, E = 200 GPa, P = 10 N; f = 10 × 0.1³ / (3 × 200e9 × 0.02 × 1e-9/12) = 10 mm; with I = bt³/12 the coefficients are cf = 12/3 = 4 and cs = 6 (M = PL, σ = 6M/(bt²)); by hand Sb = 6 × 10 × 100 / (20 × 1) = 300 MPa, U = 10 × 0.01/2 = 0.05 J"
 inputs = { form = "2", L = "100 mm", b = "20 mm", t = "1 mm", E = "200 GPa", P = "10 N", S_y = "1000 MPa" }
-expect = { k = "1 N/mm", f = "10 mm", S_b = "300 MPa", n = "3.333333", U = "0.05 J" }
+expect = { c_f = "4", c_s = "6", k = "1 N/mm", f = "10 mm", S_b = "300 MPa", n = "3.333333", U = "0.05 J" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -38,15 +38,15 @@ checks = "pass"
 name = "Triangular cantilever: Shigley Eq. 10-64"
 source = "Lacewing Lab coil_springs_test: the same strip as a triangle, k = b t³ E / (6 L³) = 0.02 × 1e-9 × 200e9 / (6 × 1e-3) = 0.666667 N/mm (Shigley Eq. 10-64); by hand f = 15 mm, Sb = 300 MPa at every section"
 inputs = { form = "3", L = "100 mm", b = "20 mm", t = "1 mm", E = "200 GPa", P = "10 N", S_y = "1000 MPa" }
-expect = { k = "0.6666667 N/mm", f = "15 mm", S_b = "300 MPa", U = "0.075 J" }
+expect = { c_f = "6", c_s = "6", k = "0.6666667 N/mm", f = "15 mm", S_b = "300 MPa", U = "0.075 J" }
 tolerance = "1e-6"
 checks = "pass"
 
 [[tests]]
 name = "Simply supported, load at the centre"
-source = "By hand, Table 19's simply supported case: k = 4 E b t³ / L³ = 4 × 200e9 × 0.02 × 1e-9 / 1e-3 = 16 N/mm, f = 0.625 mm, Sb = 3PL/(2bt²) = 75 MPa"
+source = "By hand, Table 19's simply supported case: PL³/(48EI) with I = bt³/12 gives cf = 12/48 = 0.25, M = PL/4 gives cs = 6/4 = 1.5; k = 4 E b t³ / L³ = 4 × 200e9 × 0.02 × 1e-9 / 1e-3 = 16 N/mm, f = 0.625 mm, Sb = 3PL/(2bt²) = 75 MPa"
 inputs = { form = "1", L = "100 mm", b = "20 mm", t = "1 mm", E = "200 GPa", P = "10 N", S_y = "1000 MPa" }
-expect = { k = "16 N/mm", f = "0.625 mm", S_b = "75 MPa", n = "13.33333" }
+expect = { c_f = "0.25", c_s = "1.5", k = "16 N/mm", f = "0.625 mm", S_b = "75 MPa", n = "13.33333" }
 tolerance = "1e-6"
 checks = "pass"
 

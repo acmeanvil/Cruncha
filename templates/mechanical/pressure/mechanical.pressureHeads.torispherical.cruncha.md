@@ -24,7 +24,7 @@ locator = "7.5.3.2, Note 3 (inside depth of a torispherical end)"
 name = "VIII-1 Appendix 1-4(d) Example 1: D 40 in, L 40 in, r 4 in, 200 psi, S 13 750 psi"
 source = "Lacewing Lab pressure_heads_test, after ASME VIII-1 (2010, 2011a) Appendix 1-4(d) Example 1: M = 1.54 (Table 1-4.2 at L/r = 10), t = 0.45 in. By hand M = (3 + √10)/4 = 1.5405694, t = 200 × 40 × 1.5405694/(27 500 − 40) = 0.44881847 in"
 inputs = { D = "40 in", L = "40 in", r = "4 in", P = "200 psi", S = "13750 psi", E = "1", c = "0 in", t_n = "0.5 in" }
-expect = { M = "1.54", t = "0.45 in" }
+expect = { M = "1.54", t = "0.45 in", t_a = "0.5 in" }
 tolerance = "0.3%"
 checks = "pass"
 
@@ -40,7 +40,7 @@ checks = "fail"
 name = "Hand check: F&D-proportioned head, 1000 mm, 1 MPa, E 0.85, 2 mm corrosion allowance"
 source = "By hand: 8 mm plate, Do = 1016 mm, L = Do = 1016, r = 61 mm (just over 0.06 Do = 60.96); corroded L = 1018, r = 63, M = (3 + √(1018/63))/4 = 1.7549481, t = 1 × 1018 × 1.7549481/(2 × 117.3 − 0.2) = 7.6217455 mm, t + c = 9.6217455 mm, MAWP at 6 mm = 2 × 117.3 × 6/(1018 × 1.7549481 + 1.2) = 0.78736407 MPa; inside depth h = 1016 − √(516 × 394) = 167.88208 mm"
 inputs = { D = "1000 mm", L = "1016 mm", r = "61 mm", P = "1 MPa", S = "138 MPa", E = "0.85", c = "2 mm", t_n = "8 mm" }
-expect = { D_o = "1016 mm", L_c = "1018 mm", r_c = "63 mm", M = "1.7549481", t = "7.6217455 mm", t_c = "9.6217455 mm", MAWP = "0.78736407 MPa", h = "167.88208 mm" }
+expect = { D_o = "1016 mm", L_c = "1018 mm", r_c = "63 mm", M = "1.7549481", t = "7.6217455 mm", t_c = "9.6217455 mm", t_a = "6 mm", MAWP = "0.78736407 MPa", h = "167.88208 mm" }
 tolerance = "1e-6"
 checks = "fail"
 

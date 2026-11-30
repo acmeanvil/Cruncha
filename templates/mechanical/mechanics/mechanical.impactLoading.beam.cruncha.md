@@ -36,7 +36,7 @@ checks = "fail"
 name = "Hand check: 200 N dropped 50 mm onto the end of a steel cantilever"
 source = "By hand: k = 3 × 200e9 × 1e-6/1³ = 600 kN/m, δst = 0.33333 mm, IF = 1 + √(1 + 0.1/3.3333e-4) = 18.349352, δ = 6.1164505 mm, Fe = 3 669.8703 N, M = Fe·L = 3 669.8703 N·m, σ = M/Z = 183.49352 MPa, U = 200 × 0.0561165 = 11.223290 J; S = 250 MPa chosen for the check"
 inputs = { W = "200 N", h = "50 mm", beam = "2", L = "1 m", E = "200 GPa", I = "1e-6 m^4", Z = "2e-5 m^3", support = "0", k_sup = "1 N/m", S = "250 MPa" }
-expect = { k_b = "600 kN/m", IF = "18.349352", "δ" = "6.1164505 mm", F_e = "3669.8703 N", M = "3669.8703 N·m", "σ" = "183.49352 MPa", U = "11.223290 J" }
+expect = { k_b = "600 kN/m", k = "600 kN/m", "δ_st" = "0.333333333 mm", IF = "18.349352", "δ" = "6.1164505 mm", F_e = "3669.8703 N", M = "3669.8703 N·m", "σ" = "183.49352 MPa", U = "11.223290 J" }
 tolerance = "1e-7"
 checks = "pass"
 +++

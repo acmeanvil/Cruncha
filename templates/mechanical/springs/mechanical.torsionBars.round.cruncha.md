@@ -55,6 +55,14 @@ inputs = { d = "1 in", d_i = "0 in", l = "30 in", G = "11.5 Mpsi", T = "18000 lb
 expect = { n = "0.8726646" }
 tolerance = "1e-6"
 checks = "fail"
+[[tests]]
+name = "Shigley Ex. 3-11: a 1 in by 0.9 in tube, τ = 14.809 T"
+source = "Shigley 10th, Example 3-11 (p. 123): for a tube of 1 in outside and 0.9 in inside diameter, Eq. 3-37 gives τmax = 14.809T (psi for T in lbf·in); taken at T = 1000 lbf·in. The length, modulus and strength are chosen for the run, not from the book"
+basis = "published"
+inputs = { d = "1 in", d_i = "0.9 in", l = "30 in", G = "11.5 Mpsi", T = "1000 lbf·in", S_sy = "80 ksi", R = "10 in", "φ" = "0 °" }
+expect = { "τ_max" = "14809 psi" }
+tolerance = "1e-4"
+checks = "pass"
 +++
 
 ## Torsion bar spring, round bar or tube

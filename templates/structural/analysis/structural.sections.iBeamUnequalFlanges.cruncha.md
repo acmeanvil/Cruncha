@@ -36,9 +36,9 @@ checks = "pass"
 
 [[tests]]
 name = "Plate girder with a small top flange: PNA in the web, shear centre near the big flange"
-source = "By hand: d 600, top 200 × 15, bottom 400 × 20, web 10 mm: A = 16 650 mm², ȳ = 214.21 mm, Ix = 957.59e6 mm⁴; PNA at 20 + (8325 − 8000)/10 = 52.5 mm, Zx = 3.38306e6 mm³; ho = 582.5 mm, I1 = 10e6, I2 = 106.667e6 mm⁴, Cw = ho²·I1·I2/(I1 + I2) = 3.10223e12 mm⁶, shear centre 154.28 mm below the centroid"
+source = "By hand: d 600, top 200 × 15, bottom 400 × 20, web 10 mm: A = 16 650 mm², ȳ = 214.21 mm, Ix = 957.59e6 mm⁴; PNA at 20 + (8325 − 8000)/10 = 52.5 mm, Zx = 3.38306e6 mm³; ho = 582.5 mm, I1 = 10e6, I2 = 106.667e6 mm⁴, Cw = ho²·I1·I2/(I1 + I2) = 3.10223e12 mm⁶, shear centre 154.28 mm below the centroid; Sy = Iy/200 = 583 568.75 mm³, rx = 239.81861, ry = 83.724756 mm from the three plates with the parallel-axis theorem (a separate script)"
 inputs = { d = "600 mm", b_ft = "200 mm", t_ft = "15 mm", b_fb = "400 mm", t_fb = "20 mm", t_w = "10 mm" }
-expect = { A = "16650 mm^2", y_c = "214.21171 mm", I_x = "9.575909e8 mm^4", S_xt = "2482166.9 mm^3", S_xb = "4470301.3 mm^3", y_p = "52.5 mm", Z_x = "3383062.5 mm^3", I_y = "1.1671375e8 mm^4", J = "1485833.3 mm^4", C_w = "3.1022286e12 mm^6", y_o = "-154.28314 mm", r_o = "297.19705 mm" }
+expect = { A = "16650 mm^2", y_c = "214.21171 mm", I_x = "9.575909e8 mm^4", S_xt = "2482166.9 mm^3", S_xb = "4470301.3 mm^3", y_p = "52.5 mm", Z_x = "3383062.5 mm^3", I_y = "1.1671375e8 mm^4", S_y = "583568.75 mm^3", r_x = "239.81861 mm", r_y = "83.724756 mm", J = "1485833.3 mm^4", C_w = "3.1022286e12 mm^6", y_o = "-154.28314 mm", r_o = "297.19705 mm" }
 tolerance = "1e-7"
 checks = "pass"
 
@@ -52,9 +52,10 @@ checks = "pass"
 
 [[tests]]
 name = "W14X22 from its tabulated dimensions, against the AISC Shapes Database"
-source = "AISC Shapes Database v16.0, W14X22: d 13.7, bf 5.00, tf 0.335, tw 0.230 in; tabulated Iy 7.00 in⁴, Cw 314 in⁶ (values as Lacewing Lab's table holds them). Sharp corners give Iy 6.992 and Cw 311.7 (within 1 %); A 6.347 against 6.49 in², Ix 192.0 against 199 in⁴ and J 0.180 against 0.208 in⁴ are lower because the fillets are left out"
+source = "AISC Shapes Database v16.0, W14X22 (checked in the database file): d 13.7, bf 5.00, tf 0.335, tw 0.230 in; tabulated Iy 7.00 in⁴, Cw 314 in⁶, Sy 2.80 in³, rx 5.54 in, ry 1.04 in. Sharp corners give Iy 6.992, Cw 311.7, Sy 2.797, rx 5.501 and ry 1.0496 (all within 1 %); A 6.347 against 6.49 in², Ix 192.0 against 199 in⁴ and J 0.180 against 0.208 in⁴ are lower because the fillets are left out"
+basis = "table"
 inputs = { d = "13.7 in", b_ft = "5 in", t_ft = "0.335 in", b_fb = "5 in", t_fb = "0.335 in", t_w = "0.23 in" }
-expect = { I_y = "7.00 in^4", C_w = "314 in^6" }
+expect = { I_y = "7.00 in^4", C_w = "314 in^6", S_y = "2.80 in^3", r_x = "5.54 in", r_y = "1.04 in" }
 tolerance = "1%"
 checks = "pass"
 +++

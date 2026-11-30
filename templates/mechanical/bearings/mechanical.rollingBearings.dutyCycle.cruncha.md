@@ -25,7 +25,7 @@ locator = "Sec. 14.7: Sample Problem 14.3 and Problem 14.24 (exponent 10/3, rati
 name = "Shigley Ex. 11-5: four steps of a ball bearing's duty cycle"
 source = "Lacewing Lab rolling_bearings_test, after Shigley 10th Example 11-5: time shares 0.1, 0.1, 0.3, 0.5 at 2000, 3000, 3000, 2400 rev/min, equivalent loads 794, 626, 878, 668 lbf with application factors 1.10, 1.25, 1.10, 1.25: revolution shares 0.077, 0.115, 0.346, 0.462 and Fe = 882.4 lbf with them exact (the book's 884 lbf rounds the shares to three places), mean speed 2600 rev/min. L10 at a rating of 8000 lbf by hand: (8000/882.40454)³ × 10⁶ = 745.18957e6 rev, 4776.8562 h"
 inputs = { kind = "1", C_10 = "8000 lbf", L_R = "1e6", t = "[0.1; 0.1; 0.3; 0.5]", n = "[2000; 3000; 3000; 2400] rpm", F_e = "[794; 626; 878; 668] lbf", a_f = "[1.10; 1.25; 1.10; 1.25]" }
-expect = { F_eq = "882.40454 lbf", n_m = "2600 rpm", L_10 = "745.18957e6", "L_(10,h)" = "4776.8562 h" }
+expect = { p = "3", f = "[0.07692307692; 0.1153846154; 0.3461538462; 0.4615384615]", F_eq = "882.40454 lbf", n_m = "2600 rpm", L_10 = "745.18957e6", "L_(10,h)" = "4776.8562 h" }
 tolerance = "1e-6"
 checks = "pass"
 
@@ -33,7 +33,7 @@ checks = "pass"
 name = "Juvinall Problem 14.24: No. 312 bearing, 7, 14 and 18 kN at 1800, 1200 and 800 rev/min"
 source = "Lacewing Lab rolling_bearings_test, after Juvinall 5th Problem 14.24 (answer about 6400 h): No. 312 radial ball bearing rated 20 kN at 90 × 10⁶ rev (Table 14.2), 55, 25 and 20 % of the time, Juvinall's exponent 10/3 for ball bearings: Fe = 11.569773 kN, mean speed 1450 rev/min, 6413 h"
 inputs = { kind = "2", C_10 = "20 kN", L_R = "90e6", t = "[0.55; 0.25; 0.20]", n = "[1800; 1200; 800] rpm", F_e = "[7; 14; 18] kN", a_f = "[1; 1; 1]" }
-expect = { F_eq = "11.569773 kN", n_m = "1450 rpm", "L_(10,h)" = "6400 h" }
+expect = { p = "3.333333333", F_eq = "11.569773 kN", n_m = "1450 rpm", "L_(10,h)" = "6400 h" }
 tolerance = "0.3%"
 checks = "pass"
 

@@ -25,7 +25,7 @@ locator = "Sec. 18.4; Probs. 18.18 to 18.20; Table 18.1"
 name = "Juvinall Prob. 18.19: 0.7 kg·m² brought to 600 rpm by 6 N·m from a constant-speed drive"
 source = "Lacewing Lab brakes_test and help, after Juvinall & Marshek 5th Prob. 18.19: 7.33 s, 1382 J delivered to the driven machine and 1382 J of heat in the clutch"
 inputs = { driver = "2", I_1 = "1 kg·m²", I_2 = "0.7 kg·m²", n_1 = "600 rpm", n_2 = "0 rpm", T = "6 N·m", m = "5 kg", c_p = "500 J/(kg·K)", T_amb = "20 °C", T_lim = "260 °C" }
-expect = { t_1 = "7.33 s", "ΔKE" = "1381.7 J", E = "1381.7 J", n = "600 rpm" }
+expect = { t_1 = "7.33 s", "ΔKE" = "1381.7 J", E = "1381.7 J", n = "600 rpm", T_end = "20.552698 °C" }
 tolerance = "0.1%"
 checks = "pass"
 
@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: equal inertias lose half the relative kinetic energy"
 source = "Lacewing Lab brakes_test (Shigley Eqs. 16-51, 16-52): I1 = I2 = 2 kg·m², 100 and 20 rad/s, 50 N·m: t1 = 2 × 2 × 80/(50 × 4) = 1.6 s, common speed 60 rad/s, E = 2 × 2 × 80²/(2 × 4) = 3200 J; into 10 kg at 500 J/(kg·K), 0.64 K"
 inputs = { driver = "1", I_1 = "2 kg·m²", I_2 = "2 kg·m²", n_1 = "100 rad/s", n_2 = "20 rad/s", T = "50 N·m", m = "10 kg", c_p = "500 J/(kg·K)", T_amb = "20 °C", T_lim = "260 °C" }
-expect = { t_1 = "1.6 s", n = "60 rad/s", E = "3200 J", "ΔT" = "0.64 ΔK" }
+expect = { t_1 = "1.6 s", n = "60 rad/s", E = "3200 J", "ΔT" = "0.64 ΔK", T_end = "20.64 °C" }
 tolerance = "1e-9"
 checks = "pass"
 

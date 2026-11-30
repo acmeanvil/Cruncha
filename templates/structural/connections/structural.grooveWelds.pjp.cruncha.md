@@ -30,7 +30,7 @@ locator = "Figure 3.3 (prequalified PJP groove welded joint details, from p. 78)
 name = "Double 45° bevel by SMAW, 3/8 in. each side, 1 in. A572 Gr 50, 10 in., E70, tension (LRFD; each side under the minimum throat)"
 source = "Lacewing Lab groove_welds_test and help, its opening case, worked from AISC 360-22 Tables J2.1, J2.3 and J2.5 (verified; no published example was found): E = 2 × (3/8 − 1/8) = 1/2 in.; weld 0.80 × 0.60 × 70 × 5 = 168 kips; fusion zone 0.75 × 65 × 5 = 243.75 kips. The strength passes, but each side's 1/4 in. is under Table J2.3's 5/16 in. for a 1 in. part (J2.1b), so the checks fail"
 inputs = { LRFD = "1", S_1 = "0.375 in", S_2 = "0.375 in", "ΔS" = "0.125 in", u = "0 in", w_r = "0 in", t = "1 in", E_min = "0.3125 in", l = "10 in", F_y = "50 ksi", F_u = "65 ksi", F_EXX = "70 ksi", "F_(EXX,m)" = "70 ksi", load = "1", P_r = "150 kips" }
-expect = { E = "0.5 in", A_we = "5 in²", "R_(a,w)" = "168 kips", "R_(a,b)" = "243.75 kips", R_a = "168 kips" }
+expect = { E = "0.5 in", A_we = "5 in²", "R_(a,w)" = "168 kips", "R_(a,b)" = "243.75 kips", R_a = "168 kips", E_1 = "0.25 in", E_2 = "0.25 in" }
 tolerance = "1e-9"
 checks = "fail"
 
@@ -94,7 +94,7 @@ checks = "pass"
 name = "Single 45° bevel by SMAW, 3/8 in. deep in 1 in. plate: under the minimum throat"
 source = "By hand: E = 3/8 − 1/8 = 1/4 in. (Table J2.1, verified) < 5/16 in. for a 1 in. part (Table J2.3, verified)"
 inputs = { LRFD = "1", S_1 = "0.375 in", S_2 = "0 in", "ΔS" = "0.125 in", u = "0 in", w_r = "0 in", t = "1 in", E_min = "0.3125 in", l = "10 in", F_y = "50 ksi", F_u = "65 ksi", F_EXX = "70 ksi", "F_(EXX,m)" = "70 ksi", load = "1", P_r = "50 kips" }
-expect = { E = "0.25 in", R_a = "84 kips" }
+expect = { E = "0.25 in", R_a = "84 kips", E_1 = "0.25 in", E_2 = "0 in" }
 tolerance = "1e-9"
 checks = "fail"
 

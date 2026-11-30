@@ -16,11 +16,16 @@ work = "Juvinall and Marshek, Fundamentals of Machine Component Design"
 edition = "5th"
 locator = "Secs. 4.14-4.15 (pp. 166-173): the beam of Fig. 4.44 worked as a shaft, as p. 173 says round bars in torsion are treated"
 
+[[references]]
+work = "M. Vable, Mechanics of Materials"
+edition = "2nd (printed August 2012)"
+locator = "Ch. 3, Sec. 3.11.1, Example 3.14 (p. 3-135 to 3-136): elastic–perfectly plastic hollow shaft"
+
 [[tests]]
 name = "Hollow shaft 50/20 mm, τy 120 MPa, 3500 N·m"
-source = "Lacewing Lab residual_stress_test (the torque given finds the core radius), checked by hand: Te = τy·J/c = 2870 N·m, Tp = 2πτy(c³ − ci³)/3 = 3676 N·m; T(ρ) = 2πτy((ρ⁴ − ci⁴)/(4ρ) + (c³ − ρ³)/3) = 3500 N·m at ρ = 17.153 mm; τ = T·c/J = 146.35 MPa, residual 120 − 146.35 = −26.35 MPa at the surface and 120 − 3500 × 17.153/J = 19.59 MPa at the core edge; 2Te − T = 2240 N·m"
+source = "Lacewing Lab residual_stress_test (the torque given finds the core radius), checked by hand: Te = τy·J/c = 2870 N·m, Tp = 2πτy(c³ − ci³)/3 = 3676 N·m; T(ρ) = 2πτy((ρ⁴ − ci⁴)/(4ρ) + (c³ − ρ³)/3) = 3500 N·m at ρ = 17.153 mm; τ = T·c/J = 146.35 MPa, residual 120 − 146.35 = −26.35 MPa at the surface and 120 − 3500 × 17.153/J = 19.59 MPa at the core edge; 2Te − T = 2240 N·m; J = π(25⁴ − 10⁴)/2 = 597 884 mm⁴, and the overload's own direction is elastic up to T itself"
 inputs = { d = "50 mm", d_i = "20 mm", "τ_y" = "120 MPa", G = "80 GPa", T = "3500 N·m", T_r = "2000 N·m" }
-expect = { T_e = "2869.84 N·m", T_p = "3675.66 N·m", "ρ" = "17.1529 mm", a_y = "7.8471 mm", "τ_(r,s)" = "-26.349 MPa", "τ_(r,c)" = "19.587 MPa", T_rev = "2239.69 N·m" }
+expect = { T_e = "2869.84 N·m", T_p = "3675.66 N·m", "ρ" = "17.1529 mm", a_y = "7.8471 mm", "τ_(r,s)" = "-26.349 MPa", "τ_(r,c)" = "19.587 MPa", T_rev = "2239.69 N·m", J = "597884.35 mm^4", T_fwd = "3500 N·m" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -29,6 +34,15 @@ name = "Solid 40 mm shaft, τy 150 MPa, 2400 N·m: Tp = (4/3)Te, and the twist k
 source = "Lacewing Lab residual_stress_test (solid: Tp/Te = 4/3), by hand: Te = 150 MPa × π × 20³/2 mm³ = 1885.0 N·m, Tp = 2513.3 N·m; ρ = 11.298 mm; twist under load τy/(Gρ) = 0.16595 rad/m, kept τy/(Gρ) − T/(GJ) = 0.046588 rad/m"
 inputs = { d = "40 mm", d_i = "0 mm", "τ_y" = "150 MPa", G = "80 GPa", T = "2400 N·m", T_r = "1000 N·m" }
 expect = { T_e = "1884.96 N·m", T_p = "2513.27 N·m", "ρ" = "11.2983 mm", "τ_(r,s)" = "-40.986 MPa", "θ_L" = "0.165954 rad/m", "θ_r" = "0.0465878 rad/m" }
+tolerance = "0.01%"
+checks = "pass"
+
+[[tests]]
+name = "Vable Ex. 3.14: hollow shaft 4 in / 1 in, τy 24 ksi, yielded outside ρ = 1.333 in"
+source = "Vable, Mechanics of Materials, 2nd ed., Example 3.14 (pp. 3-135 to 3-136): a hollow shaft of 4 in outside and 1 in inside diameter, τy 24 ksi, G 6000 ksi, twisted to γ = 3ρ × 10⁻³ (0.003 rad/in): the elastic–plastic boundary is at ρy = 1.333 in, with τ = 18ρ ksi inside it and 24 ksi outside. The example gives no torque; it is integrated numerically from that stress distribution, T = ∫ τ 2πρ² dρ over 0.5 to 2 in = 370.570 kip·in (400 000 midpoint strips), and the template must recover the example's boundary and twist from it."
+basis = "published"
+inputs = { d = "4 in", d_i = "1 in", "τ_y" = "24 ksi", G = "6000 ksi", T = "370569.76 lbf·in", T_r = "100000 lbf·in" }
+expect = { J = "25.034566 in^4", "ρ" = "1.333333 in", "θ_L" = "0.003 rad/in", T_fwd = "370569.76 lbf·in" }
 tolerance = "0.01%"
 checks = "pass"
 

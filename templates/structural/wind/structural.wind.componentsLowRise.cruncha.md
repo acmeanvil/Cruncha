@@ -27,7 +27,7 @@ tolerance = "0.5%"
 name = "Roof zone 2, θ ≤ 7°, 50 ft²: log-linear interpolation"
 source = "ASCE 7-10 Fig. 30.5-1: zone 2, 50 sf, 115 mph = 8.3 / −30.1 psf (verified in the PDF). By hand GCp− = −1.8 + 0.7 log(5)/log(10) = −1.3107, p = 20.161 × (−1.3107 − 0.18) = −30.05 psf"
 inputs = { q_h = "20.16133 psf", h = "30 ft", A = "50 ft^2", A_1 = "10 ft^2", A_2 = "100 ft^2", "GC_(pos,1)" = "0.3", "GC_(pos,2)" = "0.2", "GC_(neg,1)" = "-1.8", "GC_(neg,2)" = "-1.1" }
-expect = { GC_neg = "-1.3107", p_pos = "8.3 psf", p_neg = "-30.1 psf" }
+expect = { GC_pos = "0.230103", GC_neg = "-1.3107", p_pos = "8.3 psf", p_neg = "-30.1 psf" }
 tolerance = "0.4%"
 
 [[tests]]

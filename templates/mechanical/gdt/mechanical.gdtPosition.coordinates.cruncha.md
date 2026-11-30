@@ -21,6 +21,11 @@ work = "ASME Y14.5-2018 Dimensioning and Tolerancing"
 edition = "2018"
 locator = "10.3 (positional tolerancing)"
 
+[[references]]
+work = "Tornincasa, Technical Drawing for Product Design: Mastering ISO GPS and ASME GD&T (Springer Tracts in Mechanical Engineering)"
+edition = "2021"
+locator = "9.2 Position tolerances, Figs. 9.4 to 9.6, pp. 210-211"
+
 [[tests]]
 name = "±0.1 square: corners on Ø0.2√2; equal ± inside Ø0.2√2 is 0.1"
 source = "Lacewing Lab tolerance_calcs_test: circumscribed 2√(0.1² + 0.1²) = 0.282843; equal ± for T = 0.2√2 is T/(2√2) = 0.1"
@@ -52,6 +57,15 @@ inputs = { t_x = "0.1 mm", t_y = "0.1 mm", T = "0.25 mm" }
 expect = { T_c = "0.2828427 mm" }
 tolerance = "1e-6"
 checks = "fail"
+
+[[tests]]
+name = "Tornincasa 9.2: a 0.2 square coordinate zone (±0.1) is a Ø0.28 position zone"
+source = "Tornincasa, Technical Drawing for Product Design (Springer, 2021), 9.2, p. 210: the worst deviation in a square coordinate zone of side 0.2 mm lies on its diagonal, 0.2 × √2 = 0.28 mm, and p. 211 gives the cylindrical zone of Ø0.28 through its corners (printed to two places)"
+basis = "published"
+inputs = { t_x = "0.1 mm", t_y = "0.1 mm", T = "0.3 mm" }
+expect = { T_c = "0.28 mm" }
+tolerance = "1.5%"
+checks = "pass"
 +++
 
 ## Coordinate tolerances and a positional zone

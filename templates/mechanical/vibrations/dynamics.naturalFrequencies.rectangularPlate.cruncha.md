@@ -36,9 +36,9 @@ checks = "pass"
 
 [[tests]]
 name = "Hand check: 500 × 300 mm panel, forced near the (2, 1) mode"
-source = "By hand: ω11 = π² (1/0.5² + 1/0.3²) × 3.0549130 = 455.61183 rad/s, ω21 = π² (4/0.25 + 1/0.09) × 3.0549130 = 817.42122 rad/s; forcing at 800 rad/s is 2.1 % below (2, 1)"
+source = "By hand: ω11 = π² (1/0.5² + 1/0.3²) × 3.0549130 = 455.61183 rad/s, ω21 = π² (4/0.25 + 1/0.09) × 3.0549130 = 817.42122 rad/s; forcing at 800 rad/s is 2.1 % below (2, 1); μ1 = 7850 × 0.002 = 15.7 kg/m², and the nine ωij (i along a, j along b) from the same closed form in Python"
 inputs = { E = "200 GPa", "ν" = "0.3", "ρ" = "7850 kg/m³", t = "2 mm", a = "500 mm", b = "300 mm", "ω_f" = "800 rad/s", s_min = "0.15" }
-expect = { "ω_11" = "455.61183 rad/s", s = "0.02131242" }
+expect = { "ω_11" = "455.61183 rad/s", s = "0.02131242", "μ_1" = "15.7 kg/m²", "ω" = "[455.611828, 1460.63792, 3135.68141; 817.421221, 1822.44731, 3497.4908; 1420.43688, 2425.46297, 4100.50645] rad/s" }
 tolerance = "1e-6"
 checks = "fail"
 +++

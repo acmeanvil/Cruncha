@@ -18,9 +18,9 @@ locator = "Sec. 6-7 and 6-15: Eqs. 6-10 to 6-12 and Fig. 6-18 (fatigue strength 
 
 [[tests]]
 name = "Shigley Ex. 6-15: three cycles of (σa, σm) = (70, 10), (10, 50), (10, −30) kpsi"
-source = "Lacewing Lab stress_test (duty cycle, Gerber): Sut 151 kpsi, Se 67.5 kpsi, Sy 120 kpsi; cycle 1 σrev = 70.3 kpsi with N about 619 000 (Shigley reads f = 0.795 off Fig. 6-18; Eqs. 6-10 to 6-12 give 0.797, so N is about 0.7 % lower: 614 500), the other two infinite. D = 1/N per block"
+source = "Lacewing Lab stress_test (duty cycle, Gerber): Sut 151 kpsi, Se 67.5 kpsi, Sy 120 kpsi; cycle 1 σrev = 70.3 kpsi with N about 619 000 (Shigley reads f = 0.795 off Fig. 6-18; Eqs. 6-10 to 6-12 give 0.797, so N is about 0.7 % lower: 614 500), the other two infinite. D = 1/N per block. By hand (Gerber, no benefit from a compressive mean): σrev = 70/(1 − (10/151)²) = 70.308, 10/(1 − (50/151)²) = 11.231 and 10 kpsi; the peak σa + |σm| is 80 kpsi"
 inputs = { S_ut = "151 ksi", S_y = "120 ksi", S_e = "67.5 ksi", n_i = "[1, 1, 1]", "σ_(a,i)" = "[70, 10, 10] ksi", "σ_(m,i)" = "[10, 50, -30] ksi", N_req = "100000" }
-expect = { f = "0.797", "σ_(rev,max)" = "70.31 ksi", D = "1.6155e-6", D_tot = "0.16155" }
+expect = { f = "0.797", "σ_rev" = "[70.30836, 11.23147, 10] ksi", "σ_(rev,max)" = "70.31 ksi", "σ_peak" = "80 ksi", D = "1.6155e-6", D_tot = "0.16155" }
 tolerance = "1%"
 checks = "pass"
 
@@ -28,7 +28,7 @@ checks = "pass"
 name = "Shigley Ex. 6-7: reversed 403 MPa on a 690 MPa steel with Se = 280 MPa"
 source = "Lacewing Lab stress_test: about 32 300 cycles at a reversed σ′a = 403 MPa (Shigley reads f = 0.845 off Fig. 6-18; Eqs. 6-10 to 6-12 give 0.8436, so N is about 0.5 % shorter: 32 150)."
 inputs = { S_ut = "690 MPa", S_y = "600 MPa", S_e = "280 MPa", n_i = "[1]", "σ_(a,i)" = "[403] MPa", "σ_(m,i)" = "[0] MPa", N_req = "10000" }
-expect = { f = "0.8436", a_SN = "1210 MPa", b_SN = "-0.1059", D = "3.0960e-5" }
+expect = { f = "0.8436", a_SN = "1210 MPa", b_SN = "-0.1059", D = "3.0960e-5", "σ_rev" = "[403] MPa", "σ_peak" = "403 MPa" }
 tolerance = "1%"
 checks = "pass"
 

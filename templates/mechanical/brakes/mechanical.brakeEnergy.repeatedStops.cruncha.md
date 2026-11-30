@@ -33,7 +33,7 @@ checks = "pass"
 name = "Hand check: Ex. 16-5 unrounded, with a 200 °F lining limit"
 source = "By hand: E = ½ × 32.6526 N·m·s² × 26.17994² = 11189.87 J = 10.605954 Btu; ΔT = 49.348379 °F; h̄CR = 12.6e-6 Btu/(in²·s·°F) = 37.089513 W/(m²·K); β = 2.9313233e-3 1/s; Tmax = 208.70890 °F, over 200 °F; H = 11189.87/150 = 74.599 W, Ts = 70 °F + 74.599/(37.089513 × 0.032258 m²) = 182.23231 °F"
 inputs = { I = "289 lbf·in·s²", n_0 = "250 rpm", t_c = "150 s", h_r = "3.0e-6 Btu/(in²·s·Δ°F)", h_c = "2.0e-6 Btu/(in²·s·Δ°F)", f_v = "4.8", A = "50 in²", m = "1.99 lbm", c_p = "0.108 Btu/(lbm·Δ°F)", T_amb = "70 °F", T_lim = "200 °F" }
-expect = { E = "10.605954 Btu", "ΔT" = "49.348379 Δ°F", h_CR = "37.089513 W/(m²·K)", "β" = "2.9313233e-3 1/s", T_max = "208.70890 °F", T_s = "182.23231 °F" }
+expect = { E = "10.605954 Btu", "ΔT" = "49.348379 Δ°F", h_CR = "37.089513 W/(m²·K)", "β" = "2.9313233e-3 1/s", T_max = "208.70890 °F", T_s = "182.23231 °F", H = "74.599166 W" }
 tolerance = "1e-6"
 checks = "fail"
 +++

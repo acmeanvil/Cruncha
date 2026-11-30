@@ -25,7 +25,7 @@ locator = "Design Example 30 (seismic base shear), Example 31 (approximate perio
 name = "Lacewing's opening building: 60 ft steel special moment frame, site D"
 source = "Lacewing Lab help and asce7_loads_test (no published example; checked by hand against ASCE 7-10, the library copy, which is the same file as Lacewing's): SS 1.5, S1 0.6, site D (Fa 1.0, Fv 1.5, Tables 11.4-1 and 11.4-2, checked against the PDF), SDS 1.000, SD1 0.600, category D; Ta = 0.028 × 60^0.8 = 0.74076 s; Cs = SD1/(T R/Ie) = 0.6/(0.74076 × 8) = 0.10125 (Eq. 12.8-3); V = 0.10125 × 5000 = 506.2 kN (Lacewing: 'about 506 kN')"
 inputs = { S_S = "1.5", S_1 = "0.6", F_a = "1.0", F_v = "1.5", T_L = "8 s", k_IV = "0", I_e = "1.0", R = "8", C_t = "0.028", x = "0.8", h_n = "60 ft", C_u = "1.4", T_an = "0 s", W = "5000 kN" }
-expect = { S_DS = "1.0", S_D1 = "0.6", n_SDC = "4", T_a = "0.740763 s", T = "0.740763 s", C_s = "0.101247", V = "506.24 kN", k = "1.120382" }
+expect = { S_DS = "1.0", S_D1 = "0.6", n_SDC = "4", T_a = "0.740763 s", T = "0.740763 s", C_s = "0.101247", V = "506.24 kN", k = "1.120382", S_MS = "1.5", S_M1 = "0.9", SDC = "\"D\"" }
 tolerance = "0.01%"
 checks = "pass"
 
@@ -49,7 +49,7 @@ checks = "pass"
 name = "Near-fault site, S1 ≥ 0.6: Eq. 12.8-6 governs, category E"
 source = "Lacewing Lab asce7_loads_test: SDS 1.0, SD1 0.9, S1 1.2, R 8, Ie 1, T 4 s = TL: Eq. 12.8-3 gives 0.9/(4 × 8) = 0.0281, Eq. 12.8-6 0.5 × 1.2/8 = 0.075 governs; S1 ≥ 0.75 puts risk category II in category E (Sec. 11.6). Fv = 1.125 is chosen to give SD1 = 0.9."
 inputs = { S_S = "1.5", S_1 = "1.2", F_a = "1.0", F_v = "1.125", T_L = "4 s", k_IV = "0", I_e = "1.0", R = "8", C_t = "0.028", x = "0.8", h_n = "500 ft", C_u = "1.4", T_an = "4 s", W = "1000 kips" }
-expect = { S_D1 = "0.9", "C_(s,min)" = "0.075", C_s = "0.075", V = "75 kips", n_SDC = "5" }
+expect = { S_D1 = "0.9", "C_(s,min)" = "0.075", C_s = "0.075", V = "75 kips", n_SDC = "5", S_MS = "1.5", S_M1 = "1.35", SDC = "\"E\"" }
 tolerance = "1e-9"
 checks = "pass"
 

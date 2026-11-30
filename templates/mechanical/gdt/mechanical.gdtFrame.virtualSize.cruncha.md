@@ -41,7 +41,7 @@ checks = "pass"
 name = "ISO 2692 Fig. A.5 a): coaxiality Ø0.1 Ⓛ on a Ø70 0/−0.1 shaft"
 source = "Lacewing Lab iso_material_requirements_test, after ISO 2692:2021 Fig. A.5 a): LMVS 69.8"
 inputs = { hole = "0", LL = "69.9 mm", UL = "70 mm", "δ" = "0.1 mm", req = "2", AS = "70 mm" }
-expect = { LMS = "69.9 mm", LMVS = "69.8 mm", "δ_a" = "0.2 mm" }
+expect = { LMS = "69.9 mm", LMVS = "69.8 mm", "δ_L" = "0.2 mm", "δ_a" = "0.2 mm" }
 tolerance = "1e-9"
 checks = "pass"
 

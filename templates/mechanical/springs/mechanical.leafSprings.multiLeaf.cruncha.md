@@ -60,9 +60,9 @@ checks = "pass"
 
 [[tests]]
 name = "Cantilever, eight graduated and two full-length leaves"
-source = "Lacewing Lab coil_springs_test: the full-length leaves carry 1.5 × the graduated stress, the nip C is the difference of the two groups' free deflections, 6FL³/(nEbt³) − 4FL³/(nEbt³) = 9.435386 mm, and NPTEL's deflection agrees within 5 %; by hand σg = 12 × 2000 × 0.5 / (0.05 × 0.008² × 28) = 170.4545 MPa, σf = 255.6818 MPa, δ = 25.73287 mm, Pi = 2 × 8 × 2000 / (10 × 28) = 145.4545 N, m = 0.2, δc = 0.8764747, δ NPTEL = 24.80963 mm; Wmin = 1000 N gives σa = 63.92 MPa, σm = 191.76 MPa, Goodman 4.735616, Gerber 5.750085"
+source = "Lacewing Lab coil_springs_test: the full-length leaves carry 1.5 × the graduated stress, the nip C is the difference of the two groups' free deflections, 6FL³/(nEbt³) − 4FL³/(nEbt³) = 9.435386 mm, and NPTEL's deflection agrees within 5 %; by hand n = 8 + 2 = 10 leaves, σg = 12 × 2000 × 0.5 / (0.05 × 0.008² × 28) = 170.4545 MPa, σf = 255.6818 MPa, δ = 25.73287 mm, Pi = 2 × 8 × 2000 / (10 × 28) = 145.4545 N, m = 0.2, δc = 0.8764747, δ NPTEL = 24.80963 mm; Wmin = 1000 N gives σa = 63.92 MPa, σm = 191.76 MPa, Goodman 4.735616, Gerber 5.750085"
 inputs = { mount = "2", nip = "0", L_0 = "0.5 m", b = "50 mm", t = "8 mm", n_g = "8", n_f = "2", E = "207 GPa", W = "2000 N", S_y = "1000 MPa", W_min = "1000 N", K_f = "1", S_u = "1600 MPa", S_n = "700 MPa" }
-expect = { "σ_g" = "170.4545 MPa", "σ_f" = "255.6818 MPa", "σ_max" = "255.6818 MPa", "δ" = "25.73287 mm", C = "9.435386 mm", P_i = "145.4545 N", "δ_c" = "0.8764747", "δ_NPTEL" = "24.80963 mm", n_y = "3.911111", n_Goodman = "4.735616", n_Gerber = "5.750085" }
+expect = { n = "10", "σ_g" = "170.4545 MPa", "σ_f" = "255.6818 MPa", "σ_max" = "255.6818 MPa", "δ" = "25.73287 mm", C = "9.435386 mm", P_i = "145.4545 N", "δ_c" = "0.8764747", "δ_NPTEL" = "24.80963 mm", n_y = "3.911111", n_Goodman = "4.735616", n_Gerber = "5.750085" }
 tolerance = "1e-6"
 checks = "pass"
 

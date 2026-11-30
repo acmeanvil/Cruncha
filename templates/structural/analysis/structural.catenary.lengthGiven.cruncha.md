@@ -33,6 +33,15 @@ tolerance = "1e-5"
 checks = "pass"
 
 [[tests]]
+name = "52 m of cable over 50 m with B 10 m below A, 5 N/m: a different route"
+source = "Other method (scipy): a from the classic length relation S² − d² = (2a sinh(l/2a))² by root-finding, x₀ by root-finding the height relation a(cosh((l − x₀)/a) − cosh(x₀/a)) = d, the sag below the chord by numerically maximising the depth under the chord, and V from the slope sinh at each end: a = 71.349248 m, H = 356.74624 N, x₀ = 38.894009 m, VA = 204.24553 N, VB = 55.754466 N, TA − TB = q·10 m = 50 N, sag 4.5095904 m, low point 0.86610776 m below B"
+basis = "other-method"
+inputs = { q = "5 N/m", l = "50 m", d = "-10 m", S_c = "52 m" }
+expect = { H = "356.7462402 N", a = "71.34924805 m", x_0 = "38.89400913 m", V_A = "204.2455344 N", V_B = "55.75446557 N", T_A = "411.076779 N", T_B = "361.076779 N", "θ_A" = "29.7921427°", "θ_B" = "8.882676183°", S = "52 m", s = "4.50959036 m", s_low = "0.8661077584 m", s_par = "4.379863959 m" }
+tolerance = "1e-7"
+checks = "pass"
+
+[[tests]]
 name = "A cable shorter than the chord: the check fails"
 source = "By hand: the chord of a level 100 m span is 100 m, so 99.9 m of cable can't hang between the supports"
 inputs = { q = "10 N/m", l = "100 m", d = "0 m", S_c = "99.9 m" }

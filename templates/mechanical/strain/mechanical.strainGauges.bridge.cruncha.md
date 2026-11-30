@@ -20,7 +20,7 @@ locator = "Table 1: the bridge arrangements (cases 1 to 7), their outputs and th
 name = "TN-507 case 1, quarter bridge: 5000 µε indicated"
 source = "Micro-Measurements TN-507-1 Table 1, case 1, as in Lacewing Lab strain_gauge_test (F = 2.0): ε = 2εi/(2 − Fεi) = 0.01/1.99 = 5025.126 µε; the linear reading is 0.5 % low. The output is Fεi/4 = 2.5 mV/V, 12.5 mV at 5 V"
 inputs = { k = "1", F = "2.0", "ν" = "0.3", V_ex = "5 V", V_o = "12.5 mV" }
-expect = { r = "2.5 mV/V", "ε_i" = "5000 µm/m", "ε" = "5025.125628 µm/m", "η" = "-0.005" }
+expect = { r = "2.5 mV/V", "ε_i" = "5000 µm/m", "ε" = "5025.125628 µm/m", "ε_lin" = "5000 µm/m", "η" = "-0.005" }
 tolerance = "1e-8"
 checks = "pass"
 
@@ -28,7 +28,7 @@ checks = "pass"
 name = "TN-507 case 2, half bridge with a Poisson gauge: 5000 µε indicated"
 source = "Micro-Measurements TN-507-1 Table 1, case 2, as in Lacewing Lab strain_gauge_test (F = 2.0, ν = 0.3): ε = 2εi/(2(1 + ν) − Fεi(1 − ν)) = 0.01/2.593 = 3856.537 µε"
 inputs = { k = "2", F = "2.0", "ν" = "0.3", V_ex = "5 V", V_o = "12.5 mV" }
-expect = { "ε" = "3856.53683 µm/m", N = "1.3" }
+expect = { "ε" = "3856.53683 µm/m", N = "1.3", "ε_lin" = "3846.153846 µm/m" }
 tolerance = "1e-8"
 checks = "pass"
 

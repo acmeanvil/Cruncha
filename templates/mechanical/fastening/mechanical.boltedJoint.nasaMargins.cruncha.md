@@ -23,9 +23,9 @@ locator = "Sec. 8-7 (joint constant C, Eq. 8-24)"
 
 [[tests]]
 name = "Separation before rupture: 10 kN nominal, Γ = 25 %, ±5 %, four fasteners"
-source = "Lacewing Lab bolted_joint_test (NASA preload range and margins): Pp,max = 1.05 × 1.25 × 10 000 = 13 125 N, Pi,min = 0.95 × 0.75 × 10 000 = 7125 N, Pi,pattern = 0.95 × (1 − 0.25/√4) × 10 000 = 8312.5 N, Pp,min = 0.95 × 7125 = 6768.75 N; P′sep = 13 125/0.8 = 16 406 N < P′tu = 84 375 N, so Eq. 6: MSu = 30 000/(1.15 × 1.4 × 2000) − 1 = 8.31677, MSsep = 6768.75/2300 − 1 = 1.94293"
+source = "Lacewing Lab bolted_joint_test (NASA preload range and margins): Pi,max = Pp,max = 1.05 × 1.25 × 10 000 = 13 125 N (no thermal increase), nφ = 1 × 0.2, Pi,min = 0.95 × 0.75 × 10 000 = 7125 N, Pi,pattern = 0.95 × (1 − 0.25/√4) × 10 000 = 8312.5 N, Pp,min = 0.95 × 7125 = 6768.75 N; P′sep = 13 125/0.8 = 16 406 N < P′tu = 84 375 N, so Eq. 6: MSu = 30 000/(1.15 × 1.4 × 2000) − 1 = 8.31677, MSsep = 6768.75/2300 − 1 = 1.94293"
 inputs = { "P_(p,nom)" = "10000 N", "Γ_p" = "0.25", c_tol = "0.05", r_rel = "0.05", P_pc = "0 N", "P_(Δt,max)" = "0 N", "P_(Δt,min)" = "0 N", n_fas = "4", P_tL = "2000 N", P_sL = "500 N", C = "0.2", n_li = "1", "P_(tu,allow)" = "30000 N", "P_(ty,allow)" = "25000 N", "P_(su,allow)" = "20000 N", FS_u = "1.4", FS_y = "1.0", FS_sep = "1.0", FF = "1.15", "μ" = "0.2", threads = "0" }
-expect = { "P_(p,max)" = "13125 N", "P_(i,min)" = "7125 N", "P_(i,pat)" = "8312.5 N", "P_(p,min)" = "6768.75 N", "P_sep′" = "16406.25 N", MS_u = "8.316770", MS_sep = "1.942935" }
+expect = { "P_(i,max)" = "13125 N", "nφ" = "0.2", "P_(p,max)" = "13125 N", "P_(i,min)" = "7125 N", "P_(i,pat)" = "8312.5 N", "P_(p,min)" = "6768.75 N", "P_sep′" = "16406.25 N", MS_u = "8.316770", MS_sep = "1.942935" }
 tolerance = "1e-6"
 checks = "pass"
 

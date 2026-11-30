@@ -31,9 +31,9 @@ checks = "fail"
 
 [[tests]]
 name = "Parker's static rod gland for 2-214 (Design Table 4-2): within every limit"
-source = "Lacewing Lab o_rings_test: ring as above; rod 1.000 −0.002, housing groove 1.222 +0.002, throat 1.003 +0.001, width 0.187 +0.005 in, mid-band ± half-band. Nominal stretch 1.5244 %, cross-section after stretch 0.137044 in, squeeze 18.2744 %, fill 69.4997 %, clearance 0.0045 in (0.003 to 0.006): the Lacewing engine's values. 1000 psi against 1188 psi from Parker Fig. 3-2 (70 Shore A at 0.006 in)"
+source = "Lacewing Lab o_rings_test: ring as above; rod 1.000 −0.002, housing groove 1.222 +0.002, throat 1.003 +0.001, width 0.187 +0.005 in, mid-band ± half-band. Nominal stretch 1.5244 %, cross-section after stretch 0.137044 in, squeeze 18.2744 %, fill 69.4997 %, clearance 0.0045 in (0.003 to 0.006): the Lacewing engine's values. By hand with Parker Fig. 3-3's loss formulas, each dimension at its worst: least stretch 0.402414 %, squeeze 0.0250440 in (least 0.0190234 in), greatest squeeze 22.0320 %, fill 63.0975 to 76.6900 %. 1000 psi against 1188 psi from Parker Fig. 3-2 (70 Shore A at 0.006 in)"
 inputs = { side = "2", motion = "1", ID = "0.984 in", t_ID = "0.010 in", W = "0.139 in", t_W = "0.004 in", D_o = "1.223 in", t_o = "0.001 in", D_i = "0.999 in", t_i = "0.001 in", D_m = "1.0035 in", t_m = "0.0005 in", G = "0.1895 in", t_G = "0.0025 in", p = "1000 psi", p_x = "1188 psi" }
-expect = { s = "1.52439024", W_s = "0.137044040 in", "δ_p" = "18.2744465", "φ_g" = "69.4997029", E = "0.0045 in", E_max = "0.006 in", L_max = "0.113 in" }
+expect = { s = "1.52439024", s_min = "0.402414487", W_s = "0.137044040 in", "δ" = "0.0250440397 in", "δ_min" = "0.0190233982 in", "δ_p" = "18.2744465", "δ_(p,max)" = "22.0320295", "φ_g" = "69.4997029", "φ_(g,min)" = "63.0974813", "φ_(g,max)" = "76.6900100", E = "0.0045 in", E_max = "0.006 in", L_max = "0.113 in" }
 tolerance = "1e-6"
 checks = "pass"
 

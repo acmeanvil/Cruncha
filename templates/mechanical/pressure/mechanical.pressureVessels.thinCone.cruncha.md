@@ -25,6 +25,15 @@ tolerance = "1e-6"
 checks = "pass"
 
 [[tests]]
+name = "Roark 7th Sec. 13.4 example: 45° conical end, R 24 in, t 0.755 in, 300 psi"
+source = "Roark's Formulas for Stress and Strain, 7th ed., Sec. 13.4, the worked example of a cylinder with conical ends (Fig. 13.8), pp. 572-573: from Table 13.1 case 2a at the cone's end (mid-surface R = 24 in, so D_i = 48 − 0.755 in), E 30e6 psi, ν 0.25: σ1 = 6740 psi, σ2 = 13 480 psi, ΔR = 0.00944 in (ΔD = 0.01888 in), ψ = 0.000674 rad"
+basis = "published"
+inputs = { D_i = "47.245 in", t = "0.755 in", "α" = "45 deg", p_i = "300 psi", p_o = "0 psi", E = "30e6 psi", "ν" = "0.25", S_y = "36000 psi", n_d = "1.5" }
+expect = { q = "300 psi", R = "24 in", "σ_1" = "6740 psi", "σ_2" = "13480 psi", "ΔD" = "0.01888 in", "ψ" = "0.000674 rad" }
+tolerance = "0.1%"
+checks = "pass"
+
+[[tests]]
 name = "The same cone against a design factor of 5"
 source = "By hand: n = 4.1322314, under 5"
 inputs = { D_i = "600 mm", t = "5 mm", "α" = "30 deg", p_i = "1 MPa", p_o = "0 MPa", E = "200 GPa", "ν" = "0.3", S_y = "250 MPa", n_d = "5" }

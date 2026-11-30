@@ -20,7 +20,7 @@ locator = "Sec. 13.1 and Table 13.1, cases 1b (no end load) and 1c (end load, en
 name = "Hand check: the Lacewing Lab opening cylinder, 600 mm bore, 12.7 mm wall, 2 MPa, capped"
 source = "By hand, Roark Table 13.1 case 1c: R = 300 + 6.35 = 306.35 mm, R/t = 24.122, σ2 = 2 × 306.35/12.7 = 48.244094 MPa, σ1 = 24.122047 MPa, σvm = √(σ1² − σ1σ2 + σ2²) = 41.780611 MPa, n = 205/41.780611 = 4.9065821, ΔD = 2qR²(1 − ν/2)/(Et) = 0.13018281 mm (E 193 GPa, ν 0.3), Δl over 1 m = qRl(0.5 − ν)/(Et) = 0.049993880 mm"
 inputs = { D_i = "600 mm", t = "12.7 mm", p_i = "2 MPa", p_o = "0 MPa", capped = "1", l = "1 m", E = "193 GPa", "ν" = "0.3", S_y = "205 MPa", n_d = "1.5" }
-expect = { R = "306.35 mm", R_t = "24.122047", "σ_2" = "48.244094 MPa", "σ_1" = "24.122047 MPa", "σ_vm" = "41.780611 MPa", n_y = "4.9065821", "ΔD" = "0.13018281 mm", "Δl" = "0.049993880 mm" }
+expect = { q = "2 MPa", R = "306.35 mm", R_t = "24.122047", "σ_2" = "48.244094 MPa", "σ_1" = "24.122047 MPa", "σ_vm" = "41.780611 MPa", "τ_max" = "24.122047 MPa", n_y = "4.9065821", "ΔD" = "0.13018281 mm", "Δl" = "0.049993880 mm" }
 tolerance = "1e-6"
 checks = "pass"
 

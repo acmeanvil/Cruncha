@@ -50,6 +50,14 @@ source = "By hand, Sec. 2.3.2 and 2.4.1; the largest values agree with the owner
 inputs = { D = "100 kips", L = "50 kips", L_r = "0 kips", S = "20 kips", R = "0 kips", W = "0 kips", E = "30 kips", f_L = "1" }
 expect = { "U_(5,max)" = "204 kips", "U_(5,min)" = "90 kips", "U_(7,min)" = "60 kips", "U_(a6b,max)" = "168.25 kips", "U_(a8,min)" = "39 kips", "U_(LRFD,min)" = "60 kips", "U_(ASD,min)" = "39 kips" }
 tolerance = "1e-9"
+
+[[tests]]
+name = "Every load, a live load effect that counteracts, and the 0.5L exception: D 50, L −20, Lr 8, S 12, R 15, W 25, E 18"
+source = "Other method: every arrangement ASCE 7-10 Sec. 2.3.2 and 2.4.1 (pp. 7-8) require investigating, enumerated by brute force and the largest and least of each taken (each variable load present or absent, W and E in either direction, each choice of (Lr or S or R) and of (L or 0.5W)), with the factors read from the standard's list rather than from max/min formulas. E.g. LRFD 3 largest 60 + 1.6 × 15 + 0.5 × 25 = 96.5 governs; LRFD 6 least 45 − 25 = 20; ASD 6a largest 50 + 0.45 × 25 + 0.75 × 15 = 72.5; ASD 7 least 30 − 15 = 15; ASD 6b least 50 − 15 − 9.45 = 25.55"
+basis = "other-method"
+inputs = { D = "50 kips", L = "-20 kips", L_r = "8 kips", S = "12 kips", R = "15 kips", W = "25 kips", E = "18 kips", f_L = "0.5" }
+expect = { U_1 = "70 kips", "U_(2,max)" = "67.5 kips", "U_(2,min)" = "28 kips", "U_(3,max)" = "96.5 kips", "U_(3,min)" = "47.5 kips", "U_(4,max)" = "92.5 kips", "U_(4,min)" = "25 kips", "U_(5,max)" = "80.4 kips", "U_(5,min)" = "32 kips", "U_(6,max)" = "70 kips", "U_(6,min)" = "20 kips", "U_(7,max)" = "63 kips", "U_(7,min)" = "27 kips", U_LRFD = "96.5 kips", "U_(LRFD,min)" = "20 kips", "U_(a1)" = "50 kips", "U_(a2,max)" = "50 kips", "U_(a2,min)" = "30 kips", "U_(a3,max)" = "65 kips", "U_(a3,min)" = "50 kips", "U_(a4,max)" = "61.25 kips", "U_(a4,min)" = "35 kips", "U_(a5,max)" = "65 kips", "U_(a5,min)" = "35 kips", "U_(a6a,max)" = "72.5 kips", "U_(a6a,min)" = "23.75 kips", "U_(a6b,max)" = "68.45 kips", "U_(a6b,min)" = "25.55 kips", "U_(a7,max)" = "45 kips", "U_(a7,min)" = "15 kips", "U_(a8,max)" = "42.6 kips", "U_(a8,min)" = "17.4 kips", U_ASD = "72.5 kips", "U_(ASD,min)" = "15 kips" }
+tolerance = "1e-9"
 +++
 
 ## Load combinations, ASCE 7-10
