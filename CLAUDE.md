@@ -120,6 +120,7 @@ docs/spikes/               spike write-ups with measured numbers (s7/, s8/: WKWe
 docs/adr/  docs/design/  docs/research/  docs/TODO.md  docs/CHANGES.md
 skills/                    Agent Skills (SKILL.md) for AI agents working inside Cruncha documents; the agent-facing spec
 scripts/run-app.sh         launch the app for review (deps check, npm ci if needed, tauri dev)
+scripts/build-app.sh       the macOS app for testing (release build; .app and .dmg, unsigned); Windows (.exe installer) and Linux (.deb, AppImage) test packages: .github/workflows/package.yml (`gh workflow run package.yml`; the run's artifacts)
 scripts/lacewing-status.py the Lacewing Lab conversion table in docs/research/02 §5 (--check fails if stale)
 scripts/gen-table-templates.py  the table templates (ADR-0027) from a JSON dump of Lacewing's tables (scripts/lacewing-tables/dump.dart; see its docstring)
 scripts/check-npm-licenses.mjs  the npm licence check (CI)
