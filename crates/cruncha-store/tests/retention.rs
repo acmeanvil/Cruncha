@@ -319,7 +319,7 @@ fn table_configurations(root: &std::path::Path) -> Vec<(String, serde_json::Map<
                 for line in std::fs::read_to_string(&p).unwrap().lines() {
                     let v: serde_json::Value = serde_json::from_str(line).unwrap();
                     if let Some(c) = v["metaData"]["configuration"].as_object() {
-                        out.push((log.parent().unwrap().display().to_string(), c.clone()));
+                        out.push((format!("/{}", log.parent().unwrap().file_name().unwrap().to_string_lossy()), c.clone()));
                     }
                 }
             }

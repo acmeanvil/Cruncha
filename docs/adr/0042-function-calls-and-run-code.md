@@ -1,6 +1,6 @@
 # ADR-0042: A function call needs parentheses; ▶ Run code doesn't approve code you haven't read (amends 0035 and 0038)
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-30, by the owner, as written)
 **Date:** 2026-11-30
 **Deciders:** acmeanvil
 
