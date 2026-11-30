@@ -174,4 +174,4 @@ The cost is Hurmet's terse spelling of products, paid once per document by the c
 4. [x] §8: "Make multiplication explicit": `Session::make_products_explicit`, one commit.
 5. [x] §6 `atan2`; §7 `Stated` in user functions.
 6. [x] Tests with hand-worked values for every row (`crates/cruncha-eval/tests/numbers.rs`); the rewriter's own tests; the differences doc; the skill.
-7. [ ] The release note for the first build with this change says that existing documents need "Make multiplication explicit".
+7. [x] The release note for the first build with this change says that existing documents need "Make multiplication explicit". *(2026-11-30: `docs/CHANGES.md`, the first entry, with the command's new name from ADR-0042.)*

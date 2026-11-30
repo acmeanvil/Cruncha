@@ -162,7 +162,7 @@ It stays the long-term shape of the `plot` cell, which can still target Vega-Lit
    - SVG is deterministic once Plotly's random plot id is replaced, and Typst places it as vector graphics with identical PDFs.
 2. [x] Worker: `figure` output, Plotly adapter (last expression, `fig.show()` renderer, template, pint unwrapping, uids, summary), `cruncha.show`, MIME allowlist, 8 MB cap; tests.
 3. [x] Add `plotly` to `requirements.in` and recompile the lock. (Also `pandas`: Plotly Express needs it for `px.line(x=…, y=…)`.)
-4. [x] App: `FigureFrame` (iframe host; a TypeScript class in `editor/figures.ts`, since code cells are ProseMirror node views), renderer registry with Plotly, sanitizer, light/dark theme; vitest for the sanitizer and the message checks.
+4. [x] App: `FigureFrame` (iframe host; a TypeScript class in `editor/figures.ts`, since code cells are ProseMirror node views), renderer registry with Plotly, sanitizer, light/dark theme; vitest for the sanitizer and the message checks. *(2026-11-30: the review found the sanitizer weaker than described (ADR-0032 SBX-8, ADR-0017-2); package 10 made it repeat until nothing changes, and stored outputs are now checked like fresh ones (ADR-0017-1).)*
 5. [x] Reports: SVG `Output`, a static-render request from export, the cache, FIGURE NOT RENDERED.
 6. [x] Mirror and `explain`: the figure summary and data ranges.
 7. [x] Update `skills/cruncha-code-cells`, the agent instructions in `agent_panel.rs`, and CLAUDE.md.

@@ -305,3 +305,61 @@ async fn policy_is_stored_in_the_manifest() {
     let store = Store::open(&path).await.unwrap();
     assert_eq!(store.retention(), Some(&p));
 }
+
+/// Every `metaData` action in the JSON logs of every table in the container: (table, its
+/// configuration).
+fn table_configurations(root: &std::path::Path) -> Vec<(String, serde_json::Map<String, serde_json::Value>)> {
+    let mut out = Vec::new();
+    for table in std::fs::read_dir(root).unwrap() {
+        let log = table.unwrap().path().join("_delta_log");
+        let Ok(entries) = std::fs::read_dir(&log) else { continue };
+        for e in entries {
+            let p = e.unwrap().path();
+            if p.extension().is_some_and(|x| x == "json") {
+                for line in std::fs::read_to_string(&p).unwrap().lines() {
+                    let v: serde_json::Value = serde_json::from_str(line).unwrap();
+                    if let Some(c) = v["metaData"]["configuration"].as_object() {
+                        out.push((log.parent().unwrap().display().to_string(), c.clone()));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// CLAUDE.md: container tables are created with expired-log cleanup disabled, and nothing
+/// (commits, squashes, tags, pins, prunes) changes Delta's retention properties, which act on
+/// wall-clock time during unrelated commits (ADR-0011).
+#[tokio::test]
+async fn every_table_keeps_its_retention_properties_through_a_prune() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("t.cruncha");
+    let mut store = Store::create(&path, "user:test").await.unwrap();
+    store.set_squash_interval(8);
+    store.tag("A", "", "user:test").await.unwrap();
+    edits(&mut store, 40).await;
+    // The tables' creating log entries, before the prune expires them…
+    let mut configs = table_configurations(&path);
+    store.prune(&limits(Some(10), None, None), "system").await.unwrap().unwrap();
+    edits(&mut store, 3).await;
+    drop(store);
+    // …and every log entry left after it (the pins table is created by the prune).
+    configs.extend(table_configurations(&path));
+    for t in ["/doc", "/refs", "/pins"] {
+        assert!(configs.iter().any(|(x, _)| x.ends_with(t)), "no metaData for {t}");
+    }
+    let expected = [
+        ("delta.enableExpiredLogCleanup", "false"),
+        ("delta.logRetentionDuration", "interval 36500 days"),
+        ("delta.deletedFileRetentionDuration", "interval 36500 days"),
+        ("delta.dataSkippingNumIndexedCols", "1"),
+    ];
+    for (table, c) in &configs {
+        for (k, v) in expected {
+            assert_eq!(c.get(k).and_then(|x| x.as_str()), Some(v), "{table}: {k}");
+        }
+        let other: Vec<_> = c.keys().filter(|k| !expected.iter().any(|(e, _)| e == k)).collect();
+        assert!(other.is_empty(), "{table}: unexpected table properties {other:?}");
+    }
+}
