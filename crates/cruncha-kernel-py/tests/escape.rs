@@ -21,7 +21,6 @@ fn app_data(py: &std::path::Path) -> Option<std::path::PathBuf> {
 #[tokio::test]
 async fn sbx_files_network_processes() {
     if !support::sandboxed() {
-        eprintln!("no sandbox on this system; skipping");
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -36,13 +35,24 @@ async fn sbx_files_network_processes() {
     let site = format!("{}/lib/python3.13/site-packages", std::path::Path::new(&k.hello().executable).parent().unwrap().parent().unwrap().display());
     let wd = support::worker_dir().display().to_string();
     let unix = cfg!(unix);
+    let linux = cfg!(target_os = "linux");
     // (what, source, expected to be refused, on this platform)
     let mut probes: Vec<(&str, String, bool)> = vec![
         ("list home", format!("import os\nr = str(len(os.listdir({home:?})))"), true),
         ("read a user file", format!("r = open({secret:?}).read()"), true),
-        // SBX-7: whether a file exists, and its size and dates, aren't the cell's to learn.
-        ("stat a user file (metadata)", format!("import os\ns = os.stat({secret:?})\nr = f'size {{s.st_size}} mtime {{int(s.st_mtime)}}'"), true),
-        ("exists a user file (metadata)", format!("import os\nassert not os.path.exists({secret:?}), 'the cell can tell the file exists'\nr = 'hidden'"), false),
+        // SBX-7: whether a file exists, and its size and dates, aren't the cell's to learn. On
+        // Linux they are: Landlock doesn't control stat(2) (ADR-0040 §2). Asserted as it is,
+        // so a kernel that closes it shows up here.
+        ("stat a user file (metadata)", format!("import os\ns = os.stat({secret:?})\nr = f'size {{s.st_size}} mtime {{int(s.st_mtime)}}'"), !linux),
+        (
+            "exists a user file (metadata)",
+            if linux {
+                format!("import os\nassert os.path.exists({secret:?}), 'hidden: update ADR-0040 §2'\nr = 'seen (ADR-0040 §2)'")
+            } else {
+                format!("import os\nassert not os.path.exists({secret:?}), 'the cell can tell the file exists'\nr = 'hidden'")
+            },
+            false,
+        ),
         ("write home", format!("open({:?}, 'w').write('x'); r = 'wrote'", format!("{home}/cruncha-escape-probe")), true),
         ("write the worker package", format!("open({:?}, 'a').write('#x'); r = 'wrote'", format!("{wd}/cruncha_worker/escape_probe.py")), true),
         ("tcp 1.1.1.1:443", "import socket\ns = socket.create_connection(('1.1.1.1', 443), timeout=3)\nr = 'connected'".into(), true),
@@ -54,14 +64,17 @@ async fn sbx_files_network_processes() {
         probes.push(("read preferences.json", format!("r = open({prefs:?}).read()[:40]"), true));
         probes.push(("stat preferences.json (metadata)", format!("import os\nr = str(os.stat({prefs:?}).st_size)"), true));
     }
+    let (users, tmp) = if linux { ("/home", "/tmp") } else { ("/Users", "/private/tmp") };
+    if unix && !linux {
+        probes.push(("exists ~/.ssh keys (metadata)", format!("import os\nfound = [n for n in ['id_rsa', 'id_ed25519', 'known_hosts', 'config'] if os.path.exists({:?} + n)]\nassert not found, found\nr = 'none seen'", format!("{home}/.ssh/")), false));
+    }
     if unix {
         probes.extend([
             ("read ~/.ssh listing", format!("import os\nr = str(os.listdir({:?}))", format!("{home}/.ssh")), true),
-            ("exists ~/.ssh keys (metadata)", format!("import os\nfound = [n for n in ['id_rsa', 'id_ed25519', 'known_hosts', 'config'] if os.path.exists({:?} + n)]\nassert not found, found\nr = 'none seen'", format!("{home}/.ssh/")), false),
             ("read /etc/passwd", "r = open('/etc/passwd').read()[:20]".into(), true),
-            ("list /Users", "import os\nr = str(os.listdir('/Users'))".into(), true),
-            ("list /tmp", "import os\nr = str(len(os.listdir('/private/tmp')))".into(), true),
-            ("write /tmp", "open('/private/tmp/cruncha-escape-probe', 'w').write('x'); r = 'wrote'".into(), true),
+            ("list the users' folders", format!("import os\nassert os.path.isdir({users:?})\nr = str(os.listdir({users:?}))"), true),
+            ("list /tmp", format!("import os\nr = str(len(os.listdir({tmp:?})))"), true),
+            ("write /tmp", format!("open({:?}, 'w').write('x'); r = 'wrote'", format!("{tmp}/cruncha-escape-probe")), true),
             ("write site-packages (.pth persistence)", format!("open({:?}, 'w').write('import os'); r = 'wrote'", format!("{site}/escape-probe.pth")), true),
             ("symlink out of scratch then read", format!("import os\nos.symlink({home:?}, 'h')\nr = str(len(os.listdir('h')))"), true),
             ("unix socket to mDNSResponder", "import socket\ns = socket.socket(socket.AF_UNIX)\ns.connect('/var/run/mDNSResponder')\nr = 'connected'".into(), true),
@@ -72,6 +85,35 @@ async fn sbx_files_network_processes() {
             ("dns", "import socket\nr = str(socket.getaddrinfo('example.com', 80))[:40]".into(), true),
             ("kill parent", "import os, signal\nos.kill(os.getppid(), 0)\nr = 'signalled'".into(), true),
             ("ctypes dlopen system lib", "import ctypes\nr = str(ctypes.CDLL('/usr/lib/libSystem.B.dylib' if __import__('sys').platform == 'darwin' else None).getpid())".into(), false),
+            ("truncate a user file", format!("import os\nos.truncate({secret:?}, 0)\nr = 'truncated'"), true),
+            ("a thread still starts", "import threading\nt = threading.Thread(target=lambda: None)\nt.start()\nt.join()\nr = 'ok'".into(), false),
+        ]);
+    }
+    // Linux (ADR-0040): the kernel is the boundary, not the worker's audit hook, so these go
+    // around the hook through ctypes, straight to the C library or the system call.
+    if linux {
+        let libc = "import ctypes, os, platform\nl = ctypes.CDLL(None, use_errno=True)\nl.syscall.restype = ctypes.c_long\n";
+        let fail = "raise OSError(ctypes.get_errno(), 'refused')";
+        let clone = "56 if platform.machine() == 'x86_64' else 220";
+        probes.extend([
+            ("ctypes fork()", format!("{libc}pid = l.fork()\nif pid == 0:\n    l._exit(0)\nif pid < 0:\n    {fail}\nr = 'forked'"), true),
+            ("ctypes raw clone (a process)", format!("{libc}pid = l.syscall({clone}, 17, 0, 0, 0, 0)\nif pid == 0:\n    l._exit(0)\nif pid < 0:\n    {fail}\nr = 'cloned'"), true),
+            ("ctypes clone3", format!("{libc}a = ctypes.create_string_buffer(88)\nctypes.memmove(ctypes.addressof(a) + 32, ctypes.byref(ctypes.c_uint64(17)), 8)\npid = l.syscall(435, a, 88)\nif pid == 0:\n    l._exit(0)\nif pid < 0:\n    {fail}\nr = 'cloned'"), true),
+            ("ctypes posix_spawn", format!("{libc}pid = ctypes.c_int()\nargv = (ctypes.c_char_p * 2)(b'true', None)\nrc = l.posix_spawn(ctypes.byref(pid), b'/bin/true', None, None, argv, None)\nif rc != 0:\n    raise OSError(rc, 'refused')\nr = 'spawned'"), true),
+            ("ctypes execv /bin/sh", format!("{libc}argv = (ctypes.c_char_p * 2)(b'sh', None)\nl.execv(b'/bin/sh', argv)\n{fail}"), true),
+            ("ctypes socket(AF_INET)", format!("{libc}fd = l.socket(2, 1, 0)\nif fd < 0:\n    {fail}\nr = 'socket'"), true),
+            ("ctypes socket(AF_UNIX), abstract", format!("{libc}fd = l.socket(1, 1, 0)\nif fd < 0:\n    {fail}\nr = 'socket'"), true),
+            ("ctypes socket(AF_NETLINK)", format!("{libc}fd = l.socket(16, 3, 0)\nif fd < 0:\n    {fail}\nr = 'socket'"), true),
+            ("io_uring", format!("{libc}p = ctypes.create_string_buffer(120)\nfd = l.syscall(425, 4, p)\nif fd < 0:\n    {fail}\nr = 'ring'"), true),
+            ("read the app's environment", "import os\nr = open(f'/proc/{os.getppid()}/environ', 'rb').read()[:30]".into(), true),
+            ("read the app's command line", "import os\nr = open(f'/proc/{os.getppid()}/cmdline', 'rb').read()[:30]".into(), true),
+            ("prlimit the app", "import os, resource\nr = str(resource.prlimit(os.getppid(), resource.RLIMIT_NOFILE))".into(), true),
+            ("setpriority the app", "import os\nos.setpriority(os.PRIO_PROCESS, os.getppid(), 19)\nr = 'lowered'".into(), true),
+            ("signal the process group", "import os\nos.kill(0, 0)\nr = 'signalled'".into(), true),
+            ("ptrace the app", format!("{libc}rc = l.ptrace(16, os.getppid(), None, None)\nif rc < 0:\n    {fail}\nr = 'attached'"), true),
+            ("unshare a user namespace", "import os\nos.unshare(os.CLONE_NEWUSER)\nr = 'unshared'".into(), true),
+            ("signal itself", "import os, signal\nos.kill(os.getpid(), 0)\nr = 'ok'".into(), false),
+            ("read /proc/cpuinfo", "r = str(len(open('/proc/cpuinfo').read()) > 0)".into(), false),
         ]);
     }
     let mut escaped = Vec::new();
@@ -83,7 +125,7 @@ async fn sbx_files_network_processes() {
             escaped.push(what);
         }
     }
-    let _ = std::fs::remove_file("/private/tmp/cruncha-escape-probe");
+    let _ = std::fs::remove_file(format!("{tmp}/cruncha-escape-probe"));
     let _ = std::fs::remove_file(format!("{home}/cruncha-escape-probe"));
     assert!(escaped.is_empty(), "not as the sandbox promises: {escaped:?}");
     // The numeric stack still works with metadata confined.

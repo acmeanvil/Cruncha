@@ -30,7 +30,7 @@ A review of the whole app found places where Cruncha could give a wrong number, 
 - **▶ Run code skips code you haven't approved** and lists it; press Run on a cell, or **Run them**, to approve it. A setting in Settings → Trusted documents brings back the old behaviour, with a warning.
 - **■ Stop always stops.** A cell that ignores Stop is ended after 3 seconds; Restart, closing a document and quitting never wait for a running cell.
 - Python cells no longer share one value: a cell that changes a list or array it read changes only its own copy.
-- Code cells can't reach Cruncha's own settings, keys or environment, and runaway cells (memory, disk, output) are stopped with a message saying which limit they hit. On Linux, Python cells aren't confined yet and Rust cells don't build: that is being worked on.
+- Code cells can't reach Cruncha's own settings, keys or environment, and runaway cells (memory, disk, output) are stopped with a message saying which limit they hit. On Linux, Python and Rust cells run confined by the kernel's Landlock and a system-call filter (Linux 5.13 or later with Landlock turned on); a computer without them runs no code cells and says why.
 
 ### Reports
 

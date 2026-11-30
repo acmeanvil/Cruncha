@@ -14,7 +14,9 @@
 //!   ([`check_outputs`]) before the app keeps it, whatever the worker did. Stored results are
 //!   checked by the same rules when they are read back (the app's `engine.rs`).
 //! - **Processes**: the sandbox (macOS: no `process-fork`/`process-exec` but the interpreter;
-//!   Windows: the Job's active-process limit). Linux: package 17 (ADR-0040).
+//!   Windows: the Job's active-process limit; Linux: the seccomp filter refuses `fork`, `vfork`,
+//!   and `clone` without `CLONE_THREAD`, so `RLIMIT_NPROC`, which counts threads, isn't needed;
+//!   ADR-0040).
 
 use std::path::Path;
 use std::time::Duration;

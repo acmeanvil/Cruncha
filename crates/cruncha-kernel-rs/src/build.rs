@@ -168,7 +168,7 @@ impl Builder {
         let mut read = vec![dir.to_path_buf()];
         read.extend(prelude.deps.iter().cloned());
         read.extend(prelude.native.iter().cloned());
-        let rules = Rules { read, exec: vec![sysroot], write: vec![out.clone(), tmp.clone()] };
+        let rules = Rules { read, exec: vec![sysroot.clone()], write: vec![out.clone(), tmp.clone()] };
         let tmp_os = tmp.as_os_str();
         let env: [(&str, &OsStr); 3] = [("TMPDIR", tmp_os), ("TEMP", tmp_os), ("TMP", tmp_os)];
         let result = async {
@@ -184,6 +184,12 @@ impl Builder {
             }
             for d in &prelude.native {
                 cmd.arg("-L").arg(format!("native={}", d.display()));
+            }
+            // Linux (ADR-0040): the linker by its path. Found by name, rustc looks it up along
+            // PATH itself and stops at the first folder the sandbox doesn't let it read.
+            #[cfg(target_os = "linux")]
+            if let Some(linker) = linker_in(&sysroot) {
+                cmd.arg("-C").arg(format!("linker={}", linker.display()));
             }
             cmd.current_dir(dir);
             let o = no_window(&mut cmd).output().await.map_err(|e| Failure::Other(format!("couldn't start the Rust build: {e}")))?;
@@ -211,6 +217,12 @@ impl Builder {
         }
         result
     }
+}
+
+/// The toolchain's own cell linker, `lib/rustlib/<host>/bin/wasm-component-ld`.
+#[cfg(target_os = "linux")]
+fn linker_in(sysroot: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(sysroot.join("lib/rustlib")).ok()?.flatten().map(|e| e.path().join("bin/wasm-component-ld")).find(|p| p.is_file())
 }
 
 /// Stage 1 (see the module docs).

@@ -15,7 +15,7 @@ use crate::engine::{CellResult, PyState};
 use crate::session::{At, ChangeView, Session};
 
 fn python_base() -> Option<PathBuf> {
-    let base = cruncha_kernel_py::env::default_base()?;
+    let base = cruncha_kernel_py::env::test_base()?;
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
 fn rust_base() -> Option<PathBuf> {
@@ -73,7 +73,7 @@ async fn reopen(session: &mut Session, path: &std::path::Path) {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_python_cell_reads_the_upstream_value_the_document_shows() {
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -129,7 +129,7 @@ async fn a_python_cell_reads_the_upstream_value_the_document_shows() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_downstream_python_cell_runs_after_reopening() {
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -171,7 +171,7 @@ async fn a_downstream_python_cell_runs_after_reopening() {
 #[tokio::test(flavor = "multi_thread")]
 async fn run_runs_a_cell_again() {
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -200,7 +200,7 @@ async fn run_runs_a_cell_again() {
 #[tokio::test(flavor = "multi_thread")]
 async fn run_runs_a_rust_cell_again() {
     let Some(base) = rust_base() else {
-        eprintln!("no Rust toolchain; skipping");
+        cruncha_kernel_py::env::test_skip("no Rust toolchain");
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -228,7 +228,7 @@ async fn run_runs_a_rust_cell_again() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_rust_cell_reads_the_python_value_the_document_shows() {
     let (Some(py), Some(rs)) = (python_base(), rust_base()) else {
-        eprintln!("no Python environment or Rust toolchain; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment or Rust toolchain");
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -380,7 +380,7 @@ fn the_environment_label_covers_the_worker_code() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_closed_document_opens_again_at_once() {
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let rounds: usize = std::env::var("CRUNCHA_REOPEN_ROUNDS").ok().and_then(|s| s.parse().ok()).unwrap_or(30);

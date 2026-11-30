@@ -15,10 +15,13 @@ use cruncha_kernel_rs::cells::Cells;
 
 /// The toolchain, or `None` (the test then says so and passes).
 pub fn toolchain() -> Option<Toolchain> {
-    let base = std::env::var_os("CRUNCHA_TEST_RUST_BASE").map(PathBuf::from).or_else(Toolchain::default_base)?;
+    let Some(base) = std::env::var_os("CRUNCHA_TEST_RUST_BASE").map(PathBuf::from).or_else(Toolchain::default_base) else {
+        cruncha_kernel_py::env::test_skip("no Rust toolchain for cells");
+        return None;
+    };
     let tc = cruncha_kernel_rs::env::ready(&base);
     if tc.is_none() {
-        eprintln!("no Rust toolchain for cells under {}; skipping", base.display());
+        cruncha_kernel_py::env::test_skip(&format!("no Rust toolchain for cells under {}", base.display()));
     }
     tc
 }

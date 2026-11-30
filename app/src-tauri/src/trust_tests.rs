@@ -15,7 +15,7 @@ use crate::engine::{CellResult, PyState};
 use crate::session::{At, ChangeView, ResultsEvent, Session};
 
 fn python_base() -> Option<PathBuf> {
-    let base = cruncha_kernel_py::env::default_base()?;
+    let base = cruncha_kernel_py::env::test_base()?;
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
 fn worker() -> PathBuf {

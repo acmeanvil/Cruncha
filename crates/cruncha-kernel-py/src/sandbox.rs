@@ -15,17 +15,22 @@
 //! `sandbox-exec` does; [`windows::prepare`] grants the readable trees and the scratch
 //! directory first. On Windows a sandbox without a launcher is an error, never a fallback.
 //!
-//! Elsewhere the worker runs unsandboxed for now (Linux: ADR-0040, ADR-0032 package 17, plugs
-//! in at [`Sandbox::command`]). What doesn't need a sandbox holds everywhere already: the
-//! worker gets only the environment it needs, a scratch folder of its own, and the limits the
-//! kernel enforces from outside it ([`crate::limits`]).
+//! On Linux (ADR-0040) the same rules come from Landlock (files) and a seccomp filter (no
+//! network, no new processes, nothing done to other processes), applied in the child between
+//! `fork` and `exec` with everything prepared before the fork ([`linux`]). A kernel without
+//! them is an error that says what is missing ([`available`]), never an unconfined worker; so
+//! is any other system without a sandbox. Besides the sandbox, the worker gets only the
+//! environment it needs, a scratch folder of its own, and the limits the kernel enforces from
+//! outside it ([`crate::limits`]).
 //!
 //! [`Rules`] are the same confinement for other tools: a Rust cell's compiler (ADR-0037), on
-//! macOS by an SBPL profile, on Windows by its own AppContainer and Job Object, on Linux not
-//! yet (an error; ADR-0040 plugs in at [`Rules::command`]).
+//! macOS by an SBPL profile, on Windows by its own AppContainer and Job Object, on Linux by
+//! Landlock and seccomp.
 
 #[cfg(windows)]
 pub mod windows;
+#[cfg(target_os = "linux")]
+pub mod linux;
 
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
@@ -57,6 +62,25 @@ pub const MEMORY_ARG: &str = "--memory=";
 pub fn program() -> Option<&'static Path> {
     let p = Path::new("/usr/bin/sandbox-exec");
     (cfg!(target_os = "macos") && p.exists()).then_some(p)
+}
+
+/// Whether this system can confine Python and Rust cells, and if not, why (for the page and the
+/// log; starting a worker or a build gives the same error). Windows: the launcher is checked
+/// when the worker starts.
+pub fn available() -> Result<(), String> {
+    if cfg!(windows) {
+        return Ok(());
+    }
+    #[cfg(target_os = "linux")]
+    return linux::support().map(|_| ());
+    #[cfg(not(target_os = "linux"))]
+    program().map(|_| ()).ok_or_else(|| {
+        if cfg!(target_os = "macos") {
+            "this Mac has no /usr/bin/sandbox-exec, so Python and Rust cells can't be sandboxed".to_owned()
+        } else {
+            "Cruncha has no sandbox for Python and Rust cells on this system".to_owned()
+        }
+    })
 }
 
 /// A path as the sandbox sees it: resolved (`/var` is `/private/var`), quoted for SBPL.
@@ -117,11 +141,11 @@ impl Sandbox {
 }
 
 impl Sandbox {
-    /// The command that starts `python` in this sandbox, or `None` where this system has none
-    /// (the worker then runs unsandboxed; never on Windows; Linux until ADR-0040). The kernel
-    /// sets its environment (only what the worker needs) and the limits it enforces itself;
-    /// `limits.memory` also goes to the Windows launcher, whose Job Object holds the job to it.
-    pub(crate) fn command(&self, python: &Path, limits: &crate::limits::Limits) -> Result<Option<Command>, String> {
+    /// The command that starts `python` in this sandbox. A system without one is an error,
+    /// never an unsandboxed start (ADR-0040). The kernel sets its environment (only what the
+    /// worker needs) and the limits it enforces itself; `limits.memory` also goes to the Windows
+    /// launcher, whose Job Object holds the job to it.
+    pub(crate) fn command(&self, python: &Path, limits: &crate::limits::Limits) -> Result<Command, String> {
         let scratch = &self.scratch;
         if cfg!(windows) {
             let l = self
@@ -131,15 +155,23 @@ impl Sandbox {
             std::fs::create_dir_all(scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
             let mut c = Command::new(&l.program);
             c.args(&l.args).arg(format!("{MEMORY_ARG}{}", limits.memory)).arg(python);
-            return Ok(Some(c));
+            return Ok(c);
         }
-        // ADR-0040 (package 17) plugs the Linux sandbox in here, as `Rules::command` does for
-        // the build.
-        let Some(exec) = program() else { return Ok(None) };
+        available()?;
         std::fs::create_dir_all(scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
-        let mut c = Command::new(exec);
-        c.arg("-p").arg(self.profile()).arg(python);
-        Ok(Some(c))
+        #[cfg(target_os = "linux")]
+        {
+            let mut c = Command::new(python);
+            linux::confine(&mut c, python, &linux::Policy::worker(&self.read, scratch, python))?;
+            Ok(c)
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let exec = program().ok_or("no sandbox-exec")?;
+            let mut c = Command::new(exec);
+            c.arg("-p").arg(self.profile()).arg(python);
+            Ok(c)
+        }
     }
 }
 
@@ -246,11 +278,18 @@ impl Rules {
         }
         #[cfg(target_os = "linux")]
         {
-            // ADR-0040 (ADR-0032 package 17) plugs the Linux sandbox in here: Landlock for the
-            // trees above (read, write, execute), no network, no new privileges, the same
-            // cleared environment. Until then a build is refused, never run unconfined.
-            let _ = (program, launcher, env);
-            Err("Rust cells can't be built on Linux yet: there is no build sandbox here (ADR-0040)".into())
+            // ADR-0040: Landlock for the trees above, seccomp for the network and other
+            // processes, applied in the child; it may start the toolchain's own programs.
+            let _ = launcher;
+            let mut c = Command::new(program);
+            let policy = linux::Policy { read: self.read.clone(), exec: self.exec.clone(), write: self.write.clone(), processes: true };
+            linux::confine(&mut c, program, &policy)?;
+            c.env_clear();
+            c.env("PATH", "/usr/bin:/bin");
+            for (k, v) in env {
+                c.env(k, v);
+            }
+            Ok(c)
         }
         #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         {
@@ -342,8 +381,8 @@ mod tests {
     }
 
     /// A confined program reads only its trees, writes only its directories, and sees no
-    /// environment but what it is given (ADR-0037).
-    #[cfg(target_os = "macos")]
+    /// environment but what it is given (ADR-0037, ADR-0040).
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[tokio::test]
     async fn a_confined_program_sees_only_its_trees_and_environment() {
         let d = tempfile::tempdir().unwrap();
@@ -373,6 +412,28 @@ mod tests {
         assert!(env.contains("CRUNCHA_GIVEN=yes") && !env.contains("sk-not-a-key") && !env.contains("HOME="), "{env}");
         let o = run("/usr/bin/curl", vec!["-sS".into(), "--max-time".into(), "5".into(), "http://1.1.1.1/".into()]).output().await.unwrap();
         assert!(!o.status.success(), "no network: {o:?}");
+    }
+
+    /// A confined program may start programs from its trees (a build's rustc starts the
+    /// linker), and nothing else (ADR-0037, ADR-0040).
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[tokio::test]
+    async fn a_confined_program_starts_programs_from_its_trees_only() {
+        let d = tempfile::tempdir().unwrap();
+        let (tools, other) = (d.path().join("tools"), d.path().join("other"));
+        for dir in [&tools, &other] {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("say"), "#!/bin/sh\necho \"$@\"\n").unwrap();
+            std::fs::set_permissions(dir.join("say"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        }
+        let rules = Rules { read: vec![], exec: vec!["/bin".into(), "/usr/bin".into(), tools.clone()], write: vec![d.path().join("out")] };
+        let script = format!("{}/say from-tools; {}/say from-other; echo done", tools.display(), other.display());
+        let mut c = rules.command(Path::new("/bin/sh"), None, &[]).unwrap();
+        let o = c.args(["-c", &script]).output().await.unwrap();
+        let out = String::from_utf8_lossy(&o.stdout);
+        println!("{out}{}", String::from_utf8_lossy(&o.stderr));
+        assert!(out.contains("from-tools") && out.contains("done"), "{o:?}");
+        assert!(!out.contains("from-other"), "{o:?}");
     }
 
     #[test]

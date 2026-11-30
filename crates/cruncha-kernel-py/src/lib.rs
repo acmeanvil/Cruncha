@@ -70,7 +70,8 @@ pub struct Config {
     pub worker_dir: PathBuf,
     /// Grace period between an interrupt and a kill.
     pub kill_after: Duration,
-    /// Run the worker in this sandbox (macOS and Windows; see [`sandbox`]). `None`: unsandboxed.
+    /// Run the worker in this sandbox (macOS, Windows, Linux; see [`sandbox`]; a system that
+    /// can't provide it fails the start). `None`: unsandboxed, for tools and tests only.
     pub sandbox: Option<sandbox::Sandbox>,
     /// How a running cell is interrupted.
     pub interrupt: InterruptMode,
@@ -483,11 +484,12 @@ impl Kernel {
                 .map_err(|e| Error::Start(e.to_string()))?
                 .map_err(Error::Start)?;
         }
-        let sandboxed = match &config.sandbox {
+        // A sandbox this system can't provide is an error, never an unconfined worker (ADR-0040);
+        // `sandbox: None` is the caller's explicit choice (tools, tests).
+        let mut cmd = match &config.sandbox {
             Some(sb) => sb.command(&config.python, &config.limits).map_err(Error::Start)?,
-            None => None,
+            None => Command::new(&config.python),
         };
-        let mut cmd = sandboxed.unwrap_or_else(|| Command::new(&config.python));
         if let Some(s) = &scratch {
             cmd.current_dir(s);
         }

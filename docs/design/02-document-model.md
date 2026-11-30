@@ -123,7 +123,7 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
 
   Frames and arrays travel as **Arrow IPC through shared memory**, so we don't copy large data. **As built:** values travel as `Plain` JSON over the worker's pipes (`cruncha_eval::exchange`); frame column units aren't carried, and calcs can't call Python functions yet. Each reading cell gets its own copy of a Python value (ADR-0036).
 - **Outputs:** the assigned names, plus the value of the last expression. Rich output is captured as data, never HTML: matplotlib figures as PNG, Polars tables, and interactive figures as JSON specs of allowlisted MIME types (Plotly, Vega-Lite), drawn in sandboxed frames (ADR-0017, ADR-0020).
-- **When cells run:** only code this computer approved for the document (ADR-0038: trust is bound to each cell's code hash, not to the document). A cell re-runs on its own when its inputs change; an edited, new or changed cell waits for Run (Shift+Enter), and ▶ Run code skips unapproved code (ADR-0042, Proposed). Each cell runs in a fresh namespace holding only what it reads, and imports are local to the cell. Results are memoized by source and inputs; a slow cell can be stopped (SIGINT, then a kill after 3 s). The worker is sandboxed on macOS and Windows; on Linux not yet (ADR-0040, in progress).
+- **When cells run:** only code this computer approved for the document (ADR-0038: trust is bound to each cell's code hash, not to the document). A cell re-runs on its own when its inputs change; an edited, new or changed cell waits for Run (Shift+Enter), and ▶ Run code skips unapproved code (ADR-0042, Proposed). Each cell runs in a fresh namespace holding only what it reads, and imports are local to the cell. Results are memoized by source and inputs; a slow cell can be stopped (SIGINT, then a kill after 3 s). The worker is sandboxed on macOS, Windows and Linux (ADR-0040).
 - **Reproducibility:** the document records its environment (a lockfile of package versions), which is stored in the doc. *Today:* one app-wide environment from `python/requirements.lock` (hashed, installed by uv); the per-document lockfile is still to do.
 
 ### 3.4 Rust cells
@@ -139,7 +139,7 @@ A calc's **description** (`attrs.description`, one line of text) says what the q
 
 - **Dependencies:** an allowlist of crates that build for WASM (nalgebra, faer, statrs, …), configured per document.
 - **Escape hatch (later):** native `cdylib` builds for heavy compute, behind an explicit "trust this document" prompt.
-- **As built:** only the prelude (no crate allowlist, no native builds). The build is confined (ADR-0037): one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources, with no environment, network or files beyond the toolchain and the cell; the cache is `cell.wasm`, compiled in memory. On Linux Rust cells don't build until ADR-0040.
+- **As built:** only the prelude (no crate allowlist, no native builds). The build is confined (ADR-0037): one sandboxed `rustc` per cell against a prelude built from Cruncha's own sources, with no environment, network or files beyond the toolchain and the cell; the cache is `cell.wasm`, compiled in memory. On Linux the build runs under Landlock and seccomp (ADR-0040).
 
 ### 3.5 Symbolic math
 

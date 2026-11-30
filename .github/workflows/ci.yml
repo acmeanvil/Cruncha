@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # CI (ADR-0001, ADR-0012): licenses of every dependency, Rust (clippy + tests), the front end,
-# the Python worker against the locked packages, and Windows (ADR-0030).
+# the Python worker against the locked packages, Windows (ADR-0030), and the Linux sandbox
+# (ADR-0040: the `rust` job runs Python and Rust cells confined, with nothing skipped).
 name: CI
 
 on:
   push:
-    branches: [main, "windows*"]
+    branches: [main, "windows*", "linux*"]
   pull_request:
   workflow_dispatch:
 
@@ -63,6 +64,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # ADR-0040: with Cruncha's Python environment and Rust toolchain (about 1 GB, plus the
+      # prelude's build) the runner's disk ran out while linking (ld: bus error). Free the SDKs
+      # this job doesn't use.
+      - name: Disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
       - name: System libraries for Tauri and the keychain
         run: |
           sudo apt-get update
@@ -80,8 +88,26 @@ jobs:
         working-directory: app
         run: npm ci && npm run build
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      # Python- and Rust-cell tests skip here: their environments live in the macOS app data.
-      - run: cargo test --workspace --no-fail-fast
+      # ADR-0040: the kernel the sandbox runs on, for the record.
+      - name: The runner's kernel
+        run: |
+          uname -r
+          cat /sys/kernel/security/lsm; echo
+          python3 -c "import ctypes; print('Landlock ABI', ctypes.CDLL(None).syscall(444, None, 0, 1))"
+      # ADR-0040: Python and Rust cells run here, confined by Landlock and seccomp, with the
+      # app's own setup (its Python environment layout, Cruncha's Rust toolchain). With
+      # CRUNCHA_TEST_REQUIRE_CELLS a test that would skip for want of either, or of the
+      # sandbox, fails instead.
+      - name: Cruncha's Python environment and Rust toolchain for cells
+        run: |
+          cargo run -p cruncha-kernel-py --example setup_env -- "$RUNNER_TEMP/cruncha/python"
+          cargo run -p cruncha-kernel-rs --example setup_rust -- "$RUNNER_TEMP/cruncha/rust"
+          echo "CRUNCHA_TEST_PYTHON_BASE=$RUNNER_TEMP/cruncha/python" >> "$GITHUB_ENV"
+          echo "CRUNCHA_TEST_RUST_BASE=$RUNNER_TEMP/cruncha/rust" >> "$GITHUB_ENV"
+          echo "CRUNCHA_TEST_REQUIRE_CELLS=1" >> "$GITHUB_ENV"
+      - name: The sandbox's tests (escape probes, limits, the Rust build sandbox), with their output
+        run: cargo test -p cruncha-kernel-py -p cruncha-kernel-rs --no-fail-fast -- --nocapture
+      - run: cargo test --workspace --exclude cruncha-kernel-py --exclude cruncha-kernel-rs --no-fail-fast
 
   python:
     runs-on: ubuntu-24.04

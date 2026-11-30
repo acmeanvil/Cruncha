@@ -18,14 +18,15 @@ fn python() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("CRUNCHA_TEST_PYTHON") {
         return Some(p.into());
     }
-    env::ready(&env::default_base()?, LOCK)
+    let py = env::test_base().and_then(|b| env::ready(&b, LOCK));
+    if py.is_none() {
+        env::test_skip("no Python environment (see tests/kernel.rs)");
+    }
+    py
 }
 
 async fn kernel() -> Option<Kernel> {
-    let Some(py) = python() else {
-        eprintln!("no Python environment; skipping (see tests/kernel.rs)");
-        return None;
-    };
+    let py = python()?;
     let mut c = Config::new(py, worker_dir());
     c.kill_after = Duration::from_millis(1500);
     Some(Kernel::start(c).await.expect("worker starts"))
@@ -264,9 +265,9 @@ async fn the_sandboxed_worker_computes_but_reaches_nothing() {
     use cruncha_kernel_py::sandbox::{self, Launcher, Sandbox};
     let Some(py) = python() else { return };
     // macOS: sandbox-exec; Windows: an AppContainer and Job Object (ADR-0030), started by
-    // this crate's `cruncha-sandbox` launcher.
-    if sandbox::program().is_none() && !cfg!(windows) {
-        eprintln!("no sandbox on this system; skipping");
+    // this crate's `cruncha-sandbox` launcher; Linux: Landlock and seccomp (ADR-0040).
+    if let Err(why) = sandbox::available() {
+        env::test_skip(&format!("no sandbox on this system ({why})"));
         return;
     }
     let scratch = tempfile::tempdir().unwrap();

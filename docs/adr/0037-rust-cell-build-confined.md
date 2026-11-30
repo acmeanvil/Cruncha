@@ -242,5 +242,5 @@ The cold prelude figure is higher than S5's 30 s. The difference is mostly the m
    - **"rust-lld.exe: permission denied"**: LLVM's tools expand their own path with `GetLongPathNameW` at start, which lists every folder above it. The build's container is now given list, attributes and traverse, on each folder above its trees only. These are not inherited, and are written with `SetFileSecurityW` so the profile folders aren't re-walked. It can see names there, not read files.
    - **`0x800703fa`** (`ERROR_KEY_DELETED`) when parallel builds created the container's profile at once: profiles are created one at a time per process with retries, and the launcher only derives the SID.
    - `link.exe` isn't needed (the wasm link is `wasm-component-ld` → `rust-lld`), and the process limit of 8 holds.
-6. [ ] Linux: the build sandbox (ADR-0040, package 17), at `Rules::command`'s Linux arm.
+6. [x] Linux: the build sandbox (ADR-0040, package 17), at `Rules::command`'s Linux arm. *(2026-11-30: Landlock + seccomp; CI run 46507037559, every build-sandbox and Rust-cell test on ubuntu-24.04.)*
 7. [ ] Later: confine stage 1; a `cruncha-sandbox` crate.

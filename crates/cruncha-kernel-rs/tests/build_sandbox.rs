@@ -213,3 +213,20 @@ impl Guest for C {
 
 cruncha_prelude::bindings::export_cell!(C with_types_in cruncha_prelude::bindings);
 "#;
+
+/// Linux (ADR-0040): the toolchain's linker starts inside the build sandbox, by itself and from
+/// another program there (as rustc starts it, and it starts rust-lld).
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_linker_starts_in_the_build_sandbox() {
+    use cruncha_kernel_py::sandbox::Rules;
+    let Some(tc) = support::toolchain() else { return };
+    let sysroot = tc.toolchain_dir().unwrap();
+    let linker = std::fs::read_dir(sysroot.join("lib/rustlib")).unwrap().flatten().map(|e| e.path().join("bin/wasm-component-ld")).find(|p| p.is_file()).unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let rules = Rules { read: vec![], exec: vec![sysroot.clone(), "/bin".into(), "/usr/bin".into()], write: vec![out.path().join("w")] };
+    let o = rules.command(&linker, None, &[]).unwrap().arg("--version").output().await.unwrap();
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains("wasm-component-ld"), "{o:?}");
+    let o = rules.command(Path::new("/bin/sh"), None, &[]).unwrap().arg("-c").arg(format!("{} --version; echo rc=$?", linker.display())).output().await.unwrap();
+    assert!(String::from_utf8_lossy(&o.stdout).contains("rc=0"), "{o:?}");
+}

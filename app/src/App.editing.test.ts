@@ -136,7 +136,7 @@ test("AGENT-3: stored results not computed here offer 'Run all here', which runs
   backend.docs.get("DOCA")!.cells.set("A3", cell("A3", "python", "a2", "y = 2"));
   const stored = { by: "user:someone@elsewhere", atUs: 1, env: "py", elsewhere: true, otherEnv: false };
   backend.answer = (cmd) => {
-    if (cmd === "python_status") return { available: true, interpreter: "python", trusted: true, unvetted: [], sandboxed: true, hasPython: true, rustAvailable: false, hasRust: false };
+    if (cmd === "python_status") return { available: true, interpreter: "python", trusted: true, unvetted: [], sandboxed: true, sandboxError: null, hasPython: true, rustAvailable: false, hasRust: false };
     if (cmd === "results") return { A3: { tex: "", error: null, python: { state: "done", note: null, ms: 1, stdout: "", stderr: "", outputs: [], error: null, stored } } };
     if (cmd === "run_python") return {};
     return undefined;
@@ -158,7 +158,7 @@ test("AGENT-3: no 'Run all here' when every stored result was computed here", as
   backend.docs.get("DOCA")!.cells.set("A3", cell("A3", "python", "a2", "y = 2"));
   const stored = { by: "user:me@here", atUs: 1, env: "py", elsewhere: false, otherEnv: false };
   backend.answer = (cmd) => {
-    if (cmd === "python_status") return { available: true, interpreter: "python", trusted: true, unvetted: [], sandboxed: true, hasPython: true, rustAvailable: false, hasRust: false };
+    if (cmd === "python_status") return { available: true, interpreter: "python", trusted: true, unvetted: [], sandboxed: true, sandboxError: null, hasPython: true, rustAvailable: false, hasRust: false };
     if (cmd === "results") return { A3: { tex: "", error: null, python: { state: "done", note: null, ms: 1, stdout: "", stderr: "", outputs: [], error: null, stored } } };
     return undefined;
   };
