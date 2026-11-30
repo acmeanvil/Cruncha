@@ -29,7 +29,7 @@
     { "name": "mod", "category": "Arithmetic and rounding", "signature": "mod(a, b)", "summary": "Floored modulo, a − b·⌊a/b⌋: the sign of b (as Excel's MOD). The arguments share a unit. Also an operator: a mod b.", "example": ["mod(-7, 3) = ?"], "result": "2" },
     { "name": "rem", "category": "Arithmetic and rounding", "signature": "rem(a, b)", "summary": "Remainder of truncated division: the sign of a. The arguments share a unit.", "example": ["rem(-7.5, 2) = ?"], "result": "-1.5" },
     { "name": "gcd", "category": "Arithmetic and rounding", "signature": "gcd(a, b)", "summary": "Greatest common divisor of two integers (without units).", "example": ["gcd(12, 18) = ?"], "result": "6" },
-    { "name": "sqrt", "category": "Arithmetic and rounding", "signature": "√x", "summary": "Square root; halves the unit's powers (√(4 m²) is 2 m, √(π c) of a crack length is in √m). √0 is 0. Type sqrt and it becomes √.", "example": ["A = 16 m²", "√A = ?"], "result": "4 m" },
+    { "name": "sqrt", "category": "Arithmetic and rounding", "signature": "√x", "summary": "Square root; halves the unit's powers (√(4 m²) is 2 m, √(π c) of a crack length is in √m). √0 is 0. Type sqrt and it becomes √. √ is an operator, like −: √x, √(a + b); the name needs its parentheses, sqrt(x) (ADR-0042).", "example": ["A = 16 m²", "√A = ?"], "result": "4 m" },
     { "name": "hypot", "category": "Arithmetic and rounding", "signature": "hypot(a, b, …)", "summary": "√(a² + b² + …); the arguments share a unit.", "example": ["hypot(-3 'm', 4 'm') = ?"], "result": "5 m" },
     { "name": "factorial", "category": "Special functions", "signature": "factorial(n)", "summary": "n! (also written n!).", "example": ["factorial(5) = ?"], "result": "120" },
     { "name": "binomial", "category": "Special functions", "signature": "binomial(n, k)", "summary": "The binomial coefficient, n choose k.", "example": ["binomial(5, 2) = ?"], "result": "10" },
@@ -38,7 +38,7 @@
     { "name": "lgamma", "category": "Special functions", "signature": "lgamma(x)", "summary": "ln Γ(x), for large arguments.", "example": ["lgamma(100) = ?"], "result": "359.134205369575" },
     { "name": "lfact", "category": "Special functions", "signature": "lfact(n)", "summary": "ln(n!), for large n.", "example": ["lfact(100) = ?"], "result": "363.739375555563" },
 
-    { "name": "sin", "category": "Trigonometry (radians)", "signature": "sin(θ)", "summary": "Sine. A plain number is in radians; an angle with a unit (30°, 0.5 rad) is converted.", "example": ["sin(π/6) = ?"], "result": "0.5" },
+    { "name": "sin", "category": "Trigonometry (radians)", "signature": "sin(θ)", "summary": "Sine. A plain number is in radians; an angle with a unit (30°, 0.5 rad) is converted. Every function is called with its parentheses straight after its name, sin(θ), never sin θ (ADR-0042); sin^2(θ) and sin(θ)^2 are both (sin θ)², sin^-1(θ) is asin(θ).", "example": ["sin(π/6) = ?"], "result": "0.5" },
     { "name": "cos", "category": "Trigonometry (radians)", "signature": "cos(θ)", "summary": "Cosine.", "example": ["cos(60°) = ?"], "result": "0.5" },
     { "name": "tan", "category": "Trigonometry (radians)", "signature": "tan(θ)", "summary": "Tangent.", "example": ["tan(π/4) = ?"], "result": "1" },
     { "name": "sec", "category": "Trigonometry (radians)", "signature": "sec(θ)", "summary": "Secant, 1/cos θ.", "example": ["sec(0) = ?"], "result": "1" },
@@ -134,8 +134,8 @@
     { "name": "beamDiagram", "category": "Vectors and matrices", "signature": "beamDiagram(beam, loads)", "summary": "Hurmet's beam analysis diagram.", "available": false, "note": "Not available yet." },
 
     { "name": "+ −", "category": "Operators", "signature": "a + b, a − b", "summary": "Add and subtract; units must be compatible and are converted.", "example": ["3 'ft' + 1 'm' = ?"], "result": "1.9144 m", "insert": " + " },
-    { "name": "× ·", "category": "Operators", "signature": "a b, a · b, a × b", "summary": "Multiply. A space between factors multiplies too; × of two 3-vectors is the cross product.", "example": ["2 'm' × 3 'm' = ?"], "result": "6 m²", "insert": " · " },
-    { "name": "/", "category": "Operators", "signature": "a / b", "summary": "Divide. It takes the run of factors just before it: w L^2 / 8 is w·(L²/8).", "example": ["q = 10 'kN' / 2 'm' = ?? kN/m"], "result": "5 kN/m", "insert": " / " },
+    { "name": "× ·", "category": "Operators", "signature": "a × b, a · b", "summary": "Multiply. Always written: two factors side by side (a b, 2h, 2(a + 1)) are an error (ADR-0035). × of two 3-vectors is the cross product.", "example": ["2 'm' × 3 'm' = ?"], "result": "6 m²", "insert": " · " },
+    { "name": "/", "category": "Operators", "signature": "a / b", "summary": "Divide. × and / go left to right: a/b × c is (a/b)·c; write a/(b × c) to divide by both.", "example": ["q = 10 'kN' / 2 'm' = ?? kN/m"], "result": "5 kN/m", "insert": " / " },
     { "name": "^", "category": "Operators", "signature": "a^n", "summary": "Power; superscripts (m², L³) work too.", "example": ["(2 'm')^3 = ?"], "result": "8 m³", "insert": "^" },
     { "name": "!", "category": "Operators", "signature": "n!", "summary": "Factorial.", "example": ["4! = ?"], "result": "24", "insert": "!" },
     { "name": "< ≤ > ≥ = ≠", "category": "Operators", "signature": "a < b, a ≤ b, a ≥ b, a ≠ b", "summary": "Comparisons, for @test and conditions. Type <= for ≤, >= for ≥, != for ≠.", "example": ["2 'm' ≤ 7 'ft' = ?"], "result": "true", "insert": " ≤ " },

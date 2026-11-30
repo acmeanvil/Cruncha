@@ -697,7 +697,7 @@ export interface Preview {
 
 export type Change = { op: "upsert"; cell: Cell } | { op: "delete"; id: string };
 
-/** What "Make multiplication explicit" did (ADR-0035 §8). */
+/** What "Make multiplication and function calls explicit" did (ADR-0035 §8, ADR-0042). */
 export interface ExplicitView {
   /** Calcs rewritten, all in one commit. */
   changed: number;

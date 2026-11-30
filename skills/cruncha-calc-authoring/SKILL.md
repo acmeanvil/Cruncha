@@ -1,13 +1,15 @@
 ---
 name: cruncha-calc-authoring
-description: How to write Cruncha calc cells. Always write the multiplication operator (no implied multiplication). Covers the Hurmet-style statement form (name = expression = ?? unit), the display selectors ?, %, @ and !, units and dimensional rules, placeholders, data frames with a units row, user functions, and @test assertions. Use it whenever you create or edit a calc cell or turn a hand calculation into a Cruncha calc.
+description: How to write Cruncha calc cells. Always write the multiplication operator (no implied multiplication) and a function's parentheses (sin(x), never sin x). Covers the Hurmet-style statement form (name = expression = ?? unit), the display selectors ?, %, @ and !, units and dimensional rules, placeholders, data frames with a units row, user functions, and @test assertions. Use it whenever you create or edit a calc cell or turn a hand calculation into a Cruncha calc.
 ---
 
 # Authoring calc cells
 
 Calc syntax follows Hurmet's (see ADR-0002), with Cruncha's differences called out.
 
-> **Always write the multiplication operator** (ADR-0035): `w × L^2 / 8`, `2 × h`, `2 × (a + 1)`, `ρ × g × h`. Cruncha has **no implied multiplication**: two factors side by side, with or without a space (`w L`, `2h`, `2 (a + 1)`, `(a)(b)`, `2π`), are an error, never a product. This differs from Hurmet, where `a/b c` meant (a/b)·c. Write `×` for numbers and quantities, `·` for a dot product, `*` for a matrix product (or a product of vectors element by element, as `∘`); between two vectors `×` is the cross product. The error shows the calc with its operators; File → `Make multiplication explicit` rewrites a whole document.
+> **Always write the multiplication operator** (ADR-0035): `w × L^2 / 8`, `2 × h`, `2 × (a + 1)`, `ρ × g × h`. Cruncha has **no implied multiplication**: two factors side by side, with or without a space (`w L`, `2h`, `2 (a + 1)`, `(a)(b)`, `2π`), are an error, never a product. This differs from Hurmet, where `a/b c` meant (a/b)·c. Write `×` for numbers and quantities, `·` for a dot product, `*` for a matrix product (or a product of vectors element by element, as `∘`); between two vectors `×` is the cross product. The error shows the calc with its operators; File → `Make multiplication and function calls explicit` rewrites a whole document.
+
+> **Always write a function's parentheses** (ADR-0042), straight after its name: `sin(θ)`, `sqrt(2)`, `ln(x)`, `log10(x)`, `f(x)`, `sin^2(θ)` or `sin(θ)^2` (both (sin θ)²). `sin x`, `sqrt 2`, `sin^2 θ` and `sin (x)` (a space before the parenthesis) are errors whose message says what to write. `√x` is the radical sign, an operator like `-x`, and needs no parentheses for one factor (`√(a + b)` for more). There is no `log_10`: write `log10(x)`.
 
 ## Statement forms
 
@@ -54,7 +56,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 - Inside an expression a unit is quoted (`2 'in'`), and it binds to the number before it, so `(…)^2 'in'` makes `2 'in'` the exponent: write `(…)^2 × 1 'in'`.
 - A quoted unit may follow only a number or a closing bracket (`3 'kN'`, `(a + b) 'mm'`, `[1; 2] 'm'`). After a name it is an error, because Hurmet multiplied by the unit (`L 'mm'` was L × 1 mm): write `L × 1 'mm'` for that product, or put the unit after the selector to show L in mm (`= ?? mm`).
 - In an expression, letters right after a number are refused like any other juxtaposition (`2h`: write `2 × h`, or `2 'h'` for two hours). Only a literal assignment, with no selector (`L = 3 m`, `t = 2 h`), reads letters after a number as a unit, whatever the document defines; symbols such as `30°` and `5″` are units everywhere. `2in` (in is a keyword) is an error that says to quote the unit.
-- Functions: write `sin(x)`. Hurmet's `sin x` still means the sine of the one factor after it; `sin 2x` and `sin x y` are errors (write `sin(2 × x)` or `sin(x) × y`).
+- Functions: write `sin(x)`, the parenthesis straight after the name (ADR-0042). `sin x`, `sin 2x`, `sin x y` and `sin (x)` are errors (write `sin(x)`, `sin(2 × x)`, `sin(x) × y`). A built-in's name without `(` (`exp x`, `max (a, b)`) is an error that says to write `exp(x)`; a name alone (`max = 3`) is a value, not the function.
 - A power right after a quoted unit is an error, because it would raise the whole quantity (`3 'm'^2` was 9 m², typeset as 3 m²): write `(3 'm')^2` or `3 'm^2'`.
 - Unitless ratios (utilization, `ϕ`, `t / r`) are plain numbers, also inside a matrix literal. A result of `0.87` that should be unitless but carries `in/ft` means the formula is wrong.
 - A matrix literal can't hold units (`[1 'm'; 2 'ft']`, `[L; 2 × L]` are errors): write the unit outside, `[1; 2] 'm'`.

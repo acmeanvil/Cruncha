@@ -517,6 +517,27 @@ pub(crate) struct Output {
 
 const MAX_DEPTH: usize = 32;
 
+/// The start of the error for a function called without parentheses (ADR-0042 §1).
+pub const CALL_NEEDS_PARENS: &str = "A function call needs parentheses";
+
+/// The bracketed group at the start of `s` (`(x + 1)` in `(x + 1) × 2`), or all of `s`.
+fn paren_group(s: &str) -> &str {
+    let mut level = 0i32;
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' | '[' | '{' => level += 1,
+            ')' | ']' | '}' => {
+                level -= 1;
+                if level == 0 {
+                    return &s[..i + c.len_utf8()];
+                }
+            }
+            _ => {}
+        }
+    }
+    s
+}
+
 /// ADR-0035 §2: Cruncha has no implied multiplication. Hurmet's reading (two factors side by
 /// side multiply, at the precedence of `×` and `/`) is kept only inside [`with_implied`], for
 /// the rewriter that makes products explicit and for Hurmet's own golden tests.
@@ -533,6 +554,15 @@ pub enum ImpliedKind {
     UnitAfterName,
     /// A mixed fraction, `3 1/2` (`len` bytes): Hurmet's 3 + 1/2, written `(3 + 1/2)`.
     MixedFraction,
+    /// A function called without parentheses, `sin x` (ADR-0042 §1): where its argument
+    /// starts. `(` goes there, in place of the space before it.
+    CallOpen,
+    /// Where the argument of a call without parentheses ends (before any space): `)` goes
+    /// there. `open` is its [`ImpliedKind::CallOpen`]'s offset.
+    CallClose,
+    /// A space between a function's name and its parenthesis, `sin (x)`: the `(`'s offset;
+    /// the space goes.
+    CallSpace,
 }
 
 /// Where Hurmet's reading multiplied without an operator: a byte offset into the parsed text.
@@ -542,6 +572,8 @@ pub struct Implied {
     pub kind: ImpliedKind,
     /// The length of the text replaced (a mixed fraction); 0 for an inserted operator.
     pub len: usize,
+    /// For [`ImpliedKind::CallClose`]: the offset of the call's argument (its `CallOpen`).
+    pub open: usize,
 }
 
 /// One parse made inside [`with_implied`]: its input and where it multiplied. `exact` is
@@ -575,6 +607,13 @@ struct Parser<'a> {
     /// Hurmet's implied multiplication (inside [`with_implied`]) instead of an error.
     implied: bool,
     products: Vec<Implied>,
+    /// The parsed text, untrimmed (offsets are into it).
+    input: &'a str,
+    /// Calls without parentheses still open (ADR-0042 §1): the index of the function's
+    /// operator on the TeX stack, and the offset of its argument.
+    calls: Vec<(usize, usize)>,
+    /// Where the token being processed starts, so a call it closes ends there.
+    pop_at: usize,
     exact: bool,
     num_against_name: bool,
     /// Where the current token starts in the parsed text.
@@ -705,6 +744,7 @@ impl<'a> Parser<'a> {
                 .tex_stack
                 .pop()
                 .ok_or_else(|| err("TeX stack underflow"))?;
+            self.close_calls();
 
             // Before we append braces, check if we must hide a pair of parens.
             if self.op.prec == 0 {
@@ -732,6 +772,7 @@ impl<'a> Parser<'a> {
                             .tex_stack
                             .pop()
                             .ok_or_else(|| err("TeX stack underflow"))?;
+                        self.close_calls();
                         self.delims.pop();
                         delim_idx = Some(
                             self.delims
@@ -860,6 +901,7 @@ impl<'a> Parser<'a> {
                         offset: at,
                         kind: ImpliedKind::MixedFraction,
                         len: num.len(),
+                        open: 0,
                     });
                 } else {
                     self.exact = false;
@@ -913,7 +955,7 @@ impl<'a> Parser<'a> {
         if self.implied {
             let at = if kind == ImpliedKind::UnitAfterName { self.token_start } else { self.offset() };
             if at <= self.origin_len {
-                self.products.push(Implied { offset: at, kind, len: 0 });
+                self.products.push(Implied { offset: at, kind, len: 0, open: 0 });
             } else {
                 self.exact = false;
             }
@@ -944,6 +986,18 @@ impl<'a> Parser<'a> {
                 number_against: None,
             });
         }
+        if matches!(kind, ImpliedKind::Space | ImpliedKind::Adjacent)
+            && matches!(self.prev_token.ttype, Tt::Var | Tt::LongVar)
+            && (BUILT_IN_FUNCTIONS.contains(&left.as_str())
+                || BUILT_IN_REDUCER_FUNCTIONS.contains(&left.as_str()))
+        {
+            // `exp x`, `max (a, b)`: a built-in function's name without its parenthesis
+            // (ADR-0042 §1). Hurmet read a value named `exp` times x.
+            let call = if right == "(…)" { format!("{left}(…)") } else { format!("{left}({right})") };
+            return Err(Error::Syntax(format!(
+                "{CALL_NEEDS_PARENS} straight after the name: write {call} to call {left}, or {left} × {right} to multiply a value named {left}."
+            )));
+        }
         let after_number = kind == ImpliedKind::NumberName || self.prev_token.ttype == Tt::Num;
         let name = (after_number && name_start(&right)).then(|| right.clone());
         Err(Error::Implied {
@@ -952,6 +1006,85 @@ impl<'a> Parser<'a> {
             ),
             number_against: name.map(|n| (left.clone(), n)),
         })
+    }
+
+    /// A function name not followed directly by `(` (ADR-0042 §1), at `self.s` (the
+    /// argument or the parenthesis, spaces skipped). Called before the function's operator
+    /// is pushed. An error that says what to write, or, inside [`with_implied`], Hurmet's
+    /// reading (the function of the one factor after it), recorded for the rewriter.
+    fn check_call(&mut self, spaced: bool) -> Result<(), Error> {
+        let paren = self.s.starts_with('(');
+        if paren && !spaced {
+            return Ok(());
+        }
+        let at = self.offset();
+        let kind = if paren { ImpliedKind::CallSpace } else { ImpliedKind::CallOpen };
+        if !self.implied {
+            return Err(self.call_error(kind, at));
+        }
+        if at > self.origin_len {
+            self.exact = false;
+            return Ok(());
+        }
+        self.products.push(Implied { offset: at, kind, len: 0, open: 0 });
+        if kind == ImpliedKind::CallOpen {
+            self.calls.push((self.tex_stack.len(), at));
+        }
+        Ok(())
+    }
+
+    /// A call without parentheses ends where the operator its function pushed is popped.
+    fn close_calls(&mut self) {
+        while self.calls.last().is_some_and(|c| c.0 >= self.tex_stack.len()) {
+            let Some((_, open)) = self.calls.pop() else { break };
+            if self.pop_at <= self.origin_len {
+                self.products.push(Implied {
+                    offset: self.pop_at,
+                    kind: ImpliedKind::CallClose,
+                    len: 0,
+                    open,
+                });
+            } else {
+                self.exact = false;
+            }
+        }
+    }
+
+    /// The error for a call without parentheses at `at`: what to write, with the argument
+    /// Hurmet's reading gave the function (found by parsing the text in that reading).
+    fn call_error(&self, kind: ImpliedKind, at: usize) -> Error {
+        let start = self.token_start.min(at);
+        let name = self.input.get(start..at).unwrap_or("").trim_end();
+        let name = if name.is_empty() { self.token.input.as_str() } else { name };
+        if kind == ImpliedKind::CallSpace {
+            let group = self.input.get(at..).map(paren_group).unwrap_or("(…)");
+            return Error::Syntax(format!(
+                "A function call needs its parenthesis right after the name: write {name}{group}."
+            ));
+        }
+        let (_, parses) = with_implied(|| {
+            parse_at_depth(self.input, self.formats, self.is_calc, self.in_real_time, self.sheet_name, 0)
+        });
+        let close = parses
+            .iter()
+            .rev()
+            .find(|p| p.input == self.input)
+            .and_then(|p| {
+                p.products
+                    .iter()
+                    .find(|i| i.kind == ImpliedKind::CallClose && i.open == at)
+                    .map(|i| i.offset)
+            });
+        let arg = close
+            .and_then(|c| self.input.get(at..c.max(at)))
+            .map(str::trim_end)
+            .unwrap_or("");
+        if arg.is_empty() || arg.starts_with(['=', ')', ',', ';', ']', '}']) {
+            return Error::Syntax(format!(
+                "{name} is a function: call it with its argument in parentheses, {name}(…). A function's name can't stand alone as a value or a name."
+            ));
+        }
+        Error::Syntax(format!("{CALL_NEEDS_PARENS}: write {name}({arg})."))
     }
 
     /// The previous token is the upper bound of a `∑_(…)^n`.
@@ -1077,6 +1210,7 @@ impl<'a> Parser<'a> {
     fn run(&mut self) -> Result<(), Error> {
         while !self.s.is_empty() {
             if let Some(rest) = self.s.strip_prefix('\n') {
+                self.pop_at = self.offset();
                 self.s = rest;
                 let prev_input = &self.prev_token.input;
                 let prev_char_ok = match prev_input.chars().last() {
@@ -1189,6 +1323,7 @@ impl<'a> Parser<'a> {
                 self.token.input = "¬".into();
             }
 
+            self.pop_at = if must_lex { self.token_start } else { self.offset() };
             self.step()?;
 
             self.prev_token = self.token.clone();
@@ -1326,6 +1461,8 @@ impl<'a> Parser<'a> {
                     if is_calc {
                         self.implied_product(ImpliedKind::Adjacent)?;
                     }
+                    // A call without parentheses ends at the product (`sin 2(a)`).
+                    self.pop_at = self.offset();
                     self.pop_tex_tokens(2, self.ok_to_append)?;
                     if is_calc {
                         let p = rpn_prec(Tt::Mult);
@@ -1699,6 +1836,7 @@ impl<'a> Parser<'a> {
             Tt::Function => {
                 self.pop_tex_tokens(2, self.ok_to_append)?;
                 self.pos_of_prev_run = self.tex.len();
+                let mut spaced = self.is_followed_by_space;
                 // Is there an exponent on the function name?
                 if self.s.starts_with([
                     '^', '⁻', '⁰', '¹', '²', '³', '\u{2074}', '\u{2075}', '\u{2076}', '\u{2077}',
@@ -1722,9 +1860,12 @@ impl<'a> Parser<'a> {
                         self.token.output = format!("{}^{}", self.token.output, expo_tex);
                     }
                     let l = utf16_len(&expo_input) + usize::from(self.s.starts_with('^'));
-                    self.s = js_trim(skip_utf16(self.s, l));
+                    let rest = skip_utf16(self.s, l);
+                    spaced = rest.starts_with(is_leading_space);
+                    self.s = js_trim(rest);
                 }
                 if is_calc {
+                    self.check_call(spaced)?;
                     self.push_rpn(rpn_prec(Tt::Function), self.token.input.clone());
                     if self.prev_token.input == "⌧" {
                         self.tex.push('×');
@@ -1905,6 +2046,9 @@ impl<'a> Parser<'a> {
                     self.token.ttype = Tt::RightBracket;
                     self.ok_to_append = true;
                 } else {
+                    if is_calc && self.token.input == "sqrt" {
+                        self.check_call(self.is_followed_by_space)?;
+                    }
                     self.tex_stack.push(Op {
                         prec: 12,
                         pos: self.tex.len(),
@@ -1939,7 +2083,20 @@ impl<'a> Parser<'a> {
             }
 
             Tt::Factorial => {
+                let n = self.products.len();
                 self.pop_tex_tokens(12, true)?;
+                // A factorial applies before a call without parentheses (`sin x!` computes
+                // sin(x!), though Hurmet typesets sin(x)!), so the call ends after it.
+                let at = self.tex_stack.len();
+                let mut i = n;
+                while i < self.products.len() {
+                    if self.products[i].kind == ImpliedKind::CallClose {
+                        let open = self.products.remove(i).open;
+                        self.calls.push((at, open));
+                    } else {
+                        i += 1;
+                    }
+                }
                 self.tex_stack.push(Op {
                     prec: 12,
                     pos: self.op.pos,
@@ -2484,7 +2641,7 @@ impl<'a> Parser<'a> {
     }
 
     fn finish(mut self) -> Result<Output, Error> {
-        self.pop_tex_tokens(0, true)?; // Pop all the remaining close delimiters.
+        // (The remaining close delimiters were popped by `parse_at_depth`.)
 
         let mut index_variable = String::new();
         if self.is_calc {
@@ -2640,6 +2797,9 @@ fn parse_at_depth(
     let mut p = Parser {
         implied: implied_mode(),
         products: Vec::new(),
+        input,
+        calls: Vec::new(),
+        pop_at: 0,
         exact: true,
         num_against_name: false,
         token_start: 0,
@@ -2680,6 +2840,9 @@ fn parse_at_depth(
         pos_arrow: 0,
     };
     p.run()?;
+    // Pop all the remaining close delimiters, closing any call still open at the end.
+    p.pop_at = p.origin_len;
+    p.pop_tex_tokens(0, true)?;
     if p.implied && is_calc {
         let parse = ImpliedParse {
             input: input.to_string(),

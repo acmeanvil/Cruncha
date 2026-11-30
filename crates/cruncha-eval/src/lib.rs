@@ -356,8 +356,12 @@ fn format_spec_of(vars: &Vars) -> String {
 pub fn prepare(source: &str, opts: &Options) -> Result<Statement, Error> {
     let ctx = ctx_for(opts, "h15");
     let c = compile::compile(source, &ctx).map_err(|m| {
-        // Cruncha has no implied multiplication (ADR-0035 §2): show the calc written out.
-        if m.contains("no implied multiplication") {
+        // Cruncha has no implied multiplication (ADR-0035 §2), and a function call has
+        // parentheses (ADR-0042 §1): show the calc written out.
+        if m.contains("no implied multiplication")
+            || m.contains(&format!("{}: write", cruncha_lang::hurmet::CALL_NEEDS_PARENS))
+            || m.contains("its parenthesis right after the name")
+        {
             let e = explicit_products(source, opts);
             if e.changed() && e.left.is_empty() {
                 return Error::Parse(format!("{m}{WRITTEN_OUT}{}", e.source.trim()));

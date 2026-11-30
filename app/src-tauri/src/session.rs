@@ -36,7 +36,7 @@ pub enum ChangeView {
     Delete { id: String },
 }
 
-/// What "Make multiplication explicit" did (ADR-0035 §8).
+/// What "Make multiplication and function calls explicit" did (ADR-0035 §8, ADR-0042).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplicitView {
@@ -1855,8 +1855,9 @@ impl Session {
         self.commit(changes, message).await
     }
 
-    /// "Make multiplication explicit" (ADR-0035 §8): every calc of the open document whose
-    /// source has an implied product, rewritten by `cruncha_eval::explicit_products_checked` so
+    /// "Make multiplication and function calls explicit" (ADR-0035 §8, ADR-0042 §1): every
+    /// calc of the open document whose source has an implied product or a function called
+    /// without parentheses (`sin x` → `sin(x)`), rewritten by `cruncha_eval::explicit_products_checked` so
     /// it keeps the value Hurmet's reading gave, committed as one version. Calcs the rewriter
     /// leaves (`2h`, `12 500`) keep their error and are listed.
     pub async fn make_products_explicit(&mut self) -> Result<ExplicitView> {
@@ -1890,7 +1891,10 @@ impl Session {
         let commit = if changed == 0 {
             None
         } else {
-            let message = format!("Make multiplication explicit (ADR-0035): {changed} calc{}", if changed == 1 { "" } else { "s" });
+            let message = format!(
+                "Make multiplication and function calls explicit (ADR-0035, ADR-0042): {changed} calc{}",
+                if changed == 1 { "" } else { "s" }
+            );
             Some(self.commit(changes, &message).await?)
         };
         Ok(ExplicitView { changed, left, commit })
@@ -2778,8 +2782,9 @@ mod tests {
         assert_eq!(m.attrs["description"], "Maximum bending moment, at midspan");
     }
 
-    /// "Make multiplication explicit" (ADR-0035 §8): a document written for Hurmet's implied
-    /// multiplication is rewritten as one commit, every value kept; `2h` is left with its error.
+    /// "Make multiplication and function calls explicit" (ADR-0035 §8, ADR-0042 §1): a document
+    /// written for Hurmet's implied multiplication and calls without parentheses is rewritten as
+    /// one commit, every value kept; `2h` is left with its error.
     #[tokio::test]
     async fn make_products_explicit_rewrites_a_document_in_one_commit() {
         let dir = tempfile::tempdir().unwrap();
@@ -2791,6 +2796,8 @@ mod tests {
             calc("M", "a3", "M = w L^2 / 8 = ?? kip·ft", &[], &[]),
             calc("R", "a4", "r = M / L 2 = ?? kip", &[], &[]),
             calc("H", "a5", "h = 2h = ?", &[], &[]),
+            calc("T", "a6", "t = 0.5", &[], &[]),
+            calc("S", "a7", "s = sin t 2 = ?", &[], &[]),
         ];
         let changes = cells.iter().map(|c| ChangeView::Upsert { cell: c.clone() }).collect();
         session.commit(changes, "Hurmet's spelling").await.unwrap();
@@ -2798,24 +2805,30 @@ mod tests {
         let r = session.results(&At::default()).await.unwrap();
         assert!(r["M"].error.as_deref().unwrap_or("").contains("no implied multiplication"), "{:?}", r["M"]);
 
+        assert!(r["S"].error.as_deref().unwrap_or("").contains("A function call needs parentheses: write sin(t)"), "{:?}", r["S"]);
+
         let v = session.make_products_explicit().await.unwrap();
-        assert_eq!(v.changed, 2);
+        assert_eq!(v.changed, 3);
         assert_eq!(v.left.len(), 1);
         assert_eq!(v.left[0].id, "H");
         let info = session.info().await.unwrap();
         assert_eq!(info.version, before + 1, "one commit");
         let h = session.history().await.unwrap();
-        assert_eq!(h[0].message, "Make multiplication explicit (ADR-0035): 2 calcs");
+        assert_eq!(h[0].message, "Make multiplication and function calls explicit (ADR-0035, ADR-0042): 3 calcs");
         let src = |id: &str, cells: &[Cell]| cells.iter().find(|c| c.id == id).unwrap().source.clone();
         let latest = session.cells(None).await.unwrap();
         assert_eq!(src("M", &latest), "M = w × L^2 / 8 = ?? kip·ft");
         // Hurmet's left-to-right reading kept: (M / L)·2.
         assert_eq!(src("R", &latest), "r = M / L × 2 = ?? kip");
         assert_eq!(src("H", &latest), "h = 2h = ?");
+        // Hurmet's sin t 2 was sin(t)·2.
+        assert_eq!(src("S", &latest), "s = sin(t) × 2 = ?");
         // M = 1.5 × 26² / 8 = 126.75 kip·ft; r = 126.75 / 26 × 2 = 9.75 kip.
         let r = session.results(&At::default()).await.unwrap();
         assert!(r["M"].text.ends_with("126.75 kip·ft"), "{:?}", r["M"]);
         assert!(r["R"].text.ends_with("9.75 kip"), "{:?}", r["R"]);
+        // 2 × sin 0.5 = 2 × 0.479425538604203 = 0.958851077208406.
+        assert!(r["S"].text.ends_with("0.958851077208406"), "{:?}", r["S"]);
         // Again: nothing left to rewrite, no commit.
         let v = session.make_products_explicit().await.unwrap();
         assert_eq!(v.changed, 0);

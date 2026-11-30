@@ -138,11 +138,12 @@
       }
     });
 
-  // Cruncha has no implied multiplication (ADR-0035): rewrite a document written for
-  // Hurmet's reading, keeping its values, as one commit.
+  // Cruncha has no implied multiplication (ADR-0035) and a function call has parentheses
+  // (ADR-0042): rewrite a document written for Hurmet's reading, keeping its values, as one
+  // commit.
   const makeProductsExplicit = () =>
     attempt(async () => {
-      if (!(await leaveEditor("Make multiplication explicit", "Lose them and rewrite"))) return;
+      if (!(await leaveEditor("Make multiplication and function calls explicit", "Lose them and rewrite"))) return;
       try {
         const v = await api.makeProductsExplicit();
         if (v.commit) {
@@ -150,7 +151,9 @@
           await show({ kind: "latest" });
         }
         const left = v.left.length ? ` ${v.left.length} left to write by hand: ${v.left.map((l) => l.note).join("; ")}.` : "";
-        error = v.changed ? `${v.changed} calc${v.changed === 1 ? "" : "s"} rewritten with explicit multiplication.${left}` : `No calc had an implied product.${left}`;
+        error = v.changed
+          ? `${v.changed} calc${v.changed === 1 ? "" : "s"} rewritten with explicit multiplication and function calls.${left}`
+          : `No calc had an implied product or a function called without parentheses.${left}`;
       } finally {
         editor?.thaw();
       }
@@ -781,7 +784,7 @@
             <hr />
             <button role="menuitem" onclick={act("File: Export report", () => exportReport())} disabled={exporting}>Export report (PDF)…</button>
             <button role="menuitem" onclick={act("File: Report settings", () => documentSettings("report"))}>Report settings…</button>
-            <button role="menuitem" title="Write × in every calc that multiplies without an operator (ADR-0035)" onclick={act("File: Make multiplication explicit", makeProductsExplicit)} disabled={selected.kind !== "latest"}>Make multiplication explicit</button>
+            <button role="menuitem" title="Write × in every calc that multiplies without an operator, and parentheses round every function's argument (ADR-0035, ADR-0042)" onclick={act("File: Make multiplication and function calls explicit", makeProductsExplicit)} disabled={selected.kind !== "latest"}>Make multiplication and function calls explicit</button>
           {/if}
           {#if prefs.recent?.length}
             <hr />

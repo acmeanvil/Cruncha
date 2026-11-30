@@ -44,6 +44,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0038](0038-trust-and-stop.md) | Trust is bound to the code it was given for (per-cell code hashes on this computer); ■ Stop kills a cell that ignores it after 3 s, and Restart, Close and Quit never wait on a running cell | Accepted |
 | [0039](0039-adapter-agents.md) | What the agents in the panel may do: the built-in agent reaches only Cruncha's tools; adapter agents are programs on this computer, refused file, command and web actions by default, started without other keys (refines 0009, 0024) | Accepted |
 | [0041](0041-report-fonts-for-more-scripts.md) | Report fonts for scripts the built-in fonts lack: Noto Sans Thai and Noto Emoji bundled, Noto Sans CJK downloaded on first need (pinned, asked); new fonts only for characters the old ones lack; SVG text with the same fonts; fonts under the SIL OFL 1.1 | Accepted |
+| [0042](0042-function-calls-and-run-code.md) | A function call needs parentheses straight after the name (`sin(x)`, never `sin x`; the rewriter and "Make multiplication and function calls explicit" add them); ▶ Run code runs only code this computer has approved and lists new or changed code, unless a setting (off, warned as insecure) says otherwise (amends 0035, 0038) | Proposed |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

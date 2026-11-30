@@ -5,7 +5,9 @@
 //! rewrites a calc written for Hurmet's reading, where they multiplied left to right at the
 //! precedence of `×` and `/`, so that it keeps the value it had: an operator goes between the
 //! factors (`a/b c` → `a/b × c`, still (a/b)·c) and a mixed fraction gets its sum written out
-//! (`3 1/2` → `(3 + 1/2)`). Nothing else in the text changes.
+//! (`3 1/2` → `(3 + 1/2)`). A function called without parentheses (ADR-0042 §1) gets them,
+//! around what Hurmet took as its argument (`sin x y` → `sin(x) × y`, `sin (x)` → `sin(x)`).
+//! Nothing else in the text changes.
 //!
 //! Where Hurmet's reading was itself wrong (`2h` read as two hours with `h` defined, `12 500`
 //! as 12 × 500, `12 500/2` as 262), the rewriter leaves the text alone, so the error stays and
@@ -79,7 +81,9 @@ fn rewrite(source: &str, opts: &Options, times: &str) -> Explicit {
     let (_, parses) = with_implied(|| prepare(source, opts));
     // Each parse's input is a piece of the source (an expression, a function's statement), in
     // order. Find each, and collect the edits at absolute offsets.
-    let mut edits: Vec<(usize, usize, String)> = Vec::new();
+    // (start, length replaced, text, order): at one place a call's `)` comes first, then an
+    // operator, then a call's `(`.
+    let mut edits: Vec<(usize, usize, String, u8)> = Vec::new();
     let mut cursor = 0;
     for p in &parses {
         if p.products.is_empty() {
@@ -89,7 +93,7 @@ fn rewrite(source: &str, opts: &Options, times: &str) -> Explicit {
             continue;
         }
         if !p.exact {
-            out.left.push(format!("{}: a product inside an exponent; write it by hand", p.input.trim()));
+            out.left.push(format!("{}: a product or call inside an exponent; write it by hand", p.input.trim()));
             continue;
         }
         let Some(at) = source[cursor..].find(p.input.as_str()) else {
@@ -101,14 +105,37 @@ fn rewrite(source: &str, opts: &Options, times: &str) -> Explicit {
         for im in &p.products {
             let o = base + im.offset;
             match im.kind {
-                ImpliedKind::Space => edits.push((o, 0, format!("{times} "))),
+                ImpliedKind::Space => edits.push((o, 0, format!("{times} "), 1)),
                 ImpliedKind::Adjacent => {
                     let spaced = source[..o].ends_with(' ');
-                    edits.push((o, 0, if spaced { format!("{times} ") } else { format!(" {times} ") }));
+                    edits.push((o, 0, if spaced { format!("{times} ") } else { format!(" {times} ") }, 1));
                 }
                 ImpliedKind::UnitAfterName => {
                     let spaced = source[..o].ends_with(' ');
-                    edits.push((o, 0, if spaced { format!("{times} 1 ") } else { format!(" {times} 1 ") }));
+                    edits.push((o, 0, if spaced { format!("{times} 1 ") } else { format!(" {times} 1 ") }, 1));
+                }
+                // ADR-0042 §1: `sin x` → `sin(x)`, around what Hurmet took as the argument;
+                // `sin (x)` → `sin(x)`.
+                ImpliedKind::CallOpen | ImpliedKind::CallSpace => {
+                    let space = source[..o].len() - source[..o].trim_end().len();
+                    let text = if im.kind == ImpliedKind::CallOpen { "(" } else { "" };
+                    if space > 0 || !text.is_empty() {
+                        edits.push((o - space, space, text.to_string(), 2));
+                    }
+                }
+                ImpliedKind::CallClose => {
+                    let open = base + im.open;
+                    let mut end = o.min(source.len());
+                    while end > open && source[..end].ends_with(char::is_whitespace) {
+                        end = source[..end].trim_end_matches(char::is_whitespace).len().max(open);
+                    }
+                    if end <= open {
+                        out.left.push(format!("{}: a function without an argument; write it by hand", p.input.trim()));
+                        // Its `(` would have nothing to hold.
+                        edits.retain(|e| !(e.3 == 2 && e.0 + e.1 == open));
+                        continue;
+                    }
+                    edits.push((end, 0, ")".to_string(), 0));
                 }
                 ImpliedKind::NumberName => {
                     let word: String =
@@ -126,7 +153,7 @@ fn rewrite(source: &str, opts: &Options, times: &str) -> Explicit {
                             } else {
                                 format!("-({w} + {n}/{d})")
                             };
-                            edits.push((o, im.len, sum));
+                            edits.push((o, im.len, sum, 1));
                         }
                         None => out.left.push(format!("{text}: write it by hand")),
                     }
@@ -134,10 +161,13 @@ fn rewrite(source: &str, opts: &Options, times: &str) -> Explicit {
             }
         }
     }
-    edits.sort_by_key(|e| std::cmp::Reverse(e.0));
-    edits.dedup_by_key(|e| e.0);
+    // Applied from the end, so earlier offsets stay right; at one place the edit that comes
+    // last in the text is applied first. Operators are written once per place; a call's
+    // parentheses once per call (`sin sin x` → `sin(sin(x))`).
+    edits.sort_by_key(|e| (std::cmp::Reverse(e.0), std::cmp::Reverse(e.3)));
+    edits.dedup_by(|a, b| a.3 == 1 && b.3 == 1 && a.0 == b.0);
     let mut s = source.to_string();
-    for (at, len, text) in &edits {
+    for (at, len, text, _) in &edits {
         s.replace_range(*at..*at + *len, text);
     }
     out.changes = edits.len();

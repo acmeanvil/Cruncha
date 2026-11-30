@@ -104,7 +104,8 @@ fn no_implied_multiplication() {
             ("x = 3 a b = ?", "x = 3 × a × b = ?"),
             ("x = 2π = ?", "write 2 × π"),
             ("x = 2sin(0) = ?", "no implied multiplication"),
-            ("x = sin a b = ?", "x = sin a × b = ?"),
+            // Hurmet read sin(a)·b; the call needs its parentheses too (ADR-0042 §1).
+            ("x = sin a b = ?", "x = sin(a) × b = ?"),
             ("x = sqrt 4 a = ?", "Error."),
             ("x = [a b] = ?", "no implied multiplication"),
             ("x = L 'mm' = ?", "write L × 1 'mm'"),
@@ -133,8 +134,7 @@ fn no_implied_multiplication() {
             ("(a + b) 'mm'", "0.008 m"),
             ("30°", "0.523598775598299"),
             ("sin(0)", "0"),
-            ("sin 0", "0"),
-            ("sqrt 4", "2"),
+            ("sqrt(4)", "2"),
             ("5!", "120"),
             ("∑_(i=1)^3 2 × i", "12"),
             ("∑_(i=1)^(3) 2 × i", "12"),
@@ -274,4 +274,126 @@ fn stated_unit_in_functions() {
     let p = "function p(a, b)\n  return round(a × b)\nend";
     let got = last(&[p, "y = p(2 'm', 3 'm') = ?? m^2"]);
     assert!(got.contains("no single unit"), "{got}");
+}
+
+/// ADR-0042 §1: a function call needs parentheses, straight after the function's name. One
+/// case per row of the ADR's table; values worked by hand.
+#[test]
+fn function_calls_need_parentheses() {
+    let doc = [
+        "t = 0.5",
+        "a = 6",
+        "b = 2",
+        "function f(x)\n  return 2 × x\nend",
+        "function g()\n  return 7\nend",
+    ];
+    // Built-in calls without parentheses: an error that names the call to write, with the
+    // calc written out around what Hurmet took as the argument.
+    errors(
+        &doc,
+        &[
+            ("x = sin t = ?", "A function call needs parentheses: write sin(t). The calc with its operators: x = sin(t) = ?"),
+            ("x = cos θ = ?", "write cos(θ)"),
+            ("x = sin 2 t = ?", "x = sin(2) × t = ?"),
+            ("x = sin t b = ?", "x = sin(t) × b = ?"),
+            ("x = sin t^2 = ?", "write sin(t^2)"),
+            ("x = sin a + b = ?", "x = sin(a) + b = ?"),
+            ("x = sqrt 2 = ?", "write sqrt(2)"),
+            ("x = log10 a = ?", "write log10(a)"),
+            ("x = ln b = ?", "write ln(b)"),
+            ("x = sin^2 t = ?", "write sin^2(t)"),
+            ("x = sin²t = ?", "write sin²(t)"),
+            ("x = sin^-1 t = ?", "write sin^-1(t)"),
+            ("x = sin sin t = ?", "x = sin(sin(t)) = ?"),
+            ("x = 2 × sin t = ?", "x = 2 × sin(t) = ?"),
+            ("x = sin t/2 = ?", "x = sin(t)/2 = ?"),
+            ("x = sin 30° = ?", "x = sin(30°) = ?"),
+            ("x = sin |t| = ?", "x = sin(|t|) = ?"),
+            ("@test sin t < 1", "@test sin(t) < 1"),
+            // A space before the parenthesis: the parenthesis goes straight after the name.
+            ("x = sin (t) = ?", "its parenthesis right after the name: write sin(t)"),
+            ("x = sqrt (4) = ?", "write sqrt(4)"),
+            // Built-ins Hurmet never called without parentheses (it read a value named exp).
+            ("x = exp t = ?", "write exp(t) to call exp, or exp × t to multiply a value named exp"),
+            ("x = abs a = ?", "write abs(a)"),
+            ("x = max (a, b) = ?", "write max(…)"),
+            // A function's name alone is not a value.
+            ("x = sin = ?", "sin is a function: call it with its argument in parentheses, sin(…)"),
+            // A user function: the parser can't tell it from a value, and Hurmet multiplied.
+            ("x = f b = ?", "no implied multiplication: write f × b"),
+            ("x = f (b) = ?", "no implied multiplication"),
+        ],
+    );
+    // In a function's body as well.
+    let body = last(&["function q(x)\n  return sin x\nend"]);
+    assert!(body.contains("A function call needs parentheses: write sin(x)"), "{body}");
+    check(
+        &doc,
+        &[
+            // sin 0.5 = 0.479425538604203…
+            ("sin(t)", "0.479425538604203"),
+            ("-sin(t)", "-0.479425538604203"),
+            // sin² 0.5 = (1 − cos 1)/2 = 0.22984884706593…, written either way.
+            ("sin^2(t)", "0.22984884706593"),
+            ("sin²(t)", "0.22984884706593"),
+            ("sin(t)^2", "0.22984884706593"),
+            // sin⁻¹ 0.5 = π/6.
+            ("sin^-1(t)", "0.523598775598299"),
+            ("asin(t)", "0.523598775598299"),
+            ("sqrt(4)", "2"),
+            // The radical sign is an operator, as − is: its bar shows what it covers.
+            ("√4", "2"),
+            ("√(a + b)", "2.82842712474619"),
+            ("log10(100)", "2"),
+            ("ln(b)", "0.693147180559945"),
+            ("abs(-3)", "3"),
+            ("|a - 8|", "2"),
+            ("-a", "-6"),
+            ("5!", "120"),
+            ("∑_(i=1)^3 i", "6"),
+            ("f(b)", "4"),
+            ("g()", "7"),
+            ("max(a, b)", "6"),
+            ("sin(t) × 2", "0.958851077208406"),
+        ],
+    );
+    // A built-in's name not followed by `(` is a name, as before: `max = 3` is a value.
+    assert_eq!(result(&["max = 3", "y = max × 2 = ?"]), "6");
+    // `log_10` is a name, not log₁₀: write log10(x).
+    let got = last(&["y = log_10(100) = ?"]);
+    assert!(got.contains("Error."), "{got}");
+    // TeX: sin(x) typesets as it did.
+    let lo = cruncha_lang::Options::default();
+    let tex = cruncha_lang::parse_calc("x = sin(t) = ?", &lo).unwrap().tex;
+    assert_eq!(tex, "〖x〗 = \\sin\\left(〖t〗 \\right)= 〖?〗");
+    // ... and as Hurmet typeset its `sin t`, apart from the parentheses it now shows.
+    let old = cruncha_lang::hurmet::with_implied(|| cruncha_lang::parse_calc("x = sin t = ?", &lo)).0.unwrap().tex;
+    assert_eq!(old, "〖x〗 = \\sin{〖t〗}= 〖?〗");
+}
+
+/// ADR-0042 §1: the rewriter adds the parentheses Hurmet's reading implied, exactly around
+/// what it took as the argument, and the value stays (worked by hand with t = 0.5, b = 2).
+#[test]
+fn rewriter_adds_call_parentheses() {
+    for (src, written, want) in [
+        ("x = sin t = ?", "x = sin(t) = ?", "0.479425538604203"),
+        ("x = sin t b = ?", "x = sin(t) × b = ?", "0.958851077208406"),
+        // sin(2)·b = 0.909297426825682 × 2.
+        ("x = sin 2 b = ?", "x = sin(2) × b = ?", "1.81859485365136"),
+        // sin(0.25) = 0.247403959254523.
+        ("x = sin t^2 = ?", "x = sin(t^2) = ?", "0.247403959254523"),
+        ("x = sin^2 t = ?", "x = sin^2(t) = ?", "0.22984884706593"),
+        ("x = sin (t) = ?", "x = sin(t) = ?", "0.479425538604203"),
+        ("x = sqrt 4 = ?", "x = sqrt(4) = ?", "2"),
+        // sin(sin 0.5) = sin(0.479425538604203) = 0.461269555033181 (checked in Python).
+        ("x = sin sin t = ?", "x = sin(sin(t)) = ?", "0.461269555033181"),
+        ("x = ln b/ln 2 = ?", "x = ln(b)/ln(2) = ?", "1"),
+    ] {
+        let e = cruncha_eval::explicit_products(src, &opts());
+        assert_eq!(e.source, written, "{src}");
+        assert!(e.left.is_empty(), "{src}: {:?}", e.left);
+        assert_eq!(result(&["t = 0.5", "b = 2", &e.source]), want, "{src} → {}", e.source);
+    }
+    let f = cruncha_eval::explicit_products("function q(x)\n  return sin x\nend", &opts());
+    assert_eq!(f.source, "function q(x)\n  return sin(x)\nend");
 }
