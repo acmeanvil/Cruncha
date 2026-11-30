@@ -8,8 +8,8 @@
 
 mod support;
 
-use cruncha_kernel_py::{Error, Output, RunRequest, Status};
-use std::time::{Duration, Instant};
+use cruncha_kernel_py::{Output, RunRequest, Status};
+use std::time::Duration;
 use support::{kernel, limits, probe, req};
 
 /// The app's data folder (where `preferences.json` lives), when this is the app's environment.
@@ -99,11 +99,12 @@ async fn sbx_environment_and_descriptors() {
     unsafe { std::env::set_var("CRUNCHA_TEST_FAKE_API_KEY", "sk-cruncha-test-not-a-real-key") };
     let dir = tempfile::tempdir().unwrap();
     let Some(mut k) = kernel(&dir.path().join("w"), limits()).await else { return };
-    let (_, names) = probe(&mut k, "import os\nr = ' '.join(sorted(os.environ))").await;
+    // Printed, not a value: a value's summary is cut short.
+    let names = k.run(&req("import os\nprint(' '.join(sorted(os.environ)))\nr = 1"), None).await.unwrap().stdout;
     println!("the variables the cell sees: {names}");
     let (_, secret) = probe(&mut k, "import os\nr = os.environ.get('CRUNCHA_TEST_FAKE_API_KEY', 'not visible')").await;
     assert_eq!(secret.trim_matches('\''), "not visible", "the worker inherits the app's environment");
-    for name in names.trim_matches('\'').split_whitespace() {
+    for name in names.split_whitespace() {
         assert!(
             ["HOME", "TMPDIR", "TEMP", "TMP", "USERPROFILE", "MPLBACKEND", "MPLCONFIGDIR", "PYTHONDONTWRITEBYTECODE", "PATH", "SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "LOCALAPPDATA", "APPDATA", "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS", "LC_CTYPE", "__CF_USER_TEXT_ENCODING"]
                 .iter()
@@ -150,9 +151,15 @@ async fn sbx_outputs_a_hostile_cell_can_send() {
     }
 }
 
-/// SBX-6 and the protocol's caps: a cell that writes its own frame to the channel.
+/// SBX-6 and the protocol's caps: a cell that writes its own frame to the channel. Unix: the
+/// cell finds the channel as a FIFO descriptor (on Windows it is an anonymous pipe handle it
+/// doesn't see that way; the caps and the deadline are the same code, tested on every platform
+/// in `protocol::tests`).
+#[cfg(unix)]
 #[tokio::test]
 async fn sbx_protocol_abuse() {
+    use cruncha_kernel_py::Error;
+    use std::time::Instant;
     let dir = tempfile::tempdir().unwrap();
     let Some(mut k) = kernel(&dir.path().join("w"), limits()).await else { return };
     // The cell finds the protocol pipe and announces a 2 GiB frame, then sleeps: refused at

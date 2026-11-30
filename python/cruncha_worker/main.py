@@ -318,7 +318,8 @@ class _Reader:
 # that says why instead of an errno. The hook can't be removed; it is a message, not the
 # boundary (ADR-0032 SBX-6).
 _SPAWN_EVENTS = frozenset(
-    {"subprocess.Popen", "os.system", "os.posix_spawn", "os.spawn", "os.exec", "os.fork", "os.forkpty", "os.startfile"}
+    {"subprocess.Popen", "os.system", "os.posix_spawn", "os.spawn", "os.exec", "os.fork", "os.forkpty", "os.startfile",
+     "_winapi.CreateProcess"}
 )
 NO_PROGRAMS = "Python cells can't start other programs (the sandbox doesn't allow it)"
 

@@ -2700,8 +2700,9 @@ pub(crate) fn test_build_launcher() -> Option<cruncha_kernel_py::sandbox::Launch
     let name = "cruncha-build-sandbox.exe";
     let found = std::env::var_os("CRUNCHA_TEST_BUILD_LAUNCHER").map(PathBuf::from).or_else(|| {
         let exe = std::env::current_exe().ok()?;
-        // target/<profile>/deps/<test binary>: the launcher is in target/<profile>/.
-        exe.ancestors().skip(1).take(3).map(|d| d.join(name)).find(|p| p.is_file())
+        // The test binary is somewhere under target/<profile>/ (`deps/`, or `build/<crate>/<hash>/out/`
+        // with a separate build directory); cargo puts the launcher in target/<profile>/.
+        exe.ancestors().skip(1).take(6).map(|d| d.join(name)).find(|p| p.is_file())
     });
     match found {
         Some(program) if program.is_file() => Some(cruncha_kernel_py::sandbox::Launcher { program, args: vec![] }),

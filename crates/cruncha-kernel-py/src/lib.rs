@@ -640,12 +640,13 @@ impl Kernel {
                 continue;
             }
             if h.get("ok") != Some(&Json::Bool(true)) {
-                return Err(Error::Worker(
-                    h.get("error")
-                        .and_then(Json::as_str)
-                        .unwrap_or("unknown error")
-                        .to_owned(),
-                ));
+                let mut e = h.get("error").and_then(Json::as_str).unwrap_or("unknown error").to_owned();
+                // Out of memory outside the cell's own code (collecting its output): say which
+                // limit (on Windows the Job Object's).
+                if e.starts_with("MemoryError") {
+                    e = format!("{e} (a Python worker may use at most {} of memory)", limits::bytes(self.config.limits.memory));
+                }
+                return Err(Error::Worker(e));
             }
             return Ok((h, blobs));
         }

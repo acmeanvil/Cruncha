@@ -165,6 +165,7 @@ mod tests {
         }
         // A directory's descriptor takes the barrier too.
         sync_dir(dir.path()).unwrap();
-        flush(&File::open(dir.path().join("m.json")).unwrap()).unwrap();
+        // Opened for writing, as `LogIndexStore` does: Windows flushes only a writable handle.
+        flush(&std::fs::OpenOptions::new().write(true).open(dir.path().join("m.json")).unwrap()).unwrap();
     }
 }
