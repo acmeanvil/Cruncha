@@ -27,6 +27,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0041 | 5. The owner checks the CJK font download and a CJK report in the running app | Not started | Tests never fetch the real file |
 | 0041 | 6. A document or house-style language that picks the CJK face | Not started | Later |
 | 0032 | Package 12 (left over). An automated test that draws a real Plotly figure into a report | Not started | Needs the app's window; a manual check is in `0032/a5-reports.md` |
+| 0014 | (format) The template format gained two optional keys in ADR-0032 package 13 (`basis` on a test case, `no_independent_case` in the front matter): the owner says whether that wants its own ADR | Not started | Additive; format version unchanged |
 | 0032 | Package 13 (left over). Re-verify the older template cases against their sources; stronger cases for spherical position and the two chart readings | Not started | |
 | 0039 | The owner checks the list in ADR-0032's Progress | Not started | ADR-0039 accepted 2026-11-30 |
 | 0039 | 6. Confine adapter agents with the OS sandbox, per platform | Not started | Later |
