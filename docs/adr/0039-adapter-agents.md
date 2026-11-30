@@ -1,6 +1,6 @@
 # ADR-0039: What the agents in the panel may do: the built-in agent reaches only Cruncha's tools; adapter agents are programs on this computer, refused file, command and web actions by default, started without other keys (refines 0009, 0024)
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-30, by the owner, as written)
 **Date:** 2026-11-29
 **Deciders:** acmeanvil
 

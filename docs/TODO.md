@@ -14,13 +14,13 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0025 | Engine issues found by the Mechanical templates, each worked around: exact fractions grow without reduction, so loops in functions slow down and turn NaN after ~35 steps (templates round with `roundSig`); exponent notation (`8e4`) and unit-carrying variables aren't accepted in matrix literals; a complex result with zero imaginary part becomes real, so `real`/`imag` refuse it; worked examples can't compare vector, complex or string outputs; `root` can't be a variable name; `∞` can't be part of a name; no `reyn`, `μin` units (`cP`, `cSt` added by ADR-0032 package 4) | Not started | Needs a decision on the fraction growth (ADR) |
 | 0025 | Engine issues found by the Structural templates, each worked around: `max`/`min` of a plain number and a quantity (`max(0, D)`) is a unit mismatch, and an accumulator starting at `0` can't add a quantity (templates write `0 D`); `max` of a vector with units fails; a vector of quantities built inside a function fails ("Matrix elements cannot contain a unit"); `end` can't be a name and the error doesn't say it's reserved; a combining macron in a subscript (`I_z̄`) isn't part of the name; `κ = 1 ksi = ?? ksi` gives "Variable ksi not found"; no `∞` literal | Not started | |
 | 0032 | Package 2. An open calc and a quit don't lose work (UI-4, 5) | **Partial** | Built and tested (84a993f); the owner's checks in the running app are listed in the ADR's Progress |
-| 0035 | The owner accepts ADR-0035 (no implied multiplication: built, 91f88d1) and tries "Make multiplication explicit" on an existing document | **Partial** | |
+| 0035 | The owner tries "Make multiplication explicit" on an existing document | Not started | ADR-0035 accepted 2026-11-30 |
 | 0035 | 7. A release note: existing documents need "Make multiplication explicit" | Not started | |
 | 0032 | Package 5 (left over). `[1,5]` without a space after the comma is a parse error; an info banner for the conversion's result | Not started | |
 | 0036 | (left over) A live preview is shown in the format at the end of the document, not at the calc being typed | Not started | The page would send the cell's id with the preview |
 | 0037 | 6. The Linux build sandbox (with ADR-0032 package 17) | Not started | |
 | 0037 | 7. Confine stage 1 (the prelude's build); a `cruncha-sandbox` crate | Not started | Later hardening |
-| 0038 | The owner accepts ADR-0038 (trust and Stop: built, 4170075), and checks the list in ADR-0032's Progress; decides whether the toolbar's "Run code" may approve unread new code | **Partial** | |
+| 0038 | The owner checks the list in ADR-0032's Progress | Not started | ADR-0038 accepted 2026-11-30; "Run code" and unread code: ADR-0042 |
 | 0038 | 8. The Windows run of Stop and trust on CI | Not started | |
 | 0032 | Package 10. The worker's surroundings (SBX-4 to 8, 10) | Not started | Also: the Rust cell format should cover the prelude and generated code without a hand bump (ENG-7's sibling). `login_path`'s test waits 4 s for the login shell and fails under load (reported by five agents): make it not depend on the machine's speed. `build_sandbox::sessions_build_the_same_cell_at_once` failed once on a cold prelude; a per-kind frame cap and read deadline for the worker protocol; a "starting Python" state |
 | 0032 | Package 11 (left over). Confirm the reopen-after-close fix on Linux CI; the 1,000-step store model run (`CRUNCHA_STORE_MODEL_STEPS=250`); flush the checkpoint a prune writes | **Partial** | Built and tested (d07b1ed) |
@@ -28,7 +28,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0041 | 6. A document or house-style language that picks the CJK face | Not started | Later |
 | 0032 | Package 12 (left over). An automated test that draws a real Plotly figure into a report | Not started | Needs the app's window; a manual check is in `0032/a5-reports.md` |
 | 0032 | Package 13. Templates (TPL-1 to 5) | Not started | |
-| 0039 | The owner accepts ADR-0039 (adapter agents: built, aeaa797) and checks the list in ADR-0032's Progress | **Partial** | |
+| 0039 | The owner checks the list in ADR-0032's Progress | Not started | ADR-0039 accepted 2026-11-30 |
 | 0039 | 6. Confine adapter agents with the OS sandbox, per platform | Not started | Later |
 | 0039 | 7. A grant for the external server's access to other open documents | Not started | |
 | 0032 | Package 14 (left over). An "accepted from AI, not yet run" label on a cell; remove a document's agent folder when its trust is forgotten; mark a document private; uncaught page errors log their message and stack | Not started | |
