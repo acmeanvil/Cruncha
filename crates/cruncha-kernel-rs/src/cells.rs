@@ -26,6 +26,8 @@ use wasmtime::component::Component;
 
 use crate::build::{Builder, Failure};
 use crate::{Runtime, Toolchain, prelude_id};
+#[cfg(test)]
+use crate::prelude_id_of;
 
 /// Bump when the generated code, the prelude or the build invocation changes, so cached builds
 /// aren't reused. 3: one confined `rustc` per cell, the prelude built on its own (ADR-0037).
@@ -194,8 +196,10 @@ impl Cells {
         self.stops.load(std::sync::atomic::Ordering::SeqCst)
     }
 
-    /// A label for what Rust results depend on: the toolchain and the cell format (part of a
-    /// stored result's input hash).
+    /// A label for what Rust results depend on (part of a stored result's input hash): the
+    /// toolchain, the cell format, the prelude's sources and the code generated around a cell,
+    /// so a change to the prelude or the generator makes old stored results not current even
+    /// when nobody bumped [`CELL_FORMAT`] (ADR-0032 ENG-7's Rust sibling).
     pub fn env_label(&self) -> String {
         let rustc = self
             .toolchain
@@ -203,7 +207,12 @@ impl Cells {
             .ok()
             .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()))
             .unwrap_or_default();
-        format!("{rustc}+{CELL_FORMAT}")
+        env_label_of(&rustc, &prelude_id(), &generator_id())
+    }
+
+    /// The runtime cells run in (tests lower its memory limit).
+    pub fn runtime(&self) -> &Runtime {
+        &self.runtime
     }
 
     /// Compile (or load) a cell's code. `Err` is a compile error at the cell's lines.
@@ -318,14 +327,23 @@ impl Cells {
         let result = tokio::task::block_in_place(|| {
             let mut cell = runtime.instantiate(&component)?;
             let r = cell.run_unless(&inputs, timeout.unwrap_or(Duration::from_secs(3600)), &stopped);
-            Ok::<_, wasmtime::Error>((r, cell.stdout(), cell.stderr()))
+            Ok::<_, wasmtime::Error>((r, cell.stdout(), cell.stderr(), cell.hit_memory_limit()))
         });
         out.run_ms = t.elapsed().as_secs_f64() * 1e3;
         match result {
             Err(e) => out.error = Some(internal(e.to_string())),
-            Ok((r, stdout, stderr)) => {
+            Ok((r, stdout, stderr, memory)) => {
                 out.stdout = stdout;
                 out.stderr = stderr;
+                // Past its memory limit, a cell's allocation fails and it aborts: say why.
+                let r = match r {
+                    Err(_) | Ok(Err(_)) if memory => {
+                        let m = cruncha_kernel_py::limits::bytes(self.runtime.memory_limit() as u64);
+                        out.error = Some(CellError { kind: "MemoryError".into(), message: format!("the cell asked for more memory than a Rust cell may use ({m})"), line: None, detail: String::new() });
+                        return out;
+                    }
+                    r => r,
+                };
                 match r {
                     Ok(Ok(json)) => match serde_json::from_str::<Vec<Value>>(&json) {
                         Ok(list) => {
@@ -363,6 +381,29 @@ impl Cells {
     }
 }
 
+/// [`Cells::env_label`] from its parts.
+fn env_label_of(rustc: &str, prelude: &str, generator: &str) -> String {
+    format!("{rustc}+{CELL_FORMAT}+prelude-{prelude}+gen-{generator}")
+}
+
+/// The code [`generate`] writes around a cell, as a hash: generated for one cell that reads a
+/// value of every input type and defines one name, so any change to the template shows.
+pub fn generator_id() -> String {
+    let num = |unit: Value| serde_json::json!({"type": "number", "value": {"type": "float", "value": 1.0}, "unit": unit});
+    let ft = serde_json::json!({"name": "ft", "factor": 0.3048, "gauge": 0.0, "dims": [1, 0, 0, 0, 0, 0, 0, 0]});
+    let mut inputs = serde_json::Map::new();
+    inputs.insert("a".into(), num(Value::Null));
+    inputs.insert("q".into(), num(ft.clone()));
+    inputs.insert("b".into(), serde_json::json!({"type": "bool", "value": true}));
+    inputs.insert("s".into(), serde_json::json!({"type": "text", "value": "x"}));
+    inputs.insert("v".into(), serde_json::json!({"type": "array", "shape": [1], "values": [1.0], "unit": null}));
+    inputs.insert("vq".into(), serde_json::json!({"type": "array", "shape": [1], "values": [1.0], "unit": ft}));
+    inputs.insert("m".into(), serde_json::json!({"type": "array", "shape": [1, 1], "values": [1.0], "unit": null}));
+    let req = Request { cell: "R".into(), source: "let y = a;".into(), defines: vec!["y".into()], inputs };
+    let code = generate(&req).map(|(c, _)| c).unwrap_or_default();
+    hex(&Sha256::digest(code.as_bytes()))[..12].to_owned()
+}
+
 fn internal(message: String) -> CellError {
     CellError { kind: "internal".into(), message, line: None, detail: String::new() }
 }
@@ -370,10 +411,14 @@ fn internal(message: String) -> CellError {
 /// A cell's build folder name: SHA-256 over the cell format, the prelude and the generated code,
 /// 128 bits of it, so one cell can't take the name of another's build (ADR-0037 §4).
 fn build_key(code: &str) -> String {
+    build_key_with(&prelude_id(), code)
+}
+
+fn build_key_with(prelude: &str, code: &str) -> String {
     let h = Sha256::new()
         .chain_update(CELL_FORMAT)
         .chain_update([0])
-        .chain_update(prelude_id())
+        .chain_update(prelude)
         .chain_update([0])
         .chain_update(code)
         .finalize();
@@ -463,6 +508,35 @@ mod tests {
         assert_eq!(code.lines().nth(start - 1), Some("let y = w * 2.0;"));
         assert!(code.contains("let w: f64 = __in.get(\"w\")?;"));
         assert!(code.contains("__out.put(\"y\", (&&Wrap(&y)).out());"));
+    }
+
+    /// ADR-0032 ENG-7's Rust sibling: one byte changed in one prelude source gives another
+    /// prelude id, so another build key for every cell and another environment label for
+    /// every stored Rust result, with no hand bump of `CELL_FORMAT`.
+    #[test]
+    fn a_prelude_or_generator_change_shows_in_build_keys_and_labels() {
+        let guest = crate::guest_files();
+        let changed: Vec<(&str, &'static str)> = guest
+            .iter()
+            .map(|(p, t)| {
+                if *p == "cruncha-prelude/src/lib.rs" {
+                    // One byte: the first space turned into a tab.
+                    let s: &'static str = Box::leak(t.replacen(' ', "\t", 1).into_boxed_str());
+                    (*p, s)
+                } else {
+                    (*p, *t)
+                }
+            })
+            .collect();
+        let (a, b) = (prelude_id_of(guest), prelude_id_of(&changed));
+        assert_eq!(a, prelude_id());
+        assert_ne!(a, b);
+        assert_ne!(build_key_with(&a, "code"), build_key_with(&b, "code"));
+        assert_ne!(env_label_of("1.99", &a, "g"), env_label_of("1.99", &b, "g"));
+        // The generated code around a cell is in the label too.
+        assert_ne!(env_label_of("1.99", &a, &generator_id()), env_label_of("1.99", &a, "another generator"));
+        assert_eq!(generator_id(), generator_id(), "deterministic");
+        assert!(env_label_of("1.99", &a, "g").contains(CELL_FORMAT));
     }
 
     #[test]

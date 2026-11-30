@@ -311,6 +311,9 @@ pub enum PyState {
     /// An input isn't available (its cell failed or hasn't run).
     Blocked,
     Queued,
+    /// Its worker is starting (Python's first run in this document, or after a restart):
+    /// shown as such, not as the cell running.
+    Starting,
     Running,
     Done,
     Error,
@@ -444,6 +447,37 @@ impl From<&Output> for OutputView {
             },
         }
     }
+}
+
+/// `(mime, bytes)` of a `data:<mime>;base64,…` URL.
+fn from_data_url(src: &str) -> Option<(String, Vec<u8>)> {
+    let (mime, b64) = src.strip_prefix("data:")?.split_once(";base64,")?;
+    Some((mime.to_owned(), base64::engine::general_purpose::STANDARD.decode(b64).ok()?))
+}
+
+/// A stored run's outputs held to the same rules as a fresh run's (ADR-0032 SBX-6,
+/// ADR-0017-1): `cruncha_kernel_py::limits::check_outputs` over what the row holds, so a
+/// figure of a type that isn't allowlisted, a spec over 8 MB, an image that isn't an embedded
+/// PNG or any number of outputs from an untrusted document's `results/` never reach the page.
+pub fn checked_views(views: Vec<OutputView>) -> Vec<OutputView> {
+    let outputs: Vec<Output> = views
+        .into_iter()
+        .map(|v| match v {
+            OutputView::Image { src, width, height } => match from_data_url(&src) {
+                Some((mime, data)) => Output::Image { mime, data, width, height },
+                None => Output::Text { text: "(image not shown: only embedded PNG images are shown)".into() },
+            },
+            OutputView::Table { columns, rows, total_rows } => {
+                Output::Table { columns: columns.into_iter().map(|n| serde_json::json!({ "name": n })).collect(), rows, total_rows }
+            }
+            OutputView::Text { text } => Output::Text { text },
+            OutputView::Figure { mime, spec, summary, ranges, static_src } => {
+                let static_image = static_src.as_deref().and_then(from_data_url);
+                Output::Figure { mime, spec, summary, ranges, static_image }
+            }
+        })
+        .collect();
+    cruncha_kernel_py::limits::check_outputs(outputs).iter().map(OutputView::from).collect()
 }
 
 /// A Python cell that is due to run.
@@ -596,6 +630,9 @@ pub struct Engine {
     /// The running Rust job is waiting on the prelude's build (ADR-0037: setup, not the
     /// cell's run); shown as a note on the running cell.
     preparing: bool,
+    /// The running Python job is waiting for its worker to start: the cell shows
+    /// [`PyState::Starting`].
+    starting: bool,
     /// Is there a Python environment? Is the document trusted to run code?
     pub python_available: bool,
     pub trusted: bool,
@@ -680,6 +717,7 @@ impl Engine {
             unvetted: HashSet::new(),
             running: None,
             preparing: false,
+            starting: false,
             python_available: false,
             trusted: false,
             env: String::new(),
@@ -829,6 +867,7 @@ impl Engine {
     pub fn python_lost(&mut self) {
         self.held.clear();
         self.running = None;
+        self.starting = false;
     }
 
     /// [`Engine::evaluate`], then again while a cell due to run needs an upstream Python
@@ -852,6 +891,12 @@ impl Engine {
     pub fn set_running(&mut self, job: Option<&PyJob>) {
         self.running = job.map(|j| (j.id.clone(), j.key.clone()));
         self.preparing = false;
+        self.starting = false;
+    }
+
+    /// The running Python job waits while its worker starts.
+    pub fn set_starting(&mut self, starting: bool) {
+        self.starting = starting;
     }
 
     /// The running Rust job waits while the prelude is built (ADR-0037).
@@ -960,7 +1005,17 @@ impl Engine {
         // `computed_by` is whatever its writer put there.
         let elsewhere = !self.here.lock().unwrap().contains(&self.doc_id, &r);
         let defines: Vec<Defined> = serde_json::from_value(r.values).unwrap_or_default();
-        let outputs: Vec<OutputView> = serde_json::from_value(r.outputs).unwrap_or_default();
+        // A stored row is data from wherever the document has been: checked as a fresh run's
+        // answer is (ADR-0032 SBX-6, ADR-0017-1).
+        let outputs = checked_views(serde_json::from_value(r.outputs).unwrap_or_default());
+        let (mut stdout, mut stderr) = (r.stdout, r.stderr);
+        cruncha_kernel_py::limits::cut(&mut stdout, cruncha_kernel_py::limits::MAX_STREAM, "stdout");
+        cruncha_kernel_py::limits::cut(&mut stderr, cruncha_kernel_py::limits::MAX_STREAM, "stderr");
+        let error = r.error.and_then(|e| serde_json::from_str::<PyError>(&e).ok()).map(|mut e| {
+            cruncha_kernel_py::limits::cut(&mut e.message, cruncha_kernel_py::limits::MAX_ERROR, "message");
+            cruncha_kernel_py::limits::cut(&mut e.traceback, cruncha_kernel_py::limits::MAX_ERROR, "traceback");
+            e
+        });
         let values = Self::values_of(&defines);
         let other_env = r.env != self.env;
         let view = PyView {
@@ -971,10 +1026,10 @@ impl Engine {
             },
             note: None,
             ms: Some(r.duration_ms as f64),
-            stdout: r.stdout,
-            stderr: r.stderr,
+            stdout,
+            stderr,
             outputs,
-            error: r.error.and_then(|e| serde_json::from_str(&e).ok()),
+            error,
             stored: Some(StoredFrom { by: r.computed_by, at_us: r.computed_at_us, env: r.env, elsewhere, other_env }),
         };
         PyOutcome::new(key, values, view)
@@ -1538,7 +1593,7 @@ impl Engine {
         if self.running.as_ref() == Some(&(id.to_owned(), key.clone())) {
             py_pending.insert(id.to_owned());
             let note = self.preparing.then(|| PREPARING_RUST.to_owned());
-            return set(result, PyState::Running, note);
+            return set(result, if self.starting { PyState::Starting } else { PyState::Running }, note);
         }
         // A cell that can't run here shows a run from another environment, if there is one
         // (ADR-0019); one that can run, runs.
@@ -2414,6 +2469,64 @@ mod tests {
         // Approved code (Run, or approved on this computer before) runs.
         e.approve_codes([crate::trusted_code::code_hash(CellKind::Python, "y = L")]);
         assert_eq!(e.evaluate(&cells).jobs.len(), 1);
+    }
+
+    /// ADR-0032 SBX-6, ADR-0017-1: a stored run (from an untrusted document's `results/`) is
+    /// held to the rules a fresh run is: a figure of a type that isn't allowlisted, a spec over
+    /// 8 MB, an image that isn't an embedded PNG, endless text and too many outputs never reach
+    /// the page; what is dropped says so.
+    #[test]
+    fn stored_outputs_are_checked_like_fresh_ones() {
+        let cells = vec![py_cell("PY", "a0", "y = 1")];
+        let mut e = Engine::new();
+        e.python_available = true;
+        e.env = "env".into();
+        e.set_py_names("y = 1", PyNames { defines: vec!["y".into()], ..Default::default() });
+        let k = e.evaluate(&cells).missing[0].clone();
+        let png = format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\nxx"));
+        let mut outputs = vec![
+            serde_json::json!({ "kind": "figure", "mime": "text/html", "spec": "{}", "summary": "" }),
+            serde_json::json!({ "kind": "figure", "mime": "application/vnd.plotly.v1+json", "spec": format!("{{\"data\": [], \"t\": \"{}\"}}", "x".repeat(9 << 20)), "summary": "" }),
+            serde_json::json!({ "kind": "image", "src": "https://evil.example/pixel.png", "width": 1, "height": 1 }),
+            serde_json::json!({ "kind": "image", "src": "data:image/svg+xml;base64,PHN2Zy8+", "width": 1, "height": 1 }),
+            serde_json::json!({ "kind": "image", "src": png, "width": 1, "height": 1 }),
+            serde_json::json!({ "kind": "text", "text": "y".repeat(1 << 20) }),
+        ];
+        outputs.extend((0..2000).map(|i| serde_json::json!({ "kind": "text", "text": i.to_string() })));
+        let record = RunRecord {
+            cell_id: "PY".into(),
+            input_hash: k.key.clone(),
+            base_hash: Some(k.base.clone()),
+            status: RunStatus::Done,
+            values: serde_json::json!([]),
+            outputs: serde_json::Value::Array(outputs),
+            stdout: "z".repeat(50 << 20),
+            stderr: String::new(),
+            error: None,
+            duration_ms: 1,
+            env: "env".into(),
+            computed_at_us: 1,
+            computed_by: "user:someone@elsewhere".into(),
+            doc_version: 1,
+        };
+        assert_eq!(e.use_stored(&cells, vec![record]), 1);
+        let r = e.evaluate(&cells);
+        let py = r.results["PY"].python.as_ref().unwrap();
+        let o = &py.outputs;
+        assert_eq!(o.len(), cruncha_kernel_py::limits::MAX_OUTPUTS + 1, "the cap and a note");
+        let text = |i: usize| match &o[i] {
+            OutputView::Text { text } => text.clone(),
+            other => panic!("{i}: {other:?}"),
+        };
+        assert!(text(0).contains("not a figure type"), "{}", text(0));
+        assert!(text(1).contains("over the 8 MB limit"), "{}", text(1));
+        assert!(text(2).contains("only embedded PNG"), "{}", text(2));
+        assert!(text(3).contains("only PNG"), "{}", text(3));
+        assert!(matches!(&o[4], OutputView::Image { src, .. } if *src == png));
+        assert!(text(5).len() <= cruncha_kernel_py::limits::MAX_TEXT + 3);
+        assert!(text(o.len() - 1).contains("more outputs not shown"));
+        assert!(!o.iter().any(|v| matches!(v, OutputView::Figure { .. })));
+        assert!(py.stdout.len() < cruncha_kernel_py::limits::MAX_STREAM + 100 && py.stdout.contains("cut at"), "{}", py.stdout.len());
     }
 
     /// ADR-0038: code marked as new or changed at open says so, until it's approved.

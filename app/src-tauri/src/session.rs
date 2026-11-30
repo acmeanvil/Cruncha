@@ -1640,6 +1640,13 @@ impl Session {
         false
     }
 
+    /// The selected document's worker limits from its next start (tests lower them).
+    #[cfg(test)]
+    pub fn set_python_limits(&self, limits: cruncha_kernel_py::limits::Limits) -> Result<()> {
+        self.doc()?.python.set_limits(limits);
+        Ok(())
+    }
+
     pub fn stop_python(&self) -> Result<()> {
         self.doc()?.python.stop();
         Ok(())

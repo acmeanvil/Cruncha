@@ -5,10 +5,15 @@
 //!    (Cruncha's own sources, written to `<work>/guest-<hash>/`) for `wasm32-wasip2` into
 //!    `<work>/target`, `--locked --offline` against the embedded `Cargo.lock`. Crates missing
 //!    from the cache are fetched first (`cargo fetch --locked`: the only step with network; it
-//!    runs no crate's code). The toolchain's own `cargo` and `rustc` are named directly and
-//!    the user's `CARGO*`/`RUSTC*`/`RUSTUP*` variables removed. No document's text reaches
-//!    this stage. Its JSON messages give the `.rlib`, its dependency directories and the
-//!    native link paths a cell links with.
+//!    runs no crate's code). The toolchain's own `cargo` and `rustc` are named directly, with
+//!    only the variables [`stage_one_environment`] lists (ADR-0032 SBX-4). No document's text
+//!    reaches this stage. Its JSON messages give the `.rlib`, its dependency directories and
+//!    the native link paths a cell links with.
+//!
+//!    One prelude build at a time per prelude root, however many runners share it: in this
+//!    process every [`Builder`] over one root shares one result, and across processes the
+//!    build holds `<root>/prelude.lock` exclusively while each cell's build holds it shared,
+//!    so cargo never rewrites the prelude's files while a cell's `rustc` reads them.
 //! 2. **A cell** ([`Builder::compile`]): one `rustc`, no cargo, in the build sandbox
 //!    (`cruncha_kernel_py::sandbox::Rules`): it reads the toolchain, the prelude's directories
 //!    and the cell's own folder; writes only that folder's `out/` and `tmp/`; runs only the
@@ -49,18 +54,54 @@ pub struct Builder {
     tc: Toolchain,
     work: PathBuf,
     launcher: Option<Launcher>,
-    prelude: tokio::sync::OnceCell<Prelude>,
 }
 
-/// The variables that could change what cargo or rustc does, removed from stage 1.
-fn scrub(cmd: &mut tokio::process::Command) -> &mut tokio::process::Command {
-    for (k, _) in std::env::vars_os() {
-        let upper = k.to_string_lossy().to_ascii_uppercase();
-        if ["CARGO", "RUSTC", "RUSTDOC", "RUSTUP", "RUSTFLAGS"].iter().any(|p| upper.starts_with(p)) {
-            cmd.env_remove(&k);
-        }
-    }
-    cmd
+/// The prelude built under each root in this process (by root and prelude id).
+type Preludes = std::collections::HashMap<(PathBuf, String), std::sync::Arc<tokio::sync::OnceCell<Prelude>>>;
+
+fn prelude_cell(root: &Path) -> std::sync::Arc<tokio::sync::OnceCell<Prelude>> {
+    static ALL: std::sync::Mutex<Option<Preludes>> = std::sync::Mutex::new(None);
+    let mut all = ALL.lock().unwrap_or_else(|e| e.into_inner());
+    all.get_or_insert_default().entry((root.to_path_buf(), crate::prelude_id())).or_default().clone()
+}
+
+/// The names stage 1 passes on from this process (ADR-0032 SBX-4): where the system and the
+/// user's temporary folder are, and a proxy, for the one download. Nothing else of the app's
+/// environment (API keys, `CARGO_*`, `RUSTFLAGS`) reaches cargo or the build scripts it runs.
+pub const STAGE_ONE_ENVIRONMENT: &[&str] = &[
+    "TMPDIR", "TEMP", "TMP", "SystemRoot", "windir", "SystemDrive", "USERPROFILE", "LOCALAPPDATA", "APPDATA",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "no_proxy", "all_proxy",
+    "SSL_CERT_FILE", "SSL_CERT_DIR",
+];
+
+/// Stage 1's environment from `vars`: the names above (Windows compares them ignoring case),
+/// and `PATH` set to the system's own folders.
+pub fn stage_one_environment(vars: impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)>) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+    let same = |a: &str, b: &str| if cfg!(windows) { a.eq_ignore_ascii_case(b) } else { a == b };
+    let mut out: Vec<(std::ffi::OsString, std::ffi::OsString)> =
+        vars.filter(|(k, _)| STAGE_ONE_ENVIRONMENT.iter().any(|n| same(&k.to_string_lossy(), n))).collect();
+    let path: std::ffi::OsString = if cfg!(windows) {
+        out.iter()
+            .find(|(k, _)| k.to_string_lossy().eq_ignore_ascii_case("SystemRoot"))
+            .map(|(_, v)| Path::new(v).join("System32").into_os_string())
+            .unwrap_or_default()
+    } else {
+        "/usr/bin:/bin".into()
+    };
+    out.push(("PATH".into(), path));
+    out
+}
+
+/// `<root>/prelude.lock`, held `exclusive`ly by the prelude's build and shared by cells'.
+async fn lock_prelude(root: &Path, exclusive: bool) -> Result<std::fs::File, String> {
+    std::fs::create_dir_all(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let path = root.join("prelude.lock");
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    tokio::task::spawn_blocking(move || {
+        if exclusive { f.lock() } else { f.lock_shared() }.map(|()| f).map_err(|e| format!("{}: {e}", path.display()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn exe(name: &str) -> String {
@@ -73,7 +114,7 @@ fn last_line(bytes: &[u8]) -> String {
 
 impl Builder {
     pub fn new(tc: Toolchain, work: PathBuf) -> Builder {
-        Builder { tc, work, launcher: None, prelude: tokio::sync::OnceCell::new() }
+        Builder { tc, work, launcher: None }
     }
 
     /// What starts a confined build on Windows (`cruncha-app --build-sandbox`); unused
@@ -95,20 +136,29 @@ impl Builder {
         &self.tc
     }
 
-    /// Whether stage 1 has run (successfully) for this builder.
+    /// Whether stage 1 has run (successfully) for this prelude root in this process.
     pub fn prelude_checked(&self) -> bool {
-        self.prelude.initialized()
+        prelude_cell(&self.work).initialized()
     }
 
-    /// Stage 1: the prelude, built (or found fresh) once per builder.
-    pub async fn prelude(&self) -> Result<&Prelude, String> {
-        self.prelude.get_or_try_init(|| build_prelude(&self.tc, &self.work)).await
+    /// Stage 1: the prelude, built (or found fresh) once per prelude root and process, under
+    /// the root's lock.
+    pub async fn prelude(&self) -> Result<Prelude, String> {
+        let cell = prelude_cell(&self.work);
+        cell.get_or_try_init(|| async {
+            let _held = lock_prelude(&self.work, true).await?;
+            build_prelude(&self.tc, &self.work).await
+        })
+        .await
+        .cloned()
     }
 
     /// Stage 2: compile the cell crate in `dir` (its `src/lib.rs`) as `name`, confined. On
     /// success the module is `dir/cell.wasm` and the build's `out/` and `tmp/` are gone.
     pub async fn compile(&self, dir: &Path, name: &str) -> Result<PathBuf, Failure> {
-        let prelude = self.prelude().await.map_err(Failure::Other)?.clone();
+        let prelude = self.prelude().await.map_err(Failure::Other)?;
+        // The prelude's files stay as they are while this build reads them.
+        let _reading = lock_prelude(&self.work, false).await.map_err(Failure::Other)?;
         let sysroot = self.tc.toolchain_dir().map_err(Failure::Other)?;
         let rustc = sysroot.join("bin").join(exe("rustc"));
         let (out, tmp) = (dir.join("out"), dir.join("tmp"));
@@ -171,7 +221,7 @@ async fn build_prelude(tc: &Toolchain, work: &Path) -> Result<Prelude, String> {
     let manifest = guest.join("Cargo.toml");
     let command = |args: &[&str]| {
         let mut c = tokio::process::Command::new(&cargo);
-        scrub(&mut c);
+        c.env_clear().envs(stage_one_environment(std::env::vars_os()));
         c.args(args)
             .arg("--manifest-path")
             .arg(&manifest)
@@ -247,6 +297,18 @@ fn prelude_from_messages(stdout: &str) -> Result<Prelude, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ADR-0032 SBX-4: stage 1 gets the system's folders, the temporary folder and a proxy,
+    /// and nothing else of the app's environment.
+    #[test]
+    fn stage_one_gets_only_its_variables() {
+        let vars = [("ANTHROPIC_API_KEY", "sk-x"), ("TMPDIR", "/t"), ("RUSTFLAGS", "-Zx"), ("CARGO_HOME", "/c"), ("HTTPS_PROXY", "http://p"), ("PATH", "/evil")]
+            .map(|(k, v)| (std::ffi::OsString::from(k), std::ffi::OsString::from(v)));
+        let env = stage_one_environment(vars.into_iter());
+        let names: Vec<String> = env.iter().map(|(k, _)| k.to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["TMPDIR", "HTTPS_PROXY", "PATH"]);
+        assert_ne!(env[2].1, "/evil");
+    }
 
     #[test]
     fn the_preludes_artifacts_come_from_cargos_messages() {

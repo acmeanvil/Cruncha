@@ -26,6 +26,29 @@ describe("sanitizePlotly", () => {
     expect(((s!.layout.template as { layout: { images: unknown[] } }).layout.images)).toEqual([]);
   });
 
+  // ADR-0032 SBX-8 / ADR-0017-2: markup nested to rebuild itself, and image traces' URLs.
+  it("removes links and script URLs however they are nested, and images by URL anywhere", () => {
+    const s = sanitizePlotly({
+      data: [
+        { type: "scatter", x: [1], y: [1], text: ['<<a>a href="https://evil.example/login">click</a>'], hovertemplate: '<<a x>a href="javajavascript:script:alert(1)">x' },
+        { type: "image", source: "https://evil.example/pixel.png" },
+        { type: "image", source: "data:image/png;base64,iVBORw0KGgo=" },
+      ],
+      layout: { title: { text: '<<a>a href="https://evil.example">Results</a>' }, images: [{ source: "https://evil.example/a.png" }] },
+      config: { showLink: true },
+    })!;
+    const text = JSON.stringify(s);
+    expect(/<a\b/i.test(text), text).toBe(false);
+    expect(/javascript\s*:/i.test(text), text).toBe(false);
+    expect(text).not.toContain("evil.example/pixel");
+    expect(s.data[1]).toEqual({ type: "image" });
+    expect(s.data[2]).toEqual({ type: "image", source: "data:image/png;base64,iVBORw0KGgo=" });
+    expect((s.layout.title as { text: string }).text).toBe("Results");
+    expect(s.layout.images).toEqual([]);
+    // An `<a` with no `>` is shown as text, not taken as a tag.
+    expect(sanitizePlotly({ data: [{ name: "<a href=x" }] })!.data[0]).toEqual({ name: "&lt;a href=x" });
+  });
+
   it("refuses what isn't a spec", () => {
     expect(sanitizePlotly(null)).toBeNull();
     expect(sanitizePlotly([1])).toBeNull();

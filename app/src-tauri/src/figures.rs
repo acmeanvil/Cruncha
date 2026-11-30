@@ -102,9 +102,26 @@ pub fn check_svg(svg: &str) -> Result<(), String> {
         return Err("not an SVG document".into());
     }
     let lower = svg.to_ascii_lowercase();
-    for bad in ["<script", "javascript:", "<foreignobject", "href=\"http", "href='http"] {
+    for bad in ["<script", "javascript:", "<foreignobject"] {
         if lower.contains(bad) {
             return Err(format!("the figure's SVG contains {bad}"));
+        }
+    }
+    // Every reference is to this document (`#…`) or embedded (`data:`): an `<image href>` to a
+    // file or a relative path would have the report ask its World for a file (ADR-0032
+    // SBX-10), and one to the network is never wanted.
+    for (attr, what) in [("href", "a link"), ("url(", "a reference")] {
+        for (at, _) in lower.match_indices(attr) {
+            let mut rest = lower[at + attr.len()..].trim_start();
+            if attr == "href" {
+                // An attribute (`href=`, `xlink:href =`), not the word in text.
+                let Some(r) = rest.strip_prefix('=') else { continue };
+                rest = r;
+            }
+            let rest = rest.trim_start().trim_start_matches(['"', '\'']).trim_start_matches("&quot;").trim_start_matches("&apos;").trim_start();
+            if !(rest.starts_with('#') || rest.starts_with("data:")) {
+                return Err(format!("the figure's SVG contains {what} that isn't to itself or embedded"));
+            }
         }
     }
     Ok(())
@@ -187,6 +204,15 @@ mod tests {
         assert!(c.put(&k, "<svg xmlns='http://www.w3.org/2000/svg'><script>x</script></svg>").is_err());
         assert!(c.put(&k, "<html></html>").is_err());
         assert!(c.put("../../etc", "<svg/>").is_err(), "keys are hashes, never paths");
+        // ADR-0032 SBX-10: references only to the SVG itself or embedded data.
+        for bad in ["<image href='file:///etc/hosts'/>", "<image xlink:href=\"pixel.png\"/>", "<image href = \"https://x/y.png\"/>", "<rect style='fill:url(https://x/p)'/>"] {
+            let svg = format!("<svg xmlns='http://www.w3.org/2000/svg'>{bad}</svg>");
+            assert!(check_svg(&svg).is_err(), "{svg}");
+        }
+        for good in ["<use href='#a'/>", "<rect clip-path=\"url('#clip1')\"/>", "<image href=\"data:image/png;base64,iVBO\"/>", "<rect fill=\"url(&quot;#g&quot;)\"/>", "<text>see href below</text>"] {
+            let svg = format!("<svg xmlns='http://www.w3.org/2000/svg'>{good}</svg>");
+            assert!(check_svg(&svg).is_ok(), "{svg}");
+        }
         c.put(&k, "<svg xmlns='http://www.w3.org/2000/svg'/>").unwrap();
         assert_eq!(c.get(&k).unwrap(), b"<svg xmlns='http://www.w3.org/2000/svg'/>");
     }

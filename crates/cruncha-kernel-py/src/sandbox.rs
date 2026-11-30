@@ -15,7 +15,10 @@
 //! `sandbox-exec` does; [`windows::prepare`] grants the readable trees and the scratch
 //! directory first. On Windows a sandbox without a launcher is an error, never a fallback.
 //!
-//! Elsewhere the worker runs unsandboxed for now (seccomp on Linux is a follow-up).
+//! Elsewhere the worker runs unsandboxed for now (Linux: ADR-0040, ADR-0032 package 17, plugs
+//! in at [`Sandbox::command`]). What doesn't need a sandbox holds everywhere already: the
+//! worker gets only the environment it needs, a scratch folder of its own, and the limits the
+//! kernel enforces from outside it ([`crate::limits`]).
 //!
 //! [`Rules`] are the same confinement for other tools: a Rust cell's compiler (ADR-0037), on
 //! macOS by an SBPL profile, on Windows by its own AppContainer and Job Object, on Linux not
@@ -46,6 +49,10 @@ pub struct Launcher {
     pub args: Vec<String>,
 }
 
+/// The Windows launcher's first argument: `--memory=<bytes>`, the most the worker's job may
+/// commit (ADR-0032 SBX-6).
+pub const MEMORY_ARG: &str = "--memory=";
+
 /// The sandbox program, if this system has one.
 pub fn program() -> Option<&'static Path> {
     let p = Path::new("/usr/bin/sandbox-exec");
@@ -59,18 +66,40 @@ fn quoted(p: &Path) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
+/// The directories above `paths` (each as given and as resolved), but `/`: a path's metadata
+/// can be read only along the way to what the sandbox may read (ADR-0032 SBX-7).
+fn ancestors(paths: &[PathBuf]) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    for p in paths.iter().flat_map(|p| [p.clone(), real(p)]) {
+        for a in p.ancestors().skip(1) {
+            if a != Path::new("/") && !a.as_os_str().is_empty() && !out.iter().any(|x| x == a) {
+                out.push(a.to_path_buf());
+            }
+        }
+    }
+    out
+}
+
 impl Sandbox {
-    /// The SBPL profile.
+    /// The SBPL profile. File metadata (a file's size and dates) only of the
+    /// trees it may read and the folders above them, never of the user's other files
+    /// (SBX-7); whether a path exists still shows, as EPERM rather than ENOENT, which a profile
+    /// can't hide. System information (`sysctl`) stays readable, the computer's name with it: `os.uname`
+    /// needs it, and NumPy and `ctypes` call that when they are imported.
     pub fn profile(&self) -> String {
         let read: Vec<String> = self.read.iter().map(|p| format!("(subpath {})", quoted(p))).collect();
         let scratch = quoted(&self.scratch);
+        let mut trees = self.read.clone();
+        trees.push(self.scratch.clone());
+        let literals = ancestors(&trees).iter().map(|p| format!("(literal {})", sbpl_string(p))).collect::<Vec<_>>().join(" ");
         format!(
             r#"(version 1)
 (deny default)
 (allow process-exec* (subpath {exec}))
 (allow signal (target self))
 (allow sysctl-read)
-(allow file-read-metadata)
+(allow file-read-metadata (literal "/") {literals}
+  (literal "/private") (literal "/var") (literal "/tmp") (literal "/etc") (subpath "/dev"))
 (allow file-read*
   (literal "/")
   {read}
@@ -89,8 +118,10 @@ impl Sandbox {
 
 impl Sandbox {
     /// The command that starts `python` in this sandbox, or `None` where this system has none
-    /// (the worker then runs unsandboxed; never on Windows).
-    pub(crate) fn command(&self, python: &Path) -> Result<Option<Command>, String> {
+    /// (the worker then runs unsandboxed; never on Windows; Linux until ADR-0040). The kernel
+    /// sets its environment (only what the worker needs) and the limits it enforces itself;
+    /// `limits.memory` also goes to the Windows launcher, whose Job Object holds the job to it.
+    pub(crate) fn command(&self, python: &Path, limits: &crate::limits::Limits) -> Result<Option<Command>, String> {
         let scratch = &self.scratch;
         if cfg!(windows) {
             let l = self
@@ -99,22 +130,15 @@ impl Sandbox {
                 .ok_or("the worker's sandbox has no launcher (ADR-0030)")?;
             std::fs::create_dir_all(scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
             let mut c = Command::new(&l.program);
-            c.args(&l.args).arg(python);
-            c.env("HOME", scratch)
-                .env("USERPROFILE", scratch)
-                .env("TEMP", scratch)
-                .env("TMP", scratch)
-                .env("MPLCONFIGDIR", scratch.join("matplotlib"))
-                .current_dir(scratch);
+            c.args(&l.args).arg(format!("{MEMORY_ARG}{}", limits.memory)).arg(python);
             return Ok(Some(c));
         }
+        // ADR-0040 (package 17) plugs the Linux sandbox in here, as `Rules::command` does for
+        // the build.
         let Some(exec) = program() else { return Ok(None) };
         std::fs::create_dir_all(scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
         let mut c = Command::new(exec);
         c.arg("-p").arg(self.profile()).arg(python);
-        // Everything the worker writes goes to its scratch directory.
-        c.env("HOME", scratch).env("TMPDIR", scratch).env("MPLCONFIGDIR", scratch.join("matplotlib"));
-        c.current_dir(scratch);
         Ok(Some(c))
     }
 }
@@ -144,8 +168,8 @@ fn sbpl_string(p: &Path) -> String {
 
 impl Rules {
     /// The SBPL profile (macOS): deny by default; reads, writes and programs as listed; file
-    /// metadata only of those trees and their ancestors (so a path elsewhere can't even be told
-    /// to exist); no network, no other processes' signals.
+    /// metadata only of those trees and their ancestors (a path elsewhere shows no size or dates;
+    /// whether it exists still shows, as EPERM rather than ENOENT); no network, no other processes' signals.
     pub fn profile(&self) -> String {
         // Both the paths as given and as resolved: looking up `/var/…` reads the `/var` link.
         let all: Vec<PathBuf> = self.read.iter().chain(&self.exec).chain(&self.write).flat_map(|p| [p.clone(), real(p)]).collect();

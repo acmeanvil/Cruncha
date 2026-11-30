@@ -165,7 +165,7 @@ async fn settle(session: &mut Session, ids: &[&str]) -> HashMap<String, CellResu
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
     loop {
         let r = session.results(&At::default()).await.unwrap();
-        if ids.iter().all(|id| !matches!(state(&r, id), Some(PyState::Queued | PyState::Running) | None)) {
+        if ids.iter().all(|id| !matches!(state(&r, id), Some(PyState::Queued | PyState::Starting | PyState::Running) | None)) {
             return r;
         }
         assert!(std::time::Instant::now() < deadline, "cells never settled: {:?}", ids.iter().map(|i| state(&r, i)).collect::<Vec<_>>());

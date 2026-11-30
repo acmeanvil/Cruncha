@@ -18,6 +18,7 @@ const STATE_LABEL: Record<PyState, string> = {
   edited: "edited · Run to update",
   blocked: "waiting on an input",
   queued: "queued",
+  starting: "starting Python…",
   running: "running…",
   done: "done",
   error: "error",
@@ -174,7 +175,7 @@ export class CodeView implements NodeView {
     }
     const id = this.node.attrs.id as string | null;
     if (this.view.editable && id) {
-      const busy = py?.state === "running" || py?.state === "queued";
+      const busy = py?.state === "running" || py?.state === "starting" || py?.state === "queued";
       const b = el("button", "code-run", busy ? "■ Stop" : "▶ Run");
       b.title = busy ? "Stop the running cell" : "Run this cell (Shift+Enter)";
       b.addEventListener("mousedown", (e) => e.preventDefault());

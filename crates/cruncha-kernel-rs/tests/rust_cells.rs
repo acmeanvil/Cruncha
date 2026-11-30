@@ -75,3 +75,20 @@ async fn rust_cells_compute_with_units() {
     let r = cells.run(&request("let mut i: u64 = 0;\nloop { i = std::hint::black_box(i + 1); }", &["i"]), Some(Duration::from_millis(300))).await;
     assert!(r.interrupted, "{:?}", r.error);
 }
+
+/// ADR-0032 SBX-6's Rust sibling: a cell that allocates without bound is held to its memory
+/// limit by the runtime (outside the cell) and says so; the next cell runs.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cell_past_its_memory_limit_says_so() {
+    let Some(tc) = support::toolchain() else { return };
+    let (_cache, cells) = support::cells(&tc).await;
+    cells.runtime().set_memory_limit(64 << 20);
+    let r = cells
+        .run(&request("let mut v: Vec<Vec<u8>> = Vec::new();\nloop {\n    v.push(vec![1u8; 1 << 20]);\n}\nlet n = v.len();", &["n"]), Some(Duration::from_secs(60)))
+        .await;
+    let e = r.error.expect("it fails");
+    assert_eq!(e.kind, "MemoryError", "{e:?}");
+    assert!(e.message.contains("64 MB"), "{e:?}");
+    let r = cells.run(&request("let y = 6.0 * 7.0;", &["y"]), None).await;
+    assert!(r.ok, "{:?}", r.error);
+}

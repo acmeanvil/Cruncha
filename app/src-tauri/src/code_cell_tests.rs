@@ -46,7 +46,7 @@ async fn settle(session: &mut Session, ids: &[&str]) -> HashMap<String, CellResu
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
     loop {
         let r = session.results(&At::default()).await.unwrap();
-        let fin = ids.iter().all(|id| !matches!(state(&r, id), Some(PyState::Queued | PyState::Running) | None));
+        let fin = ids.iter().all(|id| !matches!(state(&r, id), Some(PyState::Queued | PyState::Starting | PyState::Running) | None));
         if fin {
             return r;
         }

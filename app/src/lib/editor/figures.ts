@@ -21,13 +21,21 @@ export interface PlotlySpec {
 
 const IMAGE_DATA = /^data:image\/(png|jpeg|gif|webp);base64,/i;
 
-/** Plotly's text markup allows `<a href>`; drop links (and anything scripted) from strings. */
-function cleanText(s: string): string {
-  if (!s.includes("<") && !/javascript:/i.test(s)) return s;
-  return s
-    .replace(/<a\b[^>]*>/gi, "")
-    .replace(/<\/a\s*>/gi, "")
-    .replace(/javascript:/gi, "");
+/** Plotly's text markup allows `<a href>`; drop links (and anything scripted) from strings.
+ * Each removal is repeated until the string stops changing, so markup nested to rebuild
+ * itself (`<<a>a href=…>`, `javajavascript:script:`) can't survive one pass (ADR-0032 SBX-8),
+ * and any `<a` left without its `>` is escaped, so Plotly shows it as text. */
+export function cleanText(s: string): string {
+  if (!s.includes("<") && !/script\s*:/i.test(s)) return s;
+  for (;;) {
+    const next = s
+      .replace(/<a\b[^>]*>/gi, "")
+      .replace(/<\/a\s*>/gi, "")
+      .replace(/(java|vb)script\s*:/gi, "");
+    if (next === s) break;
+    s = next;
+  }
+  return s.replace(/<(\/?a\b)/gi, "&lt;$1");
 }
 
 function clean(v: Json, key = ""): Json {
@@ -41,7 +49,11 @@ function clean(v: Json, key = ""): Json {
   }
   if (v && typeof v === "object") {
     const out: { [k: string]: Json } = {};
-    for (const [k, x] of Object.entries(v)) out[k] = clean(x, k);
+    for (const [k, x] of Object.entries(v)) {
+      // An image's `source` anywhere (an `image` trace's, a layout image's): embedded only.
+      if (k === "source" && !(typeof x === "string" && IMAGE_DATA.test(x))) continue;
+      out[k] = clean(x, k);
+    }
     return out;
   }
   return v;

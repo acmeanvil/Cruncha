@@ -1426,7 +1426,8 @@
     margin: 0.5em 0; border: 1px solid var(--border); border-radius: 6px; background: var(--sunken);
     font-size: var(--code-size, 13px);
   }
-  .editor :global(.code-wrap[data-state="running"]) { border-color: var(--accent); }
+  .editor :global(.code-wrap[data-state="running"]),
+  .editor :global(.code-wrap[data-state="starting"]) { border-color: var(--accent); }
   .editor :global(.code-wrap[data-state="error"]) { border-color: var(--danger); }
   .editor :global(.code-head) {
     display: flex; align-items: center; gap: 8px; padding: 3px 6px 0 12px; font: 11.5px var(--sans);

@@ -313,9 +313,40 @@ class _Reader:
             return msg
 
 
+# Starting another program: refused by the sandbox (macOS: no process-fork or exec but the
+# interpreter; Windows: the Job Object's process limit), and refused here first with a message
+# that says why instead of an errno. The hook can't be removed; it is a message, not the
+# boundary (ADR-0032 SBX-6).
+_SPAWN_EVENTS = frozenset(
+    {"subprocess.Popen", "os.system", "os.posix_spawn", "os.spawn", "os.exec", "os.fork", "os.forkpty", "os.startfile"}
+)
+NO_PROGRAMS = "Python cells can't start other programs (the sandbox doesn't allow it)"
+
+
+def _refuse_programs(event, _args):
+    if event in _SPAWN_EVENTS:
+        raise PermissionError(NO_PROGRAMS)
+
+
+def _no_fork_exec(*_args, **_kwargs):
+    raise PermissionError(NO_PROGRAMS)
+
+
+def _refuse_spawning():
+    sys.addaudithook(_refuse_programs)
+    # `_posixsubprocess.fork_exec` (what `subprocess` and `multiprocessing` start programs
+    # with) raises no audit event of its own.
+    try:
+        import _posixsubprocess
+    except ImportError:  # Windows
+        return
+    _posixsubprocess.fork_exec = _no_fork_exec
+
+
 def main(argv=None):
     argv = sys.argv[2:] if argv is None else argv
     mode = argv[0] if argv else "signal"
+    _refuse_spawning()
     outputs.setup()
     figures.install()
     inp, out = _channels()

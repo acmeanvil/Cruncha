@@ -537,7 +537,7 @@ export interface CellResult {
 
 export type PyState =
   | "no_python" | "no_rust" | "past" | "untrusted" | "edited" | "blocked"
-  | "queued" | "running" | "done" | "error" | "interrupted";
+  | "queued" | "starting" | "running" | "done" | "error" | "interrupted";
 
 export interface PyError {
   type: string;

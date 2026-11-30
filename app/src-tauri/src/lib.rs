@@ -40,6 +40,8 @@ mod trusted_code;
 #[cfg(test)]
 mod code_cell_tests;
 #[cfg(test)]
+mod limits_tests;
+#[cfg(test)]
 mod report_tests;
 #[cfg(test)]
 mod stop_tests;
@@ -1578,10 +1580,10 @@ async fn library_reveal(s: State<'_, Shared>) -> Result<()> {
 
 pub fn run() {
     // Opened from Finder: take the login shell's PATH, so agents and tools are found.
-    login_path::adopt_login_path();
+    let login_path = login_path::adopt_login_path();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
+        .setup(move |app| {
             // The debug log first (ADR-0029), so everything after it is recorded.
             if let Ok(dir) = app.path().app_log_dir() {
                 match applog::init(&dir, env!("CARGO_PKG_VERSION")) {
@@ -1590,6 +1592,7 @@ pub fn run() {
                 }
             }
             applog::bridge_tracing();
+            login_path.log();
             let logger = app.handle().clone();
             // The page gets INFO and above live; DEBUG records (every command's time) stay in
             // the ring buffer, which the Log tab reads when it opens.

@@ -40,6 +40,31 @@ mod bindings {
 }
 use bindings::Cell as CellWorld;
 
+/// The most linear memory a cell may have, in bytes, enforced by the runtime (outside the
+/// cell): a cell that allocates without bound fails at this, not when the app's process runs
+/// out (ADR-0032 SBX-6, its Rust sibling).
+pub const CELL_MEMORY: usize = 2 << 30;
+
+/// Holds a cell's memory and tables to their limits and remembers whether it hit one.
+struct CellLimits {
+    memory: usize,
+    hit: bool,
+}
+
+impl wasmtime::ResourceLimiter for CellLimits {
+    fn memory_growing(&mut self, _current: usize, desired: usize, maximum: Option<usize>) -> Result<bool> {
+        let ok = desired <= self.memory && maximum.is_none_or(|m| desired <= m);
+        self.hit |= !ok;
+        Ok(ok)
+    }
+
+    fn table_growing(&mut self, _current: usize, desired: usize, maximum: Option<usize>) -> Result<bool> {
+        let ok = desired <= 1_000_000 && maximum.is_none_or(|m| desired <= m);
+        self.hit |= !ok;
+        Ok(ok)
+    }
+}
+
 /// The guest crates' sources, built into the binary so an installed app needs no source tree:
 /// the prelude and the `cruncha-units` it uses (paths relative to the guest directory). Only
 /// what the guest compiles: not `cruncha-units`' Units-palette catalog or its tests, so edits
@@ -80,11 +105,23 @@ fn guest_text(path: &str, text: &'static str) -> std::borrow::Cow<'static, str> 
 }
 
 /// The prelude's identity: a hash of the guest sources as written (part of each cell's build
-/// key, so a new prelude never reuses a cell built against the old one).
+/// key, so a new prelude never reuses a cell built against the old one, and of
+/// [`cells::Cells::env_label`], so a stored result computed with the old one isn't current).
 pub fn prelude_id() -> String {
+    prelude_id_of(GUEST)
+}
+
+/// The embedded guest files (tests).
+#[cfg(test)]
+pub(crate) fn guest_files() -> &'static [(&'static str, &'static str)] {
+    GUEST
+}
+
+/// [`prelude_id`] over these guest files (tests change one byte of one).
+pub fn prelude_id_of(files: &[(&str, &'static str)]) -> String {
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
-    for (path, text) in GUEST {
+    for (path, text) in files {
         let t = guest_text(path, text);
         h.update((path.len() as u64).to_le_bytes());
         h.update(path);
@@ -180,6 +217,7 @@ struct State {
     stop: tokio::sync::watch::Receiver<u64>,
     /// When the cell's monotonic clock reads 0 ([`Mono`]).
     start: Instant,
+    limits: CellLimits,
 }
 
 /// The cell's monotonic clock: nanoseconds since its instance was made.
@@ -242,6 +280,8 @@ pub struct Runtime {
     pub(crate) engine: Engine,
     linker: Linker<State>,
     stop: tokio::sync::watch::Sender<u64>,
+    /// A cell's memory limit ([`CELL_MEMORY`] unless set).
+    memory: std::sync::atomic::AtomicUsize,
 }
 
 impl Runtime {
@@ -266,7 +306,16 @@ impl Runtime {
             Ok((subscribe_sleep(state, at)?,))
         })?;
         linker.allow_shadowing(false);
-        Ok(Runtime { engine, linker, stop: tokio::sync::watch::channel(0).0 })
+        Ok(Runtime { engine, linker, stop: tokio::sync::watch::channel(0).0, memory: CELL_MEMORY.into() })
+    }
+
+    /// The most linear memory a cell instantiated from now on may have, in bytes.
+    pub fn set_memory_limit(&self, bytes: usize) {
+        self.memory.store(bytes, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn memory_limit(&self) -> usize {
+        self.memory.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// ■ Stop (ADR-0038): every running cell traps at its next epoch check, and one asleep
@@ -289,7 +338,9 @@ impl Runtime {
         let stderr = MemoryOutputPipe::new(1 << 20);
         let start = Instant::now();
         let ctx = WasiCtx::builder().stdout(stdout.clone()).stderr(stderr.clone()).monotonic_clock(Mono(start)).build();
-        let mut store = Store::new(&self.engine, State { ctx, table: ResourceTable::new(), stop: self.stop.subscribe(), start });
+        let limits = CellLimits { memory: self.memory_limit(), hit: false };
+        let mut store = Store::new(&self.engine, State { ctx, table: ResourceTable::new(), stop: self.stop.subscribe(), start, limits });
+        store.limiter(|s| &mut s.limits);
         store.set_epoch_deadline(u64::MAX / 2);
         let bindings = CellWorld::instantiate(&mut store, component, &self.linker)?;
         Ok(Cell { store, bindings, engine: self.engine.clone(), stdout, stderr })
@@ -313,6 +364,11 @@ impl Cell {
 
     pub fn stderr(&self) -> String {
         String::from_utf8_lossy(&self.stderr.contents()).into_owned()
+    }
+
+    /// Whether the cell asked for more memory (or table space) than its limit allows.
+    pub fn hit_memory_limit(&self) -> bool {
+        self.store.data().limits.hit
     }
 
     pub fn run(&mut self, inputs: &str) -> Result<std::result::Result<String, String>> {

@@ -150,6 +150,8 @@ pub struct Python {
     rust: Mutex<Option<Arc<cruncha_kernel_rs::cells::Cells>>>,
     /// When the workers were last used (a scan or a run), for stopping idle ones (ADR-0024).
     last_used: Mutex<std::time::Instant>,
+    /// What a worker may use, enforced from outside it (ADR-0032 SBX-6).
+    limits: Mutex<cruncha_kernel_py::limits::Limits>,
     /// This document's scratch folder (ADR-0032 PLAT-5): last, so it is removed after the
     /// workers above have been dropped.
     scratch: crate::scratch::Scratch,
@@ -173,6 +175,7 @@ impl Python {
             stop_grace: STOP_GRACE,
             rust: Mutex::new(None),
             last_used: Mutex::new(std::time::Instant::now()),
+            limits: Mutex::new(Default::default()),
             scratch: crate::scratch::Scratch::new(&std::env::temp_dir()),
         })
     }
@@ -184,6 +187,25 @@ impl Python {
 
     pub fn rust(&self) -> Option<Arc<cruncha_kernel_rs::cells::Cells>> {
         self.rust.lock().unwrap().clone()
+    }
+
+    /// The limits workers started from now on get (tests lower them).
+    pub fn set_limits(&self, limits: cruncha_kernel_py::limits::Limits) {
+        *self.limits.lock().unwrap() = limits;
+    }
+
+    /// Clear `slot` if its worker has ended on its own (a crash, or a limit's watchdog), saying
+    /// why; it starts again on next use. Under the killer's lock, so no kill races the reaping.
+    fn reap(worker: &Worker, slot: &mut Option<Kernel>) -> Option<String> {
+        let mut killer = worker.killer.lock().unwrap();
+        let k = slot.as_mut()?;
+        if k.is_alive() {
+            return None;
+        }
+        let why = k.limit_hit().unwrap_or_else(|| "it had ended".into());
+        *killer = None;
+        *slot = None;
+        Some(why)
     }
 
     /// The interpreter, if the environment is set up.
@@ -243,19 +265,15 @@ impl Python {
         slot: &'a mut Option<Kernel>,
     ) -> Result<&'a mut Kernel, KernelError> {
         self.touch();
-        {
-            // `is_alive` reaps a dead process: under the killer's lock, so no kill races it.
-            let mut killer = worker.killer.lock().unwrap();
-            if slot.as_mut().is_some_and(|k| !k.is_alive()) {
-                *killer = None;
-                *slot = None;
-            }
+        if let Some(why) = Self::reap(worker, slot) {
+            crate::applog::warn("python", format!("a Python worker had stopped ({why}); starting a new one"));
         }
         if slot.is_none() {
             let python = self
                 .interpreter()
                 .ok_or_else(|| KernelError::Start("Python isn't set up".into()))?;
             let mut config = Config::new(python, &self.worker_dir);
+            config.limits = self.limits.lock().unwrap().clone();
             // ADR-0005, ADR-0030: on macOS and Windows the worker reads only its environment
             // and package, writes only its scratch directory, and has no network or
             // subprocesses. On Windows this program starts it in its AppContainer
@@ -384,6 +402,12 @@ impl Python {
                 return;
             }
             let stops = self.stops.load(Ordering::SeqCst);
+            // A worker that ended between runs (a limit's watchdog, a crash) took its values
+            // with it: planned as such, so the cells that need them run first.
+            if let Some(why) = Self::reap(&self.runner, &mut slot) {
+                crate::applog::warn("python", format!("the Python worker had stopped between runs: {why}"));
+                engine.lock().unwrap().python_lost();
+            }
             // Refilling: a cell due to run whose Python inputs the worker doesn't hold from
             // the runs the document shows makes those cells run first (ADR-0032, ENG-2).
             let run = engine.lock().unwrap().evaluate_refilling(&cells);
@@ -443,7 +467,26 @@ impl Python {
                 }
                 continue;
             }
-            let (outcome, killed) = match self.ensure(&self.runner, &mut slot).await {
+            // A worker about to start shows as starting, not as the cell running (it can take
+            // seconds: the sandbox, the interpreter, a first import of the packages).
+            let starting = slot.is_none();
+            if starting {
+                let results = {
+                    let mut e = engine.lock().unwrap();
+                    e.set_starting(true);
+                    e.run(&cells)
+                };
+                notify(results);
+            }
+            let ensured = self.ensure(&self.runner, &mut slot).await;
+            if starting {
+                engine.lock().unwrap().set_starting(false);
+                if ensured.is_ok() && current() {
+                    let results = engine.lock().unwrap().run(&cells);
+                    notify(results);
+                }
+            }
+            let (outcome, killed) = match ensured {
                 Ok(k) => {
                     // Begun under `current`'s lock after checking the generation: Stop,
                     // Restart and Close bump it before they look, so either they see this
@@ -586,8 +629,11 @@ fn rust_request(r: &cruncha_kernel_py::RunRequest) -> cruncha_kernel_rs::cells::
 }
 
 /// A Rust cell's outcome as a run result (the shape the engine records for code cells).
-fn rust_result(o: cruncha_kernel_rs::cells::Outcome) -> cruncha_kernel_py::RunResult {
-    use cruncha_kernel_py::{Defined, PyError, RunResult, Status};
+fn rust_result(mut o: cruncha_kernel_rs::cells::Outcome) -> cruncha_kernel_py::RunResult {
+    use cruncha_kernel_py::{Defined, PyError, RunResult, Status, limits};
+    // The same caps as a Python cell's (ADR-0032 SBX-6).
+    limits::cut(&mut o.stdout, limits::MAX_STREAM, "stdout");
+    limits::cut(&mut o.stderr, limits::MAX_STREAM, "stderr");
     RunResult {
         status: if o.ok {
             Status::Done

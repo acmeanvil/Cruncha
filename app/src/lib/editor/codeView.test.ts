@@ -82,6 +82,16 @@ test("Run and Stop", () => {
   expect(stop).not.toHaveBeenCalled();
 });
 
+// ADR-0032 package 10: while its worker starts, a cell says so (not "running…"), and Stop works.
+test("a cell whose worker is starting says so and can be stopped", () => {
+  const r = mount({ ...base, python: py({ state: "starting" }) }, vi.fn());
+  expect(r.host.querySelector(".code-state")!.textContent).toBe("starting Python…");
+  const b = r.host.querySelector<HTMLButtonElement>(".code-run")!;
+  expect(b.textContent).toBe("■ Stop");
+  b.click();
+  expect(r.stop).toHaveBeenCalled();
+});
+
 test("Shift+Enter in a Python cell runs it", () => {
   const onKey = vi.fn();
   const { view } = mount({ ...base, python: py({}) }, vi.fn(), onKey);

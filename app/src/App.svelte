@@ -492,7 +492,7 @@
       const ev = e.payload;
       if (!doc || ev.docId !== doc.id || selected.kind !== "latest" || ev.version < doc.version) return;
       editor?.applyResults(ev.results);
-      if (stopping && !Object.values(ev.results).some((r) => r.python?.state === "running")) stopping = false;
+      if (stopping && !Object.values(ev.results).some((r) => r.python?.state === "running" || r.python?.state === "starting")) stopping = false;
       // A cell Run approved leaves the banner's list.
       if (python?.unvetted.length) void refreshPython();
     });

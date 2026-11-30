@@ -392,7 +392,7 @@ fn python_status(r: &CellResult) -> Status {
         PyState::Untrusted => reason("this document isn't trusted to run code here"),
         PyState::Edited => reason("edited since it last ran: press Run"),
         PyState::Blocked => reason("an input isn't available"),
-        PyState::Queued | PyState::Running => reason("it was still running when the report was made"),
+        PyState::Queued | PyState::Starting | PyState::Running => reason("it was still running when the report was made"),
         PyState::Interrupted => reason("it was stopped"),
     }
 }

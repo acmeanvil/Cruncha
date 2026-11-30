@@ -50,7 +50,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 const SECURITY_DESCRIPTOR_REVISION: u32 = 1;
 use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_ACTIVE_PROCESS,
+    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY,
     JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_UILIMIT_DESKTOP,
     JOB_OBJECT_UILIMIT_DISPLAYSETTINGS, JOB_OBJECT_UILIMIT_EXITWINDOWS, JOB_OBJECT_UILIMIT_GLOBALATOMS,
     JOB_OBJECT_UILIMIT_HANDLES, JOB_OBJECT_UILIMIT_READCLIPBOARD, JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS,
@@ -333,12 +333,22 @@ pub fn launch(args: Vec<OsString>) -> i32 {
     }
 }
 
+/// The launcher's arguments: an optional `--memory=<bytes>` (the job's memory limit, ADR-0032
+/// SBX-6), then the interpreter and its arguments.
+pub fn split_memory(args: &[OsString]) -> Result<(Option<u64>, &[OsString]), String> {
+    match args.first().and_then(|a| a.to_str()).and_then(|a| a.strip_prefix(super::MEMORY_ARG)) {
+        Some(n) => Ok((Some(n.parse().map_err(|_| format!("not a memory limit: {n}"))?), &args[1..])),
+        None => Ok((None, args)),
+    }
+}
+
 fn run(args: &[OsString]) -> Result<u32, String> {
+    let (memory, args) = split_memory(args)?;
     let python = PathBuf::from(args.first().ok_or("no interpreter given")?);
     let sid = container_sid()?;
     // A venv's python.exe is a redirector with the real interpreter as its one child.
     let processes = if venv_home(&python).is_some() { 2 } else { 1 };
-    run_in(&sid, processes, args, None)
+    run_in(&sid, processes, memory, args, None)
 }
 
 /// The build sandbox's AppContainer (ADR-0037): a Rust cell's compiler, apart from the worker's
@@ -405,7 +415,7 @@ pub fn launch_build(args: Vec<OsString>) -> i32 {
         if args.is_empty() {
             return Err("no program given".to_owned());
         }
-        run_in(&sid, BUILD_PROCESSES, &args, Some(&build_environment(std::env::vars_os())))
+        run_in(&sid, BUILD_PROCESSES, None, &args, Some(&build_environment(std::env::vars_os())))
     });
     match r {
         Ok(code) => code as i32,
@@ -455,8 +465,9 @@ pub fn environment_block(vars: &[(OsString, OsString)]) -> Vec<u16> {
 
 /// Run `args` (program first) in the AppContainer `sid`, inside a Job Object of at most
 /// `processes` active processes, with this process's standard handles; wait for its exit code.
-/// `env`: the child's whole environment, or `None` for this process's own.
-fn run_in(sid: &Sid, processes: u32, args: &[OsString], env: Option<&[(OsString, OsString)]>) -> Result<u32, String> {
+/// `memory`: the most the job may commit, in bytes (an allocation past it fails in the
+/// program). `env`: the child's whole environment, or `None` for this process's own.
+fn run_in(sid: &Sid, processes: u32, memory: Option<u64>, args: &[OsString], env: Option<&[(OsString, OsString)]>) -> Result<u32, String> {
     let block = env.map(environment_block);
     let program = PathBuf::from(args.first().ok_or("no program given")?);
     let mut line = Vec::new();
@@ -479,6 +490,10 @@ fn run_in(sid: &Sid, processes: u32, args: &[OsString], env: Option<&[(OsString,
             | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
             | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
         limits.BasicLimitInformation.ActiveProcessLimit = processes;
+        if let Some(m) = memory {
+            limits.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_JOB_MEMORY;
+            limits.JobMemoryLimit = m as usize;
+        }
         if SetInformationJobObject(
             job,
             JobObjectExtendedLimitInformation,
@@ -603,6 +618,16 @@ fn run_in(sid: &Sid, processes: u32, args: &[OsString], env: Option<&[(OsString,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_launcher_reads_its_memory_limit_first() {
+        let args: Vec<OsString> = ["--memory=1048576", "C:\\py\\python.exe", "-I"].map(OsString::from).to_vec();
+        let (m, rest) = split_memory(&args).unwrap();
+        assert_eq!((m, rest.len()), (Some(1 << 20), 2));
+        let plain: Vec<OsString> = ["C:\\py\\python.exe"].map(OsString::from).to_vec();
+        assert_eq!(split_memory(&plain).unwrap(), (None, &plain[..]));
+        assert!(split_memory(&["--memory=lots".into()]).is_err());
+    }
 
     #[test]
     fn a_build_gets_only_its_variables_in_a_valid_block() {
