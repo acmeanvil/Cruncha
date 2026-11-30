@@ -290,6 +290,65 @@ async fn the_server_refuses_strangers() {
         403
     );
     assert!(post(Some(format!("Bearer {}", server.token)), None).await.unwrap().status().is_success());
-    assert!(server.claude_command().contains(&server.url));
+
+    // Raw requests (review B's probe, ADR-0032 AGENT-6): exact Host headers, which an HTTP
+    // client won't send twice.
+    let ok_host = format!("127.0.0.1:{}", server.port);
+    let evil = format!("evil.example:{}", server.port);
+    let local = format!("localhost:{}", server.port);
+    let bearer = format!("Bearer {}", server.token);
+    type Case<'a> = (&'a str, Vec<(&'a str, &'a str)>, u16);
+    let cases: [Case; 6] = [
+        ("one right Host", vec![("Host", &ok_host)], 200),
+        ("localhost", vec![("Host", &local)], 200),
+        ("two Host headers, the second hostile", vec![("Host", &ok_host), ("Host", &evil)], 403),
+        ("two Host headers, the first hostile", vec![("Host", &evil), ("Host", &ok_host)], 403),
+        ("the right Host twice", vec![("Host", &ok_host), ("Host", &ok_host)], 403),
+        ("no Host", vec![], 403),
+    ];
+    for (what, hosts, want) in cases {
+        let mut headers = hosts.clone();
+        headers.extend([("Authorization", bearer.as_str()), ("Content-Type", "application/json"), ("Accept", "application/json, text/event-stream")]);
+        assert_eq!(raw(server.port, &headers, body).await, want, "{what}");
+    }
+    server.stop();
+}
+
+/// One raw HTTP/1.1 POST to `/mcp` with exactly these headers; its status.
+async fn raw(port: u16, headers: &[(&str, &str)], body: &str) -> u16 {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let mut req = String::from("POST /mcp HTTP/1.1\r\n");
+    for (k, v) in headers {
+        req.push_str(&format!("{k}: {v}\r\n"));
+    }
+    req.push_str(&format!("Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()));
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut out = vec![0u8; 64];
+    let n = tokio::time::timeout(std::time::Duration::from_secs(5), s.read(&mut out)).await.unwrap().unwrap();
+    String::from_utf8_lossy(&out[..n]).split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0)
+}
+
+/// ADR-0032 AGENT-8: the command for Claude Code reads the token from the connection file when
+/// it runs, so the token is in neither the command nor the shell's history.
+#[cfg(unix)]
+#[tokio::test]
+async fn the_claude_command_reads_the_token_from_the_connection_file() {
+    let server = cruncha_mcp::http::serve(Fake).await.unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    // The connection file as the app writes it (pretty JSON; app/src-tauri/src/connection.rs).
+    let file = dir.path().join("it's here").join("server.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let json = serde_json::json!({"format": 1, "name": "cruncha", "transport": "http", "url": server.url, "token": server.token,
+        "headers": {"Authorization": format!("Bearer {}", server.token)}, "pid": 1, "startedAt": "x"});
+    std::fs::write(&file, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+    let cmd = server.claude_command(&file);
+    assert!(!cmd.contains(&server.token), "{cmd}");
+    // What the shell hands `claude`: print the arguments instead.
+    let shown = cmd.replacen("claude ", "printf '%s\\n' ", 1);
+    let out = std::process::Command::new("/bin/sh").args(["-c", &shown]).output().unwrap();
+    let args = String::from_utf8(out.stdout).unwrap();
+    assert!(args.lines().any(|l| l == format!("Authorization: Bearer {}", server.token)), "{args}");
+    assert!(args.lines().any(|l| l == server.url), "{args}");
     server.stop();
 }

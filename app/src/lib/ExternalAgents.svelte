@@ -64,7 +64,10 @@
   </label>
   {#if server}
     <h3>Claude Code</h3>
-    <p class="small muted">Run this once in a terminal, then ask Claude about the document.</p>
+    <p class="small muted">
+      Run this once in a terminal (zsh or bash; PowerShell on Windows), then ask Claude about the document. It reads
+      the token from the connection file below when it runs, so the token isn't kept in your shell's history.
+    </p>
     <div class="cmd">
       <code>{masked(server.claudeCommand)}</code>
       <button onclick={() => copy("claude", server!.claudeCommand)}>{copied === "claude" ? "Copied" : "Copy"}</button>
@@ -81,7 +84,8 @@
       Cruncha, disconnects them; the token changes every time you turn it on.
     </p>
     <p class="small muted">
-      While this is on, the address and token are also in <code>agents/server.json</code> in Cruncha's
+      Agents outside Cruncha can read every open document (not only the one showing), and propose edits you
+      accept or reject. While this is on, the address and token are also in <code>agents/server.json</code> in Cruncha's
       application data folder (readable only by you), so tools such as looking_glass can connect without
       copying.
     </p>

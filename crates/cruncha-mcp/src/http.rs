@@ -34,12 +34,25 @@ impl Server {
         self.stop.cancel();
     }
 
-    /// The command that registers this server with Claude Code.
-    pub fn claude_command(&self) -> String {
-        format!(
-            "claude mcp add --transport http cruncha {} --header \"Authorization: Bearer {}\"",
-            self.url, self.token
-        )
+    /// The command that registers this server with Claude Code. The token is read from the
+    /// connection file at `connection` when the command runs (ADR-0032 AGENT-8), so it isn't
+    /// in the shell's history or on a command line others can list.
+    /// (A POSIX shell's `$(…)` on macOS and Linux; PowerShell's on Windows.)
+    pub fn claude_command(&self, connection: &std::path::Path) -> String {
+        let file = connection.display().to_string();
+        if cfg!(windows) {
+            let file = file.replace('\'', "''");
+            format!(
+                "claude mcp add --transport http cruncha {} --header \"Authorization: Bearer $((Get-Content -Raw '{file}' | ConvertFrom-Json).token)\"",
+                self.url
+            )
+        } else {
+            let file = file.replace('\'', r"'\''");
+            format!(
+                "claude mcp add --transport http cruncha {} --header \"Authorization: Bearer $(sed -n 's/.*\"token\": *\"\\([0-9a-f]*\\)\".*/\\1/p' '{file}')\"",
+                self.url
+            )
+        }
     }
 
     /// A `mcpServers` entry for agents configured with JSON (Claude Desktop-style, Gemini CLI,
@@ -65,10 +78,15 @@ struct Guard {
 
 async fn guard(State(g): State<Arc<Guard>>, req: Request, next: Next) -> Response {
     let headers = req.headers();
-    let host_ok = headers
-        .get(header::HOST)
-        .and_then(|h| h.to_str().ok())
-        .is_some_and(|h| h == format!("127.0.0.1:{}", g.port) || h == format!("localhost:{}", g.port));
+    // Exactly one Host header, naming this server (ADR-0032 AGENT-6: a second one, whatever
+    // the first says, is refused).
+    let mut hosts = headers.get_all(header::HOST).iter();
+    let host_ok = match (hosts.next(), hosts.next()) {
+        (Some(h), None) => h
+            .to_str()
+            .is_ok_and(|h| h == format!("127.0.0.1:{}", g.port) || h == format!("localhost:{}", g.port)),
+        _ => false,
+    };
     if !host_ok {
         return (StatusCode::FORBIDDEN, "wrong host").into_response();
     }

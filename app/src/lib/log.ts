@@ -88,6 +88,25 @@ export function logError(where: string, err: unknown) {
   push("error", "ui", `${where}: ${describeError(err)}`);
 }
 
+/** A message that may quote the document (a command's error, an engine message) as a class:
+ *  its length and a short fingerprint, so the same failure can be matched across records
+ *  without its text (ADR-0029's privacy rule; ADR-0032 AGENT-2). */
+export function textClass(text: unknown): string {
+  const s = String(text);
+  // FNV-1a, 32 bits.
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${s.length} chars, #${h.toString(16).padStart(8, "0")}`;
+}
+
+/** A failure whose message may quote the document (ERROR `ui`): logged by its class only. */
+export function logFailure(where: string, err: unknown) {
+  push("error", "ui", `${where} (${textClass(err)})`);
+}
+
 /** A warning in category `cat` (the backend adds `ui.` if it doesn't start with `ui`). */
 export function logWarn(cat: string, msg: string) {
   push("warn", cat, msg);

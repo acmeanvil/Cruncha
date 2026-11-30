@@ -131,6 +131,7 @@ fn the_demo_reads_the_document_through_cruncha_mcp() {
             cwd: common::workdir("demo"),
             resume: None,
             mcp_servers: vec![server],
+            ..Default::default()
         },
         "hello",
     );
@@ -170,6 +171,7 @@ fn provider_mode_loads_skills_and_calls_cruncha_tools() {
             cwd: common::workdir("provider"),
             resume: None,
             mcp_servers: vec![server],
+            ..Default::default()
         },
         "what is M?",
     );

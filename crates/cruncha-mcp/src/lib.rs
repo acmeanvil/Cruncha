@@ -324,6 +324,13 @@ pub trait Backend: Clone + Send + Sync + 'static {
     fn documents(&self) -> impl Future<Output = Result<Vec<DocumentInfo>, String>> + Send {
         async { Ok(Vec::new()) }
     }
+    /// This backend for the MCP client that named itself `name` in `initialize` (its
+    /// `clientInfo.name`), so a shared server tells its clients apart (ADR-0032 AGENT-7).
+    /// Unchanged by default.
+    fn for_client(&self, name: &str) -> Self {
+        let _ = name;
+        self.clone()
+    }
     /// This backend acting on another open document, named by ID or name.
     fn for_document(&self, document: String) -> impl Future<Output = Result<Self, String>> + Send {
         async move { Err(format!("this server can't act on another document ({document})")) }

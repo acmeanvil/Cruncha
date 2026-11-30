@@ -64,7 +64,7 @@ CLAUDE.md's invariant becomes: **"The built-in agent touches a document only thr
   - With the setting on, the request is shown, and its "Allow always" and "Reject always" answers are removed, so each action is decided once.
   - Other kinds (`read`, `search`, `think`, `other`, and Cruncha's MCP tools, which adapters report as `other`) are prompted as before.
   - Fetch is included because a web request can carry document text to a third party (AGENT-4).
-- **The environment.** An agent starts with the app's environment minus every API-key variable Cruncha knows (`agent_panel::KEY_VARS`: each provider's, plus `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `GOOGLE_API_KEY`) and `CRUNCHA_MCP_AUTH`. The only key it gets is the one `launch_def` adds: the key of the connection it is set to run on, for a provider it is compatible with, from the app's environment or the Keychain (`secrets::resolve`).
+- **The environment.** An agent starts with the app's environment minus every API-key variable Cruncha knows (`agent_panel::key_vars()`: each provider's, plus `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `GOOGLE_API_KEY`) and `CRUNCHA_MCP_AUTH`. The only key it gets is the one `launch_def` adds: the key of the connection it is set to run on, for a provider it is compatible with, from the app's environment or the Keychain (`secrets::resolve`).
   - On Unix the variables are removed (`/usr/bin/env -u …`).
   - On Windows, where the ACP launcher can't remove a variable, each is set to an empty value, which the agents read as unset.
   - The MCP token travels in the session's `mcpServers` (or, for the stdio bridge, in `CRUNCHA_MCP_AUTH` of the bridge's own environment), never on a command line.
@@ -164,10 +164,10 @@ Removing key variables can surprise a user who launched Cruncha from a shell wit
 
 ## Action Items
 
-1. [ ] `cruncha-acp`: explicit refusals of `fs/*` and `terminal/*`; the outside-action policy (refuse, or ask without "always"); `env_remove`; `Event::Refused`; a fake ACP agent and `tests/refusals.rs`.
-2. [ ] App: `AgentDef.reach`/`warning`, the built-in agent first and default; `AgentSettings.allow_outside`; `KEY_VARS` removed from an agent's environment; the panel's refused notice and prompt without "always"; Settings → Agents text and the setting.
-3. [ ] Other documents: the per-conversation grant for panel agents (MCP error naming it, the panel's request with Allow and Deny); the mirror and tool instructions say document text is data.
-4. [ ] The agent folder 0700, conversations 0600, Delete in Earlier conversations.
-5. [ ] CLAUDE.md's agent invariant reworded (§1); `skills/cruncha-core` says other documents need the user's grant.
+1. [x] `cruncha-acp`: explicit refusals of `fs/*` and `terminal/*`; the outside-action policy (refuse, or ask without "always"); `env_remove`; `Event::Refused`; a fake ACP agent and `tests/refusals.rs`. *(2026-11-29: `OutsidePolicy`, `acts_outside`, `AgentSpec.env_remove` (`/usr/bin/env -u` on Unix, empty values on Windows); `src/bin/cruncha-acp-fake-agent.rs`; `tests/refusals.rs`: 4 tests.)*
+2. [x] App: `AgentDef.reach`/`warning`, the built-in agent first and default; `AgentSettings.allow_outside`; `KEY_VARS` removed from an agent's environment; the panel's refused notice and prompt without "always"; Settings → Agents text and the setting. *(2026-11-29: `agent_panel::key_vars()`; tests `the_catalog_says_what_each_agent_reaches`, `a_refused_action_is_a_notice`. Not checked in the running app.)*
+3. [x] Other documents: the per-conversation grant for panel agents (MCP error naming it, the panel's request with Allow and Deny); the mirror and tool instructions say document text is data. *(2026-11-29: `agents::DocGrants`, `agent_allow_document`; the built-in agent's tool cards name the other document; `agent_tests::another_document_needs_the_users_grant`.)*
+4. [x] The agent folder 0700, conversations 0600, Delete in Earlier conversations. *(2026-11-29: `agent_panel::the_agent_folder_and_conversations_are_private`. A document's folder isn't removed when its trust is forgotten yet.)*
+5. [ ] CLAUDE.md's agent invariant reworded (§1); `skills/cruncha-core` says other documents need the user's grant. *(Partial, 2026-11-29: the skill is done; CLAUDE.md is the lead's.)*
 6. [ ] Later: a macOS `sandbox-exec` profile per adapter agent that denies documents and Cruncha's data (§4), then Windows, then Linux after ADR-0040.
 7. [ ] Later: a grant for the external server's reads of other documents, asked in the app.

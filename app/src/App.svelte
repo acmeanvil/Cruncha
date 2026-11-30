@@ -41,7 +41,7 @@
   import type { OutlineItem } from "./lib/editor/outline";
   import type { Variable } from "./lib/editor/variables";
   import { drawForReport } from "./lib/editor/figures";
-  import { logAction, logError } from "./lib/log";
+  import { logAction, logFailure } from "./lib/log";
   import { logFeed } from "./lib/logFeed.svelte";
 
   let prefs = $state<Prefs>({ defaultRetention: KEEP_EVERYTHING });
@@ -238,10 +238,10 @@
 
   // Messages shown to the user as errors go in the debug log too.
   $effect(() => {
-    if (error) logError("shown to the user", error);
+    if (error) logFailure("shown to the user", error);
   });
   $effect(() => {
-    if (save.error) logError("saving failed", save.error);
+    if (save.error) logFailure("saving failed", save.error);
   });
 
   /** Open the bottom panel on the Log tab (⌘⌥L, the status bar's dot). */
