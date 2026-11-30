@@ -24,7 +24,7 @@ fn python_base() -> Option<PathBuf> {
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
 fn rust_base() -> Option<PathBuf> {
-    cruncha_kernel_rs::Toolchain::default_base().filter(|b| cruncha_kernel_rs::env::ready(b).is_some())
+    crate::session::test_rust_base()
 }
 fn worker() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../python"))

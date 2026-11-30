@@ -35,13 +35,7 @@ fn python_base() -> Option<PathBuf> {
 /// Cruncha's Rust toolchain (`CRUNCHA_TEST_RUST_BASE`, as CI's Windows job sets, else the app's),
 /// unless `CRUNCHA_TEST_NO_RUST` is set.
 fn rust_base() -> Option<PathBuf> {
-    if std::env::var_os("CRUNCHA_TEST_NO_RUST").is_some() {
-        return None;
-    }
-    std::env::var_os("CRUNCHA_TEST_RUST_BASE")
-        .map(PathBuf::from)
-        .or_else(cruncha_kernel_rs::Toolchain::default_base)
-        .filter(|b| cruncha_kernel_rs::env::ready(b).is_some())
+    crate::session::test_rust_base()
 }
 fn worker() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../python"))

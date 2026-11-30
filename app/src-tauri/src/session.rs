@@ -573,6 +573,9 @@ pub struct Session {
     rust_base: PathBuf,
     /// Tests: a Rust cell cache and prelude of their own (`with_test_rust`), never the app's.
     rust_dirs: Option<(PathBuf, PathBuf)>,
+    /// Tests on Windows: the build sandbox's launcher (`cruncha-build-sandbox`), since the test
+    /// harness, unlike the app, doesn't answer `--build-sandbox`.
+    rust_launcher: Option<cruncha_kernel_py::sandbox::Launcher>,
     rust_cells: Option<Arc<cruncha_kernel_rs::cells::Cells>>,
     /// Static renderings of figures for reports (ADR-0017).
     figures: crate::figures::Cache,
@@ -628,6 +631,7 @@ impl Session {
             python_base: std::env::temp_dir().join("cruncha-no-python"),
             rust_base: std::env::temp_dir().join("cruncha-no-rust"),
             rust_dirs: None,
+            rust_launcher: None,
             rust_cells: None,
             worker_dir: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../python")),
             figures: crate::figures::Cache::new(std::env::temp_dir().join("cruncha-figures")),
@@ -1093,6 +1097,7 @@ impl Session {
         }
         self.rust_base = base;
         self.rust_dirs = Some((work, prelude));
+        self.rust_launcher = test_build_launcher();
         self
     }
 
@@ -1113,10 +1118,12 @@ impl Session {
                 // A cell's build runs confined (ADR-0037); on Windows this executable starts it in
                 // its AppContainer (`--build-sandbox`, main.rs), and without that it doesn't build.
                 Ok(c) => {
-                    let launcher = cfg!(windows)
-                        .then(|| std::env::current_exe().ok())
-                        .flatten()
-                        .map(|program| cruncha_kernel_py::sandbox::Launcher { program, args: vec!["--build-sandbox".into()] });
+                    let launcher = self.rust_launcher.clone().or_else(|| {
+                        cfg!(windows)
+                            .then(|| std::env::current_exe().ok())
+                            .flatten()
+                            .map(|program| cruncha_kernel_py::sandbox::Launcher { program, args: vec!["--build-sandbox".into()] })
+                    });
                     let c = c.with_launcher(launcher);
                     let c = match prelude {
                         Some(p) => c.with_prelude_root(p),
@@ -2666,6 +2673,45 @@ pub async fn sample_document(path: &Path) -> std::result::Result<Store, Error> {
     Ok(s)
 }
 
+/// Tests: Cruncha's Rust toolchain for cells, `CRUNCHA_TEST_RUST_BASE` (CI's Windows job sets
+/// it) or the app's own, unless `CRUNCHA_TEST_NO_RUST` is set. `None`: the test says so and
+/// passes.
+#[cfg(test)]
+pub(crate) fn test_rust_base() -> Option<PathBuf> {
+    if std::env::var_os("CRUNCHA_TEST_NO_RUST").is_some() {
+        return None;
+    }
+    std::env::var_os("CRUNCHA_TEST_RUST_BASE")
+        .map(PathBuf::from)
+        .or_else(cruncha_kernel_rs::Toolchain::default_base)
+        .filter(|b| cruncha_kernel_rs::env::ready(b).is_some())
+}
+
+/// Tests on Windows: the launcher a Rust cell's build starts through (ADR-0037). The app is its
+/// own launcher (`cruncha-app --build-sandbox`); the test harness isn't, so the tests use
+/// `cruncha-kernel-rs`'s `cruncha-build-sandbox`: `CRUNCHA_TEST_BUILD_LAUNCHER`, or the one
+/// cargo built beside this test binary (`target/<profile>/`). Missing, the test fails saying
+/// how to build it, never with a build error from inside the cell. `None` elsewhere.
+#[cfg(test)]
+pub(crate) fn test_build_launcher() -> Option<cruncha_kernel_py::sandbox::Launcher> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let name = "cruncha-build-sandbox.exe";
+    let found = std::env::var_os("CRUNCHA_TEST_BUILD_LAUNCHER").map(PathBuf::from).or_else(|| {
+        let exe = std::env::current_exe().ok()?;
+        // target/<profile>/deps/<test binary>: the launcher is in target/<profile>/.
+        exe.ancestors().skip(1).take(3).map(|d| d.join(name)).find(|p| p.is_file())
+    });
+    match found {
+        Some(program) if program.is_file() => Some(cruncha_kernel_py::sandbox::Launcher { program, args: vec![] }),
+        _ => panic!(
+            "Rust cells on Windows build through the build sandbox's launcher, and {name} wasn't found beside the test binary: \
+             build it first (`cargo build -p cruncha-kernel-rs --bin cruncha-build-sandbox`) or set CRUNCHA_TEST_BUILD_LAUNCHER"
+        ),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4141,3 +4187,4 @@ mod tests {
         s.close_all().await;
     }
 }
+
