@@ -15,6 +15,9 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0025 | Engine issues found by the Structural templates, each worked around: `max`/`min` of a plain number and a quantity (`max(0, D)`) is a unit mismatch, and an accumulator starting at `0` can't add a quantity (templates write `0 D`); `max` of a vector with units fails; a vector of quantities built inside a function fails ("Matrix elements cannot contain a unit"); `end` can't be a name and the error doesn't say it's reserved; a combining macron in a subscript (`I_z̄`) isn't part of the name; `κ = 1 ksi = ?? ksi` gives "Variable ksi not found"; no `∞` literal | Not started | |
 | 0032 | Package 2. An open calc and a quit don't lose work (UI-4, 5) | **Partial** | Built and tested (84a993f); the owner's checks in the running app are listed in the ADR's Progress |
 | 0035 | The owner tries "Make multiplication explicit" on an existing document | Not started | ADR-0035 accepted 2026-11-30 |
+| 0042 | The owner accepts ADR-0042 (function calls need parentheses; Run code and unread code: built, 563ffaa, 8a390ba) and checks the list in ADR-0032's Progress | **Partial** | |
+| 0042 | 5. A release note (with ADR-0035 item 7) | Not started | |
+| 0042 | (left over) `log!(n)` can't be written; a primed function name `f′(y)` gives a garbled error; an agent's `run` can wait 120 s when nothing has asked for the document's results since it opened | Not started | |
 | 0035 | 7. A release note: existing documents need "Make multiplication explicit" | Not started | |
 | 0032 | Package 5 (left over). `[1,5]` without a space after the comma is a parse error; an info banner for the conversion's result | Not started | |
 | 0036 | (left over) A live preview is shown in the format at the end of the document, not at the calc being typed | Not started | The page would send the cell's id with the preview |
