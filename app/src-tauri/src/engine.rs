@@ -291,6 +291,9 @@ fn value_views(values: &[(String, Value)]) -> Vec<ValueView> {
 /// The note on a code cell whose code this computer hasn't approved for the document.
 pub const UNVETTED_NOTE: &str = "new or changed since this document last ran on this computer: read it, then Run to approve it";
 
+/// What a Rust cell shows while the prelude is built before it (ADR-0037).
+pub const PREPARING_RUST: &str = "Preparing Rust cells (after an update, this takes a minute or two)…";
+
 /// Where a Python cell is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -590,6 +593,9 @@ pub struct Engine {
     unvetted: HashSet<String>,
     /// The job running now: cell id and key (a stale job of an edited cell isn't "running").
     running: Option<(String, String)>,
+    /// The running Rust job is waiting on the prelude's build (ADR-0037: setup, not the
+    /// cell's run); shown as a note on the running cell.
+    preparing: bool,
     /// Is there a Python environment? Is the document trusted to run code?
     pub python_available: bool,
     pub trusted: bool,
@@ -673,6 +679,7 @@ impl Engine {
             approved: HashSet::new(),
             unvetted: HashSet::new(),
             running: None,
+            preparing: false,
             python_available: false,
             trusted: false,
             env: String::new(),
@@ -844,6 +851,12 @@ impl Engine {
 
     pub fn set_running(&mut self, job: Option<&PyJob>) {
         self.running = job.map(|j| (j.id.clone(), j.key.clone()));
+        self.preparing = false;
+    }
+
+    /// The running Rust job waits while the prelude is built (ADR-0037).
+    pub fn set_preparing(&mut self, preparing: bool) {
+        self.preparing = preparing;
     }
 
     /// The plain values and summaries of what a run defined. The calc values are built from
@@ -1515,7 +1528,8 @@ impl Engine {
         }
         if self.running.as_ref() == Some(&(id.to_owned(), key.clone())) {
             py_pending.insert(id.to_owned());
-            return set(result, PyState::Running, None);
+            let note = self.preparing.then(|| PREPARING_RUST.to_owned());
+            return set(result, PyState::Running, note);
         }
         // A cell that can't run here shows a run from another environment, if there is one
         // (ADR-0019); one that can run, runs.

@@ -169,6 +169,13 @@ impl Cells {
         self
     }
 
+    /// Build the prelude under `root` instead of the work directory (see
+    /// [`Builder::with_prelude_root`]); the cells' own cache stays under the work directory.
+    pub fn with_prelude_root(mut self, root: PathBuf) -> Cells {
+        self.builder = self.builder.with_prelude_root(root);
+        self
+    }
+
     /// Stops the running cell (it traps at its next check).
     pub fn interrupter(&self) -> wasmtime::Engine {
         self.runtime.engine.clone()
@@ -179,6 +186,12 @@ impl Cells {
     pub fn stop(&self) {
         self.stops.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.runtime.stop();
+    }
+
+    /// How many times [`Cells::stop`] was called: read it before deciding to run a cell and
+    /// pass it to [`Cells::run_since`], so a Stop in between is never lost.
+    pub fn stops(&self) -> u64 {
+        self.stops.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     /// A label for what Rust results depend on: the toolchain and the cell format (part of a
@@ -210,19 +223,36 @@ impl Cells {
         let component = match from_cache {
             Some(c) => c,
             None => {
-                let _ = std::fs::remove_file(&cached);
-                std::fs::create_dir_all(dir.join("src")).map_err(|e| internal(e.to_string()))?;
-                std::fs::write(dir.join("src/lib.rs"), code).map_err(|e| internal(e.to_string()))?;
-                let wasm = match self.builder.compile(&dir, &format!("cell_{hash}")).await {
-                    Ok(w) => w,
-                    Err(Failure::Diagnostics(d)) => return Err(compile_error(&d, start)),
-                    Err(Failure::Other(m)) => return Err(internal(m)),
-                };
-                tokio::task::block_in_place(|| self.runtime.compile(&wasm)).map_err(|e| internal(e.to_string()))?
+                // Each build has a folder of its own (source, out/, tmp/), so builds of the same
+                // cell by other sessions or processes sharing this work directory never touch
+                // its files; the module is then renamed over `cell.wasm` in one step, replacing
+                // a damaged one.
+                let staging = dir.join(format!(".build-{}", unique()));
+                let built = async {
+                    std::fs::create_dir_all(staging.join("src")).map_err(|e| internal(e.to_string()))?;
+                    std::fs::write(staging.join("src/lib.rs"), code).map_err(|e| internal(e.to_string()))?;
+                    let wasm = match self.builder.compile(&staging, &format!("cell_{hash}")).await {
+                        Ok(w) => w,
+                        Err(Failure::Diagnostics(d)) => return Err(compile_error(&d, start)),
+                        Err(Failure::Other(m)) => return Err(internal(m)),
+                    };
+                    let component = tokio::task::block_in_place(|| self.runtime.compile(&wasm)).map_err(|e| internal(e.to_string()))?;
+                    std::fs::rename(&wasm, &cached).map_err(|e| internal(format!("caching the module: {e}")))?;
+                    Ok(component)
+                }
+                .await;
+                let _ = std::fs::remove_dir_all(&staging);
+                built?
             }
         };
         self.loaded.lock().unwrap().insert(hash, component.clone());
         Ok((component, t.elapsed().as_secs_f64() * 1e3))
+    }
+
+    /// Whether the prelude was built (or found fresh) by this runner; until then the first
+    /// cell's build waits for it (setup, not the cell's run; ADR-0037).
+    pub fn prelude_checked(&self) -> bool {
+        self.builder.prelude_checked()
     }
 
     /// Build the prelude now if it isn't (setup's warm step, ADR-0037).
@@ -232,6 +262,13 @@ impl Cells {
 
     /// Compile and run a cell, stopping it after `timeout`.
     pub async fn run(&self, req: &Request, timeout: Option<Duration>) -> Outcome {
+        self.run_since(req, timeout, self.stops()).await
+    }
+
+    /// [`Cells::run`], unless [`Cells::stop`] was called since [`Cells::stops`] read `since`
+    /// (ADR-0038): then the cell doesn't start, whether the Stop came before its build, during
+    /// it, or just before its first instruction.
+    pub async fn run_since(&self, req: &Request, timeout: Option<Duration>, since: u64) -> Outcome {
         let mut out = Outcome {
             ok: false,
             defines: vec![],
@@ -255,7 +292,15 @@ impl Cells {
             out.error = Some(CellError { kind: "CompileError".into(), message, line, detail: String::new() });
             return out;
         }
-        let stops = self.stops.load(std::sync::atomic::Ordering::SeqCst);
+        let stopped = || self.stops() != since;
+        let interrupted = |mut out: Outcome| {
+            out.interrupted = true;
+            out.error = Some(CellError { kind: "interrupted".into(), message: "stopped".into(), line: None, detail: String::new() });
+            out
+        };
+        if stopped() {
+            return interrupted(out);
+        }
         let (component, compile_ms) = match self.component(&code, start).await {
             Ok(c) => c,
             Err(e) => {
@@ -264,17 +309,15 @@ impl Cells {
             }
         };
         out.compile_ms = compile_ms;
-        if self.stops.load(std::sync::atomic::Ordering::SeqCst) != stops {
-            out.interrupted = true;
-            out.error = Some(CellError { kind: "interrupted".into(), message: "stopped".into(), line: None, detail: String::new() });
-            return out;
+        if stopped() {
+            return interrupted(out);
         }
         let inputs = Value::Object(req.inputs.clone()).to_string();
         let runtime = &self.runtime;
         let t = Instant::now();
         let result = tokio::task::block_in_place(|| {
             let mut cell = runtime.instantiate(&component)?;
-            let r = cell.run_with_timeout(&inputs, timeout.unwrap_or(Duration::from_secs(3600)));
+            let r = cell.run_unless(&inputs, timeout.unwrap_or(Duration::from_secs(3600)), &stopped);
             Ok::<_, wasmtime::Error>((r, cell.stdout(), cell.stderr()))
         });
         out.run_ms = t.elapsed().as_secs_f64() * 1e3;
@@ -335,6 +378,15 @@ fn build_key(code: &str) -> String {
         .chain_update(code)
         .finalize();
     hex(&h)[..32].to_owned()
+}
+
+/// A name no other writer (this process or another) uses at the same time: process id, a
+/// counter, and the clock.
+pub(crate) fn unique() -> String {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{}-{n}-{t}", std::process::id())
 }
 
 /// rustc's error diagnostics as a cell error at the cell's lines.

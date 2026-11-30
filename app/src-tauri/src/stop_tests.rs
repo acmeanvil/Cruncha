@@ -69,6 +69,35 @@ impl Events {
     }
 }
 
+/// Fails the suite instead of hanging it: a test still running after `limit` aborts the test
+/// process (a Rust cell that was never stopped spins on, and keeps the test binary alive for
+/// ever, since the runtime waits for it when the test ends). Disarmed when the test returns;
+/// a test that panicked stays armed, so a cell it left running can't hang the suite either.
+struct Deadline(Option<std::sync::mpsc::Sender<()>>);
+
+fn deadline(test: &'static str, limit: Duration) -> Deadline {
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = rx.recv_timeout(limit) {
+            eprintln!("{test}: still running after {limit:?} (a cell that was never stopped?): aborting the tests");
+            std::process::abort();
+        }
+    });
+    Deadline(Some(tx))
+}
+
+impl Drop for Deadline {
+    fn drop(&mut self) {
+        if let Some(tx) = self.0.take() {
+            if std::thread::panicking() {
+                std::mem::forget(tx); // stays armed
+            } else {
+                let _ = tx.send(());
+            }
+        }
+    }
+}
+
 async fn session(python: Option<PathBuf>, rust: Option<PathBuf>) -> (Session, Events, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let mut s = Session::new(None);
@@ -76,7 +105,7 @@ async fn session(python: Option<PathBuf>, rust: Option<PathBuf>) -> (Session, Ev
         s = s.with_python(b, worker());
     }
     if let Some(b) = rust {
-        s = s.with_rust(b);
+        s = s.with_test_rust(b).await;
     }
     let (tx, rx) = std::sync::mpsc::channel::<ResultsEvent>();
     s.on_results(move |ev| {
@@ -91,6 +120,7 @@ async fn session(python: Option<PathBuf>, rust: Option<PathBuf>) -> (Session, Ev
 /// loop that never checks for signals.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cell_that_ignores_stop_is_killed_after_the_grace_period() {
+    let _deadline = deadline("a_cell_that_ignores_stop_is_killed_after_the_grace_period", Duration::from_secs(180));
     let Some(base) = python_base() else {
         eprintln!("no Python environment; skipping");
         return;
@@ -158,6 +188,7 @@ async fn a_cell_that_ignores_stop_is_killed_after_the_grace_period() {
 /// the bound, and the stopped cell doesn't start again by itself after Restart.
 #[tokio::test(flavor = "multi_thread")]
 async fn restart_and_close_return_whatever_a_cell_is_doing() {
+    let _deadline = deadline("restart_and_close_return_whatever_a_cell_is_doing", Duration::from_secs(180));
     let Some(base) = python_base() else {
         eprintln!("no Python environment; skipping");
         return;
@@ -201,6 +232,7 @@ async fn restart_and_close_return_whatever_a_cell_is_doing() {
 /// Quit (`close_all`) with stuck cells in two documents returns within the bound for each.
 #[tokio::test(flavor = "multi_thread")]
 async fn quit_returns_with_stuck_cells_in_two_documents() {
+    let _deadline = deadline("quit_returns_with_stuck_cells_in_two_documents", Duration::from_secs(180));
     let Some(base) = python_base() else {
         eprintln!("no Python environment; skipping");
         return;
@@ -226,6 +258,7 @@ async fn quit_returns_with_stuck_cells_in_two_documents() {
 /// worker first, and gets the right value. Without that the worker would refuse it.
 #[tokio::test(flavor = "multi_thread")]
 async fn after_a_kill_upstream_values_are_recomputed_when_needed() {
+    let _deadline = deadline("after_a_kill_upstream_values_are_recomputed_when_needed", Duration::from_secs(180));
     let Some(base) = python_base() else {
         eprintln!("no Python environment; skipping");
         return;
@@ -255,6 +288,7 @@ async fn after_a_kill_upstream_values_are_recomputed_when_needed() {
 /// runs.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_rust_cell_in_a_loop_stops_and_restart_returns() {
+    let _deadline = deadline("a_rust_cell_in_a_loop_stops_and_restart_returns", Duration::from_secs(900));
     let Some(base) = rust_base() else {
         eprintln!("no Rust toolchain; skipping");
         return;
@@ -262,10 +296,20 @@ async fn a_rust_cell_in_a_loop_stops_and_restart_returns() {
     let (mut s, ev, _dir) = session(None, Some(base)).await;
     let src = "let mut i: u64 = 0;\nloop { i = std::hint::black_box(i.wrapping_add(1)); }\n#[allow(unreachable_code)]\nlet x = i;";
     s.commit(vec![cell(CellKind::Rust, "R", "a0", src)], "loop").await.unwrap();
+    // Stop at once, while the prelude is checked ("Preparing Rust cells…") or the cell is
+    // built: it must not start afterwards (before, a Stop then was lost and the loop spun
+    // for ever).
     s.run_python(None).await.unwrap();
     assert!(ev.wait("R", PyState::Running, 300.0).is_some());
-    // Running covers the build; give the cell itself a moment.
-    std::thread::sleep(Duration::from_secs(5));
+    let t = Instant::now();
+    s.stop_python().unwrap();
+    println!("Stop while preparing or building: returned after {:.3} s", t.elapsed().as_secs_f64());
+    let r = ev.wait("R", PyState::Interrupted, 300.0);
+    assert!(r.is_some(), "a Rust cell stopped before it ran started anyway");
+    // Now in wasm: give the build (cached now) and the start a moment.
+    s.run_python(Some(vec!["R".into()])).await.unwrap();
+    assert!(ev.wait("R", PyState::Running, 60.0).is_some());
+    std::thread::sleep(Duration::from_secs(3));
     let t = Instant::now();
     s.stop_python().unwrap();
     let r = ev.wait("R", PyState::Interrupted, 3.0);
@@ -276,6 +320,7 @@ async fn a_rust_cell_in_a_loop_stops_and_restart_returns() {
     std::thread::sleep(Duration::from_millis(500));
     let restart = tokio::time::timeout(BOUND, s.restart_python()).await;
     assert!(restart.is_ok(), "Restart waited on a Rust cell");
+    assert!(ev.wait("R", PyState::Interrupted, 60.0).is_some(), "Restart didn't stop the Rust cell");
     let close = tokio::time::timeout(BOUND, s.close()).await;
     assert!(close.is_ok(), "Close waited on a Rust cell");
 }

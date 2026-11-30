@@ -377,6 +377,9 @@ impl Python {
         let current = || self.generation.load(Ordering::SeqCst) == generation;
         loop {
             let mut slot = self.runner.kernel.lock().await;
+            // Read before the generation check: Stop bumps the generation before it stops
+            // Rust cells, so a Stop after the check is seen by `run_since` (ADR-0038).
+            let rust_since = self.rust().map(|r| r.stops());
             if !current() {
                 return;
             }
@@ -397,7 +400,36 @@ impl Python {
             notify(results);
             if job.kind == cruncha_store::CellKind::Rust {
                 let outcome = match self.rust() {
-                    Some(cells) => Ok(rust_result(cells.run(&rust_request(&job.request), self.timeout).await)),
+                    Some(rust) => {
+                        // The prelude's build is setup (ADR-0037): a minute or two after an
+                        // update, before the cell's own build and run, and shown as such.
+                        let prepared = if rust.prelude_checked() {
+                            Ok(())
+                        } else {
+                            let results = {
+                                let mut e = engine.lock().unwrap();
+                                e.set_preparing(true);
+                                e.run(&cells)
+                            };
+                            notify(results);
+                            let r = {
+                                let _op = crate::applog::Op::new("rust", "prepare Rust cells (the prelude)");
+                                rust.prelude().await
+                            };
+                            if let Err(e) = &r {
+                                crate::applog::error("rust", format!("the Rust prelude didn't build: {e}"));
+                            }
+                            engine.lock().unwrap().set_preparing(false);
+                            r
+                        };
+                        match prepared {
+                            Ok(()) => {
+                                let since = rust_since.unwrap_or_else(|| rust.stops());
+                                Ok(rust_result(rust.run_since(&rust_request(&job.request), self.timeout, since).await))
+                            }
+                            Err(e) => Err(format!("Rust cells couldn't be prepared: {e}")),
+                        }
+                    }
                     None => Err("Rust isn't set up".to_string()),
                 };
                 let results = {

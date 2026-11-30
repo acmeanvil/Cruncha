@@ -8,7 +8,7 @@ mod support;
 
 use std::time::{Duration, Instant};
 
-use cruncha_kernel_rs::cells::{Cells, Request};
+use cruncha_kernel_rs::cells::Request;
 use serde_json::json;
 
 /// The cell with input `mode`: 0 returns at once (to build it untimed), 1 gets stuck.
@@ -18,11 +18,25 @@ fn request(source: &str, mode: f64) -> Request {
     Request { cell: "R".into(), source: source.into(), defines: vec!["x".into()], inputs }
 }
 
+/// Aborts the test process if the test is still running after `limit`: a cell that was never
+/// stopped would keep the binary alive for ever (the runtime waits for it at the end).
+fn deadline(limit: Duration) -> std::sync::mpsc::Sender<()> {
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = rx.recv_timeout(limit) {
+            eprintln!("stop test still running after {limit:?}: a cell wasn't stopped; aborting");
+            std::process::abort();
+        }
+    });
+    tx
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn stop_ends_a_loop_a_sleep_and_an_allocation() {
+    let armed = deadline(Duration::from_secs(900));
     let Some(tc) = support::toolchain() else { return };
-    let work = std::env::temp_dir().join("cruncha-rust-cells-e2e");
-    let cells = std::sync::Arc::new(Cells::new(tc, work).unwrap().with_launcher(support::launcher()));
+    let (_work, cells) = support::cells(&tc).await;
+    let cells = std::sync::Arc::new(cells);
     let cases = [
         ("a tight loop", "let mut i: u64 = 0;\nwhile mode > 0.0 { i = std::hint::black_box(i.wrapping_add(1)); }\nlet x = i;"),
         ("a host call (sleep)", "if mode > 0.0 { std::thread::sleep(std::time::Duration::from_secs(20)); }\nlet x = 1.0;"),
@@ -68,4 +82,5 @@ async fn stop_ends_a_loop_a_sleep_and_an_allocation() {
     cells.stop();
     let out = tokio::time::timeout(Duration::from_secs(120), run).await.expect("a cell stopped during its build ran on").unwrap();
     assert!(!out.ok && out.interrupted, "{:?}", out.error);
+    let _ = armed.send(());
 }
