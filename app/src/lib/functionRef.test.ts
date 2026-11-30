@@ -12,7 +12,7 @@ test("Insert types the function with the cursor inside, or the symbol", () => {
   expect(insertion(entry("rand"))).toEqual(["rand()", 1]);
   expect(insertion(entry("sqrt"))).toEqual(["√", 0]);
   expect(insertion(entry("π"))).toEqual(["π", 0]);
-  expect(insertion(entry("< ≤ > ≥ = ≠"))).toEqual([" ≤ ", 0]);
+  expect(insertion(entry("< ≤ > ≥ == ≠"))).toEqual([" ≤ ", 0]);
   // Every entry inserts something.
   for (const e of ref.entries) expect(insertion(e)[0].trim(), e.name).not.toBe("");
 });

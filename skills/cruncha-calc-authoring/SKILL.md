@@ -46,7 +46,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 
 ## Units
 
-- Write units after the number: `100 lbf/ft`, `25 MPa`, `3 ft 6 in`. Inside a unit name, use `·` or a space for products, and `/` and `^` (or superscripts) in compound units (`kip·ft`).
+- Write units after the number: `100 lbf/ft`, `25 MPa`. A quantity has one unit: write 3 ft 6 in as `3.5 ft` (`3 ft 6 in` is an error). Inside a unit name, use `·` or a space for products, and `/` and `^` (or superscripts) in compound units (`kip·ft`).
 - Mixing systems is fine (`2 m × 4 ft`); conversion is automatic. Pick a display unit that suits the reader's practice.
 - Temperatures: `°C` and `°F` are absolute; `Δ°C`, `Δ°F` and `ΔK` are differences (`10 Δ°C` = 10 K). Adding two temperatures in °C or °F, or scaling one by a plain number (`2 × T`, `T / 2`), is an error (the offset would count twice), and so is the same with gauge pressures (`psig`, `barg`). `T_b - T_a` is a difference: show it in `Δ°C`, `Δ°F` or K (showing it in °C is an error). `T + 5 Δ°C` is a temperature. `mean`, `min`, `max` and `median` take temperatures; `range` and `stddev` give a difference; `sum`, `rms`, `hypot` and `mod` refuse them. Times a dimensioned quantity a temperature is absolute (`p / (R × T)` with T in °C is right). In a compound unit °C and °F are per degree, with no offset: `12e-6 1/°C`, `W/(m·°C)`.
 - Half-integer powers work in units: `MPa·√m`, `ksi·√in`, `m^0.5`, `m^(3/2)`. Give stress intensity and fracture toughness their units (`K_Ic = 50 MPa·√m`). `kpsi` and `Mpsi` are Shigley's spellings of ksi and 10⁶ psi.
@@ -80,7 +80,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 
 A literal data frame has headings in row 1, an optional **units row** in row 2, and data after that. Leave a unitless column's entry in the units row empty: anything that isn't a unit (such as `1`) makes row 2 data, and every column loses its unit. `#` in the first heading makes column 1 the row key.
 
-```
+```calc
 beam = ``#name	A	Ix	weight
 	in²	in⁴	lbf/ft
 W12x26	7.65	204	26
@@ -91,7 +91,7 @@ Access: `beam.W12x26.Ix`, `beam["W14x30", "A"]`, `beam.Ix` (the whole column). F
 
 ## Functions and tests
 
-```
+```calc
 function utilization(demand, capacity)
     return demand / capacity
 end
@@ -123,6 +123,43 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 - `lerp(xs, ys, x)`: x must have the unit of xs, the result has the unit of ys (`lerp(d, P, 15 'mm') = ?? kN`); xs must increase, and an x outside the table is an error.
 - Data frames: `df["row", "col"]` with row names (first heading starting with `#`) is one value; selecting columns (`df[["C", "A"]]`, `df[1, 2:3]`, `df["A", "B"]`) gives a frame whose columns are found by name; a frame without a units row prints none.
 - `e` is Euler's number unless the document defines `e` (an eccentricity, say); a definition wins and gets a warning. `j` works the same way for the imaginary unit.
+
+## Examples (each row is evaluated by a test)
+
+`crates/cruncha-eval/tests/skills.rs` evaluates every row, top to bottom as one document, and every `calc` fence in the skills, so these are the engine's own answers.
+
+| Calc | Result |
+| --- | --- |
+| `L = 3.1 m` | `3.1 m` |
+| `w = 100 lbf/ft` | `100 lbf/ft` |
+| `M = w × L^2 / 8 = ?? lbf·ft` | `1,293.01473880726 lbf·ft` |
+| `M_2 = w L^2 / 8 = ?? lbf·ft` | error: `no implied multiplication` |
+| `h = 3 m` | `3 m` |
+| `H = 2h = ?? m` | error: `write 2 × h` |
+| `θ = 30 deg` | `30 deg` |
+| `y = sin θ = ?` | error: `needs parentheses` |
+| `y = sin(θ) = ?` | `0.5` |
+| `a = -2^2 = ?` | `-4` |
+| `b = 12 500 = ?` | error: `Two numbers in a row` |
+| `c = 3 1/2 = ?` | error: `Two numbers in a row` |
+| `c = 3 + 1/2 = ?` | `3.5` |
+| `A_1 = 3 'm'^2 = ?? m²` | error: `A power after a unit raises the whole quantity` |
+| `A_1 = (3 'm')^2 = ?? m²` | `9 m²` |
+| `t = round(5.3 'in') = ?? in` | `5 in` |
+| `d = roundn(2.54 'cm', "f0") = ?? cm` | `3 cm` |
+| `T_1 = 20 °C` | `20 °C` |
+| `T_2 = 30 °C` | `30 °C` |
+| `T_s = T_1 + T_2 = ?? °C` | error: `can't be added` |
+| `T_m = mean(T_1, T_2) = ?? °C` | `25 °C` |
+| `ΔT = T_2 - T_1 = ?? Δ°C` | `10 Δ°C` |
+| `n = 300 rpm` | `300 rpm` |
+| `ω = n = ?? rad/s` | `31.4159265358979 rad/s` |
+| `f_1 = n = ?? Hz` | error: `off by 2π` |
+| `f = n / 1 'rev' = ?? Hz` | `5 Hz` |
+| `φ = atan2(0, 1) = ?` | `1.5707963267949` |
+| `P = lerp([0; 10; 20] 'mm', [0; 5; 8] 'kN', 15 'mm') = ?? kN` | `6.5 kN` |
+| `V = max([1; 2; 3], [4; 0; 6]) = ?` | `[4; 2; 6]` |
+| `@test M > 0 'lbf·ft'` | `M > 0 'lbf·ft', ok ✓` |
 
 ## Checklist before proposing a calc
 

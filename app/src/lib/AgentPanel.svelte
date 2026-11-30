@@ -357,7 +357,7 @@
           <p><strong>Ask an agent about this document.</strong></p>
           <p class="small muted">
             It reads the document, its results, checks and history through Cruncha. It can't change the document
-            yet: it explains, reviews and suggests, and you make the changes.
+            itself: it proposes changes, and you accept or reject each one in Proposals.
           </p>
         </div>
       {/if}
