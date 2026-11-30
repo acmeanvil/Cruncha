@@ -380,8 +380,12 @@ pub struct PythonStatus {
     /// Code cells whose code this computer hadn't approved for the document when it was
     /// opened, restored or took a proposal, and still hasn't (ADR-0038): they wait for Run.
     pub unvetted: Vec<String>,
-    /// Python cells run in a sandbox here (no files, network or other programs).
+    /// Python and Rust cells run in a sandbox here (no files, network or other programs). Where
+    /// this system can't provide one they don't run at all (ADR-0040), and `sandbox_error` says
+    /// why.
     pub sandboxed: bool,
+    /// Why this system can't sandbox cells (a Linux kernel without Landlock, …), if it can't.
+    pub sandbox_error: Option<String>,
     /// The open document has Python cells.
     pub has_python: bool,
     /// Rust is set up (ADR-0006), and the document has Rust cells.
@@ -1581,13 +1585,14 @@ impl Session {
         let doc = self.doc()?;
         let interpreter = doc.python.interpreter();
         let trusted = doc.engine.lock().unwrap().trusted;
+        let sandbox = cruncha_kernel_py::sandbox::available();
         Ok(PythonStatus {
             available: interpreter.is_some(),
             interpreter: interpreter.map(|p| p.display().to_string()),
             trusted,
             unvetted: Vec::new(),
-            // Linux has no worker sandbox yet (ADR-0040, package 17).
-            sandboxed: cfg!(any(target_os = "macos", windows)),
+            sandboxed: sandbox.is_ok(),
+            sandbox_error: sandbox.err(),
             has_python: false,
             rust_available: doc.python.rust().is_some(),
             has_rust: false,
@@ -2919,7 +2924,7 @@ mod tests {
 
     /// The real worker, when the Python environment is set up on this machine.
     fn python_base() -> Option<PathBuf> {
-        let base = cruncha_kernel_py::env::default_base()?;
+        let base = cruncha_kernel_py::env::test_base()?;
         cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
     }
 
@@ -2941,8 +2946,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn rust_cells_read_calcs_and_calcs_read_them() {
-        let Some(base) = cruncha_kernel_rs::Toolchain::default_base().filter(|b| cruncha_kernel_rs::env::ready(b).is_some()) else {
-            eprintln!("no Rust toolchain; skipping");
+        let Some(base) = test_rust_base() else {
+            cruncha_kernel_py::env::test_skip("no Rust toolchain");
             return;
         };
         let dir = tempfile::tempdir().unwrap();
@@ -2986,7 +2991,7 @@ mod tests {
     async fn plotly_figures_print_once_the_app_has_drawn_them() {
         use cruncha_report::{Block, Output};
         let Some(base) = python_base() else {
-            eprintln!("no Python environment; skipping");
+            cruncha_kernel_py::env::test_skip("no Python environment");
             return;
         };
         let dir = tempfile::tempdir().unwrap();
@@ -3043,7 +3048,7 @@ mod tests {
     #[tokio::test]
     async fn idle_background_workers_stop_and_results_come_back_from_the_store() {
         let Some(base) = python_base() else {
-            eprintln!("no Python environment; skipping");
+            cruncha_kernel_py::env::test_skip("no Python environment");
             return;
         };
         let dir = tempfile::tempdir().unwrap();
@@ -3084,7 +3089,7 @@ mod tests {
     async fn stored_python_results_survive_reopening_and_show_in_history() {
         use cruncha_report::{Block, Status};
         let Some(base) = python_base() else {
-            eprintln!("no Python environment; skipping");
+            cruncha_kernel_py::env::test_skip("no Python environment");
             return;
         };
         let dir = tempfile::tempdir().unwrap();
@@ -3146,7 +3151,7 @@ mod tests {
     #[tokio::test]
     async fn python_cells_run_in_the_background_and_feed_calcs() {
         let Some(base) = python_base() else {
-            eprintln!("no Python environment; skipping");
+            cruncha_kernel_py::env::test_skip("no Python environment");
             return;
         };
         let dir = tempfile::tempdir().unwrap();

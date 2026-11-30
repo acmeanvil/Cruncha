@@ -1632,6 +1632,12 @@ pub fn run() {
             }
             applog::bridge_tracing();
             login_path.log();
+            // ADR-0040: a system that can't sandbox cells runs none, and says why once here
+            // (the page says it in the trust banner; a run says it in the cell).
+            match cruncha_kernel_py::sandbox::available() {
+                Ok(()) => applog::info("python", "the sandbox for Python and Rust cells is available"),
+                Err(why) => applog::warn("python", format!("Python and Rust cells can't run here: {why}")),
+            }
             let logger = app.handle().clone();
             // The page gets INFO and above live; DEBUG records (every command's time) stay in
             // the ring buffer, which the Log tab reads when it opens.

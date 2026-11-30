@@ -15,7 +15,7 @@ use crate::engine::{CellResult, PyState};
 use crate::session::{ChangeView, ResultsEvent, Session};
 
 fn python_base() -> Option<PathBuf> {
-    let base = cruncha_kernel_py::env::default_base()?;
+    let base = cruncha_kernel_py::env::test_base()?;
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
 fn worker() -> PathBuf {
@@ -52,7 +52,7 @@ fn wait(rx: &std::sync::mpsc::Receiver<ResultsEvent>, id: &str, want: PyState, s
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cell_past_its_memory_limit_says_so_and_the_document_goes_on() {
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let dir = tempfile::tempdir().unwrap();

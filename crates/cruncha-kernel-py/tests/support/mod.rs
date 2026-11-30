@@ -23,7 +23,7 @@ pub fn python() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("CRUNCHA_TEST_PYTHON") {
         return Some(p.into());
     }
-    env::ready(&env::default_base()?, LOCK)
+    env::ready(&env::test_base()?, LOCK)
 }
 
 /// The tree the interpreter's environment lives in: the app's layout (`…/python/env-*/…`), or
@@ -35,17 +35,27 @@ pub fn base(py: &Path) -> PathBuf {
         .to_path_buf()
 }
 
-/// Whether this system confines the worker (macOS, Windows; Linux from ADR-0040).
+/// Whether this system confines the worker (macOS, Windows, Linux with Landlock: ADR-0040); if
+/// not, the test says so (and fails where `CRUNCHA_TEST_REQUIRE_CELLS` is set).
 pub fn sandboxed() -> bool {
-    sandbox::program().is_some() || cfg!(windows)
+    match sandbox::available() {
+        Ok(()) => true,
+        Err(why) => {
+            env::test_skip(&format!("no sandbox on this system ({why})"));
+            false
+        }
+    }
 }
 
 /// The config of a sandboxed worker with these limits, its scratch folder under `scratch`.
 pub fn config(scratch: &Path, limits: Limits) -> Option<Config> {
     let Some(py) = python() else {
-        eprintln!("no Python environment; skipping");
+        env::test_skip("no Python environment");
         return None;
     };
+    if !sandboxed() {
+        return None;
+    }
     let mut c = Config::new(py.clone(), worker_dir());
     c.kill_after = Duration::from_millis(1500);
     c.limits = limits;

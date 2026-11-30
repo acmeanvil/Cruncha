@@ -605,8 +605,10 @@ export interface PythonStatus {
   /** Code cells whose code this computer hadn't approved for the document when it was
    *  opened, restored or took a proposal (ADR-0038): they wait for Run. */
   unvetted: string[];
-  /** Python cells run in a sandbox here (macOS, Windows). */
+  /** Python and Rust cells run in a sandbox here (macOS, Windows, Linux with Landlock). Where
+   *  the system can't provide one, they don't run, and `sandboxError` says why (ADR-0040). */
   sandboxed: boolean;
+  sandboxError: string | null;
   hasPython: boolean;
   /** Rust is set up (ADR-0006); the document has Rust cells. */
   rustAvailable: boolean;

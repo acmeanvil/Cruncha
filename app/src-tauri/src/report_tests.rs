@@ -29,7 +29,7 @@ fn python_base() -> Option<PathBuf> {
     if std::env::var_os("CRUNCHA_TEST_NO_PYTHON").is_some() {
         return None;
     }
-    let base = cruncha_kernel_py::env::default_base()?;
+    let base = cruncha_kernel_py::env::test_base()?;
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
 /// Cruncha's Rust toolchain (`CRUNCHA_TEST_RUST_BASE`, as CI's Windows job sets, else the app's),

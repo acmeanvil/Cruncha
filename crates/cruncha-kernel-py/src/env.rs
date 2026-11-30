@@ -51,6 +51,25 @@ pub fn default_base() -> Option<PathBuf> {
     Some(app_data_dir()?.join("python"))
 }
 
+/// Tests: the Python base to use, `CRUNCHA_TEST_PYTHON_BASE` (CI's Linux job sets one up with
+/// `setup_env`), else the app's own.
+#[doc(hidden)]
+pub fn test_base() -> Option<PathBuf> {
+    std::env::var_os("CRUNCHA_TEST_PYTHON_BASE").map(PathBuf::from).or_else(default_base)
+}
+
+/// Tests: a test that can't run here (no Python environment, Rust toolchain or sandbox) says so
+/// and passes, unless `CRUNCHA_TEST_REQUIRE_CELLS` is set (CI's Linux job), where it fails: a
+/// test CI is meant to run never skips there silently.
+#[doc(hidden)]
+#[track_caller]
+pub fn test_skip(why: &str) {
+    if std::env::var_os("CRUNCHA_TEST_REQUIRE_CELLS").is_some() {
+        panic!("{why}, and CRUNCHA_TEST_REQUIRE_CELLS says this test must run here");
+    }
+    eprintln!("{why}; skipping");
+}
+
 /// Start `cmd` without a console window (Windows: a GUI app's console children each get
 /// one otherwise). Does nothing elsewhere.
 pub fn no_window(cmd: &mut Command) -> &mut Command {

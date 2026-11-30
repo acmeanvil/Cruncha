@@ -50,7 +50,7 @@ export async function invoke(cmd: string, args: any = {}): Promise<any> {
     case "document_settings": return { textSizes: null };
     case "cells": return d ? sorted(d) : [];
     case "results": return {};
-    case "python_status": return backend.python ?? { available: false, interpreter: null, trusted: true, unvetted: [], sandboxed: true, hasPython: false, rustAvailable: false, hasRust: false };
+    case "python_status": return backend.python ?? { available: false, interpreter: null, trusted: true, unvetted: [], sandboxed: true, sandboxError: null, hasPython: false, rustAvailable: false, hasRust: false };
     case "proposals": return [];
     case "commit": {
       // As the backend (Session::commit_seen): a save names its document and the version it

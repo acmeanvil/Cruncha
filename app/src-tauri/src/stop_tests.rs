@@ -20,7 +20,7 @@ use crate::session::{ChangeView, ResultsEvent, Session};
 const BOUND: Duration = Duration::from_secs(5);
 
 fn python_base() -> Option<PathBuf> {
-    let base = cruncha_kernel_py::env::default_base()?;
+    let base = cruncha_kernel_py::env::test_base()?;
     cruncha_kernel_py::env::ready(&base, crate::python::LOCK).map(|_| base)
 }
 fn rust_base() -> Option<PathBuf> {
@@ -122,7 +122,7 @@ async fn session(python: Option<PathBuf>, rust: Option<PathBuf>) -> (Session, Ev
 async fn a_cell_that_ignores_stop_is_killed_after_the_grace_period() {
     let _deadline = deadline("a_cell_that_ignores_stop_is_killed_after_the_grace_period", Duration::from_secs(180));
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let (mut s, ev, _dir) = session(Some(base), None).await;
@@ -190,7 +190,7 @@ async fn a_cell_that_ignores_stop_is_killed_after_the_grace_period() {
 async fn restart_and_close_return_whatever_a_cell_is_doing() {
     let _deadline = deadline("restart_and_close_return_whatever_a_cell_is_doing", Duration::from_secs(180));
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let (mut s, ev, _dir) = session(Some(base), None).await;
@@ -234,7 +234,7 @@ async fn restart_and_close_return_whatever_a_cell_is_doing() {
 async fn quit_returns_with_stuck_cells_in_two_documents() {
     let _deadline = deadline("quit_returns_with_stuck_cells_in_two_documents", Duration::from_secs(180));
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let (mut s, ev, dir) = session(Some(base), None).await;
@@ -260,7 +260,7 @@ async fn quit_returns_with_stuck_cells_in_two_documents() {
 async fn after_a_kill_upstream_values_are_recomputed_when_needed() {
     let _deadline = deadline("after_a_kill_upstream_values_are_recomputed_when_needed", Duration::from_secs(180));
     let Some(base) = python_base() else {
-        eprintln!("no Python environment; skipping");
+        cruncha_kernel_py::env::test_skip("no Python environment");
         return;
     };
     let (mut s, ev, _dir) = session(Some(base), None).await;
@@ -290,7 +290,7 @@ async fn after_a_kill_upstream_values_are_recomputed_when_needed() {
 async fn a_rust_cell_in_a_loop_stops_and_restart_returns() {
     let _deadline = deadline("a_rust_cell_in_a_loop_stops_and_restart_returns", Duration::from_secs(900));
     let Some(base) = rust_base() else {
-        eprintln!("no Rust toolchain; skipping");
+        cruncha_kernel_py::env::test_skip("no Rust toolchain");
         return;
     };
     let (mut s, ev, _dir) = session(None, Some(base)).await;

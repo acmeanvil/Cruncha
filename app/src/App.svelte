@@ -267,14 +267,10 @@
     return `${c.kind === "rust" ? "Rust" : "Python"}: ${first.length > 60 ? first.slice(0, 59) + "…" : first}`;
   };
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  /** What the sandbox does here, said truly per platform (UX-4). */
-  const sandboxNote = $derived(
-    python?.sandboxed
-      ? "Python and Rust cells run in a sandbox: they can't read your files, use the network or start other programs. They can still produce wrong numbers and use your computer's time."
-      : python?.hasPython
-        ? "Python cells run with your permissions, like any program."
-        : "Rust cells run sandboxed, but they can still use your computer's time.",
-  );
+  /** What the sandbox does (UX-4). Cells run only in one, on every platform (ADR-0040); a system
+   *  without one gets its own banner instead. */
+  const sandboxNote =
+    "Python and Rust cells run in a sandbox: they can't read your files, use the network or start other programs. They can still produce wrong numbers and use your computer's time.";
 
   /** ■ Stop was pressed and a cell may still be running: a cell that ignores it is killed
    *  after 3 s (ADR-0038, UX-5). */
@@ -904,7 +900,7 @@
             <button class="snap" onclick={act("Take snapshot", () => (modal = "snapshot"))} title="Mark this version as a known-good point">Take snapshot…</button>
           {/if}
         </div>
-        {#if python && (python.hasPython || python.hasRust) && selected.kind === "latest" && (setup || !python.trusted || python.unvetted.length > 0 || (python.hasPython && !python.available) || (python.hasRust && !python.rustAvailable) || notRunHere > 0)}
+        {#if python && (python.hasPython || python.hasRust) && selected.kind === "latest" && (setup || !python.sandboxed || !python.trusted || python.unvetted.length > 0 || (python.hasPython && !python.available) || (python.hasRust && !python.rustAvailable) || notRunHere > 0)}
           {#snippet codeList()}
             <ul class="code-list" aria-label="The code that would run">
               {#each listedCode as c (c.id)}
@@ -916,6 +912,9 @@
             {#if setup}
               <span class="spinner" aria-hidden="true"></span> {setup}
               <span class="muted small">This takes a minute or two the first time (about 500 MB).</span>
+            {:else if !python.sandboxed}
+              <!-- ADR-0040: cells run only in a sandbox; where there is none, none run. -->
+              <span><strong>Python and Rust cells can't run on this computer.</strong> {python.sandboxError ?? "This system has no sandbox for them."}</span>
             {:else if python.hasRust && !python.rustAvailable && !(python.hasPython && !python.available)}
               <span><strong>Rust cells need Cruncha's Rust toolchain.</strong> Cruncha installs its own Rust 1.99 with the WebAssembly target (about 650 MB, once for all documents); it doesn't touch any Rust you already have. Cells run sandboxed, with no access to files or the network.</span>
               <button class="primary" onclick={act("Set up Rust", setUpRust)}>Set up Rust</button>

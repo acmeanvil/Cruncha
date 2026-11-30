@@ -24,7 +24,7 @@ const step = async () => {
 };
 const bar = () => document.querySelector<HTMLElement>(".python-bar");
 const button = (label: string) => [...(bar()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b.textContent!.trim() === label);
-const status = (over: object) => ({ available: true, interpreter: "/py", trusted: false, unvetted: [], sandboxed: true, hasPython: true, rustAvailable: true, hasRust: true, ...over });
+const status = (over: object) => ({ available: true, interpreter: "/py", trusted: false, unvetted: [], sandboxed: true, sandboxError: null, hasPython: true, rustAvailable: true, hasRust: true, ...over });
 
 test("an untrusted document: the sandbox said truly, its code listed, two choices", async () => {
   backend.python = status({});
@@ -46,11 +46,24 @@ test("an untrusted document: the sandbox said truly, its code listed, two choice
   unmount(app);
 });
 
-test("without a sandbox (Linux for now) the banner says Python runs with the user's permissions", async () => {
-  backend.python = status({ sandboxed: false });
+test("without a sandbox (a Linux kernel without Landlock) the banner says cells can't run, and why, and offers no Run", async () => {
+  const why = "Landlock is built into this kernel but not turned on. Add `landlock` to the kernel's `lsm=` boot parameter";
+  backend.python = status({ sandboxed: false, sandboxError: why });
   const app = mount(App, { target: document.body });
   await step();
-  expect(bar()!.textContent).toContain("Python cells run with your permissions, like any program.");
+  expect(bar()!.textContent).toContain("Python and Rust cells can't run on this computer.");
+  expect(bar()!.textContent).toContain(why);
+  expect(bar()!.textContent).not.toContain("with your permissions");
+  expect(button("Run this time")).toBeFalsy();
+  expect(button("Always trust this document")).toBeFalsy();
+  unmount(app);
+});
+
+test("with a sandbox the trust banner says what it confines", async () => {
+  backend.python = status({});
+  const app = mount(App, { target: document.body });
+  await step();
+  expect(bar()!.textContent).toContain("they can't read your files, use the network or start other programs");
   unmount(app);
 });
 
