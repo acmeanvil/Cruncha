@@ -78,15 +78,20 @@ async fn a_cell_past_its_memory_limit_says_so_and_the_document_goes_on() {
     s.run_python(Some(vec!["HOG".into()])).await.unwrap();
     let (seen, r) = wait(&rx, "HOG", PyState::Error, 120);
     let r = r.unwrap_or_else(|| panic!("the cell wasn't stopped: {seen:?}"));
-    let err = r["HOG"].python.as_ref().unwrap().error.as_ref().expect("why");
-    assert!(err.message.contains("400 MB") && err.message.contains("memory"), "{err:?}");
+    let py = r["HOG"].python.as_ref().unwrap();
+    // The worker stopped, so the reason is the cell's note (as any lost worker's is).
+    let why = py.error.as_ref().map(|e| e.message.clone()).or_else(|| py.note.clone()).unwrap_or_default();
+    assert!(why.contains("400 MB") && why.contains("memory"), "{py:?}");
 
     // The document goes on: a cell reading A's value (held by the stopped worker) runs, and A
     // runs first in the new worker to give it.
     s.commit(vec![cell("B", "a2", "b = a * 2")], "add").await.unwrap();
     s.run_python(Some(vec!["B".into()])).await.unwrap();
     let (seen, r) = wait(&rx, "B", PyState::Done, 120);
-    let r = r.unwrap_or_else(|| panic!("the next cell didn't run: {seen:?}"));
+    let Some(r) = r else {
+        let now = s.results(&crate::session::At::default()).await.unwrap();
+        panic!("the next cell didn't run: {seen:?}; now A {:?}, B {:?}", now.get("A").map(|c| &c.python), now.get("B").map(|c| (&c.python, &c.error)));
+    };
     assert!(r["B"].values.iter().any(|v| v.name == "b" && v.tex == "42"), "{:?}", r["B"].values);
     s.close_all().await;
 }

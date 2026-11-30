@@ -894,6 +894,11 @@ impl Engine {
         self.starting = false;
     }
 
+    /// Whether a code cell is running now (its loop holds the worker).
+    pub fn is_running(&self) -> bool {
+        self.running.is_some()
+    }
+
     /// The running Python job waits while its worker starts.
     pub fn set_starting(&mut self, starting: bool) {
         self.starting = starting;

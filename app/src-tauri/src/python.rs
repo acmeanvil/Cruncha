@@ -190,6 +190,7 @@ impl Python {
     }
 
     /// The limits workers started from now on get (tests lower them).
+    #[cfg(test)]
     pub fn set_limits(&self, limits: cruncha_kernel_py::limits::Limits) {
         *self.limits.lock().unwrap() = limits;
     }
@@ -416,9 +417,13 @@ impl Python {
                 return;
             };
             self.touch();
+            // A Python cell whose worker is about to start shows as starting, not as running
+            // (a start can take seconds: the sandbox, the interpreter, the first imports).
+            let starting = job.kind == cruncha_store::CellKind::Python && slot.is_none();
             let results = {
                 let mut e = engine.lock().unwrap();
                 e.set_running(Some(&job));
+                e.set_starting(starting);
                 e.run(&cells)
             };
             notify(results);
@@ -466,17 +471,6 @@ impl Python {
                     return;
                 }
                 continue;
-            }
-            // A worker about to start shows as starting, not as the cell running (it can take
-            // seconds: the sandbox, the interpreter, a first import of the packages).
-            let starting = slot.is_none();
-            if starting {
-                let results = {
-                    let mut e = engine.lock().unwrap();
-                    e.set_starting(true);
-                    e.run(&cells)
-                };
-                notify(results);
             }
             let ensured = self.ensure(&self.runner, &mut slot).await;
             if starting {

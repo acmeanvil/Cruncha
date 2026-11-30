@@ -1506,7 +1506,12 @@ impl Session {
         let doc = self.doc()?;
         doc.engine.lock().unwrap().doc_version = doc.store.version();
         let run = crate::stored::evaluate(&doc.store, &doc.engine, &cells).await.map_err(err)?;
-        if !run.jobs.is_empty() {
+        // With a cell still running, a newer loop takes over even with nothing due yet: a cell
+        // queued behind the running one (an edit that reads its value) would otherwise wait
+        // until something else made the document evaluate, since the older loop runs the
+        // older cells (found by package 10's limit test).
+        let running = doc.engine.lock().unwrap().is_running();
+        if !run.jobs.is_empty() || running {
             let doc_id = doc.store.manifest().id.clone();
             let version = doc.store.version();
             let sink = self.on_results.clone();
