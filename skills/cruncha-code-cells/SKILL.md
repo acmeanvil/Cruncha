@@ -105,7 +105,7 @@ fig          # or fig.show(), or cruncha.show(fig, other_fig)
 
 ## Rust
 
-Rust cells (ADR-0006) work like Python cells. They are compiled to WebAssembly and run sandboxed in wasmtime, with no files, network or environment variables (a cell can read the time; sleeps end at ■ Stop). The compile is sandboxed too (ADR-0037): the compiler sees only the toolchain, the prelude and the cell, with no environment, so a cell can't take anything from the computer it is built on. A Rust cell may use at most 2 GB of memory; past that it fails with a `MemoryError` saying so. Its printed output is cut at 200 kB per stream, as a Python cell's is. On Linux Rust cells don't build yet: the build sandbox is being built (ADR-0040), and building unconfined is refused.
+Rust cells (ADR-0006) work like Python cells. They are compiled to WebAssembly and run sandboxed in wasmtime, with no files, network or environment variables (a cell can read the time; sleeps end at ■ Stop). The compile is sandboxed too (ADR-0037): the compiler sees only the toolchain, the prelude and the cell, with no environment, so a cell can't take anything from the computer it is built on. A Rust cell may use at most 2 GB of memory; past that it fails with a `MemoryError` saying so. Its printed output is cut at 200 kB per stream, as a Python cell's is. The build is confined on macOS, Windows and Linux; where it can't be (a Linux kernel without Landlock), Rust cells don't build and say why.
 
 ```rust
 // Reads L and w (calc quantities). Defines M and x.
