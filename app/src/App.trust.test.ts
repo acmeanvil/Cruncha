@@ -83,6 +83,75 @@ test("new or changed code is asked about before 'Run all here', which would run 
   unmount(app);
 });
 
+test("▶ Run code leaves new or changed code out and says so (ADR-0042 §2)", async () => {
+  backend.python = status({ trusted: true, unvetted: ["R1"] });
+  const app = mount(App, { target: document.body });
+  await step();
+  const runCode = [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent!.trim() === "▶ Run code")!;
+  expect(runCode.title).toContain("new or changed code waits for you to read it");
+  runCode.click();
+  await step();
+  // Run all: no ids. The backend leaves the unread cell out; it is still listed.
+  expect(backend.invoked.find((c) => c.cmd === "run_python")?.args.ids).toBeNull();
+  const text = bar()!.textContent!;
+  expect(text).toContain("1 code cell is new or changed and was not run: read it, then Run it.");
+  expect([...bar()!.querySelectorAll(".code-list button")].map((b) => b.textContent)).toEqual(["Rust: let y = 2.0;"]);
+  // The explicit Run after the list approves it, as before (ADR-0038).
+  backend.python = status({ trusted: true, unvetted: [] });
+  button("Run it")!.click();
+  await step();
+  expect(backend.invoked.filter((c) => c.cmd === "run_python").map((c) => c.args.ids)).toEqual([null, ["R1"]]);
+  expect(bar()).toBeNull();
+  unmount(app);
+});
+
+test("Settings: running new code is off, warned about as insecure, and asks before it turns on", async () => {
+  const { default: SettingsPage } = await import("./lib/SettingsPage.svelte");
+  backend.answer = (cmd) => (cmd === "agent_catalog" || cmd === "providers" ? [] : undefined);
+  const saved: any[] = [];
+  const page = mount(SettingsPage, {
+    target: document.body,
+    props: { prefs: { defaultRetention: { kind: "everything" } }, doc: null, section: "trusted", onclose: () => {}, onsaved: (p: any) => saved.push(p), onagentschange: () => {} },
+  });
+  await step();
+  const box = document.querySelector<HTMLInputElement>("#run-new-code")!;
+  expect(box.checked).toBe(false);
+  expect(box.closest("label")!.textContent).toContain("▶ Run code also runs new or changed code without asking");
+  const warning = document.querySelector(".run-new-warning")!.textContent!;
+  expect(warning).toContain("Insecure");
+  expect(warning).toContain("a changed copy of a trusted document runs whatever code it contains when you press Run code");
+  // Turning it on asks first; "Keep it off" leaves it off and saves nothing.
+  box.click();
+  flushSync();
+  expect(box.checked).toBe(false);
+  const dialog = () => document.querySelector<HTMLElement>(".confirm-run-new");
+  expect(dialog()!.textContent).toContain("will run code you haven't read");
+  const choose = (label: string) => [...dialog()!.querySelectorAll("button")].find((b) => b.textContent!.trim() === label)!.click();
+  choose("Keep it off");
+  flushSync();
+  expect(dialog()).toBeNull();
+  await new Promise((r) => setTimeout(r, 450));
+  await step();
+  expect(backend.invoked.filter((c) => c.cmd === "set_prefs")).toEqual([]);
+  // Confirmed: on, saved in this computer's preferences.
+  box.click();
+  flushSync();
+  choose("Turn it on");
+  flushSync();
+  expect(box.checked).toBe(true);
+  await new Promise((r) => setTimeout(r, 450));
+  await step();
+  expect(backend.invoked.filter((c) => c.cmd === "set_prefs").at(-1)?.args.prefs.runCodeRunsNewCode).toBe(true);
+  // Off again needs no confirmation.
+  box.click();
+  flushSync();
+  expect(dialog()).toBeNull();
+  await new Promise((r) => setTimeout(r, 450));
+  await step();
+  expect(backend.invoked.filter((c) => c.cmd === "set_prefs").at(-1)?.args.prefs.runCodeRunsNewCode).toBe(false);
+  unmount(page);
+});
+
 test("a trusted document whose code is all approved shows no banner", async () => {
   backend.python = status({ trusted: true });
   const app = mount(App, { target: document.body });

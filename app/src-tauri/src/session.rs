@@ -176,6 +176,11 @@ pub struct Prefs {
     /// set their own.
     #[serde(default)]
     pub numbers: crate::engine::NumberFormat,
+    /// Settings → Trusted documents (ADR-0042 §2): "Run code also runs new or changed code
+    /// without asking". Off by default: ▶ Run code runs only code this computer approved and
+    /// lists the rest. On this computer only: never read from a document, never set by an agent.
+    #[serde(default)]
+    pub run_code_runs_new_code: bool,
 }
 
 /// An image stored in a document (ADR-0031): what the editor puts in the new block.
@@ -1631,17 +1636,31 @@ impl Session {
         self.latest_results().await
     }
 
-    /// Run Python cells: these ids, or all of them. They run even if nothing changed.
+    /// Run code cells: these ids (Run on a cell, the banner's "Run it/them": that approves
+    /// their code), or all of them (▶ Run code, "Run all here"). They run even if nothing
+    /// changed. Run all leaves out the cells whose code is new or changed since the document
+    /// last ran here (`PythonStatus.unvetted`): it neither runs nor approves code the user
+    /// hasn't been shown, unless Settings say so (`Prefs::run_code_runs_new_code`, ADR-0042 §2).
     pub async fn run_python(
         &mut self,
         ids: Option<Vec<String>>,
     ) -> Result<HashMap<String, CellResult>> {
         let _op = crate::applog::Op::new("python", "run");
         let cells = self.cells(None).await?;
+        let skip: Vec<String> = if ids.is_none() && !self.prefs.run_code_runs_new_code {
+            self.doc()?.engine.lock().unwrap().unvetted(&cells)
+        } else {
+            Vec::new()
+        };
+        if !skip.is_empty() {
+            crate::applog::info("python", format!("run all: {} new or changed code cells not run", skip.len()));
+        }
         let chosen: Vec<&Cell> = cells
             .iter()
             .filter(|c| {
-                matches!(c.kind, CellKind::Python | CellKind::Rust) && ids.as_ref().is_none_or(|ids| ids.contains(&c.id))
+                matches!(c.kind, CellKind::Python | CellKind::Rust)
+                    && ids.as_ref().is_none_or(|ids| ids.contains(&c.id))
+                    && !skip.contains(&c.id)
             })
             .collect();
         let approved = {
@@ -2544,6 +2563,9 @@ impl Session {
             let bytes = serde_json::to_vec_pretty(&prefs).map_err(|e| e.to_string())?;
             fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
             fs::rename(&tmp, path).map_err(|e| e.to_string())?;
+        }
+        if prefs.run_code_runs_new_code != self.prefs.run_code_runs_new_code {
+            crate::applog::info("settings", format!("run_code_runs_new_code = {}", prefs.run_code_runs_new_code));
         }
         self.renditions.set_max_mb(prefs.images.cache_mb);
         // Open documents show numbers the new way at their next evaluation (ADR-0034).

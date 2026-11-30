@@ -244,6 +244,17 @@
       await refreshPython();
     });
 
+  /** The document whose ▶ Run code (or "Run all here") left out new or changed code. */
+  let runAllLeftOut = $state<string | null>(null);
+  /** ▶ Run code: every code cell this computer approved for the document. New or changed
+   *  code is left out and listed, unless Settings → Trusted documents says otherwise
+   *  (ADR-0042 §2; the backend decides, this only says what happened). */
+  const runAll = async () => {
+    await editor?.runPython();
+    await refreshPython();
+    runAllLeftOut = python?.unvetted.length ? (doc?.id ?? null) : null;
+  };
+
   /** The code cells the banner lists: every one in an untrusted document, else the new or
    *  changed ones (ADR-0038, UX-4). */
   const listedCode = $derived(
@@ -886,7 +897,7 @@
             </span>
             <span class="spacer"></span>
             {#if (python?.hasPython && python.available || python?.hasRust && python.rustAvailable) && python?.trusted}
-              <button onclick={act("Run code", () => editor?.runPython())} title="Run every code cell again">▶ Run code</button>
+              <button onclick={act("Run code", runAll)} title={prefs.runCodeRunsNewCode ? "Run every code cell again" : "Run every code cell this computer has approved again; new or changed code waits for you to read it"}>▶ Run code</button>
               <button onclick={act("Stop code", stopCode)} disabled={stopping} title="Stop the running cell (one that doesn't stop within 3 s has its Python worker restarted)">{stopping ? "Stopping…" : "■ Stop"}</button>
               <button onclick={act("Restart code", restartPython)} title="Restart the Python worker and recompute every Python value">↻ Restart</button>
             {/if}
@@ -919,7 +930,11 @@
             {:else if python.unvetted.length === 0}
               <!-- ADR-0032 AGENT-3: results stored in the document that this installation didn't compute. -->
               <span><strong>{notRunHere === 1 ? "One code cell shows a result" : `${notRunHere} code cells show results`} not computed on this computer.</strong> They were stored with the document; running them here checks them.</span>
-              <button class="primary" onclick={act("Run all here", () => editor?.runPython())}>Run all here</button>
+              <button class="primary" onclick={act("Run all here", runAll)}>Run all here</button>
+            {:else if runAllLeftOut === doc?.id}
+              <span><strong>{plural(listedCode.length, "code cell is", "code cells are")} new or changed and {listedCode.length === 1 ? "was" : "were"} not run: read {listedCode.length === 1 ? "it" : "them"}, then Run {listedCode.length === 1 ? "it" : "them"}.</strong> The rest of the document's code ran.</span>
+              <button class="primary" onclick={act("Run new code", runUnvetted)}>Run {listedCode.length === 1 ? "it" : "them"}</button>
+              {@render codeList()}
             {:else}
               <span><strong>{plural(listedCode.length, "code cell is", "code cells are")} new or changed since this document last ran on this computer.</strong> {listedCode.length === 1 ? "It waits" : "They wait"} for Run: read {listedCode.length === 1 ? "it" : "them"} first. The rest of the document runs as before.</span>
               <button class="primary" onclick={act("Run new code", runUnvetted)}>Run {listedCode.length === 1 ? "it" : "them"}</button>

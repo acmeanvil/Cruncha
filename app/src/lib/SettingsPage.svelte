@@ -33,6 +33,7 @@
     megabytes,
     type TextSizes,
   } from "./api";
+  import { logAction } from "./log";
   import ExternalAgents from "./ExternalAgents.svelte";
   import PruneConfirm from "./PruneConfirm.svelte";
   import RetentionControl from "./RetentionControl.svelte";
@@ -313,6 +314,15 @@
       confirm = null;
       status = "Saved";
     });
+
+  // ---- ▶ Run code and new or changed code (ADR-0042 §2): off by default; turning it on asks. ----
+
+  let confirmRunNew = $state(false);
+  function setRunNew(on: boolean) {
+    confirmRunNew = false;
+    logAction(`Settings: Run code runs new or changed code ${on ? "on" : "off"}`);
+    persist({ ...$state.snapshot(prefs), runCodeRunsNewCode: on });
+  }
 
   const forgetTrusted = (id: string) =>
     attempt(async () => {
@@ -673,6 +683,39 @@
             {/each}
           </ul>
         {/if}
+        <h3>New or changed code</h3>
+        <label class="check">
+          <input
+            type="checkbox"
+            id="run-new-code"
+            checked={prefs.runCodeRunsNewCode ?? false}
+            onchange={(e) => {
+              const box = e.currentTarget;
+              if (box.checked) {
+                box.checked = false; // on only after the confirmation
+                confirmRunNew = true;
+              } else {
+                setRunNew(false);
+              }
+            }}
+          />
+          ▶ Run code also runs new or changed code without asking
+        </label>
+        <p class="hint reach computer run-new-warning">
+          Insecure: off is the safe setting. With this on, ▶ Run code runs, and approves, any code cell this computer hasn't approved for the document,
+          so a changed copy of a trusted document runs whatever code it contains when you press Run code. With it off, new or changed code is listed
+          and runs only when you Run it after reading it.
+        </p>
+        {#if confirmRunNew}
+          <div class="confirm-run-new" role="alertdialog" aria-label="Turn on running new or changed code">
+            <p>
+              <strong>Run new or changed code without asking?</strong> ▶ Run code will run code you haven't read, including code someone else added
+              to a copy of a document you trust. Python and Rust cells are sandboxed, but they can still give wrong numbers and use your computer's time.
+            </p>
+            <button onclick={() => (confirmRunNew = false)}>Keep it off</button>
+            <button class="danger" onclick={() => setRunNew(true)}>Turn it on</button>
+          </div>
+        {/if}
       </section>
     </div>
   </div>
@@ -705,6 +748,8 @@
   label.outside { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
   .reach { padding: 4px 6px; border-radius: 4px; background: var(--sunken); color: var(--text); margin-bottom: 8px; }
   .reach.computer { background: var(--warn-bg); }
+  .confirm-run-new { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; background: var(--warn-bg); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .confirm-run-new p { margin: 0; flex-basis: 100%; }
   .list { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow: hidden; }
   .row { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-top: 1px solid var(--border); }
   .row:first-child { border-top: none; }

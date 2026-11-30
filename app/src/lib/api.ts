@@ -28,6 +28,9 @@ export interface Prefs {
   /** Ids of documents trusted to run Python (kept by the backend), and where each was last opened. */
   trusted?: string[];
   trustedPaths?: Record<string, string>;
+  /** Settings → Trusted documents (ADR-0042 §2): ▶ Run code also runs (and approves) new or
+   *  changed code without asking. Off by default; insecure when on. This computer only. */
+  runCodeRunsNewCode?: boolean;
   /** The open tabs (paths, in order) and the active one, reopened at launch (kept by the backend). */
   openTabs?: string[];
   activeTab?: string | null;
