@@ -76,6 +76,9 @@ const ALREADY_EXISTS: i32 = 0x8007_00B7_u32 as i32;
 /// `HRESULT_FROM_WIN32(ERROR_KEY_DELETED)`: a profile being created at the same moment.
 const KEY_DELETED: i32 = 0x8007_03FA_u32 as i32;
 
+/// `E_UNEXPECTED`: what creating a profile also answers while another process creates it.
+const UNEXPECTED: i32 = 0x8000_FFFF_u32 as i32;
+
 /// ALL APPLICATION PACKAGES: what every AppContainer may read (system files, Program Files).
 const ALL_APP_PACKAGES: &str = "S-1-15-2-1";
 
@@ -131,7 +134,7 @@ fn container_sid_of(container: &str, display: &str) -> Result<Sid, String> {
             // SAFETY: as above.
             hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
         }
-        if hr != KEY_DELETED {
+        if hr != KEY_DELETED && hr != UNEXPECTED {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(50 * (attempt + 1)));
@@ -345,7 +348,10 @@ pub fn split_memory(args: &[OsString]) -> Result<(Option<u64>, &[OsString]), Str
 fn run(args: &[OsString]) -> Result<u32, String> {
     let (memory, args) = split_memory(args)?;
     let python = PathBuf::from(args.first().ok_or("no interpreter given")?);
-    let sid = container_sid()?;
+    // [`prepare`] made the profile in the process that started this launcher. Creating it
+    // here too let launchers started together race in the registry: one failed with
+    // E_UNEXPECTED, another started its program before the profile's folder was there.
+    let sid = derived_sid(CONTAINER)?;
     // A venv's python.exe is a redirector with the real interpreter as its one child.
     let processes = if venv_home(&python).is_some() { 2 } else { 1 };
     run_in(&sid, processes, memory, args, None)
@@ -366,12 +372,17 @@ fn build_sid() -> Result<Sid, String> {
 /// [`prepare_build`] made sure the profile exists (so parallel builds don't all write the
 /// registry).
 fn derived_build_sid() -> Result<Sid, String> {
-    let name = wide(OsStr::new(BUILD_CONTAINER));
+    derived_sid(BUILD_CONTAINER)
+}
+
+/// An AppContainer's SID from its name alone, without creating or touching its profile.
+fn derived_sid(container: &str) -> Result<Sid, String> {
+    let name = wide(OsStr::new(container));
     let mut sid: PSID = null_mut();
     // SAFETY: a valid NUL-terminated name; the SID is returned in `sid`.
     let hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
     if hr < 0 || sid.is_null() {
-        return Err(format!("no AppContainer {BUILD_CONTAINER} (HRESULT {hr:#010x})"));
+        return Err(format!("no AppContainer {container} (HRESULT {hr:#010x})"));
     }
     Ok(Sid { ptr: sid, local: false })
 }
