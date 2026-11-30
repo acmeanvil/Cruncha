@@ -98,12 +98,6 @@ jobs:
           echo "CRUNCHA_TEST_PYTHON_BASE=$RUNNER_TEMP/cruncha/python" >> "$GITHUB_ENV"
           echo "CRUNCHA_TEST_RUST_BASE=$RUNNER_TEMP/cruncha/rust" >> "$GITHUB_ENV"
           echo "CRUNCHA_TEST_REQUIRE_CELLS=1" >> "$GITHUB_ENV"
-      - name: (temporary) the linker's start under strace
-        run: |
-          sudo apt-get install -y strace
-          cargo test -p cruncha-kernel-rs --test build_sandbox --no-run
-          strace -f -s 300 -e trace=execve,clone,clone3,vfork,fork,landlock_restrict_self -o "$RUNNER_TEMP/st" cargo test -p cruncha-kernel-rs --test build_sandbox the_linker_starts -- --nocapture || true
-          grep -E "execve|clone|EACCES|EPERM|ENOSYS" "$RUNNER_TEMP/st" | grep -v "target/debug" | tail -80
       - name: The sandbox's tests (escape probes, limits, the Rust build sandbox), with their output
         run: cargo test -p cruncha-kernel-py -p cruncha-kernel-rs --no-fail-fast -- --nocapture
       - run: cargo test --workspace --exclude cruncha-kernel-py --exclude cruncha-kernel-rs --no-fail-fast

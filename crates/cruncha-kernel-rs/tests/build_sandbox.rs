@@ -214,47 +214,19 @@ impl Guest for C {
 cruncha_prelude::bindings::export_cell!(C with_types_in cruncha_prelude::bindings);
 "#;
 
-/// Linux (ADR-0040): the toolchain's linker starts inside the build sandbox, as rustc starts it.
+/// Linux (ADR-0040): the toolchain's linker starts inside the build sandbox, by itself and from
+/// another program there (as rustc starts it, and it starts rust-lld).
 #[cfg(target_os = "linux")]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_linker_starts_in_the_build_sandbox() {
-    use cruncha_kernel_py::sandbox::{Rules, linux::elf_interpreter};
+    use cruncha_kernel_py::sandbox::Rules;
     let Some(tc) = support::toolchain() else { return };
     let sysroot = tc.toolchain_dir().unwrap();
-    let bin = sysroot.join("lib/rustlib/x86_64-unknown-linux-gnu/bin");
-    let linker = bin.join("wasm-component-ld");
-    let rustc = sysroot.join("bin/rustc");
-    println!("rustc {:?} loader {:?}", std::fs::canonicalize(&rustc), elf_interpreter(&rustc));
-    println!("linker {:?} loader {:?}", std::fs::canonicalize(&linker), elf_interpreter(&linker));
-    for e in std::fs::read_dir(&bin).unwrap().flatten() {
-        println!("  {:?} {:?}", e.path(), e.metadata().map(|m| std::os::unix::fs::PermissionsExt::mode(&m.permissions())));
-    }
+    let linker = std::fs::read_dir(sysroot.join("lib/rustlib")).unwrap().flatten().map(|e| e.path().join("bin/wasm-component-ld")).find(|p| p.is_file()).unwrap();
     let out = tempfile::tempdir().unwrap();
     let rules = Rules { read: vec![], exec: vec![sysroot.clone(), "/bin".into(), "/usr/bin".into()], write: vec![out.path().join("w")] };
-    // First hop: the linker is the program.
     let o = rules.command(&linker, None, &[]).unwrap().arg("--version").output().await.unwrap();
-    println!("first hop: {o:?}");
-    // Second hop: started by a program in the sandbox, as rustc starts it.
-    let o = rules.command(std::path::Path::new("/bin/sh"), None, &[]).unwrap().arg("-c").arg(format!("{} --version; echo rc=$?", linker.display())).output().await.unwrap();
-    println!("second hop: {o:?}");
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains("wasm-component-ld"), "{o:?}");
+    let o = rules.command(Path::new("/bin/sh"), None, &[]).unwrap().arg("-c").arg(format!("{} --version; echo rc=$?", linker.display())).output().await.unwrap();
     assert!(String::from_utf8_lossy(&o.stdout).contains("rc=0"), "{o:?}");
-    // By PATH, as rustc names it.
-    let path = format!("PATH={}:/usr/bin:/bin", bin.display());
-    let o = rules.command(std::path::Path::new("/usr/bin/env"), None, &[]).unwrap().args([path.as_str(), "wasm-component-ld", "--version"]).output().await.unwrap();
-    println!("env by PATH: {o:?}");
-    // rustc itself, linking a tiny module, with the linker by name and by path.
-    let src = out.path().join("src");
-    std::fs::create_dir_all(&src).unwrap();
-    std::fs::write(src.join("lib.rs"), "#[unsafe(no_mangle)] pub extern \"C\" fn f() -> i32 { 1 }\n").unwrap();
-    for linker_arg in [None, Some(format!("linker={}", linker.display()))] {
-        let rules = Rules { read: vec![src.clone()], exec: vec![sysroot.clone()], write: vec![out.path().join("o"), out.path().join("t")] };
-        let t = out.path().join("t");
-        let mut c = rules.command(&rustc, None, &[("TMPDIR", t.as_os_str())]).unwrap();
-        c.args(["--crate-type", "cdylib", "--target", "wasm32-wasip2", "--out-dir"]).arg(out.path().join("o")).arg(src.join("lib.rs"));
-        if let Some(l) = &linker_arg {
-            c.args(["-C", l]);
-        }
-        let o = c.output().await.unwrap();
-        println!("rustc ({linker_arg:?}): {} {}", o.status, String::from_utf8_lossy(&o.stderr).chars().take(1500).collect::<String>());
-    }
 }
