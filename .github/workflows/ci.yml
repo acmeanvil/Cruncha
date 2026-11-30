@@ -5,7 +5,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "windows*"]
+    branches: [main, "windows*", "linux*"]
   pull_request:
   workflow_dispatch:
 
@@ -41,6 +41,27 @@ jobs:
           for l in LICENSE-*-OFL.txt; do
             grep -q "SIL OPEN FONT LICENSE Version 1.1" "$l" && grep -q "Copyright" "$l" || { echo "$l isn't an OFL 1.1 notice"; exit 1; }
           done
+
+  # ADR-0040 (throwaway): what the Linux runner's kernel offers the sandbox.
+  linux-facts:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Kernel, LSMs, Landlock ABI, seccomp, user namespaces
+        run: |
+          set -x
+          uname -a
+          cat /etc/os-release | head -3
+          cat /sys/kernel/security/lsm; echo
+          cat /proc/cmdline
+          python3 -c "import ctypes, os; l = ctypes.CDLL(None, use_errno=True); r = l.syscall(444, None, 0, 1); print('landlock ABI', r, os.strerror(ctypes.get_errno()) if r < 0 else '')"
+          grep -i seccomp /proc/self/status
+          sysctl kernel.unprivileged_userns_clone kernel.apparmor_restrict_unprivileged_userns user.max_user_namespaces || true
+          unshare -Ur true && echo "userns: ok" || echo "userns: refused"
+          unshare -Urn sh -c 'echo inside; id' || true
+          unshare -Urm sh -c 'mount -t tmpfs none /mnt && echo mount-in-userns: ok' || echo "mount in userns: refused"
+          which bwrap || true
+          ls /lib64/ /lib/x86_64-linux-gnu/ld-linux* || true
+          nproc; free -m
 
   frontend:
     runs-on: ubuntu-24.04
