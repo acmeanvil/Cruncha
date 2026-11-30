@@ -305,6 +305,8 @@ Not packaged: PLAT-1 (Linux sandbox: its own ADR if Linux is to ship), ENG-8, EN
 
 **To check in the running app (package 15):** (1) a document with a stored result from another computer, trusted: the code bar offers "Run all here". (2) Make a save fail, paste a large screenshot, switch tab, "Stay here": the image appears; lose the edits instead: a message says it wasn't inserted. (3) ⌘S in an image caption: Saved, focus kept. (4) Drag an image to the top of a long document: the history says "edit image", not "edit N cells". (5) ⌘Q: the debug log shows "quit: the page acknowledged the request". (6) After quitting, `ls $TMPDIR | grep cruncha-worker` shows none from this session. (7) Units palette (⌘⇧U) lists atm, torr, cP, cSt, kpsi, Δ°C, Ω. (8) On Windows: log off with an edit pending; `icacls` on `agents\server.json` shows only the owner and SYSTEM.
 
+**To check in the running app (package 9):** (1) a copy of a trusted document with a cell added elsewhere: the banner lists that cell and nothing runs until "Run it". (2) Edit your own Python cell, Run, close and reopen: no banner. (3) A document from elsewhere: the banner has the sandbox sentence and the cell list; "Run this time" asks again next time, "Always trust" doesn't. (4) Run a cell with `import signal; signal.signal(signal.SIGINT, signal.SIG_IGN)` and then `while True: pass`, press ■ Stop: "Stopping…", and about 3 s later "Stopped: the cell didn't respond…". (5) The same cell, then ↻ Restart, ⌘W or ⌘Q: each returns at once. (6) A Rust cell sleeping 60 s, Stop: stops at once. (7) Settings → Trusted documents → Forget: the next open asks again.
+
 ## Options Considered
 
 ### Option A: One lead and two reviewers, by concern (chosen)
