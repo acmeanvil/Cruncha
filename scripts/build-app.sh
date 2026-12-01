@@ -4,7 +4,7 @@
 # Build the macOS app for testing: Cruncha.app and a .dmg, unsigned (ad-hoc), for this Mac's
 # architecture. Windows and Linux test packages are built on GitHub (.github/workflows/package.yml).
 #
-#   scripts/build-app.sh          # the .app and the .dmg
+#   scripts/build-app.sh          # the .app and a plain .dmg (the app and a link to /Applications)
 #   scripts/build-app.sh --app    # only the .app (quicker)
 #
 # This is a release build: the first one takes a long time (DataFusion, Typst, wasmtime), and it
@@ -15,9 +15,9 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-bundles="app,dmg"
+dmg=true
 if [ "${1:-}" = "--app" ]; then
-    bundles="app"
+    dmg=false
 elif [ $# -gt 0 ]; then
     echo "usage: scripts/build-app.sh [--app]" >&2
     exit 2
@@ -31,10 +31,31 @@ cd "$root/app"
 if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then
     npm ci
 fi
-npm run tauri build -- --bundles "$bundles"
+npm run tauri build -- --bundles app
 
 out="$root/target/release/bundle"
+app="$out/macos/Cruncha.app"
+[ -d "$app" ] || { echo "The build didn't produce $app." >&2; exit 1; }
+
+# The .dmg is made here with hdiutil, not by Tauri's bundler: that one lays the window out by
+# scripting Finder, which fails ("AppleEvent timed out") when Finder is busy or the terminal
+# isn't allowed to control it. This one is plain: the app and a link to /Applications.
+image=""
+if $dmg; then
+    version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$root/app/src-tauri/tauri.conf.json" | head -1)"
+    mkdir -p "$out/dmg"
+    image="$out/dmg/Cruncha_${version}_$(uname -m).dmg"
+    stage="$(mktemp -d "${TMPDIR:-/tmp}/cruncha-dmg.XXXXXX")"
+    trap 'rm -rf "$stage"' EXIT
+    cp -R "$app" "$stage/"
+    ln -s /Applications "$stage/Applications"
+    rm -f "$image"
+    hdiutil create -volname "Cruncha" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$image" >/dev/null
+    # What a failed run of Tauri's bundler left beside the app.
+    rm -f "$out"/macos/rw.*.Cruncha_*.dmg
+fi
+
 echo
 echo "Built:"
-ls -d "$out"/macos/*.app 2>/dev/null || true
-ls "$out"/dmg/*.dmg 2>/dev/null || true
+echo "$app"
+[ -z "$image" ] || echo "$image"
