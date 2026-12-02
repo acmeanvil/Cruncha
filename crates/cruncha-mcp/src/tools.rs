@@ -170,6 +170,10 @@ pub struct ProposeTemplateRequest {
     /// For a table template: the columns to insert, by their `var` names (e.g. ["d", "d_(k,max)"]);
     /// omit for all of them.
     pub columns: Option<Vec<String>>,
+    /// For a set of constants (e.g. `constants.codata2022`): the constants to insert, by the
+    /// names the set gives them (e.g. ["speed of light in vacuum", "Boltzmann constant"]) or
+    /// by their calc names (["c", "k_B"]).
+    pub constants: Option<Vec<String>>,
     /// Added to every name the template defines, for a second copy in one document: "bolt1"
     /// makes `S_y` into `S_(y,bolt1)` and `Sy` into `Sy_bolt1` (bound inputs and names in
     /// `rename` excepted).
@@ -577,6 +581,8 @@ impl<B: Backend> CrunchaTools<B> {
         matter with inputs, outputs, references and worked examples, then its cells, with the \
         outcome of its worked examples). Table templates hold a standard's size table (screws, \
         nuts, washers, bolt grades, disc springs, pipe): read one to see its rows and columns. \
+        A set of constants (`constants.codata2022`: the CODATA 2022 physical constants) lists \
+        each constant's name, calc name, value, uncertainty and unit. \
         Insert one with propose_template. Load the cruncha-templates skill for the format.")]
     async fn templates(&self, Parameters(req): Parameters<TemplatesRequest>) -> Result<CallToolResult, ErrorData> {
         if let Some(id) = req.id {
@@ -606,6 +612,9 @@ impl<B: Backend> CrunchaTools<B> {
             if t.table {
                 out.push_str("  table: insert a row with propose_template's `row`\n");
             }
+            if t.constants {
+                out.push_str("  constants: insert some with propose_template's `constants`\n");
+            }
             if !t.inputs.is_empty() || !t.outputs.is_empty() {
                 out.push_str(&format!("  inputs: {}; outputs: {}\n", t.inputs.join(", "), t.outputs.join(", ")));
             }
@@ -620,7 +629,10 @@ impl<B: Backend> CrunchaTools<B> {
         defines, the proposal is refused and lists the names: call again with `rename` (or \
         `bindings` for inputs), or with `suffix` to rename every name at once (`bolt2`). The reply has the new cells' IDs and the results the insert would \
         change. For a table template, give `row` (and optionally `columns`): the row's values \
-        arrive as named calcs, after a line citing the table.")]
+        arrive as named calcs, after a line citing the table. For a set of constants, give \
+        `constants`: each arrives as one calc (`c = 299792458 m/s`) described by its name, \
+        edition and uncertainty. A physical constant is never a built-in name: insert it, or \
+        the document's calcs can't read it.")]
     async fn propose_template(&self, Parameters(req): Parameters<ProposeTemplateRequest>) -> Result<CallToolResult, ErrorData> {
         let b = match self.on(req.document.as_deref()).await {
             Ok(b) => b,
@@ -634,6 +646,7 @@ impl<B: Backend> CrunchaTools<B> {
             message: req.message,
             row: req.row,
             columns: req.columns,
+            constants: req.constants,
             suffix: req.suffix,
         };
         match b.propose_template(insert).await {

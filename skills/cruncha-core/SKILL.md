@@ -32,7 +32,7 @@ Cruncha documents are engineering calculation packages: prose, calc cells, Pytho
 | `documents()` | The documents open in Cruncha (its tabs): ID, name, version, which is yours, which is showing, whether its code may run |
 | `propose_copy(from: {document, cell_ids}, document?, after?, rename?, message)` | Copy cells from one open document into another, as one proposal in the target |
 | `templates(query?, id?)` | Search the template libraries, or read one template (its file, validation and worked examples); see the `cruncha-templates` skill |
-| `propose_template(id, bindings?, rename?, after?, message, document?)` | Insert a template as one proposal, inputs bound to the document's values and clashing names renamed |
+| `propose_template(id, bindings?, rename?, after?, message, document?)` | Insert a template as one proposal, inputs bound to the document's values and clashing names renamed; with `constants`, physical constants (CODATA) as calcs: none is a built-in name |
 
 **Planned, not available:** `query_data` (a read-only query on a data frame) and a rollback proposal (see `cruncha-history`).
 - **Several documents** (ADR-0024): Cruncha can have several documents open in tabs. Every tool except `documents` takes an optional `document`: an ID or name (with or without `.cruncha`) from `documents()`. Without it, a tool acts on your own document: the tab your conversation started in, or the tab that's showing for agents outside Cruncha. A name that matches several open documents is refused; use the ID. You work only with documents the user opened: you can't open, create or close one. Say which document each result or proposal is in.

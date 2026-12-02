@@ -17,7 +17,7 @@ Prefer a template to writing the same calculation from scratch. It carries its r
 | --- | --- |
 | `templates(query?)` | Search both libraries. Every word must match a word in the title, summary, tags, category, id, or input and output names. Omit `query` to list them all. |
 | `templates(id)` | Read one template: its validation, the outcome of its worked examples, and the whole file |
-| `propose_template(id, bindings?, rename?, suffix?, after?, message, row?, columns?, document?)` | Insert a template into the document as one proposal; a table template needs `row` |
+| `propose_template(id, bindings?, rename?, suffix?, after?, message, row?, columns?, constants?, document?)` | Insert a template into the document as one proposal; a table template needs `row`, a set of constants needs `constants` |
 
 Before you propose a template, read it with `templates(id)`. Check four things:
 - what it assumes (the prose);
@@ -51,6 +51,20 @@ Example: "add a bolt check for the shear we already have":
 3. `read_doc`, to find the shear `V` and the cell to insert after.
 4. `propose_template(id: "structural.bolts.shearTension", bindings: {"V_u": "V"}, after: "<cell>", message: "Bolt check for the connection shear V; d_b, n_s, F_nv, F_nt and T_u left for you to fill in")`.
 5. If that's refused because the document already defines `ϕ`, call again with `rename: {"ϕ": "ϕ2"}`.
+
+## Constants (CODATA)
+
+**A physical constant is not a built-in name.** Only `π`, `e`, `j`, `true`, `false` and `ℏ` are. A calc that reads `c`, `G`, `R` or `k_B` without the document defining it is an error ("not found"), so insert the constant first. It arrives as an ordinary calc, with its value and source in the document (ADR-0043).
+
+- **The set:** `constants.codata2022`, the CODATA 2022 recommended values as NIST publishes them (353 constants). `templates(id: "constants.codata2022")` shows the file: `[constants]` has the `edition`, `notes` and `rows`. Each row has the `name` as NIST prints it, `var` (the calc name it inserts as), `value`, `uncertainty` (a standard uncertainty, or `exact`), `unit`, and `common` for the ones engineers reach for first.
+- **Inserting:** `propose_template(id: "constants.codata2022", constants: ["standard acceleration of gravity", "k_B"], after?, message)`. Name a constant as the set names it or by its `var`. Each arrives as one calc, in the order asked for:
+  - `g_n = 9.80665 m/s²`, described "Standard acceleration of gravity · CODATA 2022 · exact";
+  - `G = 6.67430e-11 m³/(kg·s²)`, described "Newtonian constant of gravitation · CODATA 2022 · standard uncertainty 0.00015e-11".
+- **Names to know:** `c`, `G`, `h`, `hbar` (the reduced Planck constant as a calc), `q_e` (the elementary charge; `e` is Euler's number), `k_B`, `N_A`, `R`, `F`, `σ_SB` (Stefan–Boltzmann; `σ` is left for stress), `g_n`, `p_atm`, `ε_0`, `μ_0`, `m_e`, `m_p`, `m_n`, `m_u`, `α`, `a_0`, `R_inf`.
+- **Clashes:** these are the letters engineering documents use for dimensions and properties (`c`, `h`, `G`, `R`, `F`). If the document defines one already, the proposal is refused and names it: call again with `rename: {"c": "c_light"}` (a new name ending in a number, like `c_0`, is refused for now). Read the document first, and never rename the document's own name.
+- **Exact values printed short:** an exact constant that isn't a finite decimal (`R`, `σ_SB`, `hbar`) is given to about 10 digits, and its description says "exact, shown to 10 digits".
+- **Don't type a constant from memory.** Insert it, and quote the description when you use the value. A value already in the document stays as inserted when a later CODATA edition arrives.
+- Not in the set: two rows of NIST's table whose units contain the speed of light (the natural unit of momentum in MeV/c, and G over ℏc).
 
 ## Table templates (standard parts)
 

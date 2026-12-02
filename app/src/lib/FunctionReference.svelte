@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The reference panel: functions, units (UnitReference), templates (TemplateLibrary) and
-     tables (TemplateLibrary of table templates only, ADR-0027).
+<!-- The reference panel: functions, units (UnitReference), templates (TemplateLibrary),
+     tables (TemplateLibrary of table templates only, ADR-0027) and constants (ConstantLibrary,
+     ADR-0043).
      The function reference: every built-in function, operator and constant of the calc language,
      searchable and by category, with a signature, what it does and a worked example (each
      example's result is checked by cruncha-eval's tests/reference.rs). Insert types it into the
@@ -13,6 +14,7 @@
   import { logAction } from "./log";
   import UnitReference from "./UnitReference.svelte";
   import TemplateLibrary from "./TemplateLibrary.svelte";
+  import ConstantLibrary from "./ConstantLibrary.svelte";
   import type { TemplateCell, TemplateDetail } from "./api";
 
   let {
@@ -30,7 +32,7 @@
     oninserttemplate: (t: TemplateDetail, suffix?: string) => Promise<void> | void;
     /** The editor's selected blocks, for Save as snippet. */
     selection: () => TemplateCell[];
-    tab?: "functions" | "units" | "templates" | "tables";
+    tab?: "functions" | "units" | "templates" | "tables" | "constants";
   } = $props();
 
   let reference = $state<FunctionReference | null>(null);
@@ -69,13 +71,14 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside class="ref" aria-label="Functions, units, templates and tables" onkeydown={(e) => e.key === "Escape" && onclose()}>
+<aside class="ref" aria-label="Functions, units, templates, tables and constants" onkeydown={(e) => e.key === "Escape" && onclose()}>
   <header>
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected={tab === "functions"} class:on={tab === "functions"} onmousedown={keep} onclick={() => (logAction("Reference tab: functions"), (tab = "functions"))}><i>ƒ</i>x Functions</button>
       <button role="tab" aria-selected={tab === "units"} class:on={tab === "units"} onmousedown={keep} onclick={() => (logAction("Reference tab: units"), (tab = "units"))}>Units</button>
       <button role="tab" aria-selected={tab === "templates"} class:on={tab === "templates"} onmousedown={keep} onclick={() => (logAction("Reference tab: templates"), (tab = "templates"))} title={keys("Templates and snippets (⌘⇧T)")}>Templates</button>
       <button role="tab" aria-selected={tab === "tables"} class:on={tab === "tables"} onmousedown={keep} onclick={() => (logAction("Reference tab: tables"), (tab = "tables"))} title={keys("Tables of standard parts (⌘⇧L)")}>Tables</button>
+      <button role="tab" aria-selected={tab === "constants"} class:on={tab === "constants"} onmousedown={keep} onclick={() => (logAction("Reference tab: constants"), (tab = "constants"))} title={keys("Physical constants (⌘⇧K)")}>Constants</button>
     </div>
     <span class="spacer"></span>
     <button class="x" aria-label="Close the function reference" onclick={onclose}>×</button>
@@ -86,6 +89,8 @@
     <TemplateLibrary {editable} oninsert={oninserttemplate} {selection} />
   {:else if tab === "tables"}
     <TemplateLibrary {editable} oninsert={oninserttemplate} {selection} tables />
+  {:else if tab === "constants"}
+    <ConstantLibrary {editable} oninsert={oninserttemplate} />
   {:else}
   <div class="tools">
     <input bind:this={search} type="search" placeholder="Find a function: sqrt, degrees, interpolate…" aria-label="Find a function" bind:value={query} />
@@ -138,7 +143,7 @@
   header { display: flex; align-items: center; padding: 4px 12px 0; border-bottom: 1px solid var(--border); }
   .tabs { display: flex; gap: 2px; }
   .tabs button {
-    border: none; background: none; border-radius: 0; padding: 6px 10px 5px; font-size: 13px; color: var(--muted);
+    border: none; background: none; border-radius: 0; padding: 6px 7px 5px; font-size: 13px; color: var(--muted);
     border-bottom: 2px solid transparent; margin-bottom: -1px;
   }
   .tabs button:hover { color: var(--text); }

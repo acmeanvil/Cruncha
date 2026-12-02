@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Physical constants (December 2026)
+
+- **A Constants tab** in the reference panel (the **Constants** button, or ⌘⇧K): the CODATA 2022 values of the physical constants, as NIST publishes them (353 of them). Search by name, symbol or unit, tick the ones you need and choose Insert.
+- **A constant is inserted as a calc,** for example `G = 6.67430e-11 m³/(kg·s²)`, described by its name, "CODATA 2022" and its standard uncertainty (or "exact"). The value is in your document: it prints in the report and doesn't change when a later edition is published.
+- **No new built-in names.** `c`, `h`, `G` or `R` still mean nothing until your document defines them, so a forgotten definition stays an error. If your document already uses a name, the insert asks for another.
+- The elementary charge is inserted as `q_e` and the reduced Planck constant as `hbar`, because `e` is Euler's number and `ℏ` is built in. The Stefan–Boltzmann constant is `σ_SB`.
+- **Unit values changed:** `eV` is now the SI's exact 1.602176634 × 10⁻¹⁹ J (it was a 1998 value, different in the 7th digit), and `Da`/`amu` the 2022 value (different in the 9th digit). The mole now counts the SI's exact 6.02214076 × 10²³ (it was a 2006 value, different in the 7th digit), which shows where a result goes between moles and single particles, such as `kg/mol` shown per `unit`. A result that used one of them changes by that much. New unit: `hartree`.
+- Agents insert constants the same way (`propose_template` with `constants`).
+- **History → Archive…** is now always shown. It used to be hidden until the document had a snapshot; now it is greyed out and says why (archiving moves out the saves before a snapshot).
+
 ## The design-review fixes (November 2026)
 
 A review of the whole app found places where Cruncha could give a wrong number, lose an edit or run code you hadn't seen. These changes fix them. Some of them change how a calc is read, so **existing documents may need one command** (below).

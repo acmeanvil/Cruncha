@@ -46,6 +46,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0040](0040-linux-sandbox.md) | The Linux sandbox: Landlock for files and a seccomp filter for the network, processes and the kernel's riskier calls, applied between fork and exec with everything prepared before; a kernel without them is an error that says how to turn Landlock on, never an unconfined run | Accepted |
 | [0041](0041-report-fonts-for-more-scripts.md) | Report fonts for scripts the built-in fonts lack: Noto Sans Thai and Noto Emoji bundled, Noto Sans CJK downloaded on first need (pinned, asked); new fonts only for characters the old ones lack; SVG text with the same fonts; fonts under the SIL OFL 1.1 | Accepted |
 | [0042](0042-function-calls-and-run-code.md) | A function call needs parentheses straight after the name (`sin(x)`, never `sin x`; the rewriter and "Make multiplication and function calls explicit" add them); ▶ Run code runs only code this computer has approved and lists new or changed code, unless a setting (off, warned as insecure) says otherwise (amends 0035, 0038) | Accepted |
+| [0043](0043-constants-library.md) | A constants library: the CODATA 2022 values (355) in a library file, looked up in a Constants tab and inserted as calcs with their source and uncertainty; no new built-in names | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

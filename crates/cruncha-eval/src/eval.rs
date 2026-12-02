@@ -530,6 +530,11 @@ pub(crate) fn eval_rpn(
             } else if var_name == "e" && scope.get("e").is_none() {
                 // Euler's number unless the document defines `e` (ADR-0022), like `j`.
                 stack.push(Operand::rational(Rational::e()));
+            } else if var_name == "ℏ" && scope.get("ℏ").is_none() {
+                // The reduced Planck constant (J·s). The lexer reads `ℏ` as a name, so the
+                // keyword arm below never saw it: it was "not found" until ADR-0043 item 7.
+                let e = if unit_aware { [2.0, 1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0] } else { ALL_ZEROS };
+                stack.push(Operand::new(V::R(Rational::hbar()), OUnit::expos(e), dt::RATIONAL));
             } else {
                 let Some(cell) = scope.get(var_name) else {
                     return ctx.not_found(var_name);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import type { TemplateSummary } from "./api";
-import { categoriesOf, filterRows, findTemplates, proseSummary, splitList } from "./templateRef";
+import { categoriesOf, filterRows, findConstants, findTemplates, proseSummary, splitList } from "./templateRef";
 
 const t = (over: Partial<TemplateSummary>): TemplateSummary => ({
   key: "builtin:x",
@@ -17,6 +17,7 @@ const t = (over: Partial<TemplateSummary>): TemplateSummary => ({
   outputs: [],
   hidden: false,
   isTable: false,
+  isConstants: false,
   error: null,
   ...over,
 });
@@ -75,5 +76,34 @@ describe("the Tables tab (ADR-0027)", () => {
     expect(categoriesOf(both, true)).toEqual(["AISC shapes", "Nuts"]);
     expect(findTemplates(both, "", null, "all", true).map((x) => x.key)).not.toContain("builtin:n");
     expect(categoriesOf(both)).not.toContain("Mechanical engineering");
+  });
+});
+
+describe("the Constants tab (ADR-0043)", () => {
+  const k = (name: string, v: string, unit = "", common = false) => ({ name, title: name[0].toUpperCase() + name.slice(1), var: v, unit, common });
+  const rows = [
+    k("Boltzmann constant", "k_B", "J/K", true),
+    k("electron mass", "m_e", "kg", true),
+    k("molar gas constant", "R", "J/(mol·K)", true),
+    k("Rydberg constant", "R_inf", "1/m", true),
+    k("speed of light in vacuum", "c", "m/s", true),
+    k("classical electron radius", "r_e", "m"),
+  ];
+  it("lists every constant in the set's order when nothing is searched", () => {
+    expect(findConstants(rows, " ")).toEqual(rows);
+  });
+  it("finds by words of the name, by calc name and by unit; an exact calc name comes first", () => {
+    expect(findConstants(rows, "electron").map((c) => c.var)).toEqual(["m_e", "r_e"]);
+    expect(findConstants(rows, "constant gas").map((c) => c.var)).toEqual(["R"]);
+    expect(findConstants(rows, "R").map((c) => c.var)[0]).toBe("R");
+    expect(findConstants(rows, "r").map((c) => c.var).slice(0, 2)).toEqual(["R", "R_inf"]);
+    expect(findConstants(rows, "m/s").map((c) => c.var)).toEqual(["c"]);
+    expect(findConstants(rows, "viscosity")).toEqual([]);
+  });
+  it("is left out of the Templates and Tables tabs", () => {
+    const set = t({ key: "builtin:k", id: "constants.codata2022", title: "CODATA 2022", isConstants: true, category: ["Constants"] });
+    expect(findTemplates([...all, set], "", null, "all", true)).not.toContain(set);
+    expect(findTemplates([...all, set], "", null, "all", true, true)).toEqual([]);
+    expect(categoriesOf([...all, set])).not.toContain("Constants");
   });
 });

@@ -48,8 +48,13 @@ const FACTORS: &[(&str, f64, &str)] = &[
     ("tonf", 8_896.443_230_521, "short ton-force, 8.896 443 E+03 N"),
     ("lb", 0.453_592_37, "4.535 924 E-01 kg (exact)"),
     ("slug", 14.593_902_937_2, "1.459 390 E+01 kg"),
-    ("Da", 1.660_539_066_60e-27, "dalton, SI Brochure Table 8: 1.660 539 066 60 E-27 kg"),
-    ("amu", 1.660_539_066_60e-27, "dalton, SI Brochure Table 8"),
+    // CODATA 2022 (ADR-0043): the atomic mass constant, the electron volt (exact), the Hartree energy.
+    ("Da", 1.660_539_068_92e-27, "dalton, CODATA 2022: 1.660 539 068 92 E-27 kg"),
+    ("amu", 1.660_539_068_92e-27, "dalton, CODATA 2022"),
+    ("eV", 1.602_176_634e-19, "electron volt, CODATA 2022: 1.602 176 634 E-19 J (exact)"),
+    ("electron volt", 1.602_176_634e-19, "CODATA 2022 (exact)"),
+    ("MeV", 1.602_176_634e-13, "CODATA 2022 (exact), with a prefix"),
+    ("hartree", 4.359_744_722_206_0e-18, "Hartree energy, CODATA 2022: 4.359 744 722 2060 E-18 J"),
     // Viscosity.
     ("cP", 0.001, "centipoise, 1.0 E-03 Pa·s"),
     ("centipoise", 0.001, "1.0 E-03 Pa·s"),
@@ -101,6 +106,32 @@ fn factors_agree_with_published_values_to_six_figures() {
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+/// ADR-0043: the units the constants library writes its values in hold the same adjustment
+/// (CODATA 2022) to every digit it prints. Six figures wouldn't tell 2022's dalton from 2018's,
+/// or the SI's electronvolt from the 1998 one Hurmet has.
+#[test]
+fn the_units_of_the_constants_library_are_codata_2022() {
+    for (name, want) in [
+        ("eV", 1.602_176_634e-19),
+        ("electron volt", 1.602_176_634e-19),
+        ("MeV", 1.602_176_634e-13),
+        ("GeV", 1.602_176_634e-10),
+        ("Da", 1.660_539_068_92e-27),
+        ("Dalton", 1.660_539_068_92e-27),
+        ("amu", 1.660_539_068_92e-27),
+        ("hartree", 4.359_744_722_206_0e-18),
+        // The Avogadro number, exact: the unit table counts a mole in entities.
+        ("mol", 6.022_140_76e23),
+        ("mole", 6.022_140_76e23),
+        ("katal", 6.022_140_76e23),
+    ] {
+        let (got, _) = si(name);
+        assert!(((got - want) / want).abs() < 1e-14, "{name}: {got:e}, CODATA 2022 {want:e}");
+    }
+    let energy = [2.0, 1.0, -2.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    assert_eq!(unit_from_name("hartree", &Currencies::new()).unwrap().expos, energy);
 }
 
 #[test]

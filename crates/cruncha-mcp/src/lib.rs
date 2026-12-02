@@ -261,6 +261,8 @@ pub struct TemplateInfo {
     pub outputs: Vec<String>,
     /// A table template (ADR-0027): a standard's size table; one row inserts as named values.
     pub table: bool,
+    /// A set of constants (ADR-0043): each constant inserts as a named calc.
+    pub constants: bool,
 }
 
 /// One template: its listing, its file and what validation found.
@@ -291,6 +293,9 @@ pub struct TemplateInsert {
     pub row: Option<String>,
     /// A table template's columns to insert (their names); `None`: all of them.
     pub columns: Option<Vec<String>>,
+    /// A set of constants' constants to insert (ADR-0043), by the source's names or their
+    /// calc names.
+    pub constants: Option<Vec<String>>,
     /// Added to every name the insert defines (`S_y` → `S_(y,bolt1)`), before `rename`.
     pub suffix: Option<String>,
 }

@@ -1465,6 +1465,12 @@ async fn template_row(key: String, row: String, columns: Option<Vec<String>>, s:
     s.lock("template_row").await.template_row(&key, &row, columns.as_deref())
 }
 
+/// A set of constants with the cells the named constants insert (ADR-0043 §1): one calc each.
+#[tauri::command]
+async fn template_constants(key: String, names: Vec<String>, s: State<'_, Shared>) -> Result<library::TemplateDetail> {
+    s.lock("template_constants").await.template_constants(&key, &names)
+}
+
 // ---------------------------------------------------------------------------------------
 // The debug log (ADR-0029)
 
@@ -1823,6 +1829,7 @@ pub fn run() {
             templates,
             template,
             template_row,
+            template_constants,
             log_write,
             log_records,
             log_file,

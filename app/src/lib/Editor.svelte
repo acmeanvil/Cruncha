@@ -65,6 +65,7 @@
     onunits,
     ontemplates,
     ontables,
+    onconstants,
     origin = null,
     docId = null,
     version = null,
@@ -93,6 +94,8 @@
     ontemplates?: () => void;
     /** Open the Tables tab: standard parts' size tables (ADR-0027). */
     ontables?: () => void;
+    /** Open the Constants tab (ADR-0043). */
+    onconstants?: () => void;
     /** The shown document version (`document:<id>@v<n>`): copied cells carry it (ADR-0024). */
     origin?: string | null;
     /** The document shown: saves and runs go to it, whichever tab is active (ADR-0024). */
@@ -1220,17 +1223,19 @@
 {/if}
 
 {#if editable}
-  <div class="tools" role="toolbar" aria-label="Insert" bind:this={toolsEl}>
-    <span class="small muted">Insert</span>
+  <!-- A grid: a label, then six equal columns. Row 1 inserts blocks; row 2 opens the reference
+       panel's tabs, and its last column holds the two move buttons. -->
+  <div class="tools" role="toolbar" aria-label="Insert and reference" bind:this={toolsEl}>
+    <span class="small muted label">Insert</span>
     <button onclick={() => (logAction("Insert text"), insert(newParagraph()))} title="Text paragraph">Text</button>
     <button onclick={() => (logAction("Insert heading"), insert(newHeading(2)))} title="Heading (type ## then space)">Heading</button>
     <button onclick={() => (logAction("Insert calc"), insert(newCalc()))} title={keys("Calculation (⌘E, or type = then space)")}>Calc</button>
     <button onclick={() => (logAction("Insert Python"), insert(newCode("python")))} title={keys("Python cell (⌘⌥P); not run yet")}>Python</button>
     <button onclick={() => (logAction("Insert image"), void chooseImages())} title={keys("Image from a file (⌘⇧I); or paste one, or drop files here")}>Image</button>
     <button onclick={() => (logAction("Insert page break"), run(insertPageBreak))} title={keys("Page break: the report starts a new page here (⌘⇧↵, or type \\pagebreak)")}>Page break</button>
+    <span class="small muted label">Reference</span>
     {#if onfunctions}
-      <span class="sep"></span>
-      <button onclick={onfunctions} title={keys("Functions, operators and constants (⌘⇧F)")}><i>ƒ</i>x Functions</button>
+      <button onclick={onfunctions} title={keys("Functions, operators and constants (⌘⇧F)")}>Functions</button>
     {/if}
     {#if onunits}
       <button onclick={onunits} title={keys("Units: lengths, forces, pressures… (⌘⇧U)")}>Units</button>
@@ -1241,9 +1246,13 @@
     {#if ontables}
       <button onclick={ontables} title={keys(`Tables of standard parts: screws, nuts, washers, bolt grades, pipe, shapes; insert a size's values (⌘⇧L)`)}>Tables</button>
     {/if}
-    <span class="sep"></span>
-    <button onclick={() => (logAction("Move block up"), run(moveBlock(-1)))} title={keys("Move block up (⌥↑)")} aria-label="Move block up">↑</button>
-    <button onclick={() => (logAction("Move block down"), run(moveBlock(1)))} title={keys("Move block down (⌥↓)")} aria-label="Move block down">↓</button>
+    {#if onconstants}
+      <button onclick={onconstants} title={keys("Physical constants (CODATA): insert one as a calc with its source and uncertainty (⌘⇧K)")}>Constants</button>
+    {/if}
+    <div class="move">
+      <button onclick={() => (logAction("Move block up"), run(moveBlock(-1)))} title={keys("Move block up (⌥↑)")} aria-label="Move block up">↑</button>
+      <button onclick={() => (logAction("Move block down"), run(moveBlock(1)))} title={keys("Move block down (⌥↓)")} aria-label="Move block down">↓</button>
+    </div>
   </div>
 {/if}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -1308,14 +1317,15 @@
   /* Sticky under the version bar (its height is --bar-h, set by App), spanning the page's
      padding so text never shows beside it. */
   .tools {
-    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    display: grid; grid-template-columns: auto repeat(6, minmax(0, 112px)); gap: 6px; align-items: center;
     position: sticky; top: var(--bar-h, 0px); z-index: 8;
     margin: calc(-1 * var(--pad-t, 28px)) calc(-1 * var(--pad-r, 64px)) 8px calc(-1 * var(--pad-l, 104px));
     padding: 10px var(--pad-r, 64px) 10px var(--pad-l, 104px);
     background: var(--panel); border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0;
   }
-  .tools button { padding: 3px 10px; font-size: 13px; }
-  .sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+  .tools button { padding: 3px 2px; font-size: 13px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tools .label { grid-column: 1; padding-right: 4px; }
+  .tools .move { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .editor :global(.ProseMirror) {
     outline: none; min-height: 50vh; font: var(--text-size, 15px)/1.6 var(--doc); padding: 4px 0 40vh;
     white-space: pre-wrap; word-wrap: break-word; color: var(--text);

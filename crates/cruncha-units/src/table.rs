@@ -13,6 +13,7 @@
 //! - the conventional mercury and water columns (mmHg, cmHg, inHg, mH₂O, cmH₂O, inH₂O, ftH₂O),
 //!   the gauge of psig and barg (one standard atmosphere), the dalton, the poundal and the
 //!   footlambert have their NIST SP 811 / SI Brochure values (ADR-0032, UNIT-2);
+//! - the electronvolt, the dalton and the mole (and the katal) have their CODATA 2022 values (ADR-0043);
 //! - Mscfd, MMscfd and Mscfh are volume rates, and the smoot a length (ADR-0032);
 //! - factors of π are given to the 50 digits of `Rational::pi`, not 15 (ADR-0032, UNIT-5).
 
@@ -55,8 +56,8 @@ pub(crate) static UNIT_TABLE: &[Row] = &[
     ("Chinese yuan", "1", "1", "0", "CNY", [0, 0, 0, 0, 0, 0, 0, 1]),
     ("Ci", "37000000000", "1", "0", "siSymbol", [0, 0, -1, 0, 0, 0, 0, 0]),
     ("Ckm", "100000", "1", "0", "siSymbol", [1, 0, 0, 0, 0, 0, 0, 0]),
-    ("Da", "1.6605390666e-27", "1", "0", "siSymbol", [0, 1, 0, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032)
-    ("Dalton", "1.6605390666e-27", "1", "0", "0", [0, 1, 0, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032)
+    ("Da", "1.66053906892e-27", "1", "0", "siSymbol", [0, 1, 0, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032; CODATA 2022, ADR-0043)
+    ("Dalton", "1.66053906892e-27", "1", "0", "0", [0, 1, 0, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032; CODATA 2022, ADR-0043)
     ("Didot point", "15.625", "41559", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
     ("EB", "9223372036854770000", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),
     ("EMU", "0.01", "360000", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
@@ -152,7 +153,7 @@ pub(crate) static UNIT_TABLE: &[Row] = &[
     ("amp", "1", "1", "0", "0", [0, 0, 0, 1, 0, 0, 0, 0]),
     ("ampere", "1", "1", "0", "siWord", [0, 0, 0, 1, 0, 0, 0, 0]),
     ("ampere turn", "1", "1", "0", "siWord", [0, 0, 0, 1, 0, 0, 0, 0]),  // corrected: Hurmet has temperature × luminous intensity (ADR-0022)
-    ("amu", "1.6605390666e-27", "1", "0", "0", [0, 1, 0, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032)
+    ("amu", "1.66053906892e-27", "1", "0", "0", [0, 1, 0, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032; CODATA 2022, ADR-0043)
     ("angstrom", "0.0000000001", "1", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
     ("angstrom star", "0.00000000010000015", "1", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
     ("apostilb", "1", "3.1415926535897932384626433832795028841971693993751", "0", "0", [-2, 0, 0, 0, 0, 0, 1, 0]),  // π to 50 digits (ADR-0032, UNIT-5)
@@ -231,10 +232,10 @@ pub(crate) static UNIT_TABLE: &[Row] = &[
     ("dscf", "0.028316846592", "1", "0", "0", [3, 0, 0, 0, 0, 0, 0, 0]),
     ("dyn", "0.00001", "1", "0", "0", [1, 1, -2, 0, 0, 0, 0, 0]),
     ("dyne", "0.00001", "1", "0", "0", [1, 1, -2, 0, 0, 0, 0, 0]),
-    ("eV", "1.602176462e-19", "1", "0", "siSymbol", [2, 1, -2, 0, 0, 0, 0, 0]),
+    ("eV", "1.602176634e-19", "1", "0", "siSymbol", [2, 1, -2, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.602176462e-19, CODATA 1998 (exact in the SI; ADR-0043)
     ("electric horsepower", "746", "1", "0", "0", [2, 1, -3, 0, 0, 0, 0, 0]),
     ("electrical horsepower", "746", "1", "0", "0", [2, 1, -3, 0, 0, 0, 0, 0]),
-    ("electron volt", "1.602176462e-19", "1", "0", "0", [2, 1, -2, 0, 0, 0, 0, 0]),
+    ("electron volt", "1.602176634e-19", "1", "0", "0", [2, 1, -2, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 1.602176462e-19, CODATA 1998 (exact in the SI; ADR-0043)
     ("erg", "0.0000001", "1", "0", "0", [2, 1, -2, 0, 0, 0, 0, 0]),
     ("euro", "1", "1", "0", "EUR", [0, 0, 0, 0, 0, 0, 0, 1]),
     ("exabyte", "9223372036854770000", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),
@@ -321,7 +322,7 @@ pub(crate) static UNIT_TABLE: &[Row] = &[
     ("kB", "8192", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),  // duplicate key in Hurmet's JSON: the last one wins
     ("kairi", "1852", "1", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
     ("kanal", "505.8570528", "1", "0", "0", [2, 0, 0, 0, 0, 0, 0, 0]),
-    ("katal", "6.02214179e+23", "1", "0", "siWord", [0, 0, -1, 0, 0, 1, 0, 0]),
+    ("katal", "6.02214076e+23", "1", "0", "siWord", [0, 0, -1, 0, 0, 1, 0, 0]),  // corrected: Hurmet has 6.02214179e+23, CODATA 2006 (exact in the SI; ADR-0043)
     ("kcal", "4186.8", "1", "0", "0", [2, 1, -2, 0, 0, 0, 0, 0]),
     ("kcmil", "5.06707479097497e-07", "1", "0", "0", [2, 0, 0, 0, 0, 0, 0, 0]),
     ("keg", "0.058673882652", "1", "0", "0", [3, 0, 0, 0, 0, 0, 0, 0]),
@@ -391,8 +392,8 @@ pub(crate) static UNIT_TABLE: &[Row] = &[
     ("minute", "60", "1", "0", "0", [0, 0, 1, 0, 0, 0, 0, 0]),
     ("mmHg", "133.322387415", "1", "0", "0", [-1, 1, -2, 0, 0, 0, 0, 0]),  // corrected: Hurmet has 133 (NIST SP 811: 1.333 224 E+02 Pa) (ADR-0032)
     ("moa", "3.1415926535897932384626433832795028841971693993751", "10800", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),  // π to 50 digits (ADR-0032, UNIT-5)
-    ("mol", "6.02214179e+23", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),
-    ("mole", "6.02214179e+23", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),
+    ("mol", "6.02214076e+23", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),  // corrected: Hurmet has 6.02214179e+23, CODATA 2006 (exact in the SI; ADR-0043)
+    ("mole", "6.02214076e+23", "1", "0", "0", [0, 0, 0, 0, 0, 1, 0, 0]),  // corrected: Hurmet has 6.02214179e+23, CODATA 2006 (exact in the SI; ADR-0043)
     ("mpg", "1609.344", "0.003785411784", "0", "0", [-2, 0, 0, 0, 0, 0, 0, 0]),
     ("mph", "0.44704", "1", "0", "0", [1, 0, -1, 0, 0, 0, 0, 0]),
     ("mt", "1000", "1", "0", "0", [0, 1, 0, 0, 0, 0, 0, 0]),

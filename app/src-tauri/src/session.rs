@@ -942,6 +942,11 @@ impl Session {
         self.library().row_detail(key, size, columns, &self.hidden_templates())
     }
 
+    /// A set of constants with the cells the named constants insert (ADR-0043 §1).
+    pub fn template_constants(&self, key: &str, names: &[String]) -> Result<crate::library::TemplateDetail> {
+        self.library().constants_detail(key, names, &self.hidden_templates())
+    }
+
     /// A template's file as it is.
     pub fn template_text(&self, key: &str) -> Result<String> {
         self.library().text(key)
@@ -963,6 +968,8 @@ impl Session {
     /// definition and read the document's name, `rename` renames other names, and any name
     /// still clashing with the document's is refused with suggestions. A table template
     /// (ADR-0027) inserts `row`'s values of `columns` (all when `None`) before its cells.
+    /// (The tests' form: agents call [`Session::template_edits_with`].)
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub async fn template_edits(
         &mut self,
@@ -974,8 +981,37 @@ impl Session {
         columns: Option<&[String]>,
         suffix: Option<&str>,
     ) -> Result<(crate::library::TemplateDetail, Vec<cruncha_mcp::Edit>)> {
+        self.template_edits_with(id, bindings, rename, after, row, columns, suffix, None).await
+    }
+
+    /// [`Session::template_edits`], or for a set of constants (ADR-0043) the calcs of
+    /// `constants` (by the source's names or their calc names).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn template_edits_with(
+        &mut self,
+        id: &str,
+        bindings: &BTreeMap<String, String>,
+        rename: &BTreeMap<String, String>,
+        after: Option<String>,
+        row: Option<&str>,
+        columns: Option<&[String]>,
+        suffix: Option<&str>,
+        constants: Option<&[String]>,
+    ) -> Result<(crate::library::TemplateDetail, Vec<cruncha_mcp::Edit>)> {
         let _op = crate::applog::Op::new("agent", format!("template {id} for a proposal{}", row.map(|r| format!(", row {r}")).unwrap_or_default()));
         let mut t = self.template_by_id(id)?;
+        match (&t.constants, constants) {
+            (Some(_), Some(_)) if row.is_some() || columns.is_some() => {
+                return Err(format!("{id} is a set of constants, so it takes no row or columns"));
+            }
+            (Some(_), Some(names)) => t = self.template_constants(&t.summary.key, names)?,
+            (Some(set), None) => {
+                let some: Vec<&str> = set.rows.iter().filter(|c| c.common).take(6).map(|c| c.name.as_str()).collect();
+                return Err(format!("{id} is a set of constants: give the constants to insert (e.g. {})", some.join(", ")));
+            }
+            (None, Some(_)) => return Err(format!("{id} isn't a set of constants, so it takes no constants")),
+            (None, None) => {}
+        }
         match (&t.table, row) {
             (Some(_), Some(size)) => t = self.template_row(&t.summary.key, size, columns)?,
             (Some(table), None) => {
@@ -3356,6 +3392,61 @@ mod tests {
         assert!(r[&s.id].error.is_none() && r[&s.id].text.contains("13"), "{:?}", r[&s.id]);
     }
 
+    /// ADR-0043: a constant is inserted as a calc (never a built-in name), through the
+    /// template path, so a name the document already has is refused until it is renamed.
+    #[tokio::test]
+    async fn an_agent_inserts_constants_as_calcs() {
+        use cruncha_mcp::Edit;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("beam.cruncha");
+        let mut session = Session::new(None);
+        session.create_sample(&path).await.unwrap();
+        let set = "constants.codata2022";
+        let none = BTreeMap::new();
+        let listed = session.templates().into_iter().find(|t| t.id == set).expect("the built-in set");
+        assert!(listed.is_constants && !listed.is_table);
+        let e = session.template_edits(set, &none, &none, None, None, None, None).await.unwrap_err();
+        assert!(e.contains("is a set of constants: give the constants") && e.contains("Boltzmann constant"), "{e}");
+        let bolts = "structural.bolts.shearTension";
+        let names = ["standard acceleration of gravity".to_owned(), "k_B".to_owned()];
+        assert!(
+            session.template_edits_with(bolts, &none, &none, None, None, None, None, Some(&names)).await.unwrap_err().contains("takes no constants")
+        );
+        let e = session.template_edits_with(set, &none, &none, None, Some("M8"), None, None, Some(&names)).await.unwrap_err();
+        assert!(e.contains("takes no row"), "{e}");
+        let e = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&["phlogiston".to_owned()])).await.unwrap_err();
+        assert!(e.contains("has no constant \"phlogiston\""), "{e}");
+
+        let (t, edits) = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&names)).await.unwrap();
+        assert_eq!(t.row.as_deref(), Some("standard acceleration of gravity; Boltzmann constant"));
+        let inserted: Vec<(String, Option<String>)> = edits
+            .iter()
+            .rev()
+            .map(|e| match e {
+                Edit::Insert { source, description, .. } => (source.clone(), description.clone()),
+                _ => unreachable!(),
+            })
+            .collect();
+        assert_eq!(inserted.len(), 2, "{inserted:?}");
+        assert_eq!(inserted[0].0, "g_n = 9.80665 m/s²");
+        assert_eq!(inserted[0].1.as_deref(), Some("Standard acceleration of gravity · CODATA 2022 · exact"));
+        assert_eq!(inserted[1].0, "k_B = 1.380649e-23 J/K");
+        let p = session.propose("ai:claude", None, "g and k", edits).await.unwrap();
+        session.accept_proposal(&p.id, false).await.unwrap();
+        let cells = session.cells(None).await.unwrap();
+        let r = session.results(&At::default()).await.unwrap();
+        let g = cells.iter().find(|c| c.defines.contains(&"g_n".to_string())).unwrap();
+        assert!(r[&g.id].error.is_none() && r[&g.id].text.contains("9.80665"), "{:?}", r[&g.id]);
+
+        // A second insert of the same constant clashes with the first until it is renamed.
+        let again = ["g_n".to_owned()];
+        let e = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&again)).await.unwrap_err();
+        assert!(e.contains("g_n"), "{e}");
+        let rename: BTreeMap<String, String> = [("g_n".to_owned(), "g_std".to_owned())].into();
+        let (_, edits) = session.template_edits_with(set, &none, &rename, None, None, None, None, Some(&again)).await.unwrap();
+        assert!(matches!(&edits[0], Edit::Insert { source, .. } if source == "g_std = 9.80665 m/s²"), "{edits:?}");
+    }
+
     #[tokio::test]
     async fn one_suffix_renames_every_name_of_a_second_insert() {
         use cruncha_mcp::Edit;
@@ -3404,7 +3495,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut session = Session::new(None);
         let none = BTreeMap::new();
-        let ids: Vec<String> = session.templates().into_iter().filter(|t| !t.is_table && t.error.is_none()).map(|t| t.id).collect();
+        let ids: Vec<String> = session.templates().into_iter().filter(|t| !t.is_table && !t.is_constants && t.error.is_none()).map(|t| t.id).collect();
         for (k, id) in ids.iter().enumerate() {
             if !(id.starts_with("structural.") || id == "mechanical.columns.eulerJohnson") {
                 continue;

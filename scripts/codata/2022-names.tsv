@@ -1,0 +1,357 @@
+# The calc name each CODATA 2022 constant inserts as (ADR-0043 §2): hand-written, NIST's table has none.
+# name<TAB>* (listed first in the palette) or -<TAB>the constant as NIST's table names it. Read by scripts/gen-constants.py.
+mratio_(α,e)	-	alpha particle-electron mass ratio
+m_α	-	alpha particle mass
+mc2_α	-	alpha particle mass energy equivalent
+mc2_(α,MeV)	-	alpha particle mass energy equivalent in MeV
+m_(α,u)	-	alpha particle mass in u
+M_α	-	alpha particle molar mass
+mratio_(α,p)	-	alpha particle-proton mass ratio
+Ar_α	-	alpha particle relative atomic mass
+r_α	-	alpha particle rms charge radius
+angstromStar	-	Angstrom star
+m_u	*	atomic mass constant
+mc2_u	-	atomic mass constant energy equivalent
+mc2_(u,MeV)	-	atomic mass constant energy equivalent in MeV
+equiv_(u,eV)	-	atomic mass unit-electron volt relationship
+equiv_(u,Eh)	-	atomic mass unit-hartree relationship
+equiv_(u,Hz)	-	atomic mass unit-hertz relationship
+equiv_(u,invm)	-	atomic mass unit-inverse meter relationship
+equiv_(u,J)	-	atomic mass unit-joule relationship
+equiv_(u,K)	-	atomic mass unit-kelvin relationship
+equiv_(u,kg)	-	atomic mass unit-kilogram relationship
+au_hyper1	-	atomic unit of 1st hyperpolarizability
+au_hyper2	-	atomic unit of 2nd hyperpolarizability
+au_action	-	atomic unit of action
+au_charge	-	atomic unit of charge
+au_chargeDensity	-	atomic unit of charge density
+au_current	-	atomic unit of current
+au_dipole	-	atomic unit of electric dipole mom.
+au_field	-	atomic unit of electric field
+au_fieldGradient	-	atomic unit of electric field gradient
+au_polarizability	-	atomic unit of electric polarizability
+au_potential	-	atomic unit of electric potential
+au_quadrupole	-	atomic unit of electric quadrupole mom.
+au_energy	-	atomic unit of energy
+au_force	-	atomic unit of force
+au_length	-	atomic unit of length
+au_magDipole	-	atomic unit of mag. dipole mom.
+au_fluxDensity	-	atomic unit of mag. flux density
+au_magnetizability	-	atomic unit of magnetizability
+au_mass	-	atomic unit of mass
+au_momentum	-	atomic unit of momentum
+au_permittivity	-	atomic unit of permittivity
+au_time	-	atomic unit of time
+au_velocity	-	atomic unit of velocity
+N_A	*	Avogadro constant
+μ_B	*	Bohr magneton
+μ_(B,eVT)	-	Bohr magneton in eV/T
+μ_(B,HzT)	-	Bohr magneton in Hz/T
+μ_(B,invmT)	-	Bohr magneton in inverse meter per tesla
+μ_(B,KT)	-	Bohr magneton in K/T
+a_0	*	Bohr radius
+k_B	*	Boltzmann constant
+k_(B,eVK)	-	Boltzmann constant in eV/K
+k_(B,HzK)	-	Boltzmann constant in Hz/K
+k_(B,invmK)	-	Boltzmann constant in inverse meter per kelvin
+Z_0	*	characteristic impedance of vacuum
+r_e	*	classical electron radius
+λ_C	*	Compton wavelength
+G_0	*	conductance quantum
+A_90	-	conventional value of ampere-90
+C_90	-	conventional value of coulomb-90
+F_90	-	conventional value of farad-90
+H_90	-	conventional value of henry-90
+KJ_90	-	conventional value of Josephson constant
+Ω_90	-	conventional value of ohm-90
+V_90	-	conventional value of volt-90
+RK_90	-	conventional value of von Klitzing constant
+W_90	-	conventional value of watt-90
+xu_Cu	-	Copper x unit
+μratio_(d,e)	-	deuteron-electron mag. mom. ratio
+mratio_(d,e)	-	deuteron-electron mass ratio
+gfactor_d	-	deuteron g factor
+μ_d	-	deuteron mag. mom.
+μ_(d,B)	-	deuteron mag. mom. to Bohr magneton ratio
+μ_(d,N)	-	deuteron mag. mom. to nuclear magneton ratio
+m_d	-	deuteron mass
+mc2_d	-	deuteron mass energy equivalent
+mc2_(d,MeV)	-	deuteron mass energy equivalent in MeV
+m_(d,u)	-	deuteron mass in u
+M_d	-	deuteron molar mass
+μratio_(d,n)	-	deuteron-neutron mag. mom. ratio
+μratio_(d,p)	-	deuteron-proton mag. mom. ratio
+mratio_(d,p)	-	deuteron-proton mass ratio
+Ar_d	-	deuteron relative atomic mass
+r_d	-	deuteron rms charge radius
+qm_e	-	electron charge to mass quotient
+μratio_(e,d)	-	electron-deuteron mag. mom. ratio
+mratio_(e,d)	-	electron-deuteron mass ratio
+gfactor_e	-	electron g factor
+γ_e	-	electron gyromag. ratio
+γbar_e	-	electron gyromag. ratio in MHz/T
+mratio_(e,h)	-	electron-helion mass ratio
+μ_e	-	electron mag. mom.
+a_e	-	electron mag. mom. anomaly
+μ_(e,B)	-	electron mag. mom. to Bohr magneton ratio
+μ_(e,N)	-	electron mag. mom. to nuclear magneton ratio
+m_e	*	electron mass
+mc2_e	-	electron mass energy equivalent
+mc2_(e,MeV)	-	electron mass energy equivalent in MeV
+m_(e,u)	-	electron mass in u
+M_e	-	electron molar mass
+μratio_(e,μ)	-	electron-muon mag. mom. ratio
+mratio_(e,μ)	-	electron-muon mass ratio
+μratio_(e,n)	-	electron-neutron mag. mom. ratio
+mratio_(e,n)	-	electron-neutron mass ratio
+μratio_(e,p)	-	electron-proton mag. mom. ratio
+mratio_(e,p)	-	electron-proton mass ratio
+Ar_e	-	electron relative atomic mass
+mratio_(e,τ)	-	electron-tau mass ratio
+mratio_(e,α)	-	electron to alpha particle mass ratio
+μratio_(e,hs)	-	electron to shielded helion mag. mom. ratio
+μratio_(e,ps)	-	electron to shielded proton mag. mom. ratio
+mratio_(e,t)	-	electron-triton mass ratio
+eV_J	*	electron volt
+equiv_(eV,u)	-	electron volt-atomic mass unit relationship
+equiv_(eV,Eh)	-	electron volt-hartree relationship
+equiv_(eV,Hz)	-	electron volt-hertz relationship
+equiv_(eV,invm)	-	electron volt-inverse meter relationship
+equiv_(eV,J)	-	electron volt-joule relationship
+equiv_(eV,K)	-	electron volt-kelvin relationship
+equiv_(eV,kg)	-	electron volt-kilogram relationship
+q_e	*	elementary charge
+qe_hbar	-	elementary charge over h-bar
+F	*	Faraday constant
+G_F	-	Fermi coupling constant
+α	*	fine-structure constant
+c_1	*	first radiation constant
+c_1L	-	first radiation constant for spectral radiance
+equiv_(Eh,u)	-	hartree-atomic mass unit relationship
+equiv_(Eh,eV)	-	hartree-electron volt relationship
+E_h	*	Hartree energy
+E_(h,eV)	-	Hartree energy in eV
+equiv_(Eh,Hz)	-	hartree-hertz relationship
+equiv_(Eh,invm)	-	hartree-inverse meter relationship
+equiv_(Eh,J)	-	hartree-joule relationship
+equiv_(Eh,K)	-	hartree-kelvin relationship
+equiv_(Eh,kg)	-	hartree-kilogram relationship
+mratio_(h,e)	-	helion-electron mass ratio
+gfactor_h	-	helion g factor
+μ_h	-	helion mag. mom.
+μ_(h,B)	-	helion mag. mom. to Bohr magneton ratio
+μ_(h,N)	-	helion mag. mom. to nuclear magneton ratio
+m_h	-	helion mass
+mc2_h	-	helion mass energy equivalent
+mc2_(h,MeV)	-	helion mass energy equivalent in MeV
+m_(h,u)	-	helion mass in u
+M_h	-	helion molar mass
+mratio_(h,p)	-	helion-proton mass ratio
+Ar_h	-	helion relative atomic mass
+σ_h	-	helion shielding shift
+equiv_(Hz,u)	-	hertz-atomic mass unit relationship
+equiv_(Hz,eV)	-	hertz-electron volt relationship
+equiv_(Hz,Eh)	-	hertz-hartree relationship
+equiv_(Hz,invm)	-	hertz-inverse meter relationship
+equiv_(Hz,J)	-	hertz-joule relationship
+equiv_(Hz,K)	-	hertz-kelvin relationship
+equiv_(Hz,kg)	-	hertz-kilogram relationship
+Δν_Cs	*	hyperfine transition frequency of Cs-133
+αinv	-	inverse fine-structure constant
+equiv_(invm,u)	-	inverse meter-atomic mass unit relationship
+equiv_(invm,eV)	-	inverse meter-electron volt relationship
+equiv_(invm,Eh)	-	inverse meter-hartree relationship
+equiv_(invm,Hz)	-	inverse meter-hertz relationship
+equiv_(invm,J)	-	inverse meter-joule relationship
+equiv_(invm,K)	-	inverse meter-kelvin relationship
+equiv_(invm,kg)	-	inverse meter-kilogram relationship
+Ginv_0	-	inverse of conductance quantum
+K_J	*	Josephson constant
+equiv_(J,u)	-	joule-atomic mass unit relationship
+equiv_(J,eV)	-	joule-electron volt relationship
+equiv_(J,Eh)	-	joule-hartree relationship
+equiv_(J,Hz)	-	joule-hertz relationship
+equiv_(J,invm)	-	joule-inverse meter relationship
+equiv_(J,K)	-	joule-kelvin relationship
+equiv_(J,kg)	-	joule-kilogram relationship
+equiv_(K,u)	-	kelvin-atomic mass unit relationship
+equiv_(K,eV)	-	kelvin-electron volt relationship
+equiv_(K,Eh)	-	kelvin-hartree relationship
+equiv_(K,Hz)	-	kelvin-hertz relationship
+equiv_(K,invm)	-	kelvin-inverse meter relationship
+equiv_(K,J)	-	kelvin-joule relationship
+equiv_(K,kg)	-	kelvin-kilogram relationship
+equiv_(kg,u)	-	kilogram-atomic mass unit relationship
+equiv_(kg,eV)	-	kilogram-electron volt relationship
+equiv_(kg,Eh)	-	kilogram-hartree relationship
+equiv_(kg,Hz)	-	kilogram-hertz relationship
+equiv_(kg,invm)	-	kilogram-inverse meter relationship
+equiv_(kg,J)	-	kilogram-joule relationship
+equiv_(kg,K)	-	kilogram-kelvin relationship
+a_Si	-	lattice parameter of silicon
+d_220	-	lattice spacing of ideal Si (220)
+n_(0,100kPa)	-	Loschmidt constant (273.15 K, 100 kPa)
+n_(0,atm)	-	Loschmidt constant (273.15 K, 101.325 kPa)
+K_cd	*	luminous efficacy
+Φ_0	*	mag. flux quantum
+R	*	molar gas constant
+M_u	*	molar mass constant
+M_C12	-	molar mass of carbon-12
+N_Ah	-	molar Planck constant
+V_(m,100kPa)	*	molar volume of ideal gas (273.15 K, 100 kPa)
+V_(m,atm)	*	molar volume of ideal gas (273.15 K, 101.325 kPa)
+Vm_Si	-	molar volume of silicon
+xu_Mo	-	Molybdenum x unit
+λ_μ	-	muon Compton wavelength
+mratio_(μ,e)	-	muon-electron mass ratio
+gfactor_μ	-	muon g factor
+μ_μ	-	muon mag. mom.
+a_μ	-	muon mag. mom. anomaly
+μ_(μ,B)	-	muon mag. mom. to Bohr magneton ratio
+μ_(μ,N)	-	muon mag. mom. to nuclear magneton ratio
+m_μ	-	muon mass
+mc2_μ	-	muon mass energy equivalent
+mc2_(μ,MeV)	-	muon mass energy equivalent in MeV
+m_(μ,u)	-	muon mass in u
+M_μ	-	muon molar mass
+mratio_(μ,n)	-	muon-neutron mass ratio
+μratio_(μ,p)	-	muon-proton mag. mom. ratio
+mratio_(μ,p)	-	muon-proton mass ratio
+mratio_(μ,τ)	-	muon-tau mass ratio
+nu_action	-	natural unit of action
+nu_(action,eVs)	-	natural unit of action in eV s
+nu_energy	-	natural unit of energy
+nu_(energy,MeV)	-	natural unit of energy in MeV
+nu_length	-	natural unit of length
+nu_mass	-	natural unit of mass
+nu_momentum	-	natural unit of momentum
+nu_(momentum,MeVc)	-	natural unit of momentum in MeV/c
+nu_time	-	natural unit of time
+nu_velocity	-	natural unit of velocity
+λ_n	-	neutron Compton wavelength
+μratio_(n,e)	-	neutron-electron mag. mom. ratio
+mratio_(n,e)	-	neutron-electron mass ratio
+gfactor_n	-	neutron g factor
+γ_n	-	neutron gyromag. ratio
+γbar_n	-	neutron gyromag. ratio in MHz/T
+μ_n	-	neutron mag. mom.
+μ_(n,B)	-	neutron mag. mom. to Bohr magneton ratio
+μ_(n,N)	-	neutron mag. mom. to nuclear magneton ratio
+m_n	*	neutron mass
+mc2_n	-	neutron mass energy equivalent
+mc2_(n,MeV)	-	neutron mass energy equivalent in MeV
+m_(n,u)	-	neutron mass in u
+M_n	-	neutron molar mass
+mratio_(n,μ)	-	neutron-muon mass ratio
+μratio_(n,p)	-	neutron-proton mag. mom. ratio
+Δm_np	-	neutron-proton mass difference
+Δmc2_np	-	neutron-proton mass difference energy equivalent
+Δmc2_(np,MeV)	-	neutron-proton mass difference energy equivalent in MeV
+Δm_(np,u)	-	neutron-proton mass difference in u
+mratio_(n,p)	-	neutron-proton mass ratio
+Ar_n	-	neutron relative atomic mass
+mratio_(n,τ)	-	neutron-tau mass ratio
+μratio_(n,ps)	-	neutron to shielded proton mag. mom. ratio
+G	*	Newtonian constant of gravitation
+G_hbarc	-	Newtonian constant of gravitation over h-bar c
+μ_N	*	nuclear magneton
+μ_(N,eVT)	-	nuclear magneton in eV/T
+μ_(N,invmT)	-	nuclear magneton in inverse meter per tesla
+μ_(N,KT)	-	nuclear magneton in K/T
+μ_(N,MHzT)	-	nuclear magneton in MHz/T
+h	*	Planck constant
+h_eVHz	-	Planck constant in eV/Hz
+l_P	-	Planck length
+m_P	-	Planck mass
+mc2_(P,GeV)	-	Planck mass energy equivalent in GeV
+T_P	-	Planck temperature
+t_P	-	Planck time
+qm_p	-	proton charge to mass quotient
+λ_p	-	proton Compton wavelength
+mratio_(p,e)	-	proton-electron mass ratio
+gfactor_p	-	proton g factor
+γ_p	-	proton gyromag. ratio
+γbar_p	-	proton gyromag. ratio in MHz/T
+μ_p	-	proton mag. mom.
+μ_(p,B)	-	proton mag. mom. to Bohr magneton ratio
+μ_(p,N)	-	proton mag. mom. to nuclear magneton ratio
+σ_ps	-	proton mag. shielding correction
+m_p	*	proton mass
+mc2_p	-	proton mass energy equivalent
+mc2_(p,MeV)	-	proton mass energy equivalent in MeV
+m_(p,u)	-	proton mass in u
+M_p	-	proton molar mass
+mratio_(p,μ)	-	proton-muon mass ratio
+μratio_(p,n)	-	proton-neutron mag. mom. ratio
+mratio_(p,n)	-	proton-neutron mass ratio
+Ar_p	-	proton relative atomic mass
+r_p	-	proton rms charge radius
+mratio_(p,τ)	-	proton-tau mass ratio
+qcirc	-	quantum of circulation
+qcirc_2	-	quantum of circulation times 2
+λbar_C	-	reduced Compton wavelength
+λbar_μ	-	reduced muon Compton wavelength
+λbar_n	-	reduced neutron Compton wavelength
+hbar	*	reduced Planck constant
+hbar_eVs	-	reduced Planck constant in eV s
+hbarc_MeVfm	-	reduced Planck constant times c in MeV fm
+λbar_p	-	reduced proton Compton wavelength
+λbar_τ	-	reduced tau Compton wavelength
+R_inf	*	Rydberg constant
+R_(inf,Hz)	-	Rydberg constant times c in Hz
+R_(inf,eV)	-	Rydberg constant times hc in eV
+R_(inf,J)	-	Rydberg constant times hc in J
+S_(0,100kPa)	-	Sackur-Tetrode constant (1 K, 100 kPa)
+S_(0,atm)	-	Sackur-Tetrode constant (1 K, 101.325 kPa)
+c_2	*	second radiation constant
+γ_hs	-	shielded helion gyromag. ratio
+γbar_hs	-	shielded helion gyromag. ratio in MHz/T
+μ_hs	-	shielded helion mag. mom.
+μ_(hs,B)	-	shielded helion mag. mom. to Bohr magneton ratio
+μ_(hs,N)	-	shielded helion mag. mom. to nuclear magneton ratio
+μratio_(hs,p)	-	shielded helion to proton mag. mom. ratio
+μratio_(hs,ps)	-	shielded helion to shielded proton mag. mom. ratio
+γ_ps	-	shielded proton gyromag. ratio
+γbar_ps	-	shielded proton gyromag. ratio in MHz/T
+μ_ps	-	shielded proton mag. mom.
+μ_(ps,B)	-	shielded proton mag. mom. to Bohr magneton ratio
+μ_(ps,N)	-	shielded proton mag. mom. to nuclear magneton ratio
+σ_dp	-	shielding difference of d and p in HD
+σ_tp	-	shielding difference of t and p in HT
+c	*	speed of light in vacuum
+g_n	*	standard acceleration of gravity
+p_atm	*	standard atmosphere
+p_ss	*	standard-state pressure
+σ_SB	*	Stefan-Boltzmann constant
+λ_τ	-	tau Compton wavelength
+mratio_(τ,e)	-	tau-electron mass ratio
+mc2_(τ,MeV)	-	tau energy equivalent
+m_τ	-	tau mass
+mc2_τ	-	tau mass energy equivalent
+m_(τ,u)	-	tau mass in u
+M_τ	-	tau molar mass
+mratio_(τ,μ)	-	tau-muon mass ratio
+mratio_(τ,n)	-	tau-neutron mass ratio
+mratio_(τ,p)	-	tau-proton mass ratio
+σ_e	*	Thomson cross section
+mratio_(t,e)	-	triton-electron mass ratio
+gfactor_t	-	triton g factor
+μ_t	-	triton mag. mom.
+μ_(t,B)	-	triton mag. mom. to Bohr magneton ratio
+μ_(t,N)	-	triton mag. mom. to nuclear magneton ratio
+m_t	-	triton mass
+mc2_t	-	triton mass energy equivalent
+mc2_(t,MeV)	-	triton mass energy equivalent in MeV
+m_(t,u)	-	triton mass in u
+M_t	-	triton molar mass
+mratio_(t,p)	-	triton-proton mass ratio
+Ar_t	-	triton relative atomic mass
+μratio_(t,p)	-	triton to proton mag. mom. ratio
+amu	-	unified atomic mass unit
+ε_0	*	vacuum electric permittivity
+μ_0	*	vacuum mag. permeability
+R_K	*	von Klitzing constant
+sin2θ_W	-	weak mixing angle
+b_ν	*	Wien frequency displacement law constant
+b_λ	*	Wien wavelength displacement law constant
+mratio_(W,Z)	-	W to Z mass ratio

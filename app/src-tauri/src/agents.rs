@@ -136,6 +136,7 @@ fn template_info(t: crate::library::TemplateSummary) -> TemplateInfo {
         inputs: t.inputs,
         outputs: t.outputs,
         table: t.is_table,
+        constants: t.is_constants,
     }
 }
 
@@ -554,7 +555,16 @@ impl Backend for AppBackend {
             return Err("no document is open in Cruncha".into());
         }
         let (t, edits) = s
-            .template_edits(&insert.id, &insert.bindings, &insert.rename, insert.after, insert.row.as_deref(), insert.columns.as_deref(), insert.suffix.as_deref())
+            .template_edits_with(
+                &insert.id,
+                &insert.bindings,
+                &insert.rename,
+                insert.after,
+                insert.row.as_deref(),
+                insert.columns.as_deref(),
+                insert.suffix.as_deref(),
+                insert.constants.as_deref(),
+            )
             .await?;
         // Agents don't add images (ADR-0031 §9), a template's included.
         if t.cells.iter().any(|c| c.kind == "prose" && !cruncha_prose::assets(&cruncha_prose::parse_json(&c.source)).is_empty()) {

@@ -112,6 +112,15 @@ fn trace_char_and_e() {
     assert_eq!(calc(&["e = 0.5", "a = 2 × e = ?"]), "1");
 }
 
+/// ADR-0043 item 7: `ℏ` is the reduced Planck constant (it was "not found": the lexer reads
+/// it as a name), in J·s. A calc can't define `ℏ`: it is one of the names `prepare` keeps.
+#[test]
+fn hbar_is_the_reduced_planck_constant() {
+    assert_eq!(calc(&["a = ℏ = ?? J·s"]), "1.05457181700000e-34 J·s");
+    // A 500 THz photon: h f = 2π ℏ f = 2.0678 eV.
+    assert_eq!(calc(&["E = ℏ × (2 × π × 5e14 'Hz') = ?? eV"]), "2.06783384719493 eV");
+}
+
 /// Unit names Hurmet couldn't read, and units whose dimensions it had wrong (ADR-0022).
 #[test]
 fn unit_names_and_dimensions() {

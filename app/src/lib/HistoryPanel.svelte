@@ -124,8 +124,13 @@
     {#if onsnapshot}
       <button class="take" onclick={onsnapshot} title="Mark the latest version as a known-good point">+ Snapshot</button>
     {/if}
-    {#if onarchived && groups.length > 1}
-      <button class="take" class:on={archiving} onclick={startArchiving} title="Move the oldest snapshots and their saves out of this list to free space">Archive…</button>
+    {#if onarchived}
+      <!-- Always shown, so it can be found: archiving cuts at a snapshot (ADR-0023), so
+           without one older than the group being worked in there is nothing to archive. -->
+      <button class="take" class:on={archiving} onclick={startArchiving} disabled={groups.length < 2}
+        title={groups.length < 2
+          ? "Nothing to archive yet: archiving moves out the saves before a snapshot. Take a snapshot, keep working, and the older group can be archived."
+          : "Move the oldest snapshots and their saves out of this list to free space"}>Archive…</button>
     {/if}
   </div>
   {#if archiving}

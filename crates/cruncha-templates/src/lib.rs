@@ -17,13 +17,18 @@
 //!
 //! A table template (ADR-0027) also has a `[table]`: a standard's size table. A row picked
 //! from it inserts as one calc per column, then the cells ([`table_cells`]).
+//!
+//! A set of constants (ADR-0043) has a `[constants]` instead: a published table of constants,
+//! each inserted as one calc with its name, edition and uncertainty ([`constant_cells`]).
 
 use std::collections::BTreeMap;
 
 use cruncha_eval::{Num, Options, Plain, UnitAware, Vars};
 use serde::{Deserialize, Serialize};
 
+mod constants;
 mod table;
+pub use constants::{Constant, Constants, constant_cells};
 pub use table::{Column, Table, Value, table_cells};
 
 /// The format version this crate reads (`cruncha-template = 1`).
@@ -72,6 +77,9 @@ pub struct Manifest {
     /// before the cells.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub table: Option<Table>,
+    /// A set of constants (ADR-0043): the user picks constants, each inserted as a calc.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub constants: Option<Constants>,
     /// The images its prose uses (ADR-0031 item 13), in the file itself so a template is one
     /// file wherever it goes: `[[asset]]` tables, last in the front matter.
     #[serde(default, rename = "asset", skip_serializing_if = "Vec::is_empty")]
@@ -402,10 +410,21 @@ pub fn validate(t: &Template) -> Vec<String> {
         problems.push("the title is empty".into());
     }
     // A table template's cells read the row's values: checked with rows (ADR-0027 §4).
+    if m.table.is_some() && m.constants.is_some() {
+        problems.push("a template has a [table] or [constants], not both".into());
+    }
     if let Some(table) = &m.table {
         problems.extend(table::validate_table(t, table));
         if !m.inputs.is_empty() || !m.tests.is_empty() {
             problems.push("a table template has no inputs or worked examples: its rows are its values".into());
+        }
+        return problems;
+    }
+    // A set of constants has no cells: its rows are its calcs (ADR-0043 §5).
+    if let Some(set) = &m.constants {
+        problems.extend(constants::validate_constants(t, set));
+        if !m.inputs.is_empty() || !m.outputs.is_empty() || !m.tests.is_empty() {
+            problems.push("a set of constants has no inputs, outputs or worked examples: its rows are its values".into());
         }
         return problems;
     }

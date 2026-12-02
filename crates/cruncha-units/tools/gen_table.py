@@ -25,6 +25,7 @@ out.append("//! - ampere-turn and gilbert are a current, not temperature × lumi
 out.append("//! - the conventional mercury and water columns (mmHg, cmHg, inHg, mH₂O, cmH₂O, inH₂O, ftH₂O),")
 out.append("//!   the gauge of psig and barg (one standard atmosphere), the dalton, the poundal and the")
 out.append("//!   footlambert have their NIST SP 811 / SI Brochure values (ADR-0032, UNIT-2);")
+out.append("//! - the electronvolt, the dalton and the mole (and the katal) have their CODATA 2022 values (ADR-0043);")
 out.append("//! - Mscfd, MMscfd and Mscfh are volume rates, and the smoot a length (ADR-0032);")
 out.append("//! - factors of π are given to the 50 digits of `Rational::pi`, not 15 (ADR-0032, UNIT-5).")
 out.append("")
@@ -51,9 +52,13 @@ FTH2O = ({0: "2989.06692", 1: "1"}, "corrected: Hurmet has 2989 (NIST SP 811: 2.
 # B.8; ISO 80000-4): 1.01325 bar, 101325 / 6894.757… = 14.695 948 775 513 psi.
 BARG = ({2: "1.01325"}, "corrected: Hurmet has no gauge (one standard atmosphere, 1.01325 bar) (ADR-0032)")
 PSIG = ({2: "14.695948775513"}, "corrected: Hurmet has 14.6959 (101325 Pa in psi) (ADR-0032)")
-# The dalton: 1.660 539 066 60 × 10⁻²⁷ kg (SI Brochure, Table 8, CODATA 2018). Hurmet's value
-# is in grams.
-DALTON = ({0: "1.6605390666e-27"}, "corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032)")
+# The dalton (the atomic mass constant): 1.660 539 068 92 × 10⁻²⁷ kg (CODATA 2022; ADR-0043
+# holds it to the adjustment the constants library carries). Hurmet's value is in grams.
+DALTON = ({0: "1.66053906892e-27"}, "corrected: Hurmet has 1.66053872e-24, in grams (ADR-0032; CODATA 2022, ADR-0043)")
+# The electronvolt: 1.602 176 634 × 10⁻¹⁹ J, exact since the 2019 SI (CODATA 2022).
+EV = ({0: "1.602176634e-19"}, "corrected: Hurmet has 1.602176462e-19, CODATA 1998 (exact in the SI; ADR-0043)")
+# The mole: 6.022 140 76 × 10²³ entities, exact since the 2019 SI (the Avogadro constant, CODATA 2022).
+MOLE = ({0: "6.02214076e+23"}, "corrected: Hurmet has 6.02214179e+23, CODATA 2006 (exact in the SI; ADR-0043)")
 SCFD = ({4: [3, 0, -1, 0, 0, 0, 0, 0]}, "corrected: Hurmet has no time (a volume, not a rate) (ADR-0032)")
 PI = "3.1415926535897932384626433832795028841971693993751"
 FOOTLAMBERT = ({0: "1", 1: "0.291863507960158704824624496742550987630684996596920890304"},
@@ -68,6 +73,8 @@ CORRECTIONS = {
     "mH₂O": MH2O, "cmH₂O": CMH2O, "inH₂O": INH2O, "ftH₂O": FTH2O, "ft water": FTH2O,
     "barg": BARG, "psig": PSIG,
     "Da": DALTON, "Dalton": DALTON, "amu": DALTON,
+    "eV": EV, "electron volt": EV,
+    "mol": MOLE, "mole": MOLE, "katal": MOLE,
     "Mscfd": SCFD, "MMscfd": SCFD, "Mscfh": SCFD,
     "smoot": ({4: [1, 0, 0, 0, 0, 0, 0, 0]}, "corrected: Hurmet has a mass (the smoot is 1.7018 m) (ADR-0032)"),
     # lb·ft/s² = 0.453 592 37 × 0.3048 N exactly (NIST SP 811: 1.382 550 E-01 N).

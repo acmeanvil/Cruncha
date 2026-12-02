@@ -136,6 +136,8 @@ export interface TemplateSummary {
   hidden: boolean;
   /** A table template (ADR-0027): the user picks a row to insert. */
   isTable: boolean;
+  /** A set of constants (ADR-0043): the Constants tab lists its rows. */
+  isConstants: boolean;
   /** Why the file doesn't read. */
   error: string | null;
 }
@@ -155,8 +157,35 @@ export interface TemplateDetail extends TemplateSummary {
   cells: TemplateCell[];
   /** A table template's table; `cells` are then what follows a row's values. */
   table: TableView | null;
-  /** The row `cells` insert, from `templateRow`. */
+  /** The row `cells` insert, from `templateRow`; the constants' names, from `templateConstants`. */
   row: string | null;
+  /** A set of constants (ADR-0043); `cells` are empty until `templateConstants` picks some. */
+  constants: ConstantsView | null;
+}
+
+/** A published set of constants (ADR-0043). */
+export interface ConstantsView {
+  /** "CODATA 2022". */
+  edition: string;
+  /** A newer edition is in the library. */
+  superseded: boolean;
+  notes: string[];
+  rows: ConstantView[];
+}
+
+export interface ConstantView {
+  /** As the source names it: what `templateConstants` takes. */
+  name: string;
+  /** The name with its abbreviations written out. */
+  title: string;
+  var: string;
+  value: string;
+  /** `exact`, `exact, shown to 10 digits` or `standard uncertainty …`. */
+  certainty: string;
+  unit: string;
+  common: boolean;
+  /** The calc it inserts as. */
+  calc: string;
 }
 
 /** A standard's size table (ADR-0027). */
@@ -916,6 +945,8 @@ export const api = {
   template: (key: string) => call<TemplateDetail>("template", { key }),
   /** A table template with the cells `row` inserts: its values of `columns` (all when omitted). */
   templateRow: (key: string, row: string, columns?: string[]) => call<TemplateDetail>("template_row", { key, row, columns }),
+  /** A set of constants with the cells the named constants insert (ADR-0043). */
+  templateConstants: (key: string, names: string[]) => call<TemplateDetail>("template_constants", { key, names }),
   templateSave: (details: SnippetDetails, cells: TemplateCell[]) => call<string>("template_save", { details, cells }),
   templateUpdateCells: (key: string, cells: TemplateCell[]) => call<string>("template_update_cells", { key, cells }),
   /** Store a template's images in the document before its cells go in (ADR-0031 item 13). */

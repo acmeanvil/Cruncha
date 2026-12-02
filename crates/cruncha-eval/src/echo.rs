@@ -93,6 +93,10 @@ pub(crate) fn plug_vals_into_echo(
         } else if var_name == "j" {
             s = format!("{}j{}", &s[..pos], &s[pos + match_len..]);
             continue;
+        } else if var_name == "ℏ" && scope.get("ℏ").is_none() {
+            // The reduced Planck constant (ADR-0043 item 7): echoed as ℏ.
+            s = format!("{}ℏ{}", &s[..pos], &s[pos + match_len..]);
+            continue;
         } else {
             let Some(cell) = scope.get(&var_name) else {
                 return Err(ctx.not_found(&var_name));

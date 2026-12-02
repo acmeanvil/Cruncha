@@ -29,7 +29,7 @@ export function findTemplates(
   for (const t of all) {
     if (which !== "all" && t.library !== which) continue;
     if (t.hidden && !showHidden) continue;
-    if (t.isTable !== tables) continue;
+    if (t.isConstants || t.isTable !== tables) continue;
     if (category && groupOf(t, tables) !== category) continue;
     if (q.length) {
       const title = words(t.title);
@@ -52,7 +52,7 @@ export function findTemplates(
 
 /** The categories to group by (see `groupOf`), sorted, of table templates or of the others. */
 export function categoriesOf(all: TemplateSummary[], tables = false): string[] {
-  const of = all.filter((t) => t.isTable === tables).map((t) => groupOf(t, tables));
+  const of = all.filter((t) => !t.isConstants && t.isTable === tables).map((t) => groupOf(t, tables));
   return [...new Set(of.filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b));
 }
 
@@ -101,4 +101,24 @@ export function filterRows(rows: string[][], query: string): number[] {
     if (q.every((w) => size.includes(w)) || q.every((w) => all.includes(w))) out.push(i);
   });
   return out;
+}
+
+/** The Constants tab's rows for a search (ADR-0043): every word must be in the constant's
+ *  name, calc name or unit. An exact calc name comes first, then names starting with the
+ *  search, then the common constants, each group in the set's order. No search: all of them. */
+export function findConstants<C extends { name: string; title: string; var: string; unit: string; common: boolean }>(
+  rows: C[],
+  query: string,
+): C[] {
+  const raw = query.trim();
+  if (!raw) return rows;
+  const q = raw.toLowerCase().split(/\s+/);
+  const scored: [number, number, C][] = [];
+  rows.forEach((c, i) => {
+    const text = `${c.name} ${c.title} ${c.var} ${c.unit}`.toLowerCase();
+    if (!q.every((w) => text.includes(w))) return;
+    const rank = c.var === raw ? 0 : c.var.toLowerCase() === raw.toLowerCase() ? 1 : c.title.toLowerCase().startsWith(q[0]) ? 2 : c.common ? 3 : 4;
+    scored.push([rank, i, c]);
+  });
+  return scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , c]) => c);
 }

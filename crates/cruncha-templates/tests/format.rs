@@ -187,6 +187,7 @@ fn images_travel_in_the_template_file() {
         references: vec![],
         tests: vec![],
         table: None,
+        constants: None,
         assets: vec![asset.clone()],
     };
     let t = Template { manifest, cells: vec![Cell::Prose { source: cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(image))) }] };

@@ -38,9 +38,9 @@ crates/cruncha-prose/      prose cells: the stored ProseMirror JSON (one block) 
                            (tests/fixtures/canonical.json, also checked by app's markdown.test.ts), Markdown in (pulldown-cmark; fenced calc/python/rust/tex become cells) and out
 crates/cruncha-templates/  templates and snippets (ADR-0014): the `<id>.cruncha.md` format (TOML front matter + Markdown cells; images as `[[asset]]` tables, ADR-0031), validate,
                            library_problems (an independent worked example or `no_independent_case`, every output expected), run_tests / run_tests_with (code cells through a CodeRunner),
-                           write, load_dir; src/table.rs table templates (ADR-0027); examples/check.rs (one template), examples/explicit.rs (ADR-0035's rewriter over Markdown files;
-                           `--spans` for inline calcs); tests/library.rs (every built-in template), table.rs, format.rs, skill_example.rs (the cruncha-templates skill's example)
-templates/                 the built-in library: templates/<section>/…/<id>.cruncha.md (bundled with the app); `from = "lacewing:<id>"` names a calculator in research 02
+                           write, load_dir; src/table.rs table templates (ADR-0027); src/constants.rs constant sets (ADR-0043: `[constants]`, `constant_cells`); examples/check.rs (one template), examples/explicit.rs (ADR-0035's rewriter over Markdown files;
+                           `--spans` for inline calcs); tests/library.rs (every built-in template), table.rs, constants.rs (the CODATA set against NIST's table), format.rs, skill_example.rs (the cruncha-templates skill's example)
+templates/                 the built-in library: templates/<section>/…/<id>.cruncha.md (bundled with the app); templates/constants/ is the CODATA set (generated: scripts/gen-constants.py); `from = "lacewing:<id>"` names a calculator in research 02
 crates/cruncha-graph/      reactive dependency graph (design 02 §3.1): evaluation order, duplicate names, cycles, use-above-definition lint, affected cells
 crates/cruncha-units/      units and numbers (spike S2b; MIT notice in LICENSE-HURMET)
   src/units.rs             unit_from_name (`kip·ft`, `in²`, prefixes, plurals, gauges, currencies), Dims
@@ -99,7 +99,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
                            imageRow.ts, overlay.ts (annotations); outline.ts, variables.ts (sidebar models)
   src/lib/*.svelte         Sidebar (Outline, History), HistoryPanel (history.ts), SnapshotDialog, ArchiveDialog, PruneConfirm, BottomPanel (⌘J: Variables, Proposals, Log (ADR-0029:
                            LogViewer, log.ts, logView.ts, logFeed.svelte.ts)), ProposalsPanel (diff.ts: line and word diffs), AgentPanel (panelPatch.ts), ExternalAgents, FunctionReference
-                           (⌘⇧F; Units ⌘⇧U, Templates ⌘⇧T, Tables ⌘⇧L tabs), CropDialog, ReduceDialog, AdjustDialog, AnnotateDialog, PasteClashDialog, SnippetDialog, LibraryDialog,
+                           (⌘⇧F; Units ⌘⇧U, Templates ⌘⇧T, Tables ⌘⇧L, Constants ⌘⇧K tabs; ConstantLibrary, ADR-0043), CropDialog, ReduceDialog, AdjustDialog, AnnotateDialog, PasteClashDialog, SnippetDialog, LibraryDialog,
                            TablePicker, RetentionControl, SettingsPage (⌘,), DocumentSettings; keys.ts (shortcut labels per platform), numbers.ts, format.ts
   src-tauri/               Rust backend (crate `cruncha-app`); src/main.rs also runs `--acp-agent`, `--mcp-stdio`, `--py-sandbox`, `--build-sandbox`
     src/lib.rs             Tauri commands, the menu, mac_quit (applicationShouldTerminate:)
@@ -122,6 +122,7 @@ skills/                    Agent Skills (SKILL.md) for AI agents working inside 
 scripts/run-app.sh         launch the app for review (deps check, npm ci if needed, tauri dev)
 scripts/build-app.sh       the macOS app for testing (release build; .app and .dmg, unsigned); Windows (.exe installer) and Linux (.deb, AppImage) test packages: .github/workflows/package.yml (`gh workflow run package.yml`; the run's artifacts)
 scripts/lacewing-status.py the Lacewing Lab conversion table in docs/research/02 §5 (--check fails if stale)
+scripts/gen-constants.py   the constants library's CODATA set (ADR-0043) from scripts/codata/ (NIST's table, pinned by SHA-256, and our calc names; --check fails if stale)
 scripts/gen-table-templates.py  the table templates (ADR-0027) from a JSON dump of Lacewing's tables (scripts/lacewing-tables/dump.dart; see its docstring)
 scripts/check-npm-licenses.mjs  the npm licence check (CI)
 ```
@@ -151,6 +152,7 @@ cargo test  -p cruncha-app                     # backend session logic, no windo
 <env>/bin/python python/tests/test_worker.py   # worker unit tests; <env> = ~/Library/Application Support/io.github.acmeanvil.cruncha/python/env-<first 12 hex digits of the
                                                # lockfile's SHA-256> (setup_env prints it); other env-* folders are older locks
 python3 scripts/lacewing-status.py --check     # research 02 §5 is current
+python3 scripts/gen-constants.py --check       # the CODATA constants file is current (without --check: write it)
 
 # benchmarks and spikes (measurements; their numbers are in docs/spikes/)
 cargo run -p cruncha-store --release --example store_bench -- <commits>
@@ -254,6 +256,7 @@ Each names the test that keeps it; "no test" means none does, and is in `docs/TO
 
 ### Other
 
+- **A physical constant is a calc in the document, never a built-in name** (ADR-0043): the Constants tab and `propose_template`'s `constants` insert `G = 6.67430e-11 m³/(kg·s²)` with its name, edition and uncertainty as the description, through ADR-0014's insert path (names checked, Imported provenance). The built-in names stay `π`, `e`, `j`, `true`, `false` and `ℏ`. The set's values are NIST's table digit for digit (`scripts/codata/`, pinned by SHA-256); a new edition is a new file, and nothing rewrites a value in a document. `eV`, `Da` and `hartree` hold the same adjustment. Tests: `cruncha-templates/tests/constants.rs` (all); `library.rs`; `session.rs` `an_agent_inserts_constants_as_calcs`; `cruncha-units/tests/conversions.rs` `the_units_of_the_constants_library_are_codata_2022`.
 - The Units palette (`catalog()`) lists every name `unit_from_name` knows, Cruncha's added rows included (`cruncha-units/tests/catalog.rs`).
 
 ## Decisions and docs as we go

@@ -48,6 +48,8 @@ pub struct TemplateSummary {
     pub hidden: bool,
     /// A table template (ADR-0027): the user picks a row to insert.
     pub is_table: bool,
+    /// A set of constants (ADR-0043): the Constants tab lists its rows.
+    pub is_constants: bool,
     /// Why the file doesn't read (the other fields are then empty but `title`, its name).
     pub error: Option<String>,
 }
@@ -98,8 +100,60 @@ pub struct TemplateDetail {
     pub cells: Vec<CellView>,
     /// A table template's table (ADR-0027); `cells` are then what follows a row's values.
     pub table: Option<TableView>,
-    /// The row these cells insert, once one is picked (`template_row`).
+    /// The row these cells insert, once one is picked (`template_row`); for a set of
+    /// constants, the constants' names (`template_constants`).
     pub row: Option<String>,
+    /// A set of constants (ADR-0043); `cells` are then empty until constants are picked.
+    pub constants: Option<ConstantsView>,
+}
+
+/// A set of constants as the Constants tab shows it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConstantsView {
+    pub edition: String,
+    pub superseded: bool,
+    pub notes: Vec<String>,
+    pub rows: Vec<ConstantView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConstantView {
+    /// As the source names it: what `template_constants` takes.
+    pub name: String,
+    /// The name with its abbreviations written out.
+    pub title: String,
+    pub var: String,
+    pub value: String,
+    /// `exact`, `exact, shown to 10 digits` or `standard uncertainty …`.
+    pub certainty: String,
+    pub unit: String,
+    pub common: bool,
+    /// The calc it inserts as.
+    pub calc: String,
+}
+
+fn constants_view(c: &cruncha_templates::Constants) -> ConstantsView {
+    ConstantsView {
+        edition: c.edition.clone(),
+        superseded: c.superseded,
+        notes: c.notes.clone(),
+        rows: c
+            .rows
+            .iter()
+            .map(|r| ConstantView {
+                name: r.name.clone(),
+                title: r.title(),
+                var: r.var.clone(),
+                value: r.value.clone(),
+                certainty: r.certainty(),
+                unit: r.unit.clone(),
+                common: r.common,
+                calc: r.calc(),
+            })
+            .collect(),
+    }
 }
 
 /// A table template's table as the Templates tab shows it.
@@ -263,6 +317,7 @@ impl Library {
                     outputs: m.outputs.clone(),
                     hidden: library == "builtin" && hidden.contains(&m.id),
                     is_table: m.table.is_some(),
+                    is_constants: m.constants.is_some(),
                     error: None,
                 }
             }
@@ -280,6 +335,7 @@ impl Library {
                 outputs: Vec::new(),
                 hidden: false,
                 is_table: false,
+                is_constants: false,
                 error: Some(err.clone()),
             },
         }
@@ -351,7 +407,20 @@ impl Library {
             cells: t.cells.iter().map(cell_view).collect(),
             table: m.table.as_ref().map(table_view),
             row: None,
+            constants: m.constants.as_ref().map(constants_view),
         })
+    }
+
+    /// A set of constants with the cells `names` insert (ADR-0043 §1): one calc each. `row`
+    /// names them, for the cells' provenance.
+    pub fn constants_detail(&self, key: &str, names: &[String], hidden: &BTreeSet<String>) -> Result<TemplateDetail> {
+        let mut d = self.detail(key, hidden)?;
+        let (_, _, t) = self.read(key)?;
+        d.cells = cruncha_templates::constant_cells(&t, names)?.iter().map(cell_view).collect();
+        let set = t.manifest.constants.as_ref().expect("constant_cells found a set");
+        let found: Vec<&str> = names.iter().filter_map(|n| set.find(n)).map(|c| c.name.as_str()).collect();
+        d.row = Some(found.join("; "));
+        Ok(d)
     }
 
     /// A table template's detail with the cells `size` inserts (ADR-0027 §2): its line, the
@@ -420,6 +489,7 @@ impl Library {
             references: Vec::new(),
             tests: Vec::new(),
             table: None,
+            constants: None,
             assets: Vec::new(),
         })
     }
