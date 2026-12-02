@@ -46,6 +46,7 @@
   import { variablesOf, type Variable } from "./editor/variables";
   import { Results } from "./editor/results";
   import { schema } from "./editor/schema";
+  import { formatState, insertRule, linkHref, linkTarget, setLink, setStyle, toggleFormat, toggleList, toggleQuote, type FormatState } from "./editor/format";
   import { DocSync, type SaveState } from "./editor/sync";
   import { logAction } from "./log";
 
@@ -877,6 +878,7 @@
           const v = view!;
           if (frozen && tr.docChanged) return; // the document is being left: no more edits
           v.updateState(v.state.apply(tr));
+          fmt = formatState(v.state);
           if (tr.docChanged) {
             if (editable) sync.changed();
             refreshOutline(true);
@@ -956,6 +958,7 @@
       view.updateState(state);
       view.setProps({ editable: () => editable });
     }
+    fmt = formatState(view.state);
     if (kept) sync.recheck();
     // A tab coming back resumes where it was: focused at its cursor, so ⌘Z undoes its edits.
     if (kept && editable) {
@@ -1061,6 +1064,41 @@
   }
 
   let toolsEl: HTMLDivElement | undefined = $state();
+
+  // The Format row: what the selection is, so its buttons light up or grey out. Everything
+  // on it is also a Markdown rule or a shortcut; the row is for finding them.
+  let fmt = $state<FormatState>(formatState(EditorState.create({ schema })));
+  /** The link box under the Format row: the address being typed, and what was wrong with it. */
+  let linkForm = $state<{ href: string; had: boolean; error: string | null } | null>(null);
+  let linkInput: HTMLInputElement | undefined = $state();
+  /** A toolbar button doesn't take the focus, so the selection it acts on stays. */
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
+  function format(what: string, cmd: (s: EditorState, d?: EditorView["dispatch"]) => boolean) {
+    logAction(`Format: ${what}`);
+    run(cmd);
+  }
+  function openLink() {
+    if (!view) return;
+    if (linkForm) return void (linkForm = null);
+    const href = linkTarget(view.state).href;
+    linkForm = { href: href ?? "", had: href != null, error: null };
+    queueMicrotask(() => linkInput?.select());
+  }
+  function applyLink(remove = false) {
+    if (!linkForm) return;
+    if (remove) {
+      format("remove link", setLink(null));
+      linkForm = null;
+      return;
+    }
+    const href = linkHref(linkForm.href);
+    if (!href) {
+      linkForm.error = "A link is a web address (https://…) or an email address.";
+      return;
+    }
+    format("link", setLink(href));
+    linkForm = null;
+  }
 
   function act(kind: "text" | "calc" | "python" | "up" | "down" | "delete") {
     logAction(`Block menu: ${kind}`);
@@ -1253,6 +1291,62 @@
       <button onclick={() => (logAction("Move block up"), run(moveBlock(-1)))} title={keys("Move block up (⌥↑)")} aria-label="Move block up">↑</button>
       <button onclick={() => (logAction("Move block down"), run(moveBlock(1)))} title={keys("Move block down (⌥↓)")} aria-label="Move block down">↓</button>
     </div>
+    <!-- Row 3: text formatting, for those who don't type Markdown. Six cells as above: the
+         style menu, then pairs of half-width buttons. Off outside prose text. -->
+    <span class="small muted label">Format</span>
+    <select class="style" aria-label="Text style" disabled={!fmt.canStyle} value={fmt.level ?? 0}
+      title={keys("Text or a heading (⌘⌥0 to ⌘⌥6, or type # then space)")}
+      onchange={(e) => format(`style ${e.currentTarget.value}`, setStyle(Number(e.currentTarget.value)))}>
+      <option value={0}>Text</option>
+      {#each [1, 2, 3, 4, 5, 6] as l (l)}<option value={l}>Heading {l}</option>{/each}
+    </select>
+    <div class="pair">
+      <button class="glyph" class:on={fmt.marks.strong} disabled={!fmt.text} aria-pressed={fmt.marks.strong} aria-label="Bold" onmousedown={keepFocus}
+        onclick={() => format("bold", toggleFormat("strong"))} title={keys("Bold (⌘B, or type **bold**)")}><b>B</b></button>
+      <button class="glyph" class:on={fmt.marks.em} disabled={!fmt.text} aria-pressed={fmt.marks.em} aria-label="Italic" onmousedown={keepFocus}
+        onclick={() => format("italic", toggleFormat("em"))} title={keys("Italic (⌘I, or type *italic*)")}><i>I</i></button>
+    </div>
+    <div class="pair">
+      <button class="glyph" class:on={fmt.marks.sub} disabled={!fmt.text} aria-pressed={fmt.marks.sub} aria-label="Subscript" onmousedown={keepFocus}
+        onclick={() => format("subscript", toggleFormat("sub"))} title="Subscript, as in H₂O">x<sub>2</sub></button>
+      <button class="glyph" class:on={fmt.marks.sup} disabled={!fmt.text} aria-pressed={fmt.marks.sup} aria-label="Superscript" onmousedown={keepFocus}
+        onclick={() => format("superscript", toggleFormat("sup"))} title="Superscript, as in m²">x<sup>2</sup></button>
+    </div>
+    <div class="pair">
+      <button class="glyph mono" class:on={fmt.marks.code} disabled={!fmt.text} aria-pressed={fmt.marks.code} aria-label="Code" onmousedown={keepFocus}
+        onclick={() => format("code", toggleFormat("code"))} title={keys("Code: a name or value as typed (⌘`, or type `code`)")}>&lt;&gt;</button>
+      <button class="glyph" class:on={fmt.link != null || linkForm != null} disabled={!fmt.text} aria-pressed={fmt.link != null} aria-label="Link" onmousedown={keepFocus}
+        onclick={openLink} title={fmt.link ? `Link to ${fmt.link}: change or remove it` : "Link the selected text to a web or email address (or type [text](https://…))"}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2L7.6 4.2M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8A3 3 0 0 0 7.2 13l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="pair">
+      <button class="glyph" class:on={fmt.list === "bullet_list"} disabled={!fmt.text} aria-pressed={fmt.list === "bullet_list"} aria-label="Bulleted list" onmousedown={keepFocus}
+        onclick={() => format("bulleted list", toggleList("bullet_list"))} title={keys("Bulleted list (⌘⇧8, or type - then space)")}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="4" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="2.5" cy="12" r="1.3"/><rect x="6" y="3.25" width="9" height="1.5" rx=".75"/><rect x="6" y="7.25" width="9" height="1.5" rx=".75"/><rect x="6" y="11.25" width="9" height="1.5" rx=".75"/></g></svg>
+      </button>
+      <button class="glyph" class:on={fmt.list === "ordered_list"} disabled={!fmt.text} aria-pressed={fmt.list === "ordered_list"} aria-label="Numbered list" onmousedown={keepFocus}
+        onclick={() => format("numbered list", toggleList("ordered_list"))} title={keys("Numbered list (⌘⇧7, or type 1. then space)")}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="currentColor"><text x="0" y="5.6" font-size="5.2" font-family="sans-serif">1</text><text x="0" y="9.7" font-size="5.2" font-family="sans-serif">2</text><text x="0" y="13.8" font-size="5.2" font-family="sans-serif">3</text><rect x="6" y="3.25" width="9" height="1.5" rx=".75"/><rect x="6" y="7.25" width="9" height="1.5" rx=".75"/><rect x="6" y="11.25" width="9" height="1.5" rx=".75"/></g></svg>
+      </button>
+    </div>
+    <div class="pair">
+      <button class="glyph" class:on={fmt.quote} disabled={!fmt.text} aria-pressed={fmt.quote} aria-label="Quote" onmousedown={keepFocus}
+        onclick={() => format("quote", toggleQuote)} title="Quote: an indented passage (or type > then space)">&ldquo;</button>
+      <button class="glyph" aria-label="Horizontal rule" onmousedown={keepFocus}
+        onclick={() => format("rule", insertRule)} title="A horizontal rule after this block (or type --- on an empty line)">&mdash;</button>
+    </div>
+    {#if linkForm}
+      <form class="link" onsubmit={(e) => (e.preventDefault(), applyLink())}>
+        <input bind:this={linkInput} type="text" inputmode="url" spellcheck="false" placeholder="https://example.com or name@example.com" aria-label="Link address"
+          bind:value={linkForm.href} oninput={() => linkForm && (linkForm.error = null)}
+          onkeydown={(e) => e.key === "Escape" && (e.preventDefault(), (linkForm = null), view?.focus())} />
+        <button type="submit" class="primary">{linkForm.had ? "Change" : "Link"}</button>
+        {#if linkForm.had}<button type="button" onclick={() => applyLink(true)}>Remove</button>{/if}
+        <button type="button" onclick={() => ((linkForm = null), view?.focus())}>Cancel</button>
+        {#if linkForm.error}<span class="small err">{linkForm.error}</span>{/if}
+      </form>
+    {/if}
   </div>
 {/if}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -1325,7 +1419,17 @@
   }
   .tools button { padding: 3px 2px; font-size: 13px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tools .label { grid-column: 1; padding-right: 4px; }
-  .tools .move { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tools .move, .tools .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tools .style { width: 100%; min-width: 0; font-size: 13px; padding: 2px 2px; }
+  .tools .glyph { line-height: 1.25; min-height: 25px; text-align: center; }
+  .tools .glyph svg { vertical-align: -2px; }
+  .tools .glyph.mono { font-family: var(--mono); font-size: 12px; }
+  .tools .glyph :global(sub), .tools .glyph :global(sup) { font-size: 9px; line-height: 0; }
+  .tools button.on { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border-color: var(--accent); }
+  .tools .link { grid-column: 2 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .tools .link input { flex: 1; min-width: 160px; font-size: 13px; }
+  .tools .link button { width: auto; padding: 3px 10px; }
+  .tools .err { color: var(--danger); flex-basis: 100%; }
   .editor :global(.ProseMirror) {
     outline: none; min-height: 50vh; font: var(--text-size, 15px)/1.6 var(--doc); padding: 4px 0 40vh;
     white-space: pre-wrap; word-wrap: break-word; color: var(--text);

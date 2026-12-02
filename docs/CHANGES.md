@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## A formatting bar (December 2026)
+
+- **A Format row in the toolbar** for those who don't type Markdown: a style menu (Text, Heading 1 to 6), bold, italic, subscript, superscript, code, link, bulleted and numbered lists, quote and a horizontal rule. A button lights up when the text at the cursor has that format, and the row greys out in calcs and code cells.
+- **Links:** select text and press the link button to give it a web or email address; put the cursor in a link and press it to change or remove the link. `example.com` becomes `https://example.com`.
+- Subscript and superscript are new to reach: there was no way to type them before.
+- The toolbar's buttons are now a grid of equal sizes in labelled rows: Insert, Reference, Format.
+- Markdown typing and the shortcuts work as before; each button's tooltip says what to type instead.
+
 ## Physical constants (December 2026)
 
 - **A Constants tab** in the reference panel (the **Constants** button, or ⌘⇧K): the CODATA 2022 values of the physical constants, as NIST publishes them (353 of them). Search by name, symbol or unit, tick the ones you need and choose Insert.

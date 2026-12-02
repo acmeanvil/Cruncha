@@ -93,7 +93,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
   src/App.*.test.ts        the real App over src/test/appHarness.ts (a fake backend with two documents): saving, leaving, editing, trust
   src/test/                appHarness.ts; views.ts (`editorView()`: editor views destroyed after each test)
   src/lib/api.ts           typed wrappers for the backend's Tauri commands (keep in sync with lib.rs)
-  src/lib/Editor.svelte    the document editor; src/lib/editor/: schema (one top-level block per cell), cells <-> blocks, sync.ts (DocSync: commit on submit/idle, bound to its
+  src/lib/Editor.svelte    the document editor; src/lib/editor/: schema (one top-level block per cell), cells <-> blocks, format.ts (the toolbar's Format row: formatState and its commands; ADR-0044 for more formats), sync.ts (DocSync: commit on submit/idle, bound to its
                            document and version), plugins.ts (Markdown input rules, list keys), paste.ts, clipboard.ts (ADR-0024), ids.ts (ULIDs, fractional keys, re-keying), calcView.ts
                            (Temml), codeView.ts, results.ts, figures.ts (ADR-0017/0020: sanitizer, sandboxed FigureFrame), images: imageView.ts, imageEdit.ts, cropper.ts (Cropper.js 2),
                            imageRow.ts, overlay.ts (annotations); outline.ts, variables.ts (sidebar models)
