@@ -49,6 +49,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0043](0043-constants-library.md) | A constants library: the CODATA 2022 values (355) in a library file, looked up in a Constants tab and inserted as calcs with their source and uncertainty; no new built-in names | Accepted |
 | [0044](0044-formatting-toolbar.md) | A fuller formatting toolbar: formats added in tiers, each end to end (underline, strikethrough, highlight; check-box lists; prose tables), no per-run fonts or colours, and the bar drawn from ADR-0033's command table (the simple Format row is built) | Proposed |
 | [0045](0045-find-replace-and-rename.md) | Find, replace and rename: find looks at everything in the document; replace changes prose, descriptions and captions, or only the code cell the cursor is in; a variable is renamed in the variable browser, with the insert's checks, across calcs, Python and Rust | Accepted |
+| [0046](0046-calculus-and-symbolic-math.md) | Calculus and symbolic math in calcs: numeric `integral` and `derivative` in the engine (bound variable, units, error estimates); symbolic results (`= ?sym`) from SymPy through an allowlisted bridge, returned as calc expressions, stored in `results/` and checked numerically | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

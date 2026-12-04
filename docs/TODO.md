@@ -43,6 +43,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0021 | 5. Recent-version time travel: tombstone expiry (needs its own ADR) against checkpointing more often, on a quiet machine | Not started | |
 | 0044 | The owner accepts or amends ADR-0044 (a fuller formatting toolbar: tiers of formats, each end to end) and decides its tiers; then items 2–6 | Not started | Proposed 2026-12-01. The simple Format row is built and the owner tried it (2026-12-01: "looks good and everything works") |
 | 0045 | The owner tries regular expressions in the running app (the `.*` button: a pattern, one that doesn't read, Replace with `$1`) | Not started | Built and tested without a window, 2026-12-03 |
+| 0046 | 2–8. Calculus and symbolic math: the syntax spike, numeric `integral` and `derivative`, `cruncha-symbolic` and the SymPy bridge, stored symbolic results, the numeric check, the operations, docs | Not started | Accepted 2026-12-03; SymPy is the engine |
 
 ## Later
 
