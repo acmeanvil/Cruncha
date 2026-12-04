@@ -2060,7 +2060,7 @@ pub(crate) fn eval_rpn(
                     let end = pop!().value.r();
                     let mut index = pop!().value.r();
                     let parameter = pop!().value.str().to_string();
-                    // The terms are added as `+` adds them (ADR-0047 §5): in the calc's own
+                    // The terms are added as `+` adds them (ADR-0047 item 5): in the calc's own
                     // unit-awareness, so a quantity keeps its unit, terms must share one, and
                     // values on an offset scale (°C) can't be summed. Hurmet evaluated the
                     // body without units, so a document value lost its unit (Σ w × i with w

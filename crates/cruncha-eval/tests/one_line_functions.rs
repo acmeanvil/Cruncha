@@ -75,7 +75,7 @@ fn a_sums_index_is_its_own() {
     assert_eq!(result(&["y = ∑_(i=1)^3 i + ∑_(k=1)^2 k = ?"]), "9");
 }
 
-/// ADR-0047 §5: a sum adds its terms as `+` does, with units. Hurmet evaluated the body
+/// ADR-0047 item 5: a sum adds its terms as `+` does, with units. Hurmet evaluated the body
 /// without them: `∑_(i=1)^3 w × i` with w = 2 kN/m gave a bare 12.
 #[test]
 fn a_sum_keeps_units() {

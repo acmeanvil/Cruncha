@@ -37,7 +37,7 @@ The owner decided (2026-12-04): "1) let's try the wrapper 2) add one line functi
 
 - **The index isn't a dependency** from the first `∑` of a calc on: `y = ∑_(i=1)^3 w × i` reads `w` only. A name read before the sum is still read (`y = i + ∑_(j=1)^3 j` reads the document's `i`).
 - **Every sum's index is shown as its name** in the echo (Hurmet did this for one sum only).
-- **Units (§5, decided after acceptance; see item 5):** a sum's body was evaluated without units (Hurmet's rule), so `∑_(i=1)^3 2 'kN' × i` was an error and a unit-carrying document value lost its unit. The terms are now added as `+` adds them.
+- **Not changed here:** a sum's body is evaluated without units (Hurmet's rule), so `∑_(i=1)^3 2 'kN' × i` is an error, and with a unit-carrying document value the sum loses the unit. That is a separate change to results, left for the owner (`docs/TODO.md`).
 
 ## Options Considered
 
