@@ -197,6 +197,25 @@ const TABLE: &[Row] = &[
     ("Γ", None, &[("Γ(5) = ?", "24"), ("Γ(5 'in') = ?", UNIT_IN)]),
     ("lgamma", None, &[("lgamma(1) = ?", "0"), ("lgamma(1 'in') = ?", UNIT_IN)]),
     ("lfact", None, &[("lfact(1) = ?", "0"), ("lfact(1 'in') = ?", UNIT_IN)]),
+    // Calculus (ADR-0046 §1): the result's unit is the expression's times (or over) the
+    // variable's; the limits share a unit, and an offset scale can't be one.
+    ("integral", Converts, &[
+        // ∫₀^3ft 2 lbf/ft dx = 6 lbf.
+        ("integral(2 'lbf/ft', x, 0 'ft', 3 'ft') = ?? lbf", "6 lbf"),
+        // ∫₀^10cm x dx = (0.1 m)²/2 = 0.005 m² = 50 cm².
+        ("integral(x, x, 0 'cm', 10 'cm') = ?? cm²", "50 cm²"),
+        // The limits in different units of one dimension: 0 in to 1 ft, ∫ 1 dx = 12 in.
+        ("integral(1, x, 0 'in', 1 'ft') = ?? in", "12 in"),
+        ("integral(x, x, 0 'in', 1 's') = ?", "Error. The two limits of an integral must have the same kind of unit"),
+        ("integral(x, x, 0 '°C', 10 '°C') = ?", "Error. The lower limit is on an offset scale"),
+    ]),
+    ("derivative", Converts, &[
+        // d/dx (3 lbf/ft × x) = 3 lbf/ft, at any x.
+        ("derivative(3 'lbf/ft' × x, x, 2 'ft') = ?? lbf/ft", "3 lbf/ft"),
+        // d/dt (t² × 1 m/s²) at 2 s = 4 m/s.
+        ("derivative(t^2 × 1 'm/s²', t, 2 's') = ?? m/s", "4 m/s"),
+        ("derivative(x, x, 10 '°F') = ?", "Error. The point is on an offset scale"),
+    ]),
     // Statistics and sums.
     ("max", Keeps, &[
         // 10 cm = 3.937007874015748 in.

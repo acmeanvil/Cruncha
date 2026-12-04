@@ -106,6 +106,8 @@ pub const BUILT_IN_FUNCTIONS: &[&str] = &[
 
 pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "accumulate",
+    "derivative",
+    "integral",
     "beamDiagram",
     "dataframe",
     "findfirst",
@@ -243,6 +245,11 @@ struct Delim {
     rpn_pos: usize,
     is_preceded_by_div: bool,
     is_control_word_paren: bool,
+    /// Where each argument after the first starts in the RPN, and how many dependencies
+    /// there were then: a calculus call (ADR-0046) binds its variable over the first two.
+    arg_starts: Vec<(usize, usize)>,
+    /// How many dependencies there were when the delimiter opened.
+    dep_start: usize,
 }
 
 impl Delim {
@@ -258,6 +265,8 @@ impl Delim {
             rpn_pos: 0,
             is_preceded_by_div: false,
             is_control_word_paren: false,
+            arg_starts: Vec::new(),
+            dep_start: 0,
         }
     }
 }
@@ -655,7 +664,167 @@ fn err(what: &str) -> Error {
     Error::Malformed(what.to_string())
 }
 
+/// The calculus built-ins (ADR-0046 §1): the first argument is an expression in a variable
+/// the call binds, the second that variable's name. `integral(w × x, x, 0, L)`.
+pub const CALCULUS_FUNCTIONS: &[&str] = &["integral", "derivative"];
+
+/// What a quoted calculus body starts with, so the evaluator and the echo know it.
+pub const BODY_MARK: char = '⦃';
+
+/// A calc's TeX with each calculus call shown as mathematics (ADR-0046 §1): `integral(w × x,
+/// x, 0, L)` as ∫₀ᴸ w × x dx, `derivative(M(x), x, a)` as d/dx (M(x)) at x = a. Calls nest.
+/// The arguments' TeX is kept as the parser made it, so the echo still plugs values into it;
+/// a tolerance argument isn't shown.
+fn calculus_tex(tex: &str) -> String {
+    let mut out = String::with_capacity(tex.len());
+    let mut rest = tex;
+    loop {
+        let found = CALCULUS_FUNCTIONS
+            .iter()
+            .filter_map(|f| rest.find(&format!("\\operatorname{{{f}}}\\left(")).map(|p| (p, *f)))
+            .min();
+        let Some((p, name)) = found else {
+            out.push_str(rest);
+            return out;
+        };
+        let open = p + format!("\\operatorname{{{name}}}\\left(").len();
+        let Some((args, close)) = split_args(&rest[open..]) else {
+            out.push_str(rest);
+            return out;
+        };
+        let args: Vec<String> = args.iter().map(|a| calculus_tex(a.trim())).collect();
+        let paren = |b: &str| if b.contains(['+', '-', '−']) { format!("\\left({b}\\right)") } else { b.to_string() };
+        let shown = match (name, args.as_slice()) {
+            ("integral", [body, var, from, to, ..]) => {
+                Some(format!("\\displaystyle\\int_{{{from}}}^{{{to}}} {} \\,\\mathrm{{d}}{var}", paren(body)))
+            }
+            ("derivative", [body, var, at, ..]) => Some(format!(
+                "\\left.\\dfrac{{\\mathrm{{d}}}}{{\\mathrm{{d}}{var}}}\\left({body}\\right)\\right|_{{{var} = {at}}}"
+            )),
+            _ => None,
+        };
+        out.push_str(&rest[..p]);
+        match shown {
+            Some(s) => out.push_str(&s),
+            None => out.push_str(&rest[p..open + close]),
+        }
+        rest = &rest[open + close..];
+    }
+}
+
+/// The top-level arguments of a call whose `\left(` has been read, and the length up to
+/// and including its `\right)`: arguments are split at `,\:` outside braces and inner
+/// `\left`…`\right` pairs.
+fn split_args(s: &str) -> Option<(Vec<String>, usize)> {
+    let (mut depth, mut start, mut args) = (0i32, 0usize, Vec::new());
+    let mut i = 0;
+    while i < s.len() {
+        let r = &s[i..];
+        if r.starts_with("\\left") {
+            depth += 1;
+            i += "\\left".len();
+            continue;
+        }
+        if let Some(after) = r.strip_prefix("\\right") {
+            if depth == 0 {
+                args.push(s[start..i].to_string());
+                let end = i + "\\right".len() + after.chars().next().map_or(0, char::len_utf8);
+                return Some((args, end));
+            }
+            depth -= 1;
+            i += "\\right".len();
+            continue;
+        }
+        let c = r.chars().next()?;
+        match c {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            ',' if depth == 0 && r.starts_with(",\\:") => {
+                args.push(s[start..i].to_string());
+                i += ",\\:".len();
+                start = i;
+                continue;
+            }
+            _ => {}
+        }
+        i += c.len_utf8();
+    }
+    None
+}
+
+/// The first private-use character: a calculus body's token separator while it is quoted.
+const BODY_SEP: char = '\u{E000}';
+
+/// A body quoted as one RPN token: its separators become [`BODY_SEP`], and any body quoted
+/// inside it moves one character up, so bodies nest (`integral(integral(…), …)`).
+fn quote_body(body: &str, sep: char) -> String {
+    body.chars()
+        .map(|c| match c {
+            '\u{E000}'..='\u{E0FE}' => char::from_u32(c as u32 + 1).unwrap_or(c),
+            c if c == sep => BODY_SEP,
+            c => c,
+        })
+        .collect()
+}
+
+/// A quoted body back to RPN the evaluator runs: [`quote_body`] undone one level.
+pub fn unquote_body(body: &str) -> String {
+    body.chars()
+        .map(|c| match c {
+            BODY_SEP => '\u{a0}',
+            '\u{E001}'..='\u{E0FF}' => char::from_u32(c as u32 - 1).unwrap_or(c),
+            c => c,
+        })
+        .collect()
+}
+
 impl<'a> Parser<'a> {
+    /// A calculus call (ADR-0046 §1), as its closing parenthesis is read: the first
+    /// argument's RPN becomes one quoted token (a body evaluated later, as `∑`'s is), the
+    /// second (a bare name) becomes the name as a string, and that name leaves the
+    /// dependencies the two arguments added: it is the call's own, not the document's.
+    fn bind_variable(&mut self, top: &Delim, name: &str) -> Result<(), Error> {
+        let example = if name == "integral" { "integral(w × x, x, 0 'ft', L)" } else { "derivative(M(x), x, L / 2)" };
+        let sep = self.token_sep.chars().next().unwrap_or('\u{a0}');
+        let trim = |s: &str| s.trim_matches(|c| c == sep || c == '\u{a0}').to_string();
+        let Some(&(b, _)) = top.arg_starts.first() else {
+            return Err(Error::Syntax(format!("{name} takes an expression, then its variable: {example}")));
+        };
+        let (c, deps_end) = top.arg_starts.get(1).map_or((self.rpn.len(), self.dependencies.len()), |a| (a.0, a.1));
+        let a = top.rpn_pos.min(b);
+        let body = trim(&self.rpn[a..b]);
+        let var = trim(&self.rpn[b..c]);
+        let bound = var
+            .strip_prefix('¿')
+            .filter(|v| !v.is_empty() && !v.contains(sep) && !v.contains('\u{a0}'))
+            .map(str::to_string)
+            .ok_or_else(|| Error::Syntax(format!("the second argument of {name} is its variable, a name such as x: {example}")))?;
+        if body.is_empty() {
+            return Err(Error::Syntax(format!("{name} takes an expression, then its variable: {example}")));
+        }
+        let head = self.rpn[..a].trim_end_matches([sep, '\u{a0}']).to_string();
+        // The separator after the variable was part of its slice: the next argument starts
+        // after one.
+        let rest = match self.rpn[c..].to_string() {
+            r if r.is_empty() || r.starts_with(sep) || r.starts_with('\u{a0}') => r,
+            r => format!("{sep}{r}"),
+        };
+        let lead = if head.is_empty() { String::new() } else { sep.to_string() };
+        self.rpn = format!("{head}{lead}\"{BODY_MARK}{}\"{sep}\"{bound}\"{rest}", quote_body(&body, sep));
+        let start = top.dep_start.min(deps_end);
+        let mut i = start;
+        let mut end = deps_end.min(self.dependencies.len());
+        while i < end {
+            if self.dependencies[i] == bound {
+                self.dependencies.remove(i);
+                end -= 1;
+            } else {
+                i += 1;
+            }
+        }
+        Ok(())
+    }
+
     fn top_delim(&mut self) -> Result<&mut Delim, Error> {
         self.delims
             .last_mut()
@@ -2030,6 +2199,8 @@ impl<'a> Parser<'a> {
                     rpn_pos: 0,
                     is_preceded_by_div: self.prev_token.ttype == Tt::Div,
                     is_control_word_paren: true,
+                    arg_starts: Vec::new(),
+                    dep_start: self.dependencies.len(),
                 });
                 self.ok_to_append = true;
             }
@@ -2274,6 +2445,8 @@ impl<'a> Parser<'a> {
             rpn_pos: self.rpn.len(),
             is_preceded_by_div,
             is_control_word_paren: self.prev_token.ttype.lt5(),
+            arg_starts: Vec::new(),
+            dep_start: self.dependencies.len(),
         };
 
         if is_func_paren {
@@ -2398,6 +2571,8 @@ impl<'a> Parser<'a> {
                     }
                 }
                 self.delims[di].num_args += 1;
+                let at = (self.rpn.len(), self.dependencies.len());
+                self.delims[di].arg_starts.push(at);
             }
         }
         self.ok_to_append = true;
@@ -2465,6 +2640,9 @@ impl<'a> Parser<'a> {
                 match top.delim_type {
                     DelimType::Function => {
                         let mut symbol = self.pop_rpn()?.symbol;
+                        if CALCULUS_FUNCTIONS.contains(&symbol.as_str()) {
+                            self.bind_variable(&top, &symbol)?;
+                        }
                         let ends_bang = self.rpn.ends_with(&format!("{sep}!"));
                         if num_args == 2 {
                             match symbol.as_str() {
@@ -2629,7 +2807,9 @@ impl<'a> Parser<'a> {
                 rpn_pos: self.rpn.len(),
                 is_preceded_by_div: self.prev_token.ttype == Tt::Div,
                 is_control_word_paren: false,
-            });
+                arg_starts: Vec::new(),
+                dep_start: self.dependencies.len(),
+                });
             if self.is_calc {
                 self.push_rpn(0, self.token.output.clone());
             }
@@ -2696,6 +2876,9 @@ impl<'a> Parser<'a> {
         tex.truncate(tex.trim_end_matches(is_js_space).len());
         if !index_variable.is_empty() {
             tex = tex.replace(&format!("〖{index_variable}〗"), &index_variable);
+        }
+        if self.is_calc && CALCULUS_FUNCTIONS.iter().any(|f| tex.contains(&format!("\\operatorname{{{f}}}"))) {
+            tex = calculus_tex(&tex);
         }
         if self.must_align {
             let pos = tex.find('=').unwrap_or(0);

@@ -61,4 +61,6 @@ pub(crate) struct Attrs {
     /// A display unit after the selector that doesn't parse: the error to show (ADR-0032,
     /// EVAL-8; Hurmet kept the name as a label after the SI value).
     pub unit_error: Option<String>,
+    /// What evaluation found doubtful without failing (ADR-0046 §1): the outcome's warnings.
+    pub warnings: Vec<String>,
 }

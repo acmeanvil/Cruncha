@@ -38,6 +38,7 @@ Cruncha's calc engine (`crates/cruncha-lang`, `crates/cruncha-units`, `crates/cr
 | Data frames | A column name first in `df[…, …]` spanned the number of columns as rows; a column range looked up `columnMap[NaN]`; columns by a row of names were undefined; a selection's columns were keyed by the source's first headings; a frame without units printed a row of "undefined". | Each selects what it says; a missing column on a frame without row names says "no column named". |
 | `e` | Not a constant ("Variable e not found"). | Euler's number unless the document defines `e`; a definition wins and gets a warning (as for `j`). |
 | `ℏ` | Has an evaluator case for it; as ported, that case was never reached (the lexer reads `ℏ` as a name), so it was "Variable ℏ not found". Hurmet itself wasn't run to compare. | The reduced Planck constant, 1.054571817 × 10⁻³⁴ J·s (ADR-0043). The other physical constants are inserted as calcs from the Constants tab, never built in. |
+| `integral(…)`, `derivative(…)` | Not functions. | Numeric integrals and derivatives (ADR-0046 §1): the parser quotes the first argument as a body evaluated later (as `∑`'s) and binds the second as the call's own variable, kept out of the calc's reads; units follow from the mathematics; the result is shown to the digits its error estimate supports (at most 14); the calc shows them as ∫ and d/dx. |
 
 ## Built-ins and units (ADR-0032, pattern 2)
 

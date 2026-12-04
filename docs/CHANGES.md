@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Integrals and derivatives (December 2026)
+
+- **`integral(expression, x, from, to)`** gives a definite integral and **`derivative(expression, x, at)`** a derivative at a point, computed numerically. For example `M = integral(w × x, x, 0 'm', L) = ?? kN·m`. They're in the ƒx Functions palette under Calculus, and the calc shows them as ∫ and d/dx.
+- The second argument names the variable. It's the call's own: you don't define it, and if your document also has an `x`, that one isn't used inside the expression.
+- **Units work as in the mathematics:** an integral has the expression's unit times the variable's, a derivative the expression's unit over the variable's. The two limits must be the same kind of quantity, and a temperature in °C or °F can't be a limit (use K or Δ°C).
+- **Accuracy is shown:** a result is shown to the digits its error estimate supports, so a computed 1.99999999988 shows as 2. If a result can't reach its tolerance (a step function has no derivative, for instance), it's kept with a warning on the cell. You can give a tighter or looser tolerance as an extra last argument.
+- Integrals and derivatives can be nested. Infinite limits and symbolic results (a formula rather than a number) aren't available yet.
+
 ## Find, replace and rename (December 2026)
 
 - **Find (⌘F)** looks at everything written in the document: text, calcs, descriptions, Python and Rust cells, image captions. The bar says how many matches there are and where ("9 in text, 5 in calcs, 2 in code"). ⌘G and ⇧⌘G (or Enter and ⇧Enter) go to the next and previous one. A match inside a calc is quoted in the bar, and Esc closes the bar with the cursor at the match (a calc opens there).

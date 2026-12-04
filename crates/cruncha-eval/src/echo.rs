@@ -27,6 +27,7 @@ pub(crate) fn plug_vals_into_echo(
     unit_aware: bool,
     spec: &str,
     ctx: &Ctx,
+    bound: &[String],
 ) -> Result<String, Operand> {
     let mut s = template.to_string();
     let mut guard = 0;
@@ -92,6 +93,11 @@ pub(crate) fn plug_vals_into_echo(
             continue;
         } else if var_name == "j" {
             s = format!("{}j{}", &s[..pos], &s[pos + match_len..]);
+            continue;
+        } else if bound.contains(&var_name) {
+            // A calculus call's own variable (ADR-0046): it has no one value, so its name stays.
+            let name = raw.trim_start_matches('〖').trim_end_matches('〗').to_string();
+            s = format!("{}{name}{}", &s[..pos], &s[pos + match_len..]);
             continue;
         } else if var_name == "ℏ" && scope.get("ℏ").is_none() {
             // The reduced Planck constant (ADR-0043 item 7): echoed as ℏ.

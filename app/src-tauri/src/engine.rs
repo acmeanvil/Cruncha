@@ -1363,6 +1363,8 @@ impl Engine {
             result.text = outcome.result;
             result.check = outcome.check;
             result.error = outcome.error.map(|e| clean_message(&e));
+            // An integral or derivative short of its tolerance (ADR-0046 §1).
+            result.warnings.extend(outcome.warnings);
             if is_test(source) && result.check.is_none() && result.error.is_none() {
                 result.error = Some(TEST_NEEDS_COMPARISON.into());
             }
@@ -1685,7 +1687,7 @@ impl Engine {
             values: value_views(&o.values),
             defines: stmt.defines,
             reads: stmt.reads,
-            warnings: several_statements(source).into_iter().collect(),
+            warnings: several_statements(source).into_iter().chain(o.warnings).collect(),
             ..CellResult::default()
         }
     }
@@ -2132,6 +2134,36 @@ mod tests {
         // Hurmet's rule) and b to four places.
         assert!(r["C"].text.ends_with("0.6667"), "{}", r["C"].text);
         assert!(r["C"].tex.contains("0.33") && r["C"].tex.contains("0.3333"), "{}", r["C"].tex);
+    }
+
+    /// ADR-0046 §1 in a document: an integral's variable is its own (not a read, so no
+    /// dependency on a document `x`), the result follows the inputs it does read, and a
+    /// result short of its tolerance is kept with the warning on the cell.
+    #[test]
+    fn integrals_and_derivatives_in_a_document() {
+        let mut e = Engine::new();
+        let cells = [
+            calc("W", "a0", "w = 2 'kN/m'"),
+            calc("L", "a1", "L = 3 'm'"),
+            calc("X", "a2", "x = 100 'm'"),
+            calc("M", "a3", "M = integral(w × x, x, 0 'm', L) = ?? kN·m"),
+            calc("D", "a4", "s = derivative(floor(10 × t), t, 0.5) = ?"),
+        ];
+        let r = e.run(&cells);
+        assert!(r["M"].error.is_none(), "{:?}", r["M"].error);
+        assert!(r["M"].text.ends_with("9 kN·m"), "{}", r["M"].text);
+        assert!(r["M"].tex.contains("\\int_{0"), "{}", r["M"].tex);
+        let mut reads = r["M"].reads.clone();
+        reads.sort();
+        assert_eq!(reads, ["L", "w"], "the bound x is not the document's");
+        assert!(r["M"].warnings.is_empty(), "{:?}", r["M"].warnings);
+        assert!(r["D"].error.is_none(), "{:?}", r["D"].error);
+        assert!(r["D"].warnings.iter().any(|w| w.contains("didn't reach its tolerance")), "{:?}", r["D"].warnings);
+        // A longer span: ∫₀⁴ 2x dx = 16 kN·m.
+        let mut cells = cells.to_vec();
+        cells[1] = calc("L", "a1", "L = 4 'm'");
+        let r = e.run(&cells);
+        assert!(r["M"].text.ends_with("16 kN·m"), "{}", r["M"].text);
     }
 
     // The document's setting is the format before any statement, and the format in force

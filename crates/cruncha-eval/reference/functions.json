@@ -14,6 +14,7 @@
     "Text",
     "Dates",
     "Complex numbers",
+    "Calculus",
     "Logic",
     "Operators",
     "Constants"
@@ -142,6 +143,9 @@
     { "name": "and or ⊻ ¬", "category": "Logic", "signature": "p and q, p or q, p ⊻ q, ¬p", "summary": "Boolean logic: and, or, ⊻ (exclusive or), ¬ (not).", "example": ["(2 > 1) and (3 > 4) = ?"], "result": "false", "insert": " and " },
     { "name": "&", "category": "Operators", "signature": "a & b", "summary": "Join strings, or vectors side by side.", "example": ["\"kip\" & \"·ft\" = ?"], "result": "kip·ft", "insert": " & " },
     { "name": "@test", "category": "Logic", "signature": "@test condition", "summary": "A pass/fail check, which must be a comparison: ok ✓ or n.g. in the editor; OK, NOT OK, ERROR or NOT CALCULATED in the report and its summary.", "insert": "@test " },
+
+    { "name": "integral", "category": "Calculus", "signature": "integral(expression, x, from, to)", "summary": "The definite integral of the expression over x from one limit to the other, computed numerically (adaptive Gauss–Kronrod). x is the call's own variable: it doesn't need defining, and a document value named x isn't used inside. The result has the expression's unit times the limits' unit and is shown to the digits its error estimate supports; a fifth argument sets the relative tolerance (1e-10 by default), and a result short of it is kept with a warning.", "example": ["w = 2 'kN/m'", "L = 3 'm'", "M = integral(w × x, x, 0 'm', L) = ?? kN·m"], "result": "9 kN·m", "insert": "integral(" },
+    { "name": "derivative", "category": "Calculus", "signature": "derivative(expression, x, at)", "summary": "The derivative of the expression with respect to x at a point, computed numerically (Ridders' extrapolation of central differences). x is the call's own variable. The result has the expression's unit over x's and is shown to the digits its error estimate supports; a fourth argument sets the relative tolerance (1e-8 by default).", "example": ["w = 2 'kN/m'", "V = derivative(w × x^2 / 2, x, 3 'm') = ?? kN"], "result": "6 kN", "insert": "derivative(" },
 
     { "name": "π", "category": "Constants", "signature": "π", "summary": "Pi. Type pi.", "example": ["2 × π = ?"], "result": "6.28318530717959", "insert": "π" },
     { "name": "e", "category": "Constants", "signature": "e", "summary": "Euler's number (unless you define e, e.g. as an eccentricity).", "example": ["2 × e = ?"], "result": "5.43656365691809", "insert": "e" },

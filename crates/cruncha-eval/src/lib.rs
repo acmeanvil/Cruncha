@@ -80,6 +80,7 @@
 #![allow(clippy::result_large_err)]
 
 mod attrs;
+mod calculus;
 mod compile;
 mod complex;
 mod dataframe;
@@ -335,6 +336,9 @@ pub struct Outcome {
     /// For a `@test` statement that evaluated: whether its comparison holds. Reports and
     /// summaries use this rather than reading the display text.
     pub check: Option<bool>,
+    /// What evaluation found doubtful without failing: an integral or a derivative short of
+    /// its tolerance (ADR-0046 §1).
+    pub warnings: Vec<String>,
 }
 
 pub(crate) fn ctx_for<'a>(opts: &'a Options, format_spec: &str) -> Ctx<'a> {
@@ -344,6 +348,9 @@ pub(crate) fn ctx_for<'a>(opts: &'a Options, format_spec: &str) -> Ctx<'a> {
         currencies: &opts.currencies,
         depth: Cell::new(0),
         format_spec: format_spec.to_string(),
+        warnings: Default::default(),
+        calculus_depth: Cell::new(0),
+        result_digits: Cell::new(None),
     }
 }
 
@@ -493,6 +500,22 @@ fn add_display_unit(a: &mut Attrs, name: &str, ctx: &Ctx) {
     }
 }
 
+/// The variables calculus calls bind in this RPN (ADR-0046 §1), nested ones included: the
+/// echo leaves them as names, since they have no single value to show.
+fn bound_names(rpn: &str) -> Vec<String> {
+    let mark = cruncha_lang::hurmet::BODY_MARK;
+    let tokens: Vec<&str> = rpn.split(['\u{a0}', '§']).collect();
+    let mut out = Vec::new();
+    for (i, t) in tokens.iter().enumerate() {
+        let Some(body) = t.strip_prefix('"').and_then(|t| t.strip_prefix(mark)) else { continue };
+        if let Some(name) = tokens.get(i + 1).and_then(|n| n.strip_prefix('"')).and_then(|n| n.strip_suffix('"')) {
+            out.push(name.to_string());
+        }
+        out.extend(bound_names(&cruncha_lang::hurmet::unquote_body(body.strip_suffix('"').unwrap_or(body))));
+    }
+    out
+}
+
 fn run(stmt: &Statement, vars: &Vars, opts: &Options) -> Attrs {
     let mut a = (*stmt.attrs).clone();
     if a.is_static {
@@ -512,7 +535,8 @@ fn run(stmt: &Statement, vars: &Vars, opts: &Options) -> Attrs {
     let unit_aware = selector_aware || opts.unit_aware == UnitAware::Always;
     let mut scope = Scope::global(vars);
     if a.tex.contains('〖') {
-        match echo::plug_vals_into_echo(&a.tex, &scope, unit_aware, &spec, &ctx) {
+        let bound = a.rpn.as_deref().map(bound_names).unwrap_or_default();
+        match echo::plug_vals_into_echo(&a.tex, &scope, unit_aware, &spec, &ctx, &bound) {
             Ok(t) => a.tex = t,
             Err(e) => {
                 result::error_result(&mut a, &e);
@@ -526,6 +550,7 @@ fn run(stmt: &Statement, vars: &Vars, opts: &Options) -> Attrs {
         return a;
     }
     let oprnd = eval_rpn(&rpn, &mut scope, &ctx, unit_aware, None);
+    a.warnings = ctx.warnings.borrow().clone();
     if oprnd.is_error() {
         result::error_result(&mut a, &oprnd);
         return a;
@@ -555,6 +580,12 @@ fn run(stmt: &Statement, vars: &Vars, opts: &Options) -> Attrs {
         return a;
     }
     let assert = vars.get("assert").map(|v| v.value.str().to_string());
+    // A calculus result is shown to the digits its error estimate supports (ADR-0046 §1): an
+    // automatic display ("h15") shows no more; a fixed number of decimals is the user's choice.
+    let spec = match (ctx.result_digits.get(), spec.strip_prefix('h').and_then(|n| n.parse::<u32>().ok())) {
+        (Some(d), Some(n)) if d < n => format!("h{d}"),
+        _ => spec,
+    };
     result::format_result(&mut a, &result, &spec, &ctx, assert.as_deref(), unit_aware);
     a
 }
@@ -717,6 +748,7 @@ pub fn evaluate(stmt: &Statement, vars: &Vars, opts: &Options) -> Outcome {
         result: a.alt.clone(),
         check: if a.error { None } else { a.check },
         error,
+        warnings: a.warnings.clone(),
     }
 }
 

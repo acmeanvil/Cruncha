@@ -123,6 +123,7 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 - `lerp(xs, ys, x)`: x must have the unit of xs, the result has the unit of ys (`lerp(d, P, 15 'mm') = ?? kN`); xs must increase, and an x outside the table is an error.
 - Data frames: `df["row", "col"]` with row names (first heading starting with `#`) is one value; selecting columns (`df[["C", "A"]]`, `df[1, 2:3]`, `df["A", "B"]`) gives a frame whose columns are found by name; a frame without a units row prints none.
 - `e` is Euler's number unless the document defines `e` (an eccentricity, say); a definition wins and gets a warning. `j` works the same way for the imaginary unit.
+- **Integrals and derivatives** (ADR-0046), computed numerically: `integral(expression, x, from, to)` and `derivative(expression, x, at)`. The second argument names the variable, which is the call's own: it needs no definition, and a document value with the same name isn't used inside the expression (it is outside, in the limits or the point). The result's unit is the expression's times the variable's (an integral) or over it (a derivative); the limits must share a unit, and an offset scale (°C, psig) can't be one. A last argument sets the relative tolerance (integral 1e-10, derivative 1e-8 by default); a result short of it is kept with a warning on the cell. The result is shown to the significant digits its error estimate supports (at most 14). Calls nest: `integral(integral(x × y, y, 0, 1), x, 0, 2)`. The calc shows them as ∫ and d/dx. There are no symbolic results yet, and no infinite limits.
 
 ## Examples (each row is evaluated by a test)
 
@@ -159,6 +160,9 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 | `φ = atan2(0, 1) = ?` | `1.5707963267949` |
 | `P = lerp([0; 10; 20] 'mm', [0; 5; 8] 'kN', 15 'mm') = ?? kN` | `6.5 kN` |
 | `V = max([1; 2; 3], [4; 0; 6]) = ?` | `[4; 2; 6]` |
+| `M_w = integral(w × x, x, 0 'ft', L) = ?? lbf·ft` | `5,172.058955229 lbf·ft` |
+| `V_L = derivative(w × x^2 / 2, x, L) = ?? lbf` | `1,017.0603674541 lbf` |
+| `I_x = integral(x, x, 0 'in', 1 's') = ?` | error: `same kind of unit` |
 | `@test M > 0 'lbf·ft'` | `M > 0 'lbf·ft', ok ✓` |
 
 ## Checklist before proposing a calc

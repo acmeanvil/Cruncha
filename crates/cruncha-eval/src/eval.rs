@@ -34,9 +34,25 @@ pub(crate) struct Ctx<'a> {
     pub currencies: &'a Currencies,
     pub depth: Cell<u32>,
     pub format_spec: String,
+    /// What evaluation found doubtful without failing (an integral short of its tolerance,
+    /// ADR-0046): shown as the cell's warnings.
+    pub warnings: std::cell::RefCell<Vec<String>>,
+    /// Calculus calls being evaluated around this one (ADR-0046): only the outermost rounds
+    /// its result to its digits, since an inner one's rounding would be noise to the outer.
+    pub calculus_depth: Cell<u32>,
+    /// The significant digits a calculus result in this statement supports (ADR-0046 §1):
+    /// the result is shown to no more, so a conversion to the display unit shows no noise.
+    pub result_digits: Cell<Option<u32>>,
 }
 
 impl Ctx<'_> {
+    pub fn warn(&self, w: String) {
+        let mut ws = self.warnings.borrow_mut();
+        if !ws.contains(&w) {
+            ws.push(w);
+        }
+    }
+
     pub fn unit(&self, name: &str) -> Result<Unit, Operand> {
         cruncha_units::unit_from_name(name, self.currencies).map_err(|e| unit_err(&e))
     }
@@ -1626,6 +1642,25 @@ pub(crate) fn eval_rpn(
                     };
                     let (value, dtype) = tryv!(multivar_function(Arity::Reduce, tkn, &args));
                     stack.push(Operand::new(value, expos_unit(expos), dtype).with_stated(stated));
+                }
+                "integral" | "derivative" => {
+                    // ADR-0046 §1: the expression (a quoted body), its variable, then limits or
+                    // a point (and a tolerance).
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args || num_args < 2 {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    let o = if tkn == "integral" {
+                        crate::calculus::integral(args, scope, ctx, unit_aware, lib)
+                    } else {
+                        crate::calculus::derivative(args, scope, ctx, unit_aware, lib)
+                    };
+                    if o.is_error() {
+                        return o;
+                    }
+                    stack.push(o);
                 }
                 "spreadsheetSum" => return err("NOT_SUPPORTED", "spreadsheet"),
                 "rand" => {
