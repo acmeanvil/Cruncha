@@ -1,6 +1,6 @@
 # Open ADR items
 
-Every action item in `docs/adr/` that is not done, and every CLAUDE.md invariant without a test, as of 2026-12-01. **Partial** means some of it is built; the note says what's missing. Tick the item in its ADR (with a note on what delivered it) and remove it here in the same change.
+Every action item in `docs/adr/` that is not done, and every CLAUDE.md invariant without a test, as of 2026-12-03. **Partial** means some of it is built; the note says what's missing. Tick the item in its ADR (with a note on what delivered it) and remove it here in the same change.
 
 Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → ADR-0024 (copy and paste of cells, then tabs, then agents across documents) → the ADR-0014 pilot → the recent-version time-travel measurement (ADR-0021 item 5) → the GPU investigation → everything else.
 
@@ -43,6 +43,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0021 | 5. Recent-version time travel: tombstone expiry (needs its own ADR) against checkpointing more often, on a quiet machine | Not started | |
 | 0043 | (left over) An agent's `rename` to a name with a numeric subscript (`g_n` → `g_0`) is refused ("couldn't rename safely": the check compares `g_0` with the `g₀` the calc defines) | Not started | Found by `an_agent_inserts_constants_as_calcs`; older than ADR-0043 |
 | 0044 | The owner accepts or amends ADR-0044 (a fuller formatting toolbar: tiers of formats, each end to end) and decides its tiers; then items 2–6 | Not started | Proposed 2026-12-01. The simple Format row is built and the owner tried it (2026-12-01: "looks good and everything works") |
+| 0045 | 2–7. Find, replace and rename: the find bar, replace with its scopes, the rename check for numeric subscripts, rename in the variable browser, tests, docs | Not started | Accepted 2026-12-03 |
 
 ## Later
 

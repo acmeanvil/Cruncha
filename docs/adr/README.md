@@ -48,6 +48,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0042](0042-function-calls-and-run-code.md) | A function call needs parentheses straight after the name (`sin(x)`, never `sin x`; the rewriter and "Make multiplication and function calls explicit" add them); ▶ Run code runs only code this computer has approved and lists new or changed code, unless a setting (off, warned as insecure) says otherwise (amends 0035, 0038) | Accepted |
 | [0043](0043-constants-library.md) | A constants library: the CODATA 2022 values (355) in a library file, looked up in a Constants tab and inserted as calcs with their source and uncertainty; no new built-in names | Accepted |
 | [0044](0044-formatting-toolbar.md) | A fuller formatting toolbar: formats added in tiers, each end to end (underline, strikethrough, highlight; check-box lists; prose tables), no per-run fonts or colours, and the bar drawn from ADR-0033's command table (the simple Format row is built) | Proposed |
+| [0045](0045-find-replace-and-rename.md) | Find, replace and rename: find looks at everything in the document; replace changes prose, descriptions and captions, or only the code cell the cursor is in; a variable is renamed in the variable browser, with the insert's checks, across calcs, Python and Rust | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 
