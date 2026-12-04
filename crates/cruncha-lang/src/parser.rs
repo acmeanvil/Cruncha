@@ -640,6 +640,9 @@ struct Parser<'a> {
     token: Token,
     prev_token: Token,
     dependencies: Vec<String>,
+    /// How many dependencies there were at the first `∑`: its index (and any later sum's)
+    /// is the sum's own, not a dependency, from there on.
+    sum_dep_start: Option<usize>,
     must_align: bool,
     pos_of_prev_run: usize,
     is_preceded_by_space: bool,
@@ -1559,6 +1562,7 @@ impl<'a> Parser<'a> {
                 if is_calc {
                     if self.token.input == "∑" || self.token.input == "\\sum" {
                         self.rpn.push_str("\\∑");
+                        self.sum_dep_start.get_or_insert(self.dependencies.len());
                     }
                     let symbol = if self.token.input == "mod" {
                         "modulo".to_string()
@@ -2823,7 +2827,7 @@ impl<'a> Parser<'a> {
     fn finish(mut self) -> Result<Output, Error> {
         // (The remaining close delimiters were popped by `parse_at_depth`.)
 
-        let mut index_variable = String::new();
+        let mut index_variables: Vec<String> = Vec::new();
         if self.is_calc {
             while let Some(op) = self.rpn_stack.pop() {
                 self.rpn.push_str(self.token_sep);
@@ -2832,7 +2836,7 @@ impl<'a> Parser<'a> {
             while let Some(c) = SUM_RE.captures(&self.rpn) {
                 // A ∑_(i=0)^n … term. Edit the index variable and the local RPN.
                 let whole = c.get(0).map_or(0..0, |m| m.range());
-                index_variable = c[1].to_string();
+                index_variables.push(c[1].to_string());
                 let replacement = format!(
                     "\"{}\"{}{}{}\"{}\"\u{a0}∑",
                     &c[1],
@@ -2874,8 +2878,16 @@ impl<'a> Parser<'a> {
         let mut tex = collapse_spaces(&self.tex);
         tex = delete_spaces_before_right_delims(&tex);
         tex.truncate(tex.trim_end_matches(is_js_space).len());
-        if !index_variable.is_empty() {
-            tex = tex.replace(&format!("〖{index_variable}〗"), &index_variable);
+        // A sum's index is its own (ADR-0047 §3): not a dependency from the first `∑` on (Hurmet
+        // listed it, so a document's own `i` became a dependency), and the echo shows its name.
+        if let Some(start) = self.sum_dep_start {
+            let start = start.min(self.dependencies.len());
+            let mut kept = self.dependencies[..start].to_vec();
+            kept.extend(self.dependencies[start..].iter().filter(|d| !index_variables.contains(d)).cloned());
+            self.dependencies = kept;
+        }
+        for v in &index_variables {
+            tex = tex.replace(&format!("〖{v}〗"), v);
         }
         if self.is_calc && CALCULUS_FUNCTIONS.iter().any(|f| tex.contains(&format!("\\operatorname{{{f}}}"))) {
             tex = calculus_tex(&tex);
@@ -2999,6 +3011,7 @@ fn parse_at_depth(
         token: start_token(),
         prev_token: start_token(),
         dependencies: Vec::new(),
+        sum_dep_start: None,
         must_align: false,
         pos_of_prev_run: 0,
         is_preceded_by_space: false,

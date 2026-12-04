@@ -97,6 +97,7 @@ function utilization(demand, capacity)
 end
 ```
 
+- A function can be defined on one line (ADR-0047): `f(x) = 3 × x^2`, `M(w, L) = w × L^2 / 8`. It is the same as a `function … end` block. A subscript in parentheses is still a name (`S_(u,r) = 106 kpsi`), and a statement that shows a result (`f(2) = ?`) is a call, not a definition.
 - Functions are pure: they see only their parameters, not the document's other values. They can be defined anywhere, and can call other user functions (not themselves, directly or through another). Locals may have subscripts (`k_1`).
 - An expression needs a display selector to define its name: `x = t / r` defines nothing (a lint says so); write `x = t / r = ??`, or `= !` to hide the result. Only a literal (`x = 5 mm`) assigns without one.
 - Element-wise products of two vectors use `∘` (`s ∘ t`); `*` is the matrix product (it refuses mismatched lengths); `×` is the cross product of two vectors and `·` their dot product.
@@ -163,6 +164,8 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 | `M_w = integral(w × x, x, 0 'ft', L) = ?? lbf·ft` | `5,172.058955229 lbf·ft` |
 | `V_L = derivative(w × x^2 / 2, x, L) = ?? lbf` | `1,017.0603674541 lbf` |
 | `I_x = integral(x, x, 0 'in', 1 's') = ?` | error: `same kind of unit` |
+| `q(x) = 3 × x^2` | `3 × x^2` |
+| `Q_q = integral(q(x), x, 0, 2) = ?` | `8` |
 | `@test M > 0 'lbf·ft'` | `M > 0 'lbf·ft', ok ✓` |
 
 ## Checklist before proposing a calc

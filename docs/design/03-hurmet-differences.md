@@ -39,6 +39,8 @@ Cruncha's calc engine (`crates/cruncha-lang`, `crates/cruncha-units`, `crates/cr
 | `e` | Not a constant ("Variable e not found"). | Euler's number unless the document defines `e`; a definition wins and gets a warning (as for `j`). |
 | `ℏ` | Has an evaluator case for it; as ported, that case was never reached (the lexer reads `ℏ` as a name), so it was "Variable ℏ not found". Hurmet itself wasn't run to compare. | The reduced Planck constant, 1.054571817 × 10⁻³⁴ J·s (ADR-0043). The other physical constants are inserted as calcs from the Constants tab, never built in. |
 | `integral(…)`, `derivative(…)` | Not functions. | Numeric integrals and derivatives (ADR-0046 §1): the parser quotes the first argument as a body evaluated later (as `∑`'s) and binds the second as the call's own variable, kept out of the calc's reads; units follow from the mathematics; the result is shown to the digits its error estimate supports (at most 14); the calc shows them as ∫ and d/dx. |
+| `f(x) = expression` | An expression with no selector: defines nothing. | A one-line function definition, the same as a `function … end` block, shown as written (ADR-0047 §2). Not when the `(` follows `_` (`S_(u,r)`, a subscript) or a selector follows `=`. |
+| `∑_(i=1)^n …` | The index is listed as something the calc reads; only one sum's index is shown as its name in the echo. | The index is the sum's own, not a dependency, and every sum's index is shown as its name (ADR-0047 §3). The body is still evaluated without units. |
 
 ## Built-ins and units (ADR-0032, pattern 2)
 

@@ -75,6 +75,39 @@ fn is_identifier(s: &str) -> bool {
     is_valid_identifier(s) && !IS_KEYWORD_RE.is_match(s)
 }
 
+/// A one-line function definition (ADR-0047 §2), `f(x) = 3 × x^2` or `M(x, w) = w × x^2 / 2`:
+/// its name, parameters and body. Not one: a subscript in parentheses (`S_(u,r) = 106 kpsi`,
+/// the `(` straight after `_`), a statement that shows a result (`= ?`, `= ??`, `= !`, …),
+/// and anything else that isn't `name(names) = expression` on one line.
+pub(crate) fn one_line_function(input: &str) -> Option<(String, Vec<String>, String)> {
+    let line = input.trim();
+    if line.contains('\n') || line.starts_with("function") {
+        return None;
+    }
+    let open = line.find('(')?;
+    let name = line[..open].trim_end();
+    if name.is_empty() || name.ends_with('_') || name.len() != line[..open].len() || !is_identifier(name) {
+        return None;
+    }
+    let close = open + line[open..].find(')')?;
+    let params: Vec<String> = line[open + 1..close].split(',').map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect();
+    if params.iter().any(|p| !is_identifier(p)) {
+        return None;
+    }
+    let rest = line[close + 1..].trim_start();
+    let body = rest.strip_prefix('=')?;
+    if body.starts_with('=') {
+        return None; // `f(x) == …` is a comparison
+    }
+    let body = body.trim();
+    static SELECTOR_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"=\s*(?:[?!@%¡]|[£¥$])").unwrap());
+    // `sin(θ) = @`: a call with its result shown, the selector straight after `=`.
+    if body.is_empty() || SELECTOR_RE.is_match(body) || MUST_DO_CALCULATION_RE.is_match(body) {
+        return None;
+    }
+    Some((name.to_string(), params, body.to_string()))
+}
+
 fn selector_of(trail: &str) -> String {
     trail
         .chars()
@@ -120,6 +153,21 @@ pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
         _ => e.to_string(),
     };
     let opts = lang_opts(ctx);
+
+    // `f(x) = 3 × x^2` is a function, as `function f(x) return 3 × x^2 end` is (ADR-0047
+    // §2), shown as the mathematics it was written as.
+    if let Some((name, params, body)) = one_line_function(input) {
+        let block = format!("function {name}({})\n  return {body}\nend", params.join(", "));
+        let mut c = compile(&block, ctx)?;
+        c.attrs.entry = input.to_string();
+        if !c.attrs.error {
+            let shown = cruncha_lang::parse_tex(input.trim(), &opts).unwrap_or_else(|_| format!("\\text{{{name}}}"));
+            c.attrs.tex = shown.clone();
+            c.attrs.resultdisplay = shown;
+            c.attrs.alt = input.trim().to_string();
+        }
+        return Ok(c);
+    }
 
     let is_module = MODULE_RE.is_match(input);
     let is_draw = DRAW_RE.is_match(input);
