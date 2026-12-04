@@ -135,6 +135,16 @@ impl CellNames {
 /// Check a rename: `after` must be `before` with `names` applied.
 pub fn check(kind: CellKind, source: &str, before: &CellNames, after: &CellNames, names: &BTreeMap<String, String>) -> Result<(), String> {
     let first = source.lines().next().unwrap_or_default();
+    // The engine names `g_0` as `g₀` (and `x″` as `x′′`): for a calc, the names a rename is
+    // given are compared as the engine reports them (ADR-0045 item 4: a rename to `g_0` was
+    // refused, since the calc then defines `g₀`).
+    let as_engine = |n: &String| if kind == CellKind::Calc { canonical(n) } else { n.clone() };
+    let names: BTreeMap<String, String> = names.iter().map(|(old, new)| (as_engine(old), as_engine(new))).collect();
+    let names = &names;
+    // A calc's reads come as written (`g_0`) and its defines as the engine names them (`g₀`):
+    // both sides are compared in the engine's spelling.
+    let spelled = |n: &CellNames| CellNames { defines: n.defines.iter().map(as_engine).collect(), reads: n.reads.iter().map(as_engine).collect() };
+    let (before, after) = (&spelled(before), &spelled(after));
     // A new name the cell already uses (and keeps) would merge two names into one.
     let kept: BTreeSet<&String> = before.defines.iter().chain(&before.reads).filter(|n| !names.contains_key(*n)).collect();
     if let Some(new) = names.values().find(|n| kept.contains(n)) {
@@ -164,6 +174,23 @@ mod tests {
     }
     fn set(xs: &[&str]) -> BTreeSet<String> {
         xs.iter().map(|x| x.to_string()).collect()
+    }
+
+    /// ADR-0045 item 4: a calc reports `g_0` as `g₀`, so the check compares names as the
+    /// engine gives them; a Python cell's `g_0` stays as written.
+    #[test]
+    fn a_rename_to_a_numeric_subscript_passes_the_check() {
+        let before = CellNames { defines: set(&["g_n"]), reads: set(&[]) };
+        let after = CellNames { defines: set(&["g₀"]), reads: set(&[]) };
+        assert_eq!(check(CellKind::Calc, "g_n = 9.80665 m/s²", &before, &after, &map(&[("g_n", "g_0")])), Ok(()));
+        let read = CellNames { defines: set(&["W"]), reads: set(&["g₀", "m"]) };
+        let read_after = CellNames { defines: set(&["W"]), reads: set(&["g₁", "m"]) };
+        assert_eq!(check(CellKind::Calc, "W = m × g_0", &read, &read_after, &map(&[("g_0", "g_1")])), Ok(()));
+        // Merging two names is still refused, however the new one is spelled.
+        let both = CellNames { defines: set(&["W"]), reads: set(&["g₀", "g₁"]) };
+        assert!(check(CellKind::Calc, "W = g_0 + g_1", &both, &both, &map(&[("g_0", "g_1")])).unwrap_err().contains("already uses"));
+        let py = CellNames { defines: set(&["g_0"]), reads: set(&[]) };
+        assert_eq!(check(CellKind::Python, "g_0 = 1", &CellNames { defines: set(&["g_n"]), reads: set(&[]) }, &py, &map(&[("g_n", "g_0")])), Ok(()));
     }
 
     #[test]

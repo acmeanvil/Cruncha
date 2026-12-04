@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Find, replace and rename (December 2026)
+
+- **Find (⌘F)** looks at everything written in the document: text, calcs, descriptions, Python and Rust cells, image captions. The bar says how many matches there are and where ("9 in text, 5 in calcs, 2 in code"). ⌘G and ⇧⌘G (or Enter and ⇧Enter) go to the next and previous one. A match inside a calc is quoted in the bar, and Esc closes the bar with the cursor at the match (a calc opens there).
+- **Replace (⌥⌘F, or Ctrl+H on Windows and Linux)** changes words: text, descriptions and captions. It never changes a calc or code from the document, so it can't change a result by accident; the bar says what it left alone. **All** replaces every match in one step, which you can undo and which is one entry in History.
+- **Inside a code cell or an open calc,** find and replace work on that cell only, with a button to widen the search to the document.
+- **Rename a variable in Variables** (the Rename button on its row, or F2): every definition and use changes together, in calcs, Python and Rust, or nothing does. The new name is checked as a template's names are: a name already in use is refused and a free one offered. Code cells that used the name wait for Run again. Afterwards Cruncha offers to review the old name where it appears in text.
+- A rename to a name ending in a number (`g_0`) now works; it used to be refused.
+
 ## A formatting bar (December 2026)
 
 - **A Format row in the toolbar** for those who don't type Markdown: a style menu (Text, Heading 1 to 6), bold, italic, subscript, superscript, code, link, bulleted and numbered lists, quote and a horizontal rule. A button lights up when the text at the cursor has that format, and the row greys out in calcs and code cells.

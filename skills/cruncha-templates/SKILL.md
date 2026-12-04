@@ -61,7 +61,7 @@ Example: "add a bolt check for the shear we already have":
   - `g_n = 9.80665 m/s²`, described "Standard acceleration of gravity · CODATA 2022 · exact";
   - `G = 6.67430e-11 m³/(kg·s²)`, described "Newtonian constant of gravitation · CODATA 2022 · standard uncertainty 0.00015e-11".
 - **Names to know:** `c`, `G`, `h`, `hbar` (the reduced Planck constant as a calc), `q_e` (the elementary charge; `e` is Euler's number), `k_B`, `N_A`, `R`, `F`, `σ_SB` (Stefan–Boltzmann; `σ` is left for stress), `g_n`, `p_atm`, `ε_0`, `μ_0`, `m_e`, `m_p`, `m_n`, `m_u`, `α`, `a_0`, `R_inf`.
-- **Clashes:** these are the letters engineering documents use for dimensions and properties (`c`, `h`, `G`, `R`, `F`). If the document defines one already, the proposal is refused and names it: call again with `rename: {"c": "c_light"}` (a new name ending in a number, like `c_0`, is refused for now). Read the document first, and never rename the document's own name.
+- **Clashes:** these are the letters engineering documents use for dimensions and properties (`c`, `h`, `G`, `R`, `F`). If the document defines one already, the proposal is refused and names it: call again with `rename: {"c": "c_0"}`. Read the document first, and never rename the document's own name.
 - **Exact values printed short:** an exact constant that isn't a finite decimal (`R`, `σ_SB`, `hbar`) is given to about 10 digits, and its description says "exact, shown to 10 digits".
 - **Don't type a constant from memory.** Insert it, and quote the description when you use the value. A value already in the document stays as inserted when a later CODATA edition arrives.
 - Not in the set: two rows of NIST's table whose units contain the speed of light (the natural unit of momentum in MeV/c, and G over ℏc).

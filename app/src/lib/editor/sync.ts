@@ -87,7 +87,7 @@ export class DocSync {
   private chain: Promise<void> = Promise.resolve();
   private dirty = false;
   /** The next commit inserts a template (ADR-0014 §3): its new cells are Imported from it. */
-  private importing: { source: string; message: string } | null = null;
+  private importing: { source: string | null; message: string } | null = null;
   /** The document and version these edits belong to (`null`: nothing to save into, e.g. a
    *  past version). Each commit moves it to the version it made. */
   private target: SaveTarget | null = null;
@@ -175,6 +175,17 @@ export class DocSync {
     if (!(await this.flush())) throw new Error(`the latest edits aren't saved yet (${this.state.error})`);
     if (!insert()) return false;
     this.importing = { source, message };
+    this.dirty = true;
+    return this.flush();
+  }
+
+  /** Make an edit as one version of its own with its own message (Replace all, ADR-0045 §2):
+   *  pending edits are committed first, then `edit` runs and commits as `message`. Throws if
+   *  the pending edits can't be committed; `edit` returns false when it changed nothing. */
+  async editAs(message: string, edit: () => boolean): Promise<boolean> {
+    if (!(await this.flush())) throw new Error(`the latest edits aren't saved yet (${this.state.error})`);
+    if (!edit()) return false;
+    this.importing = { source: null, message };
     this.dirty = true;
     return this.flush();
   }

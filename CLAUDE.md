@@ -93,12 +93,12 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
   src/App.*.test.ts        the real App over src/test/appHarness.ts (a fake backend with two documents): saving, leaving, editing, trust
   src/test/                appHarness.ts; views.ts (`editorView()`: editor views destroyed after each test)
   src/lib/api.ts           typed wrappers for the backend's Tauri commands (keep in sync with lib.rs)
-  src/lib/Editor.svelte    the document editor; src/lib/editor/: schema (one top-level block per cell), cells <-> blocks, format.ts (the toolbar's Format row: formatState and its commands; ADR-0044 for more formats), sync.ts (DocSync: commit on submit/idle, bound to its
+  src/lib/Editor.svelte    the document editor; src/lib/editor/: schema (one top-level block per cell), cells <-> blocks, format.ts (the toolbar's Format row: formatState and its commands; ADR-0044 for more formats), find.ts (ADR-0045: matches over text and attributes, `canReplace`, the search plugin), sync.ts (DocSync: commit on submit/idle, bound to its
                            document and version), plugins.ts (Markdown input rules, list keys), paste.ts, clipboard.ts (ADR-0024), ids.ts (ULIDs, fractional keys, re-keying), calcView.ts
                            (Temml), codeView.ts, results.ts, figures.ts (ADR-0017/0020: sanitizer, sandboxed FigureFrame), images: imageView.ts, imageEdit.ts, cropper.ts (Cropper.js 2),
                            imageRow.ts, overlay.ts (annotations); outline.ts, variables.ts (sidebar models)
   src/lib/*.svelte         Sidebar (Outline, History), HistoryPanel (history.ts), SnapshotDialog, ArchiveDialog, PruneConfirm, BottomPanel (⌘J: Variables, Proposals, Log (ADR-0029:
-                           LogViewer, log.ts, logView.ts, logFeed.svelte.ts)), ProposalsPanel (diff.ts: line and word diffs), AgentPanel (panelPatch.ts), ExternalAgents, FunctionReference
+                           LogViewer, log.ts, logView.ts, logFeed.svelte.ts)), ProposalsPanel (diff.ts: line and word diffs), AgentPanel (panelPatch.ts), ExternalAgents, FindBar and RenameDialog (ADR-0045), FunctionReference
                            (⌘⇧F; Units ⌘⇧U, Templates ⌘⇧T, Tables ⌘⇧L, Constants ⌘⇧K tabs; ConstantLibrary, ADR-0043), CropDialog, ReduceDialog, AdjustDialog, AnnotateDialog, PasteClashDialog, SnippetDialog, LibraryDialog,
                            TablePicker, RetentionControl, SettingsPage (⌘,), DocumentSettings; keys.ts (shortcut labels per platform), numbers.ts, format.ts
   src-tauri/               Rust backend (crate `cruncha-app`); src/main.rs also runs `--acp-agent`, `--mcp-stdio`, `--py-sandbox`, `--build-sandbox`
@@ -256,6 +256,7 @@ Each names the test that keeps it; "no test" means none does, and is in `docs/TO
 
 ### Other
 
+- **Replace changes words, and a variable is renamed everywhere or not at all** (ADR-0045). Find (`editor/find.ts`) looks at everything written in the document. Replace from the document reaches prose, descriptions and captions only (`canReplace`), or only the code cell or calc the user was in; no "replace in all calcs" exists, and one isn't added without a new ADR. A variable is renamed from the variable browser: `Session::rename_variable` runs the insert's renames and checks (each language's tools, every changed cell scanned again, a name in use refused), and the editor applies the result as one edit (`DocSync.editAs`). Tests: `editor/find.test.ts` (all), `editor/findBar.test.ts` (both); `session.rs` `a_variable_is_renamed_everywhere_or_not_at_all`; `rename.rs` `a_rename_to_a_numeric_subscript_passes_the_check`.
 - **A physical constant is a calc in the document, never a built-in name** (ADR-0043): the Constants tab and `propose_template`'s `constants` insert `G = 6.67430e-11 m³/(kg·s²)` with its name, edition and uncertainty as the description, through ADR-0014's insert path (names checked, Imported provenance). The built-in names stay `π`, `e`, `j`, `true`, `false` and `ℏ`. The set's values are NIST's table digit for digit (`scripts/codata/`, pinned by SHA-256); a new edition is a new file, and nothing rewrites a value in a document. `eV`, `Da` and `hartree` hold the same adjustment. Tests: `cruncha-templates/tests/constants.rs` (all); `library.rs`; `session.rs` `an_agent_inserts_constants_as_calcs`; `cruncha-units/tests/conversions.rs` `the_units_of_the_constants_library_are_codata_2022`.
 - The Units palette (`catalog()`) lists every name `unit_from_name` knows, Cruncha's added rows included (`cruncha-units/tests/catalog.rs`).
 

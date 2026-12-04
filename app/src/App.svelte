@@ -1005,6 +1005,11 @@
       {proposals}
       onjumpcell={(id) => editor?.jumpToCell(id)}
       ondescribe={(id, d) => editor?.setDescription(id, d)}
+      rename={{
+        plan: (old, to) => editor!.planRename(old, to),
+        apply: (old, to) => editor!.renameVariable(old, to),
+        review: (old, to) => void editor?.openReplace(old, to),
+      }}
       onaccept={acceptProposal}
       onreject={rejectProposal}
       bind:tab={bottomTab}

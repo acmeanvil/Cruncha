@@ -500,6 +500,13 @@ async fn rename_cells(
     s.lock("rename_cells").await.on(doc.as_deref())?.rename_cells(cells, names).await
 }
 
+/// What renaming a variable changes in the document's calc and code cells, checked as an
+/// insert's renames are, or why it can't be done (ADR-0045 §3). The editor applies it.
+#[tauri::command]
+async fn rename_variable(cells: Vec<session::SourceView>, old: String, new: String, doc: Option<String>, s: State<'_, Shared>) -> Result<session::RenamePlan> {
+    s.lock("rename_variable").await.on(doc.as_deref())?.rename_variable(cells, &old, &new).await
+}
+
 /// The renames that add `suffix` to every name the cells define (one addition on insert).
 #[tauri::command]
 async fn suffix_names(
@@ -1769,6 +1776,7 @@ pub fn run() {
             open_documents,
             paste_clashes,
             rename_cells,
+            rename_variable,
             suffix_names,
             activate_document,
             create_document,

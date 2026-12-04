@@ -142,6 +142,21 @@ export interface TemplateSummary {
   error: string | null;
 }
 
+/** What renaming a variable changes (ADR-0045 §3). */
+export interface RenamePlan {
+  old: string;
+  new: string;
+  /** The cells' sources with the name renamed, in the order given. */
+  sources: string[];
+  /** The cells (indices) whose source changes. */
+  changed: number[];
+  definitions: number;
+  uses: number;
+  /** Python and Rust cells that change: each waits for Run again. */
+  codeCells: number;
+  warnings: string[];
+}
+
 export interface TemplateCell {
   kind: string;
   source: string;
@@ -911,6 +926,10 @@ export const api = {
   pasteClashes: (cells: { kind: string; source: string }[], doc?: string) =>
     call<{ name: string; cells: number[]; suggestion: string; others: string[] }[]>("paste_clashes", { cells, ...(doc ? { doc } : {}) }),
   /** The cells' sources with names renamed (old → new), each checked; refused if unsafe. */
+  /** What renaming a variable changes in these calc and code cells, checked as an insert's
+   *  renames are; rejects with the reason when it can't be done (ADR-0045 §3). */
+  renameVariable: (cells: { kind: string; source: string }[], old: string, to: string, doc?: string) =>
+    call<RenamePlan>("rename_variable", { cells, old, new: to, doc }),
   renameCells: (cells: { kind: string; source: string }[], names: Record<string, string>, doc?: string) =>
     call<string[]>("rename_cells", { cells, names, ...(doc ? { doc } : {}) }),
   /** The renames (old → new) that add `suffix` to every name the cells define: `S_y` → `S_(y,bolt1)`. */

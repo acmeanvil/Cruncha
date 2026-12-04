@@ -11,6 +11,7 @@
   import { onMount } from "svelte";
   import type { ProposalView } from "./api";
   import type { Variable } from "./editor/variables";
+  import type { Renamer } from "./VariableTable.svelte";
   import LogViewer from "./LogViewer.svelte";
   import { logAction } from "./log";
   import { logFeed } from "./logFeed.svelte";
@@ -23,6 +24,7 @@
     proposals,
     onjumpcell,
     ondescribe,
+    rename,
     onaccept,
     onreject,
     tab = $bindable("variables"),
@@ -33,6 +35,8 @@
     proposals: ProposalView[];
     onjumpcell: (id: string) => void;
     ondescribe: (id: string, description: string) => void;
+    /** Renaming a variable (ADR-0045 §3); omitted, the browser can't rename. */
+    rename?: Renamer;
     onaccept: (id: string, force: boolean) => Promise<void>;
     onreject: (id: string, note: string) => Promise<void>;
     tab?: BottomTab;
@@ -136,7 +140,7 @@
   {#if open}
     <div class="body">
       {#if tab === "variables"}
-        <VariableTable {variables} {editable} onjump={onjumpcell} {ondescribe} />
+        <VariableTable {variables} {editable} onjump={onjumpcell} {ondescribe} {rename} />
       {:else if tab === "log"}
         <LogViewer />
       {:else}

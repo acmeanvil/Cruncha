@@ -2,11 +2,15 @@
 <!-- The document editor: one ProseMirror block per cell (lib/editor/). Editable for the latest
      version; read-only for history. Saves through DocSync (commit on submit or idle). -->
 <script lang="ts">
-  import { keys } from "./keys";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { isMac, keys } from "./keys";
+  import FindBar from "./FindBar.svelte";
+  import { canReplace, findKey, findMeta, findPlugin, placeAfter, replaceMatches, type FindState, type Query, type Scope } from "./editor/find";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { EditorState, NodeSelection, Plugin, TextSelection } from "prosemirror-state";
   import { Fragment, Slice, type Node as PMNode } from "prosemirror-model";
   import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
+  import type { RenamePlan } from "./api";
+  import { findMatches, plainMatcher } from "./editor/find";
   import type { Cell, CellResult, CommitView, ImageFacts, ImageView as StoredImage, ImportOutcome, OutputView, TemplateCell, TemplateDetail } from "./api";
   import { CalcView } from "./editor/calcView";
   import { ImageView, type ImageHost } from "./editor/imageView";
@@ -743,6 +747,80 @@
     void sync.flush();
   }
 
+  // Renaming a variable (ADR-0045 §3), for the variable browser. The backend renames and
+  // checks (each language's own tools, every changed cell scanned again); the editor applies
+  // the result as one edit, so the save is bound to this document and version as any edit is.
+
+  /** The cells a name can be in: every calc and code cell, as the document has them now. */
+  function nameCells(): { pos: number; node: PMNode; kind: string; source: string }[] {
+    const out: { pos: number; node: PMNode; kind: string; source: string }[] = [];
+    view?.state.doc.forEach((node, pos) => {
+      if (node.type === schema.nodes.calc) out.push({ pos, node, kind: "calc", source: node.attrs.source as string });
+      else if (node.type === schema.nodes.code_block && (node.attrs.lang === "python" || node.attrs.lang === "rust")) {
+        out.push({ pos, node, kind: node.attrs.lang as string, source: node.textContent });
+      }
+    });
+    return out;
+  }
+
+  /** What renaming `old` to `to` would change; rejects with why it can't be done. */
+  export async function planRename(old: string, to: string): Promise<RenamePlan> {
+    if (!view || !editable) throw new Error("open the latest version to rename");
+    commitPending();
+    const cells = nameCells();
+    return api.renameVariable(cells.map(({ kind, source }) => ({ kind, source })), old, to, docId ?? undefined);
+  }
+
+  /** How often `text` appears as a whole word where Replace reaches: text, descriptions, captions. */
+  function countInText(text: string): number {
+    if (!view) return 0;
+    return findMatches(view.state.doc, plainMatcher({ text, matchCase: true, wholeWord: true })).filter((m) => canReplace(m, null)).length;
+  }
+
+  /** Rename the variable: every definition and use, as one undo step and one version, or
+   *  nothing. Resolves to the plan and how often the old name still appears in text. */
+  export async function renameVariable(old: string, to: string): Promise<{ plan: RenamePlan; inText: number }> {
+    if (!view || !editable) throw new Error("open the latest version to rename");
+    const g = generation;
+    if (!(await sync.flush())) throw new Error("the latest edits aren't saved yet, so nothing was renamed");
+    if (!still(g)) throw new Error("the document was left; nothing was renamed");
+    const doc = view.state.doc;
+    const cells = nameCells();
+    const plan = await api.renameVariable(cells.map(({ kind, source }) => ({ kind, source })), old, to, docId ?? undefined);
+    const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+    const message = `Rename ${old} to ${to}: ${n(plan.definitions, "definition", "definitions")}, ${n(plan.uses, "use", "uses")}`;
+    const made = await sync.editAs(message, () => {
+      if (!still(g) || view!.state.doc !== doc) return false; // edited meanwhile: the plan is stale
+      const tr = view!.state.tr;
+      for (const i of [...plan.changed].sort((a, b) => b - a)) {
+        const { pos, node, kind } = cells[i];
+        const source = plan.sources[i];
+        if (kind === "calc") tr.setNodeMarkup(pos, undefined, { ...node.attrs, source });
+        else tr.replaceWith(pos + 1, pos + node.nodeSize - 1, source ? schema.text(source) : Fragment.empty);
+      }
+      logAction(`Rename a variable: ${plan.changed.length} cells`);
+      view!.dispatch(tr);
+      return true;
+    });
+    if (!made) throw new Error("the document changed while the rename was checked; nothing was renamed. Try again");
+    return { plan, inText: countInText(old) };
+  }
+
+  /** Open Replace on `find` as a whole word in the document's words, with `replacement`
+   *  ready: after a rename, the old name where it appears in text (ADR-0045 §3). */
+  export async function openReplace(find: string, replacement: string) {
+    if (!view) return;
+    findScope = null;
+    findQuery = { text: find, matchCase: true, wholeWord: true };
+    findReplacement = replacement;
+    findReplaceOpen = editable;
+    findOpen = true;
+    await tick();
+    measureTools();
+    findBar?.focus();
+    search();
+  }
+
   let outlineTimer: ReturnType<typeof setTimeout> | undefined;
   function refreshOutline(soon = false) {
     clearTimeout(outlineTimer);
@@ -849,7 +927,7 @@
       kept ??
       EditorState.create({
         doc: docFromCells(cells),
-        plugins: [...editorPlugins(() => void sync.flush(), (id) => void runPython([id])), placeholder, proposalMarks],
+        plugins: [...editorPlugins(() => void sync.flush(), (id) => void runPython([id])), placeholder, proposalMarks, findPlugin()],
       });
     // Saves go to the document and version these cells are from, fixed now (ADR-0032 UI-1). A
     // kept state may hold edits that weren't committed: `recheck` below finds them (UI-2).
@@ -879,6 +957,8 @@
           if (frozen && tr.docChanged) return; // the document is being left: no more edits
           v.updateState(v.state.apply(tr));
           fmt = formatState(v.state);
+          const f = findKey.getState(v.state);
+          if (f && f !== find) find = f;
           if (tr.docChanged) {
             if (editable) sync.changed();
             refreshOutline(true);
@@ -959,6 +1039,8 @@
       view.setProps({ editable: () => editable });
     }
     fmt = formatState(view.state);
+    // A reloaded document starts a new editor state: an open find bar searches it again.
+    if (findOpen) search();
     if (kept) sync.recheck();
     // A tab coming back resumes where it was: focused at its cursor, so ⌘Z undoes its edits.
     if (kept && editable) {
@@ -1064,6 +1146,201 @@
   }
 
   let toolsEl: HTMLDivElement | undefined = $state();
+  /** The toolbar's height, for what sits under it (measured when the find bar opens, the
+   *  link box comes or goes, or the window is resized). */
+  let toolsH = $state(0);
+  const measureTools = () => (toolsH = toolsEl?.getBoundingClientRect().height ?? 0);
+
+  // Find and replace (ADR-0045 §1, §2). The search lives in the editor state (find.ts), so
+  // its matches follow the document; this is the bar's side of it.
+  let find = $state.raw<FindState>({ query: null, scope: null, matches: [], current: -1 });
+  let findOpen = $state(false);
+  let findQuery = $state<Query>({ text: "", matchCase: false, wholeWord: false });
+  let findReplacement = $state("");
+  let findReplaceOpen = $state(false);
+  let findScope = $state<Scope | null>(null);
+  let findBusy = $state(false);
+  let findBar: FindBar | undefined = $state();
+
+  /** The cell find and replace are limited to: the code cell the cursor is in, or the calc
+   *  open for editing, as the bar opens (ADR-0045 §2). */
+  function scopeAtOpen(): Scope | null {
+    if (!view) return null;
+    const active = document.activeElement as HTMLElement | null;
+    const calcEl = active?.closest?.(".calc-cell") ?? null;
+    if (calcEl && host.contains(calcEl)) {
+      let id: string | null = null;
+      view.state.doc.forEach((n, pos) => {
+        if (view!.nodeDOM(pos) === calcEl) id = n.attrs.id as string | null;
+      });
+      return id ? { id, kind: "calc" } : null;
+    }
+    const at = view.state.selection.$from;
+    if (view.hasFocus() && at.depth >= 1 && at.node(1).type === schema.nodes.code_block) {
+      const id = at.node(1).attrs.id as string | null;
+      return id ? { id, kind: "code" } : null;
+    }
+    return null;
+  }
+
+  /** What is selected, as the search to start with: a few words on one line. */
+  function selectedText(): string {
+    const active = document.activeElement;
+    let text = "";
+    if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) {
+      text = active.value.slice(active.selectionStart ?? 0, active.selectionEnd ?? 0);
+    } else if (view && !view.state.selection.empty) {
+      const { from, to } = view.state.selection;
+      text = view.state.doc.textBetween(from, to, "\n");
+    }
+    return text.includes("\n") || text.length > 200 ? "" : text;
+  }
+
+  function scopeNode(scope: Scope | null): PMNode | null {
+    let found: PMNode | null = null;
+    if (scope) view?.state.doc.forEach((n) => (n.attrs.id === scope.id ? (found = n) : null));
+    return found;
+  }
+  const findScopeLabel = $derived.by(() => {
+    void find; // the scoped cell can go while the bar is open
+    const node = scopeNode(findScope);
+    if (!node) return null;
+    return findScope!.kind === "calc" ? "In this calc" : `In this ${node.attrs.lang === "rust" ? "Rust" : "Python"} cell`;
+  });
+
+  function search() {
+    if (!view) return;
+    if (findScope && !scopeNode(findScope)) findScope = null; // the cell is gone
+    view.dispatch(findMeta(view.state.tr, { type: "search", query: findOpen ? findQuery : null, scope: findScope, from: view.state.selection.from }));
+    reveal();
+  }
+
+  /** Scroll the current match into view, if it isn't. */
+  function reveal() {
+    if (!view) return;
+    const f = findKey.getState(view.state);
+    const m = f && f.current >= 0 ? f.matches[f.current] : null;
+    if (!m) return;
+    const at = m.range ? view.domAtPos(m.range.from).node : view.nodeDOM(m.attr!.pos);
+    const el = at instanceof HTMLElement ? at : (at?.parentElement ?? null);
+    if (!el) return;
+    const scroller = host.closest("main") ?? document.documentElement;
+    const box = scroller.getBoundingClientRect();
+    const bar = parseFloat(getComputedStyle(scroller).getPropertyValue("--bar-h")) || 0;
+    const top = box.top + bar + (editable ? toolsH : 0) + 90; // below the toolbar and this bar
+    const r = el.getBoundingClientRect();
+    if (r.top < top || r.bottom > box.bottom - 20) el.scrollIntoView?.({ block: "center" });
+  }
+
+  /** ⌘F: open the bar (or go back to it), searching for what is selected. */
+  async function openFind(withReplace: boolean) {
+    if (!view) return;
+    if (!(findOpen && findBar?.hasFocus())) {
+      // Read these before the bar takes the focus: an open calc closes (and saves) as it does.
+      findScope = scopeAtOpen();
+      const text = selectedText();
+      if (text) findQuery = { ...findQuery, text };
+    }
+    logAction(`Find: open${withReplace ? " with replace" : ""}${findScope ? ` in a ${findScope.kind} cell` : ""}`);
+    findOpen = true;
+    if (withReplace && editable) findReplaceOpen = true;
+    await tick();
+    measureTools();
+    findBar?.focus();
+    search();
+  }
+
+  function stepFind(by: 1 | -1) {
+    if (!view) return;
+    const f = findKey.getState(view.state);
+    if (!f || f.matches.length === 0) return;
+    view.dispatch(findMeta(view.state.tr, { type: "go", index: f.current + by }));
+    reveal();
+  }
+
+  function replaceOne() {
+    if (!view || !editable) return;
+    const f = findKey.getState(view.state);
+    const m = f && f.current >= 0 ? f.matches[f.current] : null;
+    if (!f || !m || !canReplace(m, f.scope)) return;
+    const { tr, count } = replaceMatches(view.state, [m], findReplacement, f.scope);
+    if (count === 0) return void stepFind(1);
+    logAction(`Find: replace one (${m.kind})`);
+    view.dispatch(findMeta(tr, { type: "after", place: placeAfter(m, findReplacement) }));
+    reveal();
+  }
+
+  /** Replace all: one undo step and one version, whose message says what and how many. */
+  async function replaceAll() {
+    if (!view || !editable || findBusy) return;
+    const g = generation;
+    const short = (s: string) => (s.length > 40 ? `${s.slice(0, 39)}…` : s);
+    const n = find.matches.filter((m) => canReplace(m, find.scope)).length;
+    if (n === 0) return;
+    const message = `Replace “${short(findQuery.text)}” with “${short(findReplacement)}”: ${n} ${n === 1 ? "place" : "places"}`;
+    findBusy = true;
+    try {
+      await sync.editAs(message, () => {
+        if (!still(g)) return false;
+        const f = findKey.getState(view!.state);
+        if (!f) return false;
+        const { tr, count } = replaceMatches(view!.state, f.matches, findReplacement, f.scope);
+        if (count === 0) return false;
+        logAction(`Find: replace all (${count})`);
+        view!.dispatch(tr);
+        return true;
+      });
+    } catch (e) {
+      onerror?.(`Couldn't replace: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      findBusy = false;
+    }
+  }
+
+  /** Close the bar and put the cursor at the current match: text is selected, a calc opens
+   *  at the match, an image is selected. */
+  function closeFind() {
+    if (!view) return;
+    const f = findKey.getState(view.state);
+    const m = f && f.current >= 0 ? f.matches[f.current] : null;
+    logAction("Find: close");
+    findOpen = false;
+    view.dispatch(findMeta(view.state.tr, { type: "search", query: null, scope: null }));
+    const v = view;
+    if (!m) return void v.focus();
+    if (m.range) {
+      v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, m.range.from, m.range.to)));
+      return void v.focus();
+    }
+    const { pos, field, start, end } = m.attr!;
+    const node = v.state.doc.nodeAt(pos);
+    const dom = v.nodeDOM(pos) as (HTMLElement & { calcView?: CalcView }) | null;
+    if (node?.type === schema.nodes.calc && editable && dom?.calcView) {
+      dom.calcView.open(field === "description" ? "description" : "source");
+      dom.querySelector<HTMLTextAreaElement | HTMLInputElement>(field === "description" ? ".calc-desc-input" : ".calc-input")?.setSelectionRange(start, end);
+      return;
+    }
+    if (node?.isTextblock) v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, pos + 1)));
+    else if (node) v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, pos)));
+    v.focus();
+  }
+
+  /** The find keys, wherever the focus is in the window. */
+  function findKeys(e: KeyboardEvent) {
+    if (!view || e.defaultPrevented) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const replaceKey = isMac ? e.metaKey && e.altKey && e.code === "KeyF" : e.ctrlKey && !e.altKey && e.code === "KeyH";
+    if (replaceKey && !e.shiftKey) {
+      e.preventDefault();
+      void openFind(true);
+    } else if (mod && !e.shiftKey && !e.altKey && e.code === "KeyF") {
+      e.preventDefault();
+      void openFind(false);
+    } else if (findOpen && ((mod && !e.altKey && e.code === "KeyG") || e.key === "F3")) {
+      e.preventDefault();
+      stepFind(e.shiftKey ? -1 : 1);
+    }
+  }
 
   // The Format row: what the selection is, so its buttons light up or grey out. Everything
   // on it is also a Markdown rule or a shortcut; the row is for finding them.
@@ -1077,6 +1354,10 @@
     logAction(`Format: ${what}`);
     run(cmd);
   }
+  $effect(() => {
+    void linkForm; // the link box changes the toolbar's height
+    if (findOpen) void tick().then(measureTools);
+  });
   function openLink() {
     if (!view) return;
     if (linkForm) return void (linkForm = null);
@@ -1349,6 +1630,15 @@
     {/if}
   </div>
 {/if}
+{#if findOpen}
+  <div class="findwrap" style="top: calc(var(--bar-h, 0px) + {editable ? toolsH : 0}px)">
+    <div class="findbox">
+      <FindBar bind:this={findBar} {find} bind:query={findQuery} bind:replacement={findReplacement} bind:replaceOpen={findReplaceOpen}
+        {editable} scopeLabel={findScopeLabel} busy={findBusy} onsearch={search} onstep={stepFind} onreplace={replaceOne}
+        onreplaceall={() => void replaceAll()} onwiden={() => ((findScope = null), search())} onclose={closeFind} />
+    </div>
+  </div>
+{/if}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="wrap" bind:this={wrap} onmousemove={hover} onmouseleave={unhover}>
   {#if editable && hovered}
@@ -1374,7 +1664,11 @@
 </div>
 
 <svelte:window
-  onkeydown={(e) => e.key === "Escape" && (menu = false)}
+  onresize={() => findOpen && measureTools()}
+  onkeydown={(e) => {
+    if (e.key === "Escape") menu = false;
+    findKeys(e);
+  }}
   onmousedown={(e) => {
     // A click anywhere outside the block handle closes its menu.
     if (menu && !(e.target as HTMLElement).closest?.(".handle")) {
@@ -1387,6 +1681,13 @@
 <style>
   /* The wrap reaches into the page's left margin, where the handle sits, so the hover area
      is continuous from the text to the handle. */
+  /* The find bar floats at the top right of the page, under the toolbar, and stays there. */
+  .findwrap { position: sticky; z-index: 9; height: 0; }
+  .findbox { position: absolute; right: 0; top: 6px; width: min(440px, 100%); }
+  .editor :global(.find-hit) { background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 2px; }
+  .editor :global(.find-hit.find-now) { background: color-mix(in srgb, var(--accent) 65%, transparent); outline: 1px solid var(--accent); }
+  .editor :global(.find-block) { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  .editor :global(.find-block.find-now) { box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--accent); }
   .wrap { position: relative; margin-left: calc(-1 * var(--gutter, 100px)); padding-left: var(--gutter, 100px); }
   .handle { position: absolute; left: calc(var(--gutter, 100px) - 92px); width: 84px; display: flex; justify-content: flex-end; z-index: 5; }
   .grip {

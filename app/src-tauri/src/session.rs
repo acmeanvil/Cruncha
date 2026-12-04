@@ -400,6 +400,50 @@ pub struct SourceView {
     pub source: String,
 }
 
+/// What renaming a variable changes (ADR-0045 §3): the cells' sources with the name renamed
+/// (in the order given), and what the confirmation says before anything is changed.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RenamePlan {
+    pub old: String,
+    pub new: String,
+    pub sources: Vec<String>,
+    /// The cells (indices) whose source changes.
+    pub changed: Vec<usize>,
+    /// Cells that define the name, and cells that only read it.
+    pub definitions: usize,
+    pub uses: usize,
+    /// Python and Rust cells that change: each waits for Run again (ADR-0038).
+    pub code_cells: usize,
+    pub warnings: Vec<String>,
+}
+
+/// A name near `name` that `taken` doesn't hold. It reads the same in every language: `M2`,
+/// `M3`, … (in a calc `M_2` is the name `M₂`, in Python `M_2`), or `x1_b`, `x1_c`, … for a
+/// name ending in a digit. A calc's parenthesized subscript takes the number inside:
+/// `X_(CO2,dry,2)`.
+fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
+    let candidates: Box<dyn Iterator<Item = String>> = if let Some(open) = name.strip_suffix(')').filter(|n| n.contains("_(")) {
+        let open = open.to_owned();
+        Box::new((2..).map(move |k| format!("{open},{k})")))
+    } else if name.chars().last().is_some_and(char::is_numeric) {
+        let name = name.to_owned();
+        Box::new(('b'..='z').map(move |c| format!("{name}_{c}")))
+    } else {
+        let name = name.to_owned();
+        Box::new((2..).map(move |k| format!("{name}{k}")))
+    };
+    candidates.into_iter().find(|n| !taken.contains(n)).unwrap_or_else(|| format!("{name}_copy"))
+}
+
+/// Whether `source` has `name` as a whole word (for a cell that can't be scanned).
+fn mentions(source: &str, name: &str) -> bool {
+    let part = |c: char| c.is_alphanumeric() || c == '_';
+    source.match_indices(name).any(|(i, m)| {
+        !source[..i].chars().next_back().is_some_and(part) && !source[i + m.len()..].chars().next().is_some_and(part)
+    })
+}
+
 /// A name pasted cells define that the document already defines (ADR-0024).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1352,20 +1396,106 @@ impl Session {
         // the name `M₂`, in Python `M_2`), or `x1_b`, `x1_c`, … for a name ending in a digit.
         // A calc's parenthesized subscript takes the number inside: `X_(CO2,dry,2)`.
         for x in &mut out {
-            let candidates: Box<dyn Iterator<Item = String>> = if let Some(open) =
-                x.name.strip_suffix(')').filter(|n| n.contains("_("))
-            {
-                let open = open.to_owned();
-                Box::new((2..).map(move |k| format!("{open},{k})")))
-            } else if x.name.chars().last().is_some_and(char::is_numeric) {
-                Box::new(('b'..='z').map(|c| format!("{}_{c}", x.name)))
-            } else {
-                Box::new((2..).map(|k| format!("{}{k}", x.name)))
-            };
-            x.suggestion = candidates.into_iter().find(|n| !taken.contains(n)).unwrap_or_else(|| format!("{}_copy", x.name));
+            x.suggestion = free_name(&x.name, &taken);
             taken.insert(x.suggestion.clone());
         }
         Ok(out)
+    }
+
+    /// What renaming the variable `old` to `new` changes in `cells` (every calc and code cell
+    /// of the document as the editor has it), or why it can't be done (ADR-0045 §3). The
+    /// rename is the insert's: each language's own tools, then every changed cell scanned
+    /// again (`rename_cells`), so it changes every definition and use or nothing. The checks
+    /// are the insert's too: a name the document already uses is refused with a free one, a
+    /// name a calc can't define (or code cells that use it can't spell) is refused with the
+    /// reason, and a name that shadows a built-in is warned about.
+    pub async fn rename_variable(&mut self, cells: Vec<SourceView>, old: &str, new: &str) -> Result<RenamePlan> {
+        let _op = crate::applog::Op::new("edit", format!("plan a variable rename over {} cells", cells.len()));
+        let (old, new) = (old.trim(), new.trim());
+        let (old_c, new_c) = (crate::rename::canonical(old), crate::rename::canonical(new));
+        if new.is_empty() {
+            return Err("give the new name".into());
+        }
+        if new_c == old_c {
+            return Err(format!("{old} is its name already"));
+        }
+        let defined = self.cell_names(CellKind::Calc, &format!("{new} = 1")).await?;
+        if defined.defines.len() != 1 || !defined.defines.contains(&new_c) {
+            return Err(format!("{new} isn't a name a calc can define: a letter, then letters and digits, with a subscript after _ (M_max, d_(k,max))"));
+        }
+        let builtin = |n: &str| cruncha_lang::hurmet::BUILT_IN_FUNCTIONS.contains(&n) || cruncha_lang::hurmet::BUILT_IN_REDUCER_FUNCTIONS.contains(&n);
+        if builtin(new) {
+            return Err(format!("{new} is a built-in function"));
+        }
+        // A calc's reads come as written (`g_0`), its defines as the engine names them (`g₀`):
+        // one variable, so every spelling of it found in the cells is renamed.
+        let is_old = |n: &String| crate::rename::canonical(n) == old_c;
+        // The name as it is typed when the engine shows subscript digits: `g₀` is typed `g_0`.
+        let typed = {
+            let digits: String = old_c.chars().rev().take_while(|c| ('₀'..='₉').contains(c)).collect();
+            let base: String = old_c.chars().take(old_c.chars().count() - digits.chars().count()).collect();
+            let plain: String = digits.chars().rev().map(|c| char::from_digit(c as u32 - '₀' as u32, 10).unwrap()).collect();
+            if plain.is_empty() { old_c.clone() } else { format!("{base}_{plain}") }
+        };
+        let mut spellings: BTreeSet<String> = BTreeSet::from([old.to_owned(), old_c.clone()]);
+        let mut all: BTreeSet<String> = BTreeSet::new();
+        let (mut definitions, mut uses, mut code_uses) = (0usize, 0usize, 0usize);
+        for c in &cells {
+            let kind = CellKind::parse(&c.kind).ok_or_else(|| format!("unknown kind {}", c.kind))?;
+            // A Python cell that can't be scanned here (Python isn't set up) can't be renamed
+            // or checked: if it mentions the name, the rename would leave it behind.
+            if kind == CellKind::Python && self.doc()?.python.scan(&[&c.source]).await.is_empty() && mentions(&c.source, old) {
+                return Err(format!(
+                    "Python isn't set up on this computer, so the Python cell “{}” can't be checked for {old}: set Python up, or rename by hand",
+                    c.source.lines().next().unwrap_or_default()
+                ));
+            }
+            let n = self.cell_names(kind, &c.source).await?;
+            // A calc that doesn't read (an error in it) has no names to go by: if it mentions
+            // the name, the rename would leave it behind without saying so.
+            if kind == CellKind::Calc && n.defines.is_empty() && n.reads.is_empty() && (mentions(&c.source, old) || mentions(&c.source, &typed)) {
+                return Err(format!(
+                    "the calc “{}” has an error, so it can't be checked for {old}: correct it first, or rename by hand",
+                    c.source.lines().next().unwrap_or_default()
+                ));
+            }
+            let (defines, reads) = (n.defines.iter().any(is_old), n.reads.iter().any(is_old));
+            definitions += defines as usize;
+            uses += (reads && !defines) as usize;
+            code_uses += ((defines || reads) && kind != CellKind::Calc) as usize;
+            for name in n.defines.into_iter().chain(n.reads) {
+                if is_old(&name) {
+                    spellings.insert(name.clone());
+                }
+                all.insert(crate::rename::canonical(&name));
+            }
+        }
+        if definitions == 0 {
+            return Err(format!("the document doesn't define {old}"));
+        }
+        if all.contains(&new_c) {
+            return Err(format!("the document already uses {new}, and a rename never merges two names. A free name: {}", free_name(new, &all)));
+        }
+        // Python and Rust spell a name with letters, digits and _; and a calc's `g_0` is the
+        // name `g₀`, which code can't spell, so calcs and code would stop sharing the variable.
+        let plain = new.chars().all(|c| c.is_alphanumeric() || c == '_') && !new.starts_with(|c: char| c.is_numeric()) && new_c == new;
+        if code_uses > 0 && !plain {
+            return Err(format!(
+                "{code_uses} Python or Rust {} {old}, and can't spell {new}: use letters, digits and _ only, not ending in _ and a number",
+                if code_uses == 1 { "cell uses" } else { "cells use" }
+            ));
+        }
+        let names: BTreeMap<String, String> = spellings.into_iter().map(|s| (s, new.to_owned())).collect();
+        let sources = self.rename_cells(cells.clone(), names).await?;
+        let changed: Vec<usize> = (0..cells.len()).filter(|&i| cells[i].source != sources[i]).collect();
+        let code_cells = changed.iter().filter(|&&i| cells[i].kind != "calc").count();
+        let mut warnings = Vec::new();
+        for (name, what) in [("e", "Euler's number"), ("j", "the imaginary unit")] {
+            if new == name {
+                warnings.push(format!("{name} will be this document's value, not {what}"));
+            }
+        }
+        Ok(RenamePlan { old: old.to_owned(), new: new.to_owned(), sources, changed, definitions, uses, code_cells, warnings })
     }
 
     /// These cells' sources with `names` renamed (old → new), each checked by scanning it
@@ -4207,6 +4337,71 @@ mod tests {
             .rename_cells(vec![src("calc", "y = M × M = ?")], BTreeMap::from([("M".to_string(), "y".to_string())]))
             .await;
         assert!(bad.unwrap_err().contains("already uses y"));
+        session.close_all().await;
+    }
+
+    /// ADR-0045 §3: a variable's rename changes every definition and use or nothing, with the
+    /// insert's checks: a name in use is refused with a free one, a name a calc can't define
+    /// or code can't spell is refused with the reason, a shadowed built-in is warned about.
+    #[tokio::test]
+    async fn a_variable_is_renamed_everywhere_or_not_at_all() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create_sample(&dir.path().join("a.cruncha")).await.unwrap();
+        let src = |kind: &str, source: &str| SourceView { kind: kind.into(), source: source.into() };
+        let calcs = vec![
+            src("calc", "g_n = 9.80665 m/s²"),
+            src("calc", "m = 2 kg"),
+            src("calc", "W = m × g_n = ?? N"),
+            src("calc", "L = 5 m"),
+        ];
+        // To a name with a numeric subscript (item 4: the check used to refuse it).
+        let plan = session.rename_variable(calcs.clone(), "g_n", "g_0").await.unwrap();
+        assert_eq!(plan.sources, ["g_0 = 9.80665 m/s²", "m = 2 kg", "W = m × g_0 = ?? N", "L = 5 m"]);
+        assert_eq!((plan.changed.clone(), plan.definitions, plan.uses, plan.code_cells), (vec![0, 2], 1, 1, 0));
+        assert!(plan.warnings.is_empty());
+        // The variable m, not the unit m after a number.
+        let plan = session.rename_variable(calcs.clone(), "m", "mass").await.unwrap();
+        assert_eq!(plan.sources, ["g_n = 9.80665 m/s²", "mass = 2 kg", "W = mass × g_n = ?? N", "L = 5 m"]);
+        // As the engine names it (g₀) or as typed (g_0): the same variable.
+        let zero = vec![src("calc", "g_0 = 9.80665 m/s²"), src("calc", "W = 2 'kg' × g_0 = ?? N")];
+        let plan = session.rename_variable(zero.clone(), "g₀", "g_n").await.unwrap();
+        assert_eq!(plan.sources, ["g_n = 9.80665 m/s²", "W = 2 'kg' × g_n = ?? N"]);
+        // A calc with an error can't be scanned: if it mentions the name, nothing is renamed.
+        let mut broken = zero;
+        broken.push(src("calc", "F = 2 kg × g_0 = ?? N"));
+        let e = session.rename_variable(broken, "g₀", "g_n").await.unwrap_err();
+        assert!(e.contains("has an error") && e.contains("F = 2 kg"), "{e}");
+
+        // The checks.
+        let no = |r: Result<RenamePlan>| r.unwrap_err();
+        let e = no(session.rename_variable(calcs.clone(), "m", "W").await);
+        assert!(e.contains("already uses W") && e.contains("W2"), "{e}");
+        assert!(no(session.rename_variable(calcs.clone(), "m", "L").await).contains("already uses L"));
+        assert!(no(session.rename_variable(calcs.clone(), "m", "2x").await).contains("isn't a name a calc can define"));
+        assert!(no(session.rename_variable(calcs.clone(), "m", "a b").await).contains("isn't a name a calc can define"));
+        assert!(no(session.rename_variable(calcs.clone(), "m", "sin").await).contains("built-in function"));
+        assert!(no(session.rename_variable(calcs.clone(), "m", " ").await).contains("give the new name"));
+        assert!(no(session.rename_variable(calcs.clone(), "m", "m").await).contains("its name already"));
+        assert!(no(session.rename_variable(calcs.clone(), "zz", "q").await).contains("doesn't define zz"));
+        let plan = session.rename_variable(calcs.clone(), "m", "e").await.unwrap();
+        assert!(plan.warnings[0].contains("Euler's number"), "{:?}", plan.warnings);
+
+        // Code cells that use the name are renamed with it, and limit what it can be called.
+        let mut with_code = calcs.clone();
+        with_code.push(src("rust", "let twice = m * 2.0;"));
+        let plan = session.rename_variable(with_code.clone(), "m", "mass").await.unwrap();
+        assert_eq!(plan.sources[4], "let twice = mass * 2.0;");
+        assert_eq!((plan.changed.clone(), plan.definitions, plan.uses, plan.code_cells), (vec![1, 2, 4], 1, 2, 1));
+        for unspellable in ["m_2", "m_(a,b)", "m′"] {
+            let e = no(session.rename_variable(with_code.clone(), "m", unspellable).await);
+            assert!(e.contains("can't spell"), "{unspellable}: {e}");
+        }
+        // A name only calcs use isn't limited by code elsewhere in the document.
+        assert!(session.rename_variable(with_code.clone(), "g_n", "g_(n,std)").await.is_ok());
+        // A new name the code already has is a clash like any other.
+        with_code.push(src("rust", "let mass = 1.0;"));
+        assert!(no(session.rename_variable(with_code, "m", "mass").await).contains("already uses mass"));
         session.close_all().await;
     }
 

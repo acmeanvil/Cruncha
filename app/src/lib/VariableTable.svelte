@@ -2,8 +2,20 @@
 <!-- The bottom panel's Variables tab: every name the document defines as a table (name, value,
      unit, type, size, description, section, used by), searchable and sortable. Selecting a row
      shows it in the inspector; double-clicking jumps to its definition. -->
+<script lang="ts" module>
+  import type { RenamePlan } from "./api";
+  /** How the browser renames a variable (ADR-0045 §3): the editor's plan, rename and review. */
+  export interface Renamer {
+    plan: (old: string, to: string) => Promise<RenamePlan>;
+    apply: (old: string, to: string) => Promise<{ plan: RenamePlan; inText: number }>;
+    review: (old: string, to: string) => void;
+  }
+</script>
+
 <script lang="ts">
   import temml from "temml";
+  import RenameDialog from "./RenameDialog.svelte";
+  import { keys } from "./keys";
   import { matches, typeOf, unitOf, type Variable } from "./editor/variables";
   import VariableInspector from "./VariableInspector.svelte";
 
@@ -12,12 +24,19 @@
     editable,
     onjump,
     ondescribe,
+    rename,
   }: {
     variables: Variable[];
     editable: boolean;
     onjump: (id: string) => void;
     ondescribe: (id: string, description: string) => void;
+    /** Renaming a variable; omitted (or not editable), the browser only reads. */
+    rename?: Renamer;
   } = $props();
+
+  /** The variable being renamed. */
+  let renaming = $state<string | null>(null);
+  const canRename = $derived(editable && !!rename);
 
   type Col = "document" | "name" | "type" | "size" | "unit" | "section";
   let query = $state("");
@@ -101,6 +120,11 @@
   }
 
   function onkey(e: KeyboardEvent) {
+    if (e.key === "F2" && current && canRename) {
+      e.preventDefault();
+      renaming = current.name;
+      return;
+    }
     if (!shown.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter")) return;
     e.preventDefault();
     const i = shown.findIndex((v) => key(v) === picked);
@@ -164,6 +188,10 @@
                 <td class="c-name">
                   <span class="name">{#if nameParts(v.name)[1]}{nameParts(v.name)[0]}<sub>{nameParts(v.name)[1]}</sub>{:else}{v.name}{/if}</span>
                   {#if v.warnings.length}<span class="lint" title={v.warnings.join("\n")}>!</span>{/if}
+                  {#if canRename}
+                    <button class="rename" aria-label="Rename {v.name}" title={keys("Rename this variable everywhere it is used (F2)")}
+                      onclick={(e) => { e.stopPropagation(); renaming = v.name; }}>Rename</button>
+                  {/if}
                 </td>
                 <td class="c-value" class:err={val.err}>
                   {#if val.tex}{@html math(val.tex)}{:else}<span class="plain">{val.text}</span>{/if}
@@ -207,6 +235,12 @@
     <VariableInspector v={current} onjump={() => onjump(current.id)} onclose={() => (picked = null)} />
   {/if}
 </div>
+
+{#if renaming && rename}
+  {@const old = renaming}
+  <RenameDialog name={old} plan={(to) => rename.plan(old, to)} apply={(to) => rename.apply(old, to)}
+    onreview={(to) => rename.review(old, to)} onclose={() => (renaming = null)} />
+{/if}
 
 <style>
   .wrap { display: grid; grid-template-columns: 1fr; height: 100%; min-height: 0; }
@@ -261,4 +295,10 @@
   }
   .empty { padding: 8px 12px; }
   code { font: 12px var(--mono); }
+  .rename {
+    visibility: hidden; margin-left: 6px; padding: 0 6px; font: 11px var(--sans); border: 1px solid var(--border); border-radius: 4px;
+    background: var(--panel); color: var(--muted); cursor: pointer;
+  }
+  tr:hover .rename, tr.sel .rename, .rename:focus-visible { visibility: visible; }
+  .rename:hover { color: var(--text); border-color: var(--accent); }
 </style>
