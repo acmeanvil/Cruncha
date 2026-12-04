@@ -74,3 +74,20 @@ fn a_sums_index_is_its_own() {
     assert!(reads("y = ∑_(i=1)^3 i + ∑_(k=1)^2 k = ?").is_empty());
     assert_eq!(result(&["y = ∑_(i=1)^3 i + ∑_(k=1)^2 k = ?"]), "9");
 }
+
+/// ADR-0047 §5: a sum adds its terms as `+` does, with units. Hurmet evaluated the body
+/// without them: `∑_(i=1)^3 w × i` with w = 2 kN/m gave a bare 12.
+#[test]
+fn a_sum_keeps_units() {
+    // ∑ᵢ₌₁³ 2 kN/m × i = 2 × 6 = 12 kN/m.
+    assert_eq!(result(&["w = 2 'kN/m'", "y = ∑_(i=1)^3 w × i = ?? kN/m"]), "12 kN/m");
+    // ∑ᵢ₌₁³ 2 kN × i = 12 kN, and in other units 12 kN = 2.69774 kip (12000 / 4448.2216152605).
+    assert_eq!(result(&["y = ∑_(i=1)^3 2 'kN' × i = ?? kN"]), "12 kN");
+    assert!(result(&["y = ∑_(i=1)^3 2 'kN' × i = ?? kip"]).starts_with("2.6977"));
+    // Plain numbers as before, an empty sum is 0, and a mixed sum is refused.
+    assert_eq!(result(&["y = ∑_(i=1)^4 i^2 = ?"]), "30");
+    assert_eq!(result(&["y = ∑_(i=3)^2 i = ?"]), "0");
+    assert!(result(&["y = ∑_(i=1)^2 {1 'm' if i == 1; 1 's'} = ?"]).starts_with("Error"));
+    // Temperatures on an offset scale can't be summed, as they can't be added.
+    assert!(result(&["T = 20 '°C'", "y = ∑_(i=1)^2 T = ?? °C"]).starts_with("Error"));
+}

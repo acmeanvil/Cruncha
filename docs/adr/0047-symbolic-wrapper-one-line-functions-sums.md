@@ -37,7 +37,7 @@ The owner decided (2026-12-04): "1) let's try the wrapper 2) add one line functi
 
 - **The index isn't a dependency** from the first `∑` of a calc on: `y = ∑_(i=1)^3 w × i` reads `w` only. A name read before the sum is still read (`y = i + ∑_(j=1)^3 j` reads the document's `i`).
 - **Every sum's index is shown as its name** in the echo (Hurmet did this for one sum only).
-- **Not changed here:** a sum's body is evaluated without units (Hurmet's rule), so `∑_(i=1)^3 2 'kN' × i` is an error, and with a unit-carrying document value the sum loses the unit. That is a separate change to results, left for the owner (`docs/TODO.md`).
+- **Units (§5, decided after acceptance; see item 5):** a sum's body was evaluated without units (Hurmet's rule), so `∑_(i=1)^3 2 'kN' × i` was an error and a unit-carrying document value lost its unit. The terms are now added as `+` adds them.
 
 ## Options Considered
 
@@ -75,4 +75,4 @@ The owner decided (2026-12-04): "1) let's try the wrapper 2) add one line functi
 2. [x] One-line function definitions (§2). *(Built 2026-12-04: `compile.rs` `one_line_function`, compiled as a function block and shown as written; `tests/one_line_functions.rs`.)*
 3. [x] A sum's index kept out of the dependencies, every index shown as its name (§3). *(Built 2026-12-04: `parser.rs`, `sum_dep_start`; `tests/one_line_functions.rs` `a_sums_index_is_its_own`.)*
 4. [ ] `symbolic(…)` with ADR-0046's symbolic step.
-5. [ ] The owner decides whether a sum's body is evaluated with units.
+5. [x] The owner decides whether a sum's body is evaluated with units. *(Decided 2026-12-04: "lets fix the summation units". Built the same day: a sum adds its terms as `+` does, in the calc's unit-awareness, so a quantity keeps its unit, terms must share one, and values on an offset scale can't be summed; an empty sum is 0. `tests/one_line_functions.rs` `a_sum_keeps_units`.)*

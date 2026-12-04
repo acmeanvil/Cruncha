@@ -10,7 +10,7 @@ Newest first. Each entry says what you will notice and what, if anything, to do 
 - **Accuracy is shown:** a result is shown to the digits its error estimate supports, so a computed 1.99999999988 shows as 2. If a result can't reach its tolerance (a step function has no derivative, for instance), it's kept with a warning on the cell. You can give a tighter or looser tolerance as an extra last argument.
 - Integrals and derivatives can be nested. Infinite limits and symbolic results (a formula rather than a number) aren't available yet.
 - **Functions on one line:** `f(x) = 3 × x^2` defines a function, the same as a `function … end` block. A function still sees only its own parameters, so write `f(x, w) = w × x` rather than reading a document value `w` inside it. A name with a subscript in parentheses, such as `S_(u,r) = 106 kpsi`, reads as before.
-- **Sums:** the index of a `∑` no longer counts as something the calc reads, so a document value named `i` doesn't make every sum over `i` recalculate when it changes.
+- **Sums:** the index of a `∑` no longer counts as something the calc reads, so a document value named `i` doesn't make every sum over `i` recalculate when it changes. **Sums now keep units:** `∑_(i=1)^3 w × i` with `w` in kN/m is 12 kN/m (it used to be a bare 12, without its unit, so a result that relied on that changes). Terms must share a unit, and temperatures in °C or °F can't be summed.
 
 ## Find, replace and rename (December 2026)
 

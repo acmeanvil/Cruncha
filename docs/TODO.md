@@ -45,7 +45,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0045 | The owner tries regular expressions in the running app (the `.*` button: a pattern, one that doesn't read, Replace with `$1`) | Not started | Built and tested without a window, 2026-12-03 |
 | 0046 | 4–8. The symbolic layer: `cruncha-symbolic` and the SymPy bridge, stored symbolic results, the numeric check, the operations, docs | Not started | Numeric `integral` and `derivative` built 2026-12-03 (item 3). §2's forms: `symbolic(…)` and one-line definitions (ADR-0047) |
 | 0046 | The owner tries `integral` and `derivative` in the running app | Not started | Built and tested without a window, 2026-12-03 |
-| 0047 | 4, 5. `symbolic(…)` with ADR-0046's symbolic step; whether a sum's body is evaluated with units (today it isn't: `∑_(i=1)^3 2 'kN' × i` is an error, and a unit-carrying document value loses its unit) | Not started | One-line definitions and the sum's index built 2026-12-04 |
+| 0047 | 4. `symbolic(…)` with ADR-0046's symbolic step | Not started | Everything else in ADR-0047 is built (2026-12-04) |
 
 ## Later
 

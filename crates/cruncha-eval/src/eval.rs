@@ -2060,38 +2060,69 @@ pub(crate) fn eval_rpn(
                     let end = pop!().value.r();
                     let mut index = pop!().value.r();
                     let parameter = pop!().value.str().to_string();
-                    let mut sum = Rational::zero();
+                    // The terms are added as `+` adds them (ADR-0047 §5): in the calc's own
+                    // unit-awareness, so a quantity keeps its unit, terms must share one, and
+                    // values on an offset scale (°C) can't be summed. Hurmet evaluated the
+                    // body without units, so a document value lost its unit (Σ w × i with w
+                    // in kN/m gave a bare number).
+                    let mut sum: Option<Operand> = None;
                     let saved = scope.locals.remove(&parameter);
                     let mut steps = 0u64;
+                    let done = |scope: &mut Scope, saved: Option<Value>| {
+                        scope.locals.remove(&parameter);
+                        if let Some(s) = saved {
+                            scope.locals.insert(parameter.clone(), s);
+                        }
+                    };
+                    let mut failed: Option<Operand> = None;
                     while index.less_than_or_equal(&end) {
                         steps += 1;
                         if steps > MAX_STEPS {
-                            return err_msg("Error. Too many terms in the sum.");
+                            failed = Some(err_msg("Error. Too many terms in the sum."));
+                            break;
                         }
                         scope.locals.insert(
                             parameter.clone(),
-                            Value {
-                                value: V::R(index.clone()),
-                                unit: OUnit::Bare,
-                                dtype: dt::RATIONAL,
-                                ..Default::default()
-                            },
+                            Value { value: V::R(index.clone()), unit: OUnit::zeros(), dtype: dt::RATIONAL, ..Default::default() },
                         );
-                        let local = eval_rpn(&body, scope, ctx, false, None);
-                        if local.is_error() {
-                            scope.locals.remove(&parameter);
-                            return local;
+                        let term = eval_rpn(&body, scope, ctx, unit_aware, None);
+                        if term.is_error() {
+                            failed = Some(term);
+                            break;
                         }
-                        sum = sum.add(&local.value.r());
+                        if term.dtype != dt::RATIONAL {
+                            failed = Some(err_msg("Error. Each term of a sum must be a number."));
+                            break;
+                        }
+                        let next = match sum.take() {
+                            None => Ok(term),
+                            Some(acc) => {
+                                if unit_aware && !units_are_compatible(acc.unit.get_expos(), term.unit.get_expos()) {
+                                    Err(err0("UNIT_ADD"))
+                                } else {
+                                    let stated = if unit_aware { stated_of_sum(&acc, &term, true) } else { Ok(None) };
+                                    stated.map(|st| {
+                                        Operand::new(V::R(acc.value.r().add(&term.value.r())), acc.unit, dt::RATIONAL).with_stated(st)
+                                    })
+                                }
+                            }
+                        };
+                        match next {
+                            Ok(o) => sum = Some(o),
+                            Err(e) => {
+                                failed = Some(e);
+                                break;
+                            }
+                        }
                         index = index.add(&Rational::one());
                     }
                     // Hurmet deletes the variable, even a document variable of the same name;
                     // the port only removes its own binding.
-                    scope.locals.remove(&parameter);
-                    if let Some(s) = saved {
-                        scope.locals.insert(parameter, s);
+                    done(scope, saved);
+                    if let Some(e) = failed {
+                        return e;
                     }
-                    stack.push(Operand::new(V::R(sum), OUnit::Bare, dt::RATIONAL));
+                    stack.push(sum.unwrap_or_else(|| Operand::rational(Rational::zero())));
                 }
                 "throw" => {
                     let o = pop!();
