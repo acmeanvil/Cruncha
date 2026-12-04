@@ -16,7 +16,10 @@
     editable,
     scopeLabel,
     busy,
+    error = null,
+    truncated = false,
     onsearch,
+    onreplacement,
     onstep,
     onreplace,
     onreplaceall,
@@ -32,7 +35,13 @@
     /** "In this Python cell" when the search is limited to one cell. */
     scopeLabel: string | null;
     busy: boolean;
+    /** Why the regular expression doesn't read. */
+    error?: string | null;
+    /** It matched more than are shown. */
+    truncated?: boolean;
     onsearch: () => void;
+    /** The replacement was typed: a regular expression's groups are filled in again. */
+    onreplacement?: () => void;
     onstep: (by: 1 | -1) => void;
     onreplace: () => void;
     onreplaceall: () => void;
@@ -57,7 +66,7 @@
   const left = $derived(find.matches.filter((m) => !canReplace(m, find.scope)));
   const KIND: Record<string, string> = { text: "Text", calc: "Calc", code: "Code", description: "Description", caption: "Caption", raw: "Source" };
 
-  function toggle(key: "matchCase" | "wholeWord") {
+  function toggle(key: "matchCase" | "wholeWord" | "regex") {
     query = { ...query, [key]: !query[key] };
     onsearch();
   }
@@ -79,13 +88,16 @@
     {#if editable}
       <button class="tog" aria-expanded={replaceOpen} aria-label="Replace" title={keys("Replace (⌥⌘F)")} onclick={() => (replaceOpen = !replaceOpen)}>{replaceOpen ? "▾" : "▸"}</button>
     {/if}
-    <input bind:this={input} type="text" spellcheck="false" autocomplete="off" placeholder="Find" aria-label="Find"
+    <input bind:this={input} type="text" spellcheck="false" autocomplete="off" placeholder={query.regex ? "Find a pattern: Fig\\. (\\d+)" : "Find"} aria-label="Find"
+      class:bad={!!error} class:mono={query.regex}
       value={query.text} oninput={(e) => ((query = { ...query, text: e.currentTarget.value }), onsearch())} />
     <span class="count small muted" aria-live="polite">
-      {#if !query.text}{:else if find.matches.length === 0}No matches{:else}{find.current + 1} of {find.matches.length}{/if}
+      {#if !query.text || error}{:else if find.matches.length === 0}{find.stale ? "…" : "No matches"}{:else}{find.current + 1} of {find.matches.length}{truncated ? "+" : ""}{/if}
     </span>
     <button class="opt" class:on={query.matchCase} aria-pressed={query.matchCase} title="Match case" onclick={() => toggle("matchCase")}>Aa</button>
     <button class="opt" class:on={query.wholeWord} aria-pressed={query.wholeWord} title="Whole words only" onclick={() => toggle("wholeWord")}><u>ab</u></button>
+    <button class="opt mono" class:on={!!query.regex} aria-pressed={!!query.regex} aria-label="Regular expression"
+      title="Regular expression: a pattern, such as Fig\. (\d+) for “Fig. 3”. In Replace, $1 is its first group." onclick={() => toggle("regex")}>.*</button>
     <button class="opt" disabled={find.matches.length === 0} aria-label="Previous match" title={keys("Previous (⇧⌘G, or ⇧Enter)")} onclick={() => onstep(-1)}>↑</button>
     <button class="opt" disabled={find.matches.length === 0} aria-label="Next match" title={keys("Next (⌘G, or Enter)")} onclick={() => onstep(1)}>↓</button>
     <button class="opt x" aria-label="Close find" title="Close (Esc): the cursor goes to the match" onclick={onclose}>×</button>
@@ -93,14 +105,20 @@
   {#if replaceOpen && editable}
     <div class="line">
       <span class="tog"></span>
-      <input type="text" spellcheck="false" autocomplete="off" placeholder="Replace with" aria-label="Replace with" bind:value={replacement}
+      <input type="text" spellcheck="false" autocomplete="off" placeholder={query.regex ? "Replace with: Figure $1" : "Replace with"} aria-label="Replace with"
+        class:mono={query.regex} bind:value={replacement} oninput={() => onreplacement?.()}
         onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), onreplace())} />
-      <button disabled={busy || !current || !canReplace(current, find.scope)} onclick={onreplace}
+      <button disabled={busy || find.stale || !current || !canReplace(current, find.scope)} onclick={onreplace}
         title={current && !canReplace(current, find.scope) ? "This match isn't replaced from here: go to the next" : "Replace this match and go to the next"}>Replace</button>
-      <button disabled={busy || reach.length === 0} onclick={onreplaceall} title="Replace every match that can be replaced, as one step you can undo">
+      <button disabled={busy || !!error || reach.length === 0} onclick={onreplaceall} title="Replace every match that can be replaced, as one step you can undo">
         {reach.length ? `All ${reach.length}` : "All"}
       </button>
     </div>
+  {/if}
+  {#if error}
+    <p class="small err" role="alert">{error}</p>
+  {:else if truncated}
+    <p class="small muted">More matches than are counted here: narrow the pattern to see them all.</p>
   {/if}
   {#if scopeLabel}
     <p class="small scope">
@@ -114,6 +132,9 @@
       <p class="small note">
         {countsByKind(left)} {left.length === 1 ? "is" : "are"} not replaced from here: rename a variable in Variables, or edit the cell.
       </p>
+    {/if}
+    {#if query.regex && replaceOpen && editable && current?.replaceWith != null && canReplace(current, find.scope)}
+      <p class="quote small"><span class="kind">Becomes</span><code>{current.replaceWith || "(nothing)"}</code></p>
     {/if}
     {#if current && !current.range}
       <p class="quote small">
@@ -132,6 +153,9 @@
   }
   .line { display: flex; gap: 5px; align-items: center; }
   .line input { flex: 1; min-width: 0; font-size: 13px; }
+  .line input.mono, .line button.mono { font-family: var(--mono); }
+  .line input.bad { border-color: var(--danger); }
+  .err { color: var(--danger); }
   .line button { padding: 2px 8px; font-size: 12.5px; white-space: nowrap; }
   .tog { width: 22px; flex: none; padding: 2px 0 !important; text-align: center; border: none; background: none; color: var(--muted); }
   .opt { min-width: 28px; padding: 2px 5px !important; }

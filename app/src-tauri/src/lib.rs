@@ -20,6 +20,7 @@ mod applog;
 mod connection;
 mod engine;
 mod figures;
+mod find;
 mod image_sources;
 mod images;
 mod library;
@@ -498,6 +499,14 @@ async fn rename_cells(
     s: State<'_, Shared>,
 ) -> Result<Vec<String>> {
     s.lock("rename_cells").await.on(doc.as_deref())?.rename_cells(cells, names).await
+}
+
+/// Where a regular expression matches in each of the texts the page would search (ADR-0045).
+/// It needs nothing of the session, so it doesn't take (or wait for) its lock; and it isn't
+/// logged: the pattern and the texts are the document's words.
+#[tauri::command]
+async fn find_regex(pattern: String, match_case: bool, whole_word: bool, texts: Vec<String>, replacement: Option<String>) -> Result<find::FoundAll> {
+    find::find_regex(&pattern, match_case, whole_word, &texts, replacement.as_deref())
 }
 
 /// What renaming a variable changes in the document's calc and code cells, checked as an
@@ -1777,6 +1786,7 @@ pub fn run() {
             paste_clashes,
             rename_cells,
             rename_variable,
+            find_regex,
             suffix_names,
             activate_document,
             create_document,

@@ -4,7 +4,7 @@
 <script lang="ts">
   import { isMac, keys } from "./keys";
   import FindBar from "./FindBar.svelte";
-  import { canReplace, findKey, findMeta, findPlugin, placeAfter, replaceMatches, type FindState, type Query, type Scope } from "./editor/find";
+  import { canReplace, findKey, findMeta, findPlugin, matchesIn, placeAfter, replaceMatches, segments, type FindState, type Query, type Scope } from "./editor/find";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { EditorState, NodeSelection, Plugin, TextSelection } from "prosemirror-state";
   import { Fragment, Slice, type Node as PMNode } from "prosemirror-model";
@@ -811,7 +811,7 @@
   export async function openReplace(find: string, replacement: string) {
     if (!view) return;
     findScope = null;
-    findQuery = { text: find, matchCase: true, wholeWord: true };
+    findQuery = { text: find, matchCase: true, wholeWord: true, regex: false };
     findReplacement = replacement;
     findReplaceOpen = editable;
     findOpen = true;
@@ -959,6 +959,8 @@
           fmt = formatState(v.state);
           const f = findKey.getState(v.state);
           if (f && f !== find) find = f;
+          // A regular expression's matches come from the backend: ask again after an edit.
+          if (tr.docChanged && findOpen && findQuery.regex) scheduleRegex();
           if (tr.docChanged) {
             if (editable) sync.changed();
             refreshOutline(true);
@@ -1153,7 +1155,10 @@
 
   // Find and replace (ADR-0045 §1, §2). The search lives in the editor state (find.ts), so
   // its matches follow the document; this is the bar's side of it.
-  let find = $state.raw<FindState>({ query: null, scope: null, matches: [], current: -1 });
+  let find = $state.raw<FindState>({ query: null, scope: null, matches: [], current: -1, stale: false });
+  /** Why a regular expression doesn't read; and that it matched more than is shown. */
+  let findError = $state<string | null>(null);
+  let findTruncated = $state(false);
   let findOpen = $state(false);
   let findQuery = $state<Query>({ text: "", matchCase: false, wholeWord: false });
   let findReplacement = $state("");
@@ -1208,9 +1213,56 @@
     return findScope!.kind === "calc" ? "In this calc" : `In this ${node.attrs.lang === "rust" ? "Rust" : "Python"} cell`;
   });
 
+  // A regular expression is matched by the backend (find.rs: linear time), so its matches
+  // arrive a moment later and are asked for again after each edit.
+  type RegexAt = { from: number } | { place: [number, number, number] } | { index: number };
+  let regexRun = 0;
+  let regexTimer: ReturnType<typeof setTimeout> | undefined;
+  let regexAt: RegexAt | undefined;
+
+  async function searchRegex(at?: RegexAt): Promise<void> {
+    if (!view) return;
+    const run = ++regexRun;
+    clearTimeout(regexTimer);
+    const doc = view.state.doc;
+    const query = { ...findQuery };
+    const scope = findScope;
+    const segs = segments(doc, scope);
+    try {
+      const r = await api.findRegex(query.text, query.matchCase, query.wholeWord, segs.map((s) => s.text), findReplaceOpen && editable ? findReplacement : null);
+      if (run !== regexRun || !view || !findOpen) return;
+      if (view.state.doc !== doc) return searchRegex(at); // edited while it was matched
+      findError = null;
+      findTruncated = r.truncated;
+      view.dispatch(findMeta(view.state.tr, { type: "matches", query, scope, matches: matchesIn(segs, r.matches), at }));
+      reveal();
+    } catch (e) {
+      if (run !== regexRun || !view || !findOpen) return;
+      findError = String(e);
+      findTruncated = false;
+      view.dispatch(findMeta(view.state.tr, { type: "matches", query, scope, matches: [] }));
+    }
+  }
+
+  /** Match the regular expression again shortly (after an edit, or a change to the
+   *  replacement, whose groups are filled in with the matches), keeping the place. */
+  function scheduleRegex() {
+    clearTimeout(regexTimer);
+    regexTimer = setTimeout(() => {
+      const at = regexAt ?? { index: view ? (findKey.getState(view.state)?.current ?? 0) : 0 };
+      regexAt = undefined;
+      if (findOpen && findQuery.regex && findQuery.text) void searchRegex(at);
+    }, 100);
+  }
+
   function search() {
     if (!view) return;
     if (findScope && !scopeNode(findScope)) findScope = null; // the cell is gone
+    if (findOpen && findQuery.regex && findQuery.text) return void searchRegex({ from: view.state.selection.from });
+    regexRun++; // an answer still on its way is for a search that is over
+    clearTimeout(regexTimer);
+    findError = null;
+    findTruncated = false;
     view.dispatch(findMeta(view.state.tr, { type: "search", query: findOpen ? findQuery : null, scope: findScope, from: view.state.selection.from }));
     reveal();
   }
@@ -1262,10 +1314,16 @@
     if (!view || !editable) return;
     const f = findKey.getState(view.state);
     const m = f && f.current >= 0 ? f.matches[f.current] : null;
-    if (!f || !m || !canReplace(m, f.scope)) return;
+    if (!f || !m || f.stale || !canReplace(m, f.scope)) return;
     const { tr, count } = replaceMatches(view.state, [m], findReplacement, f.scope);
     if (count === 0) return void stepFind(1);
     logAction(`Find: replace one (${m.kind})`);
+    if (f.query?.regex) {
+      // The matches are asked for again after the edit: go on from just after this one.
+      regexAt = { place: placeAfter(m, findReplacement) };
+      view.dispatch(tr);
+      return;
+    }
     view.dispatch(findMeta(tr, { type: "after", place: placeAfter(m, findReplacement) }));
     reveal();
   }
@@ -1275,15 +1333,19 @@
     if (!view || !editable || findBusy) return;
     const g = generation;
     const short = (s: string) => (s.length > 40 ? `${s.slice(0, 39)}…` : s);
-    const n = find.matches.filter((m) => canReplace(m, find.scope)).length;
-    if (n === 0) return;
-    const message = `Replace “${short(findQuery.text)}” with “${short(findReplacement)}”: ${n} ${n === 1 ? "place" : "places"}`;
     findBusy = true;
     try {
+      // A regular expression's matches are fresh, with this replacement's groups filled in.
+      if (findQuery.regex) await searchRegex({ index: find.current });
+      if (!still(g) || findError) return;
+      const n = find.matches.filter((m) => canReplace(m, find.scope)).length;
+      if (n === 0) return;
+      const what = findQuery.regex ? `/${short(findQuery.text)}/` : `“${short(findQuery.text)}”`;
+      const message = `Replace ${what} with “${short(findReplacement)}”: ${n} ${n === 1 ? "place" : "places"}`;
       await sync.editAs(message, () => {
         if (!still(g)) return false;
         const f = findKey.getState(view!.state);
-        if (!f) return false;
+        if (!f || f.stale) return false; // edited since the matches were found
         const { tr, count } = replaceMatches(view!.state, f.matches, findReplacement, f.scope);
         if (count === 0) return false;
         logAction(`Find: replace all (${count})`);
@@ -1305,6 +1367,9 @@
     const m = f && f.current >= 0 ? f.matches[f.current] : null;
     logAction("Find: close");
     findOpen = false;
+    regexRun++;
+    clearTimeout(regexTimer);
+    findError = null;
     view.dispatch(findMeta(view.state.tr, { type: "search", query: null, scope: null }));
     const v = view;
     if (!m) return void v.focus();
@@ -1442,6 +1507,8 @@
     unlistenDrop?.();
     clearTimeout(outlineTimer);
     clearTimeout(hideTimer);
+    clearTimeout(regexTimer);
+    regexRun++; // an answer still on its way finds no editor to give its matches to
     cancelAnimationFrame(frame);
     sync.stop();
     view?.destroy();
@@ -1634,7 +1701,8 @@
   <div class="findwrap" style="top: calc(var(--bar-h, 0px) + {editable ? toolsH : 0}px)">
     <div class="findbox">
       <FindBar bind:this={findBar} {find} bind:query={findQuery} bind:replacement={findReplacement} bind:replaceOpen={findReplaceOpen}
-        {editable} scopeLabel={findScopeLabel} busy={findBusy} onsearch={search} onstep={stepFind} onreplace={replaceOne}
+        {editable} scopeLabel={findScopeLabel} busy={findBusy} error={findError} truncated={findTruncated} onsearch={search}
+        onreplacement={() => findQuery.regex && scheduleRegex()} onstep={stepFind} onreplace={replaceOne}
         onreplaceall={() => void replaceAll()} onwiden={() => ((findScope = null), search())} onclose={closeFind} />
     </div>
   </div>

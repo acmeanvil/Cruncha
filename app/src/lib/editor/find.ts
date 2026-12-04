@@ -18,6 +18,9 @@ export interface Query {
   text: string;
   matchCase: boolean;
   wholeWord: boolean;
+  /** `text` is a regular expression. Its matches come from the backend (a linear-time
+   *  engine: a pattern can't hang the window), so they arrive a moment after the search. */
+  regex?: boolean;
 }
 
 /** Where the matches of a search are in a string: `[start, end)` pairs, in order, not
@@ -45,6 +48,21 @@ export interface Match {
   attr: { pos: number; field: Field; start: number; end: number } | null;
   /** The line the match is on, with the match's offsets in it: what the bar quotes. */
   quote: { text: string; start: number; end: number };
+  /** A regular expression's match: what it becomes, the replacement with its groups filled
+   *  in. Absent, a replace puts the replacement as typed. */
+  replaceWith?: string;
+}
+
+/** One string find looks in: a text block, or an attribute. */
+export interface Segment {
+  text: string;
+  kind: MatchKind;
+  cell: string | null;
+  blockPos: number;
+  /** Editor text: the document position of its first character. */
+  base: number | null;
+  /** An attribute: the node that carries it and the field. */
+  attr: { pos: number; field: Field } | null;
 }
 
 const WORD = /[\p{L}\p{N}_]/u;
@@ -104,24 +122,19 @@ function quoteOf(text: string, start: number, end: number): Match["quote"] {
   return { text: pre + line + post, start: start - a + pre.length, end: end - a + pre.length };
 }
 
-/** Every match of `matcher` in `doc`, in document order; within `scope`, that cell's only. */
-export function findMatches(doc: Node, matcher: Matcher, scope: Scope | null = null): Match[] {
-  const out: Match[] = [];
+/** Every string find looks in, in document order; within `scope`, that cell's only. */
+export function segments(doc: Node, scope: Scope | null = null): Segment[] {
+  const out: Segment[] = [];
   doc.forEach((block, blockPos) => {
     const cell = (block.attrs.id as string | null) ?? null;
     if (scope && cell !== scope.id) return;
     const inText = (node: Node, pos: number, kind: MatchKind) => {
       // One character per position: text as it is, a line break for a hard break.
       const text = node.textBetween(0, node.content.size, undefined, "\n");
-      for (const [start, end] of matcher(text)) {
-        out.push({ kind, cell, blockPos, range: { from: pos + 1 + start, to: pos + 1 + end }, attr: null, quote: quoteOf(text, start, end) });
-      }
+      if (text) out.push({ text, kind, cell, blockPos, base: pos + 1, attr: null });
     };
     const inAttr = (pos: number, field: Field, value: string, kind: MatchKind) => {
-      if (!value) return;
-      for (const [start, end] of matcher(value)) {
-        out.push({ kind, cell, blockPos, range: null, attr: { pos, field, start, end }, quote: quoteOf(value, start, end) });
-      }
+      if (value) out.push({ text: value, kind, cell, blockPos, base: null, attr: { pos, field } });
     };
     const image = (node: Node, pos: number) => {
       inAttr(pos, "caption", node.attrs.caption as string, "caption");
@@ -159,6 +172,33 @@ export function findMatches(doc: Node, matcher: Matcher, scope: Scope | null = n
   return out;
 }
 
+/** The matches that `spans` (one list per segment: start, end and, for a regular expression,
+ *  what the match becomes) are in the document. */
+export function matchesIn(segs: Segment[], spans: { start: number; end: number; replacement?: string | null }[][]): Match[] {
+  const out: Match[] = [];
+  segs.forEach((seg, i) => {
+    for (const { start, end, replacement } of spans[i] ?? []) {
+      const m: Match = {
+        kind: seg.kind,
+        cell: seg.cell,
+        blockPos: seg.blockPos,
+        range: seg.base != null ? { from: seg.base + start, to: seg.base + end } : null,
+        attr: seg.attr ? { ...seg.attr, start, end } : null,
+        quote: quoteOf(seg.text, start, end),
+      };
+      if (replacement != null) m.replaceWith = replacement;
+      out.push(m);
+    }
+  });
+  return out;
+}
+
+/** Every match of `matcher` in `doc`, in document order; within `scope`, that cell's only. */
+export function findMatches(doc: Node, matcher: Matcher, scope: Scope | null = null): Match[] {
+  const segs = segments(doc, scope);
+  return matchesIn(segs, segs.map((seg) => matcher(seg.text).map(([start, end]) => ({ start, end }))));
+}
+
 /** Whether Replace may change this match (ADR-0045 §2, §4): with no scope, words only (prose,
  *  descriptions, captions); in a scope, that cell's own text. A raw block is never changed. */
 export function canReplace(m: Match, scope: Scope | null): boolean {
@@ -186,7 +226,8 @@ function withField(node: Node, field: Field, value: string): Record<string, unkn
 }
 
 /**
- * Replace `matches` (found in this very document) with `replacement`: the ones Replace may
+ * Replace `matches` (found in this very document) with `replacement` (a regular expression's
+ * match with what it becomes, `replaceWith`): the ones Replace may
  * change in `scope`, and no others. One transaction: one undo step. A calc whose source the
  * change would empty is left as it is (an empty calc is a removed calc; replacing words
  * doesn't remove cells). Returns the transaction and how many places it changed.
@@ -199,7 +240,8 @@ export function replaceMatches(state: EditorState, matches: Match[], replacement
     const m = todo[i];
     if (m.range) {
       const { from, to } = m.range;
-      if (replacement) tr.insertText(replacement, from, to);
+      const text = m.replaceWith ?? replacement;
+      if (text) tr.insertText(text, from, to);
       else tr.delete(from, to);
       count++;
       i++;
@@ -213,7 +255,7 @@ export function replaceMatches(state: EditorState, matches: Match[], replacement
     let n = 0;
     for (; j < todo.length && todo[j].attr?.pos === pos && todo[j].attr?.field === field; j++) {
       const { start, end } = todo[j].attr!;
-      value = value.slice(0, start) + replacement + value.slice(end);
+      value = value.slice(0, start) + (todo[j].replaceWith ?? replacement) + value.slice(end);
       n++;
     }
     i = j;
@@ -233,21 +275,29 @@ export interface FindState {
   matches: Match[];
   /** The current match's index, or -1. */
   current: number;
+  /** A regular expression's matches after an edit: carried along until the backend answers
+   *  again. Nothing is replaced from stale matches. */
+  stale: boolean;
 }
 
 type FindMeta =
   | { type: "search"; query: Query | null; scope: Scope | null; from?: number }
+  /** A regular expression's matches, as the backend found them in this very document:
+   *  `at` chooses the current one (a position to start from, a place after a replace, or
+   *  the index to keep). */
+  | { type: "matches"; query: Query; scope: Scope | null; matches: Match[]; at?: { from: number } | { place: [number, number, number] } | { index: number } }
   | { type: "go"; index: number }
   /** After a replace: go to the first match at or after this place. */
   | { type: "after"; place: [number, number, number] };
 
 export const findKey = new PluginKey<FindState>("find");
-const EMPTY: FindState = { query: null, scope: null, matches: [], current: -1 };
+const EMPTY: FindState = { query: null, scope: null, matches: [], current: -1, stale: false };
 
 /** The place just after `m` once it has been replaced by `replacement`. */
 export function placeAfter(m: Match, replacement: string): [number, number, number] {
   const p = place(m);
-  return m.range ? [m.range.from + replacement.length, 0, 0] : [p[0], p[1], p[2] + replacement.length];
+  const n = (m.replaceWith ?? replacement).length;
+  return m.range ? [m.range.from + n, 0, 0] : [p[0], p[1], p[2] + n];
 }
 
 function firstAtOrAfter(matches: Match[], at: [number, number, number]): number {
@@ -269,11 +319,33 @@ export function findPlugin(): Plugin<FindState> {
         const meta = tr.getMeta(findKey) as FindMeta | undefined;
         if (meta?.type === "search") {
           if (!meta.query || !meta.query.text) return { ...EMPTY, scope: meta.scope };
+          // A regular expression's matches come with a "matches" meta, once the backend answers.
+          if (meta.query.regex) return { ...EMPTY, query: meta.query, scope: meta.scope, stale: true };
           const matches = findMatches(tr.doc, plainMatcher(meta.query), meta.scope);
-          return { query: meta.query, scope: meta.scope, matches, current: firstAtOrAfter(matches, [meta.from ?? 0, 0, 0]) };
+          return { query: meta.query, scope: meta.scope, matches, current: firstAtOrAfter(matches, [meta.from ?? 0, 0, 0]), stale: false };
+        }
+        if (meta?.type === "matches") {
+          const { matches, at } = meta;
+          let current = matches.length ? 0 : -1;
+          if (at && "from" in at) current = firstAtOrAfter(matches, [at.from, 0, 0]);
+          else if (at && "place" in at) current = firstAtOrAfter(matches, at.place);
+          else if (at && "index" in at) current = matches.length ? Math.min(Math.max(at.index, 0), matches.length - 1) : -1;
+          return { query: meta.query, scope: meta.scope, matches, current, stale: false };
         }
         let next = prev;
-        if (tr.docChanged && prev.query) {
+        if (tr.docChanged && prev.query?.regex) {
+          // Carried along the edit until the backend answers again: marks stay near their text.
+          const matches = prev.matches.flatMap((m): Match[] => {
+            if (m.range) {
+              const from = tr.mapping.map(m.range.from, 1);
+              const to = tr.mapping.map(m.range.to, -1);
+              return from < to ? [{ ...m, range: { from, to } }] : [];
+            }
+            const r = tr.mapping.mapResult(m.attr!.pos, 1);
+            return r.deleted ? [] : [{ ...m, attr: { ...m.attr!, pos: r.pos } }];
+          });
+          next = { ...prev, matches, current: matches.length ? Math.min(Math.max(prev.current, 0), matches.length - 1) : -1, stale: true };
+        } else if (tr.docChanged && prev.query) {
           const matches = findMatches(tr.doc, plainMatcher(prev.query), prev.scope);
           next = { ...prev, matches, current: matches.length ? Math.min(Math.max(prev.current, 0), matches.length - 1) : -1 };
         }

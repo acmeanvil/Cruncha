@@ -9,6 +9,7 @@ Newest first. Each entry says what you will notice and what, if anything, to do 
 - **Inside a code cell or an open calc,** find and replace work on that cell only, with a button to widen the search to the document.
 - **Rename a variable in Variables** (the Rename button on its row, or F2): every definition and use changes together, in calcs, Python and Rust, or nothing does. The new name is checked as a template's names are: a name already in use is refused and a free one offered. Code cells that used the name wait for Run again. Afterwards Cruncha offers to review the old name where it appears in text.
 - A rename to a name ending in a number (`g_0`) now works; it used to be refused.
+- **Regular expressions:** the `.*` button in the find bar searches by pattern. `Fig\. (\d+)` finds "Fig. 3" and "Fig. 12"; with `Figure $1` in Replace they become "Figure 3" and "Figure 12", and the bar shows what the current match becomes before you replace it. `$0` is the whole match and `$$` a dollar sign. `^` and `$` are the start and end of a line, and a match never runs from one block into the next. A pattern that doesn't read says why. Patterns can't freeze the window, however they are written; in exchange, look-ahead, look-behind and back-references aren't available. Replace reaches the same places as without a pattern.
 
 ## A formatting bar (December 2026)
 

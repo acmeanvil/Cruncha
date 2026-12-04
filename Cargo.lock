@@ -1872,6 +1872,7 @@ dependencies = [
  "keyring",
  "libc",
  "objc2",
+ "regex",
  "resvg",
  "serde",
  "serde_json",

@@ -4,7 +4,7 @@
 // finds in every kind of cell, Replace all changes words in one version with its own message
 // and leaves calcs and code alone, and a search opened inside a code cell stays in it.
 import { expect, test, vi } from "vitest";
-import { flushSync, mount, tick } from "svelte";
+import { flushSync, mount, tick, unmount } from "svelte";
 import type { Cell } from "../api";
 
 let version = 1;
@@ -13,6 +13,22 @@ vi.mock("../api", () => ({
   api: {
     pasteClashes: async () => [],
     renameCells: async (cells: { source: string }[]) => cells.map((c) => c.source),
+    // The backend's pattern matcher, stood in for with the page's own.
+    findRegex: async (pattern: string, matchCase: boolean, _wholeWord: boolean, texts: string[], replacement: string | null) => {
+      let re: RegExp;
+      try {
+        re = new RegExp(pattern, matchCase ? "g" : "gi");
+      } catch {
+        throw "The pattern doesn't read: unclosed group";
+      }
+      const one = new RegExp(pattern, matchCase ? "" : "i");
+      return {
+        matches: texts.map((t) => [...t.matchAll(re)].map((m) => ({
+          start: m.index, end: m.index + m[0].length, replacement: replacement == null ? null : m[0].replace(one, replacement),
+        }))),
+        truncated: false,
+      };
+    },
     // The backend's rename, stood in for: whole words, with its counts.
     renameVariable: async (cells: { kind: string; source: string }[], old: string, to: string) => {
       if (to === "taken") throw "the document already uses taken, and a rename never merges two names. A free name: taken2";
@@ -68,7 +84,7 @@ test("⌘F finds everywhere; Replace all changes words in one version and leaves
   ];
   const host = document.createElement("div");
   document.body.append(host);
-  mount(Editor, {
+  const ed = mount(Editor, {
     target: host,
     props: {
       cells, results: {}, editable: true, loadKey: "1", docId: "D", version: 1,
@@ -122,6 +138,8 @@ test("⌘F finds everywhere; Replace all changes words in one version and leaves
   await settle();
   expect(host.querySelector('[role="search"]')).toBeNull();
   expect(host.querySelectorAll(".editor .find-hit, .editor .find-block").length).toBe(0);
+  // Its window listeners go with it, so the next test's ⌘F reaches one editor only.
+  await unmount(ed as never);
   host.remove();
 }, 20000);
 
@@ -175,5 +193,69 @@ test("a rename changes every cell that uses the name in one version, and leaves 
   expect(bar.querySelector<HTMLInputElement>('input[aria-label="Replace with"]')!.value).toBe("L_clear");
   expect(bar.textContent).toContain("1 of 2");
   expect(bar.textContent).toContain("1 in text, 1 in a description");
+  // Its window listeners go with it, so the next test's ⌘F reaches one editor only.
+  await unmount(ed as never);
+  host.remove();
+}, 20000);
+
+test("a regular expression finds by pattern, says when it doesn't read, and replaces with its groups", async () => {
+  const cells = [
+    cell("P1", "prose", "a0", para("See Fig. 3 and Fig. 12 for the loads.")),
+    cell("C1", "calc", "a1", "n = 12", { description: "Bolts, Fig. 7" }),
+    cell("Y1", "python", "a2", "# Fig. 9\nx = 1"),
+  ];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const ed = mount(Editor, {
+    target: host,
+    props: {
+      cells, results: {}, editable: true, loadKey: "3", docId: "D", version: 1,
+      oncommitted: () => {}, onsavestate: () => {}, onoutline: () => {}, onvariables: () => {},
+    },
+  });
+  flushSync();
+  press({ key: "f", code: "KeyF", metaKey: true });
+  await settle();
+  const bar = host.querySelector('[role="search"]')!;
+  const findInput = bar.querySelector<HTMLInputElement>('input[aria-label="Find"]')!;
+  button(bar, /^▸$/).click();
+  await settle();
+  bar.querySelector<HTMLButtonElement>('button[aria-label="Regular expression"]')!.click();
+  await settle();
+
+  // A pattern that doesn't read says so, and nothing can be replaced.
+  type(findInput, "Fig\\. (\\d+");
+  await settle();
+  expect(bar.querySelector('[role="alert"]')!.textContent).toContain("The pattern doesn't read");
+  expect(button(bar, /^All/).disabled).toBe(true);
+
+  type(findInput, "Fig\\. (\\d+)");
+  await settle();
+  expect(bar.querySelector('[role="alert"]')).toBeNull();
+  expect(bar.textContent).toContain("1 of 4");
+  expect(bar.textContent).toContain("2 in text, 1 in code, 1 in a description");
+  expect(host.querySelectorAll(".editor .find-hit").length).toBe(3);
+
+  // The replacement's groups are filled in per match, and shown before anything changes.
+  type(bar.querySelector<HTMLInputElement>('input[aria-label="Replace with"]')!, "Figure $1");
+  await settle();
+  await settle();
+  expect(bar.textContent).toContain("Figure 3");
+  const before = commits.length;
+  button(bar, /^All 3$/).click();
+  await settle();
+  await settle();
+  const mine = commits.slice(before).find((c) => c.message.startsWith("Replace"))!;
+  expect(mine.message).toBe("Replace /Fig\\. (\\d+)/ with “Figure $1”: 3 places");
+  const changed = Object.fromEntries(mine.changes.map((c) => [c.cell!.id, c.cell!]));
+  expect(Object.keys(changed).sort()).toEqual(["C1", "P1"]);
+  expect(changed.P1.source).toContain("See Figure 3 and Figure 12 for the loads.");
+  expect(changed.C1.attrs).toMatchObject({ description: "Bolts, Figure 7" });
+  // The code cell is found and left alone, as with plain text.
+  await settle();
+  expect(bar.textContent).toContain("1 of 1");
+  expect(bar.textContent).toContain("1 in code");
+  // Its window listeners go with it, so the next test's ⌘F reaches one editor only.
+  await unmount(ed as never);
   host.remove();
 }, 20000);

@@ -926,6 +926,13 @@ export const api = {
   pasteClashes: (cells: { kind: string; source: string }[], doc?: string) =>
     call<{ name: string; cells: number[]; suggestion: string; others: string[] }[]>("paste_clashes", { cells, ...(doc ? { doc } : {}) }),
   /** The cells' sources with names renamed (old → new), each checked; refused if unsafe. */
+  /** Where a regular expression matches in each of `texts` (UTF-16 offsets), and what each
+   *  match becomes when a replacement is given (`$1`, `$0`). Rejects, in one line, when the
+   *  pattern doesn't read. Matched in the backend: linear time, so no pattern hangs the page. */
+  findRegex: (pattern: string, matchCase: boolean, wholeWord: boolean, texts: string[], replacement: string | null) =>
+    call<{ matches: { start: number; end: number; replacement: string | null }[][]; truncated: boolean }>("find_regex", {
+      pattern, matchCase, wholeWord, texts, replacement,
+    }),
   /** What renaming a variable changes in these calc and code cells, checked as an insert's
    *  renames are; rejects with the reason when it can't be done (ADR-0045 §3). */
   renameVariable: (cells: { kind: string; source: string }[], old: string, to: string, doc?: string) =>
