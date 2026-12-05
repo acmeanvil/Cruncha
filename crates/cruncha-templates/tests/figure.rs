@@ -215,3 +215,12 @@ fn each_label_has_a_box_where_it_is_drawn() {
     assert!(p.y < 0.2 && p.x < 0.3, "{p:?}");
     assert!(d.x > 0.8, "{d:?}");
 }
+
+#[test]
+fn inputs_a_figure_does_not_show_are_listed_not_refused() {
+    let t = parse(THREAD).unwrap();
+    assert!(figure::undrawn(&t.manifest).is_empty(), "d and p are both drawn");
+    let one = parse(&THREAD.replace("  { dimension = [[20, 14], [38, 14]], label = \"p\" },\n", "")).unwrap();
+    assert_eq!(figure::undrawn(&one.manifest), ["p"]);
+    assert!(validate(&one).is_empty(), "information, not a problem: {:?}", validate(&one));
+}

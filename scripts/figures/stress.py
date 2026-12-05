@@ -257,6 +257,9 @@ def oring_radial(f):
     f.dim((fc[0] - 12, fc[1]), (fc[0] + 12, fc[1]), 16, "W")
     f.dim((fc[0], ax), (fc[0], fc[1] + 12), 0, "ID")
     f.add(note=pt((fc[0], 30)), text="as made")
+    if "side" in f.names:
+        # The template takes either gland: say which one is drawn.
+        f.add(note=pt((76, 104)), text="piston gland shown; a rod gland is its mirror")
     return "Quad-Ring gland" if quad else "O-ring radial gland"
 
 

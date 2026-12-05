@@ -51,6 +51,10 @@ fn main() {
             println!("{file}: {p}");
         }
         failed |= !problems.is_empty();
+        let undrawn = figure::undrawn(&t.manifest);
+        if !undrawn.is_empty() {
+            println!("{file}: inputs it doesn't show (information): {}", undrawn.join(", "));
+        }
         let id = &t.manifest.id;
         let draw = |name: String, palette: &Palette, lit: Option<&str>, ground| {
             let path = out.join(name);

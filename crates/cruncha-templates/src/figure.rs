@@ -194,6 +194,15 @@ pub fn labels(f: &Figure) -> Vec<String> {
     out
 }
 
+/// The inputs a template's figure doesn't label (ADR-0049 §1): information for whoever draws
+/// it, never a problem, since not every input is drawable (a factor of safety, a count).
+pub fn undrawn(m: &crate::Manifest) -> Vec<String> {
+    let Some(f) = &m.figure else { return Vec::new() };
+    let canon = |n: &str| cruncha_lang::hurmet::check_for_numeric_subscript(n);
+    let drawn: Vec<String> = labels(f).iter().map(|l| canon(l)).collect();
+    m.inputs.iter().filter(|i| !drawn.contains(&canon(i))).cloned().collect()
+}
+
 /// Everything wrong with a figure, in words. `names` are the names a label may use.
 pub fn validate(f: &Figure, names: &[String]) -> Vec<String> {
     let mut problems = Vec::new();

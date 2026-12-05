@@ -56,6 +56,7 @@ shapes = [
   { dimension = [[141, 58], [165, 58]], label = "W", offset = 16 },
   { dimension = [[153, 95], [153, 70]], label = "ID" },
   { note = [153, 30], text = "as made" },
+  { note = [76, 104], text = "piston gland shown; a rod gland is its mirror" },
 ]
 +++
 

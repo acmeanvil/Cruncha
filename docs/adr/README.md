@@ -52,7 +52,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0046](0046-calculus-and-symbolic-math.md) | Calculus and symbolic math in calcs: numeric `integral` and `derivative` in the engine (bound variable, units, error estimates); symbolic results (`= ?sym`) from SymPy through an allowlisted bridge, returned as calc expressions, stored in `results/` and checked numerically | Accepted (§2's forms: amended by 0047) |
 | [0047](0047-symbolic-wrapper-one-line-functions-sums.md) | Symbolic results are asked for with `symbolic(…)` (not `= ?sym`, which is a unit); one-line function definitions (`f(x) = 3 × x^2`); a sum's index is its own, not a dependency (amends 0046 §2) | Accepted |
 | [0048](0048-differential-equations.md) | Differential equations: ODEs, then the engineering PDEs (1-D heat and wave, 2-D Laplace and Poisson), solved by the calc engine with units and an accuracy estimate; a solution is a sampled function | Proposed |
-| [0049](0049-template-figures.md) | Template figures: a labelled sketch per template and table, written as a short spec in the template (Lacewing's shapes), drawn by Cruncha, labels checked against the variables, highlighted on hover before insert, inserted as an image | Accepted |
+| [0049](0049-template-figures.md) | Template figures: a labelled sketch per template and table, written as a short spec in the template (Lacewing's shapes), drawn by Cruncha, labels checked against the variables, highlighted on hover before insert, inserted as an image | Accepted (done 2026-12-05) |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

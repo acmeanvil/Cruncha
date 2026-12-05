@@ -41,6 +41,11 @@ fn main() {
             println!("  not ready for the library: {p}");
             failed = true;
         }
+        // Information only (ADR-0049 §1): not every input can be drawn.
+        let undrawn = cruncha_templates::figure::undrawn(&t.manifest);
+        if !undrawn.is_empty() {
+            println!("  figure: inputs it doesn't show: {}", undrawn.join(", "));
+        }
         let r = runner.as_mut().map(|r| r as &mut dyn cruncha_templates::CodeRunner);
         for r in cruncha_templates::run_tests_with(&t, r) {
             let verdict = match (&r.skipped, r.passed) {
