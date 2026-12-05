@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Materials (December 2026)
+
+- **A Materials tab** (⌘⇧M, or Materials in the toolbar) lists materials by type and group, searchable by name, group or specification. Open one to see its values, curves, fits and other data, each with its source.
+- **Tick what your calc sheet needs and Insert:** each value goes in as a calc described by its basis and source (`E = 205 GPa`); a curve goes in as a function you can read at any temperature or cycle count, `E_T(250 '°C')`, followed by its chart, which you can probe like any chart. **Insert the whole record** adds a heading, the sources, every value and every curve with its chart: an appendix for your report.
+- Cruncha comes with generic materials (steel, aluminium, copper, concrete, glass, nylon and more: typical values for early estimates) and data from public-domain US government sources (NIST cryogenic properties, NUREG strain-life fits, NASA and military handbooks). A library built on your own computer (such as one from Lacewing Lab, `scripts/gen-materials.py`) shows as "on this computer"; **Add library…** adds another.
+- **Add library… reads exports from Lacewing Lab and Puzzle** as well as Cruncha libraries: a Lacewing Lab (or Cicada) `.cicada-materials.json` file brings each material's density, modulus and strengths; a Puzzle materials export brings its properties, temperature tables (as curves you can read and chart), strain-life constants and its families' values.
+- **Agents can search the materials and suggest values**, with their sources, and ask before inserting; asked to insert, they propose it at once for you to accept.
+- `lerp` can read a table on log scales: `lerp(N_s, S_s, N, "log")` for an S-N curve.
+
 ## Charts (December 2026)
 
 - **A calc can draw a chart:** `moment = plot(M(x, w, L), x, 0 'm', L) = ?? kN·m, m` draws the moment along the beam below the calc, and the chart prints in your report. Several series go in a column, `[V(x, …); M(x, …)]`; `curve(ε(σ, …), σ)` plots strain against stress; `points(ε_test, σ_test)` adds test data. Options in quotes: `"log x, log y, from zero, markers"`. A step in a curve (shear at a point load) is drawn as a step.

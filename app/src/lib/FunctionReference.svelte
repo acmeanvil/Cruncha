@@ -15,6 +15,7 @@
   import UnitReference from "./UnitReference.svelte";
   import TemplateLibrary from "./TemplateLibrary.svelte";
   import ConstantLibrary from "./ConstantLibrary.svelte";
+  import MaterialLibrary from "./MaterialLibrary.svelte";
   import type { TemplateCell, TemplateDetail } from "./api";
 
   let {
@@ -32,7 +33,7 @@
     oninserttemplate: (t: TemplateDetail, suffix?: string) => Promise<void> | void;
     /** The editor's selected blocks, for Save as snippet. */
     selection: () => TemplateCell[];
-    tab?: "functions" | "units" | "templates" | "tables" | "constants";
+    tab?: "functions" | "units" | "templates" | "tables" | "constants" | "materials";
   } = $props();
 
   let reference = $state<FunctionReference | null>(null);
@@ -71,7 +72,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside class="ref" aria-label="Functions, units, templates, tables and constants" onkeydown={(e) => e.key === "Escape" && onclose()}>
+<aside class="ref" aria-label="Functions, units, templates, tables, constants and materials" onkeydown={(e) => e.key === "Escape" && onclose()}>
   <header>
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected={tab === "functions"} class:on={tab === "functions"} onmousedown={keep} onclick={() => (logAction("Reference tab: functions"), (tab = "functions"))}><i>ƒ</i>x Functions</button>
@@ -79,6 +80,7 @@
       <button role="tab" aria-selected={tab === "templates"} class:on={tab === "templates"} onmousedown={keep} onclick={() => (logAction("Reference tab: templates"), (tab = "templates"))} title={keys("Templates and snippets (⌘⇧T)")}>Templates</button>
       <button role="tab" aria-selected={tab === "tables"} class:on={tab === "tables"} onmousedown={keep} onclick={() => (logAction("Reference tab: tables"), (tab = "tables"))} title={keys("Tables of standard parts (⌘⇧L)")}>Tables</button>
       <button role="tab" aria-selected={tab === "constants"} class:on={tab === "constants"} onmousedown={keep} onclick={() => (logAction("Reference tab: constants"), (tab = "constants"))} title={keys("Physical constants (⌘⇧K)")}>Constants</button>
+      <button role="tab" aria-selected={tab === "materials"} class:on={tab === "materials"} onmousedown={keep} onclick={() => (logAction("Reference tab: materials"), (tab = "materials"))} title={keys("Materials: properties and curves with their sources (⌘⇧M)")}>Materials</button>
     </div>
     <span class="spacer"></span>
     <button class="x" aria-label="Close the function reference" onclick={onclose}>×</button>
@@ -91,6 +93,8 @@
     <TemplateLibrary {editable} oninsert={oninserttemplate} {selection} tables />
   {:else if tab === "constants"}
     <ConstantLibrary {editable} oninsert={oninserttemplate} />
+  {:else if tab === "materials"}
+    <MaterialLibrary {editable} oninsert={oninserttemplate} />
   {:else}
   <div class="tools">
     <input bind:this={search} type="search" placeholder="Find a function: sqrt, degrees, interpolate…" aria-label="Find a function" bind:value={query} />

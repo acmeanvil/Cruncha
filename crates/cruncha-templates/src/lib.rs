@@ -24,6 +24,9 @@
 //! A template or table template may have a `[figure]` (ADR-0049): a labelled sketch as a list
 //! of shapes, its labels checked against the template's names and drawn by [`figure::render`].
 //! A file with one is `cruncha-template = 2`.
+//!
+//! A materials library (ADR-0051) is a `*.cruncha-materials.json` file, not a template: its
+//! materials' properties, curves and fits insert as calcs ([`materials::material_cells`]).
 
 use std::collections::BTreeMap;
 
@@ -32,6 +35,8 @@ use serde::{Deserialize, Serialize};
 
 mod constants;
 pub mod figure;
+pub mod materials;
+pub mod materials_import;
 mod table;
 pub use constants::{Constant, Constants, constant_cells};
 pub use figure::Figure;

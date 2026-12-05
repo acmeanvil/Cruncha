@@ -7,3 +7,8 @@
 
 # Python caches (the worker runs with PYTHONDONTWRITEBYTECODE; tests may not)
 __pycache__/
+
+# Materials libraries (ADR-0051): only the built-in one belongs in the repository; any other
+# (the one scripts/gen-materials.py builds from Lacewing) may hold licensed data.
+*.cruncha-materials.json
+!/materials/cruncha.cruncha-materials.json

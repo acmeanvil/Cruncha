@@ -12,7 +12,7 @@ use rmcp::{ErrorData, ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::Deserialize;
 
 use crate::mirror::{self, Range};
-use crate::{Backend, DocSnapshot, Edit, TemplateInfo, TemplateInsert};
+use crate::{Backend, DocSnapshot, Edit, MaterialInfo, TemplateInfo, TemplateInsert};
 
 const INSTRUCTIONS: &str = "Tools for the Cruncha calculation document open in the app. \
 The engine computes every number: quote results from these tools with their cell IDs and \
@@ -148,8 +148,20 @@ pub struct TemplatesRequest {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct MaterialsRequest {
+    /// Words to search for in materials' names, groups, types and specifications (every word
+    /// must match), e.g. "6061", "316L stainless", "PEEK". Omit to list the libraries' types
+    /// and groups.
+    pub query: Option<String>,
+    /// Read this material (its id from the list, `<library>/<material>`): every value, curve,
+    /// fit and fact it can insert, with the calc name each inserts as and its source.
+    pub id: Option<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct ProposeTemplateRequest {
-    /// The template's id, as `templates` lists it.
+    /// The template's id, as `templates` lists it; for a material, `material:` and its id as
+    /// `materials` lists it (`material:builtin/generic-steel`).
     pub id: String,
     /// Inputs to bind to values the document already has (input → the document's name, e.g.
     /// {"L": "L_span"}, or {"L": "L"} for the same name). The input's definition is left out
@@ -174,6 +186,10 @@ pub struct ProposeTemplateRequest {
     /// names the set gives them (e.g. ["speed of light in vacuum", "Boltzmann constant"]) or
     /// by their calc names (["c", "k_B"]).
     pub constants: Option<Vec<String>>,
+    /// For a material: what to insert, by the calc names `materials` gives (["E", "S_y",
+    /// "E_T"]); a curve brings its chart. Omit only when the engineer asked for the whole
+    /// record (a heading, sources, every value and curve: an appendix).
+    pub material_items: Option<Vec<String>>,
     /// Added to every name the template defines, for a second copy in one document: "bolt1"
     /// makes `S_y` into `S_(y,bolt1)` and `Sy` into `Sy_bolt1` (bound inputs and names in
     /// `rename` excepted).
@@ -622,6 +638,51 @@ impl<B: Backend> CrunchaTools<B> {
         ok(out)
     }
 
+    #[tool(description = "Cruncha's materials libraries (ADR-0051): engineering materials with their \
+        values (E, ν, ρ, S_y, S_u, k, α, …), curves against temperature or cycles, fits and facts, \
+        each with its basis and source. Search with `query`, then read one by `id` to see what \
+        it can insert and the calc name of each. A library marked \"on this computer\" was built \
+        or added here and its sources may be licensed: cite them as given. Suggest materials and \
+        values to the engineer and ask before inserting, unless they asked you to insert one; \
+        insert with propose_template (id `material:<id>`, `material_items`).")]
+    async fn materials(&self, Parameters(req): Parameters<MaterialsRequest>) -> Result<CallToolResult, ErrorData> {
+        if let Some(id) = req.id {
+            return match self.backend().material(id.trim_start_matches("material:").to_owned()).await {
+                Ok(m) => ok(material_text(&m)),
+                Err(e) => fail(e),
+            };
+        }
+        let all = match self.backend().materials().await {
+            Ok(m) => m,
+            Err(e) => return fail(e),
+        };
+        if all.is_empty() {
+            return ok("No materials libraries.".into());
+        }
+        let query = req.query.unwrap_or_default();
+        if query.trim().is_empty() {
+            return ok(material_groups(&all));
+        }
+        let found = find_materials(&all, &query);
+        if found.is_empty() {
+            return ok("No material matches; try fewer words, or omit `query` for the groups.".into());
+        }
+        const SHOWN: usize = 40;
+        let mut out = format!("{} material{}", found.len(), if found.len() == 1 { "" } else { "s" });
+        if found.len() > SHOWN {
+            out.push_str(&format!(" (the first {SHOWN}; add words to narrow it)"));
+        }
+        out.push_str(":\n");
+        for m in found.into_iter().take(SHOWN) {
+            out.push_str(&format!("- {}: {} [{} / {}]", m.id, m.name, m.kind, m.group));
+            if !m.specification.is_empty() {
+                out.push_str(&format!(", {}", m.specification));
+            }
+            out.push_str(&format!(" — {} values, {} curves; {}{}\n", m.values, m.curves, m.library, if m.on_this_computer { " (on this computer)" } else { "" }));
+        }
+        ok(out)
+    }
+
     #[tool(description = "Propose inserting a template into the document, as one proposal the engineer \
         accepts or rejects in the app. Bind inputs to values the document already has with \
         `bindings` (the input's definition is left out); other inputs arrive as placeholders (_) \
@@ -632,7 +693,9 @@ impl<B: Backend> CrunchaTools<B> {
         arrive as named calcs, after a line citing the table. For a set of constants, give \
         `constants`: each arrives as one calc (`c = 299792458 m/s`) described by its name, \
         edition and uncertainty. A physical constant is never a built-in name: insert it, or \
-        the document's calcs can't read it.")]
+        the document's calcs can't read it. For a material, give id `material:<id>` (from \
+        `materials`) and `material_items`: each value arrives as a calc described by its basis \
+        and source, a curve as a function of its points (`E_T(T) = lerp(…)`) and its chart.")]
     async fn propose_template(&self, Parameters(req): Parameters<ProposeTemplateRequest>) -> Result<CallToolResult, ErrorData> {
         let b = match self.on(req.document.as_deref()).await {
             Ok(b) => b,
@@ -648,6 +711,7 @@ impl<B: Backend> CrunchaTools<B> {
             columns: req.columns,
             constants: req.constants,
             suffix: req.suffix,
+            material_items: req.material_items,
         };
         match b.propose_template(insert).await {
             Ok(p) => ok(format!(
@@ -734,6 +798,68 @@ fn words(s: &str) -> Vec<String> {
 
 /// Templates matching every word of `query` (a prefix of a word in the title, summary, tags,
 /// category, id or names), title matches first, then by title; as the Templates tab does.
+/// The materials that match every word of `query` (name, group, type, specification).
+pub fn find_materials<'a>(all: &'a [MaterialInfo], query: &str) -> Vec<&'a MaterialInfo> {
+    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    all.iter()
+        .filter(|m| {
+            let hay = format!("{} {} {} {} {}", m.name, m.group, m.kind, m.specification, m.id).to_lowercase();
+            words.iter().all(|w| hay.contains(w.as_str()))
+        })
+        .collect()
+}
+
+/// Each library's types and groups with their counts: where to start a search.
+fn material_groups(all: &[MaterialInfo]) -> String {
+    let mut by: std::collections::BTreeMap<(&str, &str, &str), usize> = std::collections::BTreeMap::new();
+    for m in all {
+        *by.entry((m.library.as_str(), m.kind.as_str(), m.group.as_str())).or_default() += 1;
+    }
+    let mut out = format!("{} materials. Search with `query`; the groups:\n", all.len());
+    let mut last = "";
+    for ((lib, kind, group), n) in by {
+        if lib != last {
+            out.push_str(&format!("{lib}:\n"));
+            last = lib;
+        }
+        out.push_str(&format!("- {kind} / {group}: {n}\n"));
+    }
+    out
+}
+
+fn material_text(m: &crate::MaterialDetail) -> String {
+    let i = &m.info;
+    let mut out = format!("{} ({})\n{} / {}", i.name, i.id, i.kind, i.group);
+    if !i.specification.is_empty() {
+        out.push_str(&format!(", {}", i.specification));
+    }
+    out.push_str(&format!("\nLibrary: {}{}\n", i.library, if i.on_this_computer { " (on this computer: its sources may be licensed)" } else { "" }));
+    if !m.notes.is_empty() {
+        out.push_str(&format!("Notes: {}\n", m.notes));
+    }
+    for (kind, title) in [("property", "Values"), ("curve", "Curves (a function of its points, then its chart)"), ("fit", "Fits"), ("fact", "Other data (text)")] {
+        let items: Vec<_> = m.items.iter().filter(|x| x.kind == kind).collect();
+        if items.is_empty() {
+            continue;
+        }
+        out.push_str(&format!("\n{title}:\n"));
+        for x in items {
+            out.push_str(&format!("- {}: {} = {}", x.name, x.title, x.value));
+            if !x.basis.is_empty() {
+                out.push_str(&format!(" ({})", x.basis));
+            }
+            if !x.source.is_empty() {
+                out.push_str(&format!(" — {}", x.source));
+            }
+            out.push('\n');
+        }
+    }
+    out.push_str("\nInsert with propose_template: id `material:");
+    out.push_str(&i.id);
+    out.push_str("`, `material_items` by the names above.\n");
+    out
+}
+
 pub fn find_templates<'a>(all: &'a [TemplateInfo], query: &str) -> Vec<&'a TemplateInfo> {
     let q = words(query);
     let mut scored: Vec<(usize, &TemplateInfo)> = Vec::new();

@@ -678,6 +678,8 @@ pub struct Session {
     /// The built-in templates, and the user's library unless the preferences say otherwise.
     templates_builtin: PathBuf,
     library_default: PathBuf,
+    /// The materials libraries (ADR-0051): the built-in one and `<app data>/materials/`.
+    materials: crate::materials::Materials,
     /// Images' renditions (ADR-0031 §4): shared with the `cruncha-image` scheme, which uses
     /// them off the session lock.
     renditions: Arc<crate::images::Renditions>,
@@ -730,6 +732,10 @@ impl Session {
             on_proposals: None,
             templates_builtin: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates")),
             library_default: std::env::temp_dir().join("cruncha-library"),
+            materials: crate::materials::Materials::new(
+                PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../materials/cruncha.cruncha-materials.json")),
+                std::env::temp_dir().join("cruncha-materials"),
+            ),
             renditions: Arc::new(crate::images::Renditions::new(std::env::temp_dir().join("cruncha-renditions"), crate::images::ImagePrefs::default().cache_mb)),
             pending_images: HashMap::new(),
             image_sources: Arc::new(std::sync::Mutex::new(crate::image_sources::Sources::load(sources_file))),
@@ -1022,6 +1028,66 @@ impl Session {
         self.library().constants_detail(key, names, &self.hidden_templates())
     }
 
+    /// The built-in materials library in `builtin` (a file) and the user's in `dir` (ADR-0051).
+    pub fn with_materials(mut self, builtin: PathBuf, dir: PathBuf) -> Session {
+        self.materials = crate::materials::Materials::new(builtin, dir);
+        self
+    }
+
+    /// Every materials library with its materials (ADR-0051 §3).
+    pub fn materials_list(&self) -> Vec<crate::materials::LibraryView> {
+        let libs = self.materials.list();
+        crate::applog::info("materials", format!("{} libraries, {} materials", libs.len(), libs.iter().map(|l| l.materials.len()).sum::<usize>()));
+        libs
+    }
+
+    /// One material's page.
+    pub fn material(&self, library: &str, id: &str) -> Result<crate::materials::MaterialView> {
+        self.materials.material(library, id)
+    }
+
+    /// The cells a material's picks insert (its whole record when `picks` is `None`), as a
+    /// template's detail for the insert path (ADR-0051 §4).
+    pub fn material_insert(&self, library: &str, id: &str, picks: Option<&[String]>) -> Result<crate::library::TemplateDetail> {
+        self.materials.insert(library, id, picks)
+    }
+
+    /// A material as a template for an agent's proposal (ADR-0051 item 8): `<library>/<material>`
+    /// and the items to insert by calc name (`E`, `E_T` or `E_T(T)`), title or pick key;
+    /// `None`: the whole record.
+    pub fn material_template(&self, id: &str, items: Option<&[String]>) -> Result<crate::library::TemplateDetail> {
+        let (key, mat) = id.split_once('/').ok_or_else(|| format!("{id} isn't a material id: `materials` lists them as <library>/<material>"))?;
+        let picks = match items {
+            None => None,
+            Some([]) => return Err("give at least one of the material's items, or omit material_items for the whole record".into()),
+            Some(names) => {
+                let page = self.material(key, mat)?;
+                let mut picks = Vec::new();
+                for n in names {
+                    let n = n.trim();
+                    let found = page.items.iter().find(|x| {
+                        x.pick == n || x.name == n || x.name.split('(').next() == Some(n) || x.title.eq_ignore_ascii_case(n)
+                    });
+                    match found {
+                        Some(x) if !picks.contains(&x.pick) => picks.push(x.pick.clone()),
+                        Some(_) => {}
+                        None => {
+                            let names: Vec<&str> = page.items.iter().map(|x| x.name.as_str()).collect();
+                            return Err(format!("{} has no item {n}; it has: {}", page.name, names.join(", ")));
+                        }
+                    }
+                }
+                Some(picks)
+            }
+        };
+        self.material_insert(key, mat, picks.as_deref())
+    }
+
+    /// Copy a materials library into the user's folder (Add library…); its key.
+    pub fn add_materials_library(&self, path: &str) -> Result<String> {
+        self.materials.add(Path::new(path))
+    }
+
     /// A template's file as it is.
     pub fn template_text(&self, key: &str) -> Result<String> {
         self.library().text(key)
@@ -1056,7 +1122,7 @@ impl Session {
         columns: Option<&[String]>,
         suffix: Option<&str>,
     ) -> Result<(crate::library::TemplateDetail, Vec<cruncha_mcp::Edit>)> {
-        self.template_edits_with(id, bindings, rename, after, row, columns, suffix, None).await
+        self.template_edits_with(id, bindings, rename, after, row, columns, suffix, None, None).await
     }
 
     /// [`Session::template_edits`], or for a set of constants (ADR-0043) the calcs of
@@ -1072,9 +1138,17 @@ impl Session {
         columns: Option<&[String]>,
         suffix: Option<&str>,
         constants: Option<&[String]>,
+        material_items: Option<&[String]>,
     ) -> Result<(crate::library::TemplateDetail, Vec<cruncha_mcp::Edit>)> {
         let _op = crate::applog::Op::new("agent", format!("template {id} for a proposal{}", row.map(|r| format!(", row {r}")).unwrap_or_default()));
-        let mut t = self.template_by_id(id)?;
+        let mut t = match id.strip_prefix("material:") {
+            Some(m) if row.is_some() || columns.is_some() || constants.is_some() => {
+                return Err(format!("material {m} takes `material_items`, not a row, columns or constants"));
+            }
+            Some(m) => self.material_template(m, material_items)?,
+            None if material_items.is_some() => return Err(format!("{id} isn't a material, so it takes no material_items")),
+            None => self.template_by_id(id)?,
+        };
         match (&t.constants, constants) {
             (Some(_), Some(_)) if row.is_some() || columns.is_some() => {
                 return Err(format!("{id} is a set of constants, so it takes no row or columns"));
@@ -3700,14 +3774,14 @@ mod tests {
         let bolts = "structural.bolts.shearTension";
         let names = ["standard acceleration of gravity".to_owned(), "k_B".to_owned()];
         assert!(
-            session.template_edits_with(bolts, &none, &none, None, None, None, None, Some(&names)).await.unwrap_err().contains("takes no constants")
+            session.template_edits_with(bolts, &none, &none, None, None, None, None, Some(&names), None).await.unwrap_err().contains("takes no constants")
         );
-        let e = session.template_edits_with(set, &none, &none, None, Some("M8"), None, None, Some(&names)).await.unwrap_err();
+        let e = session.template_edits_with(set, &none, &none, None, Some("M8"), None, None, Some(&names), None).await.unwrap_err();
         assert!(e.contains("takes no row"), "{e}");
-        let e = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&["phlogiston".to_owned()])).await.unwrap_err();
+        let e = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&["phlogiston".to_owned()]), None).await.unwrap_err();
         assert!(e.contains("has no constant \"phlogiston\""), "{e}");
 
-        let (t, edits) = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&names)).await.unwrap();
+        let (t, edits) = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&names), None).await.unwrap();
         assert_eq!(t.row.as_deref(), Some("standard acceleration of gravity; Boltzmann constant"));
         let inserted: Vec<(String, Option<String>)> = edits
             .iter()
@@ -3730,10 +3804,10 @@ mod tests {
 
         // A second insert of the same constant clashes with the first until it is renamed.
         let again = ["g_n".to_owned()];
-        let e = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&again)).await.unwrap_err();
+        let e = session.template_edits_with(set, &none, &none, None, None, None, None, Some(&again), None).await.unwrap_err();
         assert!(e.contains("g_n"), "{e}");
         let rename: BTreeMap<String, String> = [("g_n".to_owned(), "g_std".to_owned())].into();
-        let (_, edits) = session.template_edits_with(set, &none, &rename, None, None, None, None, Some(&again)).await.unwrap();
+        let (_, edits) = session.template_edits_with(set, &none, &rename, None, None, None, None, Some(&again), None).await.unwrap();
         assert!(matches!(&edits[0], Edit::Insert { source, .. } if source == "g_std = 9.80665 m/s²"), "{edits:?}");
     }
 

@@ -41,6 +41,7 @@
       "../../python/cruncha/*.py": "python/cruncha/",
       "../../skills/": "skills/",
       "../../templates/": "templates/",
+      "../../materials/*.cruncha-materials.json": "materials/",
       "../../crates/cruncha-report/fonts/LICENSE-*-OFL.txt": "licenses/fonts/"
     }
   }

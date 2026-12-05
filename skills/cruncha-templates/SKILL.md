@@ -1,6 +1,6 @@
 ---
 name: cruncha-templates
-description: How to find, insert and write Cruncha calculation templates and snippets (ADR-0014). Covers the templates and propose_template tools (search the built-in and user libraries, read a template, insert it as a proposal with inputs bound to the document's values and clashing names renamed) and the .cruncha.md format (TOML front matter with inputs, outputs, references and worked-example tests, then Markdown prose and fenced calc, Python and Rust cells). Also table templates (ADR-0027): standard size tables of screws, nuts, washers, bolt grades, disc springs and pipe, one row inserted as named values. Use it when the user asks for a standard calculation ("add a bolt check", "is there a template for pipe friction"), or asks you to draft a snippet or template.
+description: How to find, insert and write Cruncha calculation templates and snippets (ADR-0014). Covers the templates and propose_template tools (search the built-in and user libraries, read a template, insert it as a proposal with inputs bound to the document's values and clashing names renamed) and the .cruncha.md format (TOML front matter with inputs, outputs, references and worked-example tests, then Markdown prose and fenced calc, Python and Rust cells). Also table templates (ADR-0027): standard size tables of screws, nuts, washers, bolt grades, disc springs and pipe, one row inserted as named values. And the materials libraries (ADR-0051): the materials tool, and inserting a material's values and curves with propose_template. Use it when the user asks for a standard calculation ("add a bolt check", "is there a template for pipe friction"), or asks you to draft a snippet or template, or needs material properties ("what is E for 6061-T6", "add 316L's conductivity").
 ---
 
 # Templates and snippets
@@ -17,7 +17,8 @@ Prefer a template to writing the same calculation from scratch. It carries its r
 | --- | --- |
 | `templates(query?)` | Search both libraries. Every word must match a word in the title, summary, tags, category, id, or input and output names. Omit `query` to list them all. |
 | `templates(id)` | Read one template: its validation, the outcome of its worked examples, and the whole file |
-| `propose_template(id, bindings?, rename?, suffix?, after?, message, row?, columns?, constants?, document?)` | Insert a template into the document as one proposal; a table template needs `row`, a set of constants needs `constants` |
+| `propose_template(id, bindings?, rename?, suffix?, after?, message, row?, columns?, constants?, material_items?, document?)` | Insert a template into the document as one proposal; a table template needs `row`, a set of constants needs `constants`, a material (`material:<id>`) takes `material_items` |
+| `materials(query?)`, `materials(id)` | Search the materials libraries, or read one material: what it can insert, the calc name of each, its basis and source |
 
 Before you propose a template, read it with `templates(id)`. Check four things:
 - what it assumes (the prose);
@@ -66,6 +67,15 @@ Example: "add a bolt check for the shear we already have":
 - **Exact values printed short:** an exact constant that isn't a finite decimal (`R`, `σ_SB`, `hbar`) is given to about 10 digits, and its description says "exact, shown to 10 digits".
 - **Don't type a constant from memory.** Insert it, and quote the description when you use the value. A value already in the document stays as inserted when a later CODATA edition arrives.
 - Not in the set: two rows of NIST's table whose units contain the speed of light (the natural unit of momentum in MeV/c, and G over ℏc).
+
+## Materials
+
+The materials libraries (ADR-0051) hold engineering materials: values (`E`, `ν`, `ρ`, `S_y`, `S_u`, `k`, `c_p`, `α`, …), curves against temperature or cycles (`E_T`, `S_yT`, `k_T`, an S-N curve `S_a`), fits and facts (weld fillers, notes), each with its basis and source. The built-in library has generic materials (typical values, for early estimates) and public-domain US government data (NIST, NUREG, NASA, military handbooks). A library marked **on this computer** was built or added by the engineer; its sources may be licensed, so cite them as given and don't copy its data anywhere but the document.
+
+- **Finding:** `materials(query: "6061")` lists matches as `<library>/<material>` ids with their counts of values and curves; omit `query` for the types and groups. `materials(id: "builtin/generic-steel-carbon-generic")` reads one: every item with the calc name it inserts as (`E`, `E_T(T)`), its value or range, basis and source.
+- **Suggest, then ask.** When a calculation needs material data, say which material and values fit (with their sources and basis: a typical value is not a design minimum) and ask the engineer before proposing. **Propose at once only when the engineer asked you to insert it.** Either way the insert is a proposal they accept or reject.
+- **Inserting:** `propose_template(id: "material:builtin/generic-steel-carbon-generic", material_items: ["E", "ν", "ρ"], after?, message)`. Name items by the calc names `materials` gives (`E_T` or `E_T(T)` for a curve). Each value arrives as a calc described "Young's modulus, <material> · <basis> · <source>"; a curve as a function of its points, `E_T(T) = lerp([…] '°C', […] 'GPa', T)`, then its chart `plot_ET = plot(E_T(T), T, …)`, so `E_T(250 '°C')` reads it anywhere in its range. G is added as `E / (2 × (1 + ν))` when E and ν are inserted and the record has no G. Omit `material_items` only when the engineer asked for the whole record (an appendix: a heading, the sources, every value and curve).
+- **Clashes:** a name the document already defines is refused, as for any template: call again with `rename` or `suffix` (a second material: `suffix: "Al"`).
 
 ## Table templates (standard parts)
 

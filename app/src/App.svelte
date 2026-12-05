@@ -95,9 +95,9 @@
   let bottomOpen = $state(false);
   let functions = $state(false);
   /** Which tab of the reference panel is showing. */
-  let refTab = $state<"functions" | "units" | "templates" | "tables" | "constants">("functions");
+  let refTab = $state<"functions" | "units" | "templates" | "tables" | "constants" | "materials">("functions");
   /** Open the reference panel on `tab`, or close it if it's already showing there. */
-  function reference(tab: "functions" | "units" | "templates" | "tables" | "constants") {
+  function reference(tab: "functions" | "units" | "templates" | "tables" | "constants" | "materials") {
     if (functions && refTab === tab) functions = false;
     else {
       refTab = tab;
@@ -738,6 +738,11 @@
       logAction("⌘⇧K Constants");
       reference("constants");
     }
+    if (e.key.toLowerCase() === "m" && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && doc) {
+      e.preventDefault();
+      logAction("⌘⇧M Materials");
+      reference("materials");
+    }
     // Tabs (ADR-0024): ⌘T opens a document in a new tab; ⌘⇧[ and ⌘⇧] switch.
     if (e.key.toLowerCase() === "t" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
       e.preventDefault();
@@ -971,6 +976,7 @@
             ontemplates={act("Toolbar: Templates", () => reference("templates"))}
             ontables={act("Toolbar: Tables", () => reference("tables"))}
             onconstants={act("Toolbar: Constants", () => reference("constants"))}
+            onmaterials={act("Toolbar: Materials", () => reference("materials"))}
             origin={doc ? `document:${doc.id}@v${selected.kind === "version" ? selected.version : doc.version}` : null}
             docId={doc?.id ?? null}
             version={doc?.version ?? null}

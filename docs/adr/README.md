@@ -54,6 +54,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0048](0048-differential-equations.md) | Differential equations: ODEs, then the engineering PDEs (1-D heat and wave, 2-D Laplace and Poisson), solved by the calc engine with units and an accuracy estimate; a solution is a sampled function | Proposed |
 | [0049](0049-template-figures.md) | Template figures: a labelled sketch per template and table, written as a short spec in the template (Lacewing's shapes), drawn by Cruncha, labels checked against the variables, highlighted on hover before insert, inserted as an image | Accepted (done 2026-12-05) |
 | [0050](0050-charts-from-calcs.md) | Charts from calcs: `plot(…)` is a calc whose value is a chart, sampled by the engine with its jumps kept, drawn by Cruncha (Rust SVG for reports, a live chart in the editor), probed by evaluating its series, slope and secant tools, ranges exported as `samples(…)` calcs | Accepted |
+| [0051](0051-materials-library.md) | Materials library: a searchable library whose properties and curves insert as calcs (curves as `lerp` functions with charts, the whole record for an appendix); licensed data built into a local library on this computer, never committed | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

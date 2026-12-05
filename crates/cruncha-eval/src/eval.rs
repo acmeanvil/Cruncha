@@ -1849,10 +1849,25 @@ pub(crate) fn eval_rpn(
                     stack.push(Operand::rational(Rational::int(n)));
                 }
                 "lerp" => {
+                    // lerp(xs, ys, x[, "log"]) (ADR-0051 §4): a fourth argument reads the table
+                    // on log scales (an S-N curve), "log" both, "log x" or "log y" one.
+                    let num_args = next_num(i);
+                    i += 1;
+                    let scale = if num_args == 4 { Some(pop!()) } else { None };
+                    if !(3..=4).contains(&num_args) {
+                        return err_msg("Error. lerp takes the table's x values, its y values, x, and optionally \"log\".");
+                    }
                     let a3 = pop!();
                     let a2 = pop!();
                     let a1 = pop!();
-                    let r = functions::lerp(&[a1, a2, a3], unit_aware);
+                    let (log_x, log_y) = match scale.as_ref().map(|s| (s.dtype, s.value.str().trim().to_string())) {
+                        None => (false, false),
+                        Some((t, w)) if t == dt::STRING && w == "log" => (true, true),
+                        Some((t, w)) if t == dt::STRING && w == "log x" => (true, false),
+                        Some((t, w)) if t == dt::STRING && w == "log y" => (false, true),
+                        _ => return err_msg("Error. lerp's fourth argument is \"log\", \"log x\" or \"log y\"."),
+                    };
+                    let r = functions::lerp_scaled(&[a1, a2, a3], unit_aware, log_x, log_y);
                     if r.is_error() {
                         return r;
                     }

@@ -322,6 +322,13 @@ const TABLE: &[Row] = &[
         ("xs = [0; 10; 20] 'm'\nys = [0; 100; 400] 'kN'\nlerp(xs, ys, 15) = ?", "Error. lerp: x must have the unit"),
         ("lerp([0; 20; 10], [0; 100; 400], 15) = ?", "Error. lerp: the table's x values must increase."),
         ("lerp([0; 10], [0; 100], 15) = ?", "Error. lerp: x is outside the table."),
+        // On log scales (ADR-0051): 100 cycles is halfway from 10 to 1000 on a log axis, so
+        // the stress is halfway from 1000 to 100 MPa on a log axis: 10^2.5 = 316.227766 MPa.
+        ("lerp([10; 1000], [1000; 100] 'MPa', 100, \"log\") = ?? MPa", "316.227766016838 MPa"),
+        // Log x only: 100 is halfway, so y is the plain midpoint, 550 MPa.
+        ("lerp([10; 1000], [1000; 100] 'MPa', 100, \"log x\") = ?? MPa", "550 MPa"),
+        ("lerp([0; 1000], [1000; 100], 100, \"log\") = ?", "Error. lerp: on a log scale every value must be above zero."),
+        ("lerp([10; 1000], [1000; 100], 100, \"loglog\") = ?", "Error. lerp's fourth argument is"),
     ]),
     // Vectors and matrices.
     ("transpose", Keeps, &[("transpose([1, 2] 'in') = ?? in", "[1; 2] in")]),

@@ -281,6 +281,47 @@ pub struct TemplateFile {
     pub tests: Vec<String>,
 }
 
+/// A material in a materials library (ADR-0051), as `materials` lists it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct MaterialInfo {
+    /// `<library key>/<material id>`: what `materials` reads and `propose_template` inserts
+    /// (as `material:<id>`).
+    pub id: String,
+    pub name: String,
+    /// Metal, Polymer, Ceramic, …
+    pub kind: String,
+    pub group: String,
+    pub specification: String,
+    /// The library's title.
+    pub library: String,
+    /// A library built on or added to this computer (its sources may be licensed).
+    pub on_this_computer: bool,
+    pub values: usize,
+    pub curves: usize,
+}
+
+/// One thing a material can insert: a value, a curve, a fit or a fact.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct MaterialItemInfo {
+    /// `property`, `curve`, `fit` or `fact`.
+    pub kind: String,
+    /// The calc name it inserts as (`E`, `E_T`), or the fact's label.
+    pub name: String,
+    pub title: String,
+    /// The value with its unit, a curve's range, a fit's parameters, a fact's text.
+    pub value: String,
+    pub basis: String,
+    pub source: String,
+}
+
+/// A material's page.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct MaterialDetail {
+    pub info: MaterialInfo,
+    pub notes: String,
+    pub items: Vec<MaterialItemInfo>,
+}
+
 /// How to insert a template (`propose_template`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TemplateInsert {
@@ -302,6 +343,9 @@ pub struct TemplateInsert {
     pub constants: Option<Vec<String>>,
     /// Added to every name the insert defines (`S_y` → `S_(y,bolt1)`), before `rename`.
     pub suffix: Option<String>,
+    /// For a material (`id` = `material:<library>/<material>`, ADR-0051): what to insert, by
+    /// calc name (`E`, `S_y`, `E_T`) or title; `None`: the whole record.
+    pub material_items: Option<Vec<String>>,
 }
 
 /// What the app provides. Every method acts on the document open in the app; an error
@@ -370,6 +414,14 @@ pub trait Backend: Clone + Send + Sync + 'static {
     /// One template by id.
     fn template(&self, id: String) -> impl Future<Output = Result<TemplateFile, String>> + Send {
         async move { Err(format!("no template {id}")) }
+    }
+    /// Every material in the materials libraries (ADR-0051).
+    fn materials(&self) -> impl Future<Output = Result<Vec<MaterialInfo>, String>> + Send {
+        async { Ok(Vec::new()) }
+    }
+    /// One material by `<library>/<material>` id.
+    fn material(&self, id: String) -> impl Future<Output = Result<MaterialDetail, String>> + Send {
+        async move { Err(format!("no material {id}")) }
     }
     /// Propose inserting a template (ADR-0014 §3, §7) into this document, as one proposal.
     /// The image block `cell` as shown, at the latest version, a past `version` or a

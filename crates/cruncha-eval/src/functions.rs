@@ -4,7 +4,7 @@
 //! Built-in functions (Hurmet's `functions.js`).
 
 use crate::complex::{self, Exponent, Z};
-use crate::error::{err, err0};
+use crate::error::{err, err0, err_msg};
 use crate::matrix;
 use crate::value::{Operand, Stated, V, cpx, dt, is_matrix, is_vector};
 use cruncha_units::rational::lanczos;
@@ -571,11 +571,40 @@ fn reduce_fn(name: &str, list: &[V]) -> Result<V, Operand> {
     }))
 }
 
+/// `lerp` read on log scales (ADR-0051 §4): straight lines between the points on a log–log
+/// (or semi-log) plot, as an S-N curve is read. The values on a log scale must be above zero.
+/// In floating point through jsmath (the result is a measured curve's reading, not exact).
+fn lerp_log(args: &[Operand; 3], unit_aware: bool, log_x: bool, log_y: bool) -> Operand {
+    let f = |v: &V| v.r().to_f64();
+    let xs: Vec<f64> = args[0].value.arr().iter().map(f).collect();
+    let ys: Vec<f64> = args[1].value.arr().iter().map(f).collect();
+    let x = args[2].value.r().to_f64();
+    if (log_x && (x <= 0.0 || xs.iter().any(|v| *v <= 0.0))) || (log_y && ys.iter().any(|v| *v <= 0.0)) {
+        return err_msg("Error. lerp: on a log scale every value must be above zero.");
+    }
+    let sx = |v: f64| if log_x { jsmath::log10(v) } else { v };
+    let sy = |v: f64| if log_y { jsmath::log10(v) } else { v };
+    for i in 0..xs.len().saturating_sub(1) {
+        if xs[i] <= x && x <= xs[i + 1] {
+            let t = (sx(x) - sx(xs[i])) / (sx(xs[i + 1]) - sx(xs[i]));
+            let y = sy(ys[i]) + t * (sy(ys[i + 1]) - sy(ys[i]));
+            let y = if log_y { jsmath::pow(10.0, y) } else { y };
+            let mut o = Operand::rational(Rational::from_number(y));
+            if unit_aware {
+                o.unit = crate::value::OUnit::expos(args[1].unit.get_expos().copied().unwrap_or(ALL_ZEROS));
+                o.stated = args[1].stated.clone();
+            }
+            return o;
+        }
+    }
+    err0("LERP_OUT")
+}
+
 /// `Functions.lerp`: linear interpolation in a table. Unit-aware, x must have the dimensions
 /// of xs and the result has those of ys (ADR-0032, EVAL-6: Hurmet's check compared fields
 /// operands don't have, so units were ignored and the result was a bare SI number). xs must
-/// increase (EVAL-11), and an x outside the table says so.
-pub(crate) fn lerp(args: &[Operand; 3], unit_aware: bool) -> Operand {
+/// increase (EVAL-11), and an x outside the table says so. `log_x`/`log_y`: read on log scales.
+pub(crate) fn lerp_scaled(args: &[Operand; 3], unit_aware: bool, log_x: bool, log_y: bool) -> Operand {
     for a in args {
         if a.dtype & dt::RATIONAL == 0 {
             return err0("");
@@ -600,6 +629,9 @@ pub(crate) fn lerp(args: &[Operand; 3], unit_aware: bool) -> Operand {
     let x = args[2].value.r();
     if v0.windows(2).any(|w| !w[0].r().less_than(&w[1].r())) {
         return err0("LERP_ORDER");
+    }
+    if log_x || log_y {
+        return lerp_log(args, unit_aware, log_x, log_y);
     }
     for i in 0..v0.len().saturating_sub(1) {
         if v0[i].r().less_than_or_equal(&x) && x.less_than_or_equal(&v0[i + 1].r()) {

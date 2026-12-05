@@ -210,6 +210,59 @@ export interface ConstantsView {
   rows: ConstantView[];
 }
 
+/** A materials library as the Materials tab lists it (ADR-0051). */
+export interface MaterialLibraryView {
+  /** `builtin`, or `user:<file name>`. */
+  key: string;
+  title: string;
+  version: string;
+  notes: string;
+  /** In the app's data folder: built on or added to this computer. */
+  onThisComputer: boolean;
+  materials: MaterialSummary[];
+  error: string | null;
+}
+
+export interface MaterialSummary {
+  id: string;
+  name: string;
+  type: string;
+  group: string;
+  specification: string;
+  properties: number;
+  curves: number;
+}
+
+/** A material's page: what it can insert, each with its pick key. */
+export interface MaterialView {
+  library: string;
+  libraryTitle: string;
+  id: string;
+  name: string;
+  type: string;
+  group: string;
+  specification: string;
+  notes: string;
+  items: MaterialItem[];
+}
+
+export interface MaterialItem {
+  /** What `materialInsert` takes: `p3`, `c0`, `f1`, `t2`. */
+  pick: string;
+  kind: "property" | "curve" | "fit" | "fact";
+  /** The calc name it inserts as (a curve's or fit's function), or a fact's label. */
+  name: string;
+  title: string;
+  value: string;
+  basis: string;
+  source: string;
+  reference: string;
+  points: [number, number][];
+  log: boolean;
+  xUnit: string;
+  yUnit: string;
+}
+
 export interface ConstantView {
   /** As the source names it: what `templateConstants` takes. */
   name: string;
@@ -1041,6 +1094,12 @@ export const api = {
   templateRow: (key: string, row: string, columns?: string[]) => call<TemplateDetail>("template_row", { key, row, columns }),
   /** A set of constants with the cells the named constants insert (ADR-0043). */
   templateConstants: (key: string, names: string[]) => call<TemplateDetail>("template_constants", { key, names }),
+  /** Materials libraries (ADR-0051). */
+  materialsList: () => call<MaterialLibraryView[]>("materials_list"),
+  material: (library: string, id: string) => call<MaterialView>("material", { library, id }),
+  /** The cells the picks insert, or the whole record when `picks` is null, as a template's. */
+  materialInsert: (library: string, id: string, picks: string[] | null) => call<TemplateDetail>("material_insert", { library, id, picks }),
+  addMaterialsLibrary: (path: string) => call<string>("add_materials_library", { path }),
   templateSave: (details: SnippetDetails, cells: TemplateCell[]) => call<string>("template_save", { details, cells }),
   templateUpdateCells: (key: string, cells: TemplateCell[]) => call<string>("template_update_cells", { key, cells }),
   /** Store a template's images in the document before its cells go in (ADR-0031 item 13). */

@@ -71,6 +71,7 @@
     ontemplates,
     ontables,
     onconstants,
+    onmaterials,
     origin = null,
     docId = null,
     version = null,
@@ -101,6 +102,8 @@
     ontables?: () => void;
     /** Open the Constants tab (ADR-0043). */
     onconstants?: () => void;
+    /** Open the Materials tab (ADR-0051). */
+    onmaterials?: () => void;
     /** The shown document version (`document:<id>@v<n>`): copied cells carry it (ADR-0024). */
     origin?: string | null;
     /** The document shown: saves and runs go to it, whichever tab is active (ADR-0024). */
@@ -1652,6 +1655,9 @@
     {/if}
     {#if onconstants}
       <button onclick={onconstants} title={keys("Physical constants (CODATA): insert one as a calc with its source and uncertainty (⌘⇧K)")}>Constants</button>
+    {/if}
+    {#if onmaterials}
+      <button onclick={onmaterials} title={keys("Materials: insert a material's properties and curves as calcs with their sources (⌘⇧M)")}>Materials</button>
     {/if}
     <div class="move">
       <button onclick={() => (logAction("Move block up"), run(moveBlock(-1)))} title={keys("Move block up (⌥↑)")} aria-label="Move block up">↑</button>

@@ -24,6 +24,7 @@ mod find;
 mod image_sources;
 mod images;
 mod library;
+mod materials;
 mod overlay;
 mod login_path;
 mod proposals;
@@ -296,6 +297,17 @@ fn templates_dir(app: &AppHandle) -> PathBuf {
         }
     }
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates"))
+}
+
+/// The built-in materials library (ADR-0051): the bundled resource, or the repository's.
+fn materials_file(app: &AppHandle) -> PathBuf {
+    if let Ok(res) = app.path().resource_dir() {
+        let f = res.join("materials").join("cruncha.cruncha-materials.json");
+        if f.is_file() {
+            return f;
+        }
+    }
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../materials/cruncha.cruncha-materials.json"))
 }
 
 /// Cruncha's skills: `CRUNCHA_SKILLS_DIR`, the bundled resources, or the repository's `skills/`.
@@ -1511,6 +1523,30 @@ async fn template_constants(key: String, names: Vec<String>, s: State<'_, Shared
     s.lock("template_constants").await.template_constants(&key, &names)
 }
 
+/// Every materials library with its materials (ADR-0051 §3).
+#[tauri::command]
+async fn materials_list(s: State<'_, Shared>) -> Result<Vec<materials::LibraryView>> {
+    Ok(s.lock("materials_list").await.materials_list())
+}
+
+/// One material's page: its properties, curves, fits and facts, each with its pick key.
+#[tauri::command]
+async fn material(library: String, id: String, s: State<'_, Shared>) -> Result<materials::MaterialView> {
+    s.lock("material").await.material(&library, &id)
+}
+
+/// The cells a material's picks insert, or its whole record (`picks` absent) (ADR-0051 §4).
+#[tauri::command]
+async fn material_insert(library: String, id: String, picks: Option<Vec<String>>, s: State<'_, Shared>) -> Result<library::TemplateDetail> {
+    s.lock("material_insert").await.material_insert(&library, &id, picks.as_deref())
+}
+
+/// Copy a materials library file into the user's folder; its key.
+#[tauri::command]
+async fn add_materials_library(path: String, s: State<'_, Shared>) -> Result<String> {
+    s.lock("add_materials_library").await.add_materials_library(&path)
+}
+
 // ---------------------------------------------------------------------------------------
 // The debug log (ADR-0029)
 
@@ -1707,7 +1743,8 @@ pub fn run() {
                 .with_rust(app.path().app_data_dir()?.join("rust"))
                 .with_figure_cache(app.path().app_cache_dir()?.join("figures"))
                 .with_image_cache(app.path().app_cache_dir()?.join("images"))
-                .with_library(templates_dir(app.handle()), app.path().app_data_dir()?.join("library"));
+                .with_library(templates_dir(app.handle()), app.path().app_data_dir()?.join("library"))
+                .with_materials(materials_file(app.handle()), app.path().app_data_dir()?.join("materials"));
             let handle = app.handle().clone();
             session.on_results(move |ev| {
                 let doc_id = ev.doc_id.clone();
@@ -1875,6 +1912,10 @@ pub fn run() {
             chart_probe,
             template_figure_cell,
             template_constants,
+            materials_list,
+            material,
+            material_insert,
+            add_materials_library,
             log_write,
             log_records,
             log_file,

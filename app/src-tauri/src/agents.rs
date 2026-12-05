@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cruncha_mcp::{ImageData, ArchiveView, ArchivedSaveInfo, ArchivedSnapshot, Backend, CellChange, DocumentInfo, CellView, DocSnapshot, Edit, Effect, ProposalInfo, ResultView, TemplateFile, TemplateInfo, TemplateInsert, VersionInfo};
+use cruncha_mcp::{MaterialDetail, MaterialInfo, MaterialItemInfo, ImageData, ArchiveView, ArchivedSaveInfo, ArchivedSnapshot, Backend, CellChange, DocumentInfo, CellView, DocSnapshot, Edit, Effect, ProposalInfo, ResultView, TemplateFile, TemplateInfo, TemplateInsert, VersionInfo};
 use cruncha_store::{CellDiff, CellKind};
 use serde::Serialize;
 
@@ -587,6 +587,62 @@ impl Backend for AppBackend {
         Ok(TemplateFile { info: template_info(t.summary.clone()), text, problems: t.problems.clone(), tests })
     }
 
+    async fn materials(&self) -> Result<Vec<MaterialInfo>, String> {
+        let s = self.0.lock("mcp:materials").await;
+        let libs = s.materials_list();
+        Ok(libs
+            .into_iter()
+            .flat_map(|l| {
+                let (key, title, here) = (l.key.clone(), l.title.clone(), l.on_this_computer);
+                l.materials.into_iter().map(move |m| MaterialInfo {
+                    id: format!("{key}/{}", m.id),
+                    name: m.name,
+                    kind: m.kind,
+                    group: m.group,
+                    specification: m.specification,
+                    library: title.clone(),
+                    on_this_computer: here,
+                    values: m.properties,
+                    curves: m.curves,
+                })
+            })
+            .collect())
+    }
+
+    async fn material(&self, id: String) -> Result<MaterialDetail, String> {
+        let s = self.0.lock("mcp:material").await;
+        let (key, mat) = id.split_once('/').ok_or_else(|| format!("{id} isn't a material id: `materials` lists them as <library>/<material>"))?;
+        let here = s.materials_list().iter().find(|l| l.key == key).is_some_and(|l| l.on_this_computer);
+        let m = s.material(key, mat)?;
+        let source = |x: &crate::materials::ItemView| if x.reference.is_empty() { x.source.clone() } else { format!("{}, {}", x.source, x.reference) };
+        Ok(MaterialDetail {
+            info: MaterialInfo {
+                id: format!("{key}/{}", m.id),
+                name: m.name.clone(),
+                kind: m.kind.clone(),
+                group: m.group.clone(),
+                specification: m.specification.clone(),
+                library: m.library_title.clone(),
+                on_this_computer: here,
+                values: m.items.iter().filter(|x| x.kind == "property").count(),
+                curves: m.items.iter().filter(|x| x.kind == "curve").count(),
+            },
+            notes: m.notes.clone(),
+            items: m
+                .items
+                .iter()
+                .map(|x| MaterialItemInfo {
+                    kind: x.kind.into(),
+                    name: x.name.clone(),
+                    title: x.title.clone(),
+                    value: x.value.clone(),
+                    basis: x.basis.clone(),
+                    source: source(x),
+                })
+                .collect(),
+        })
+    }
+
     async fn propose_template(&self, insert: TemplateInsert) -> Result<ProposalInfo, String> {
         let mut s = self.session().await?;
         if !s.is_open() {
@@ -602,6 +658,7 @@ impl Backend for AppBackend {
                 insert.columns.as_deref(),
                 insert.suffix.as_deref(),
                 insert.constants.as_deref(),
+                insert.material_items.as_deref(),
             )
             .await?;
         // Agents don't add images (ADR-0031 §9), a template's included.
@@ -835,6 +892,43 @@ mod tests {
         let image = cells.iter().position(|c| !c.assets.is_empty()).expect("the figure is in the document");
         let input = cells.iter().position(|c| c.defines.contains(&"d_t".to_string())).unwrap();
         assert_eq!(input, image + 1, "the figure comes first");
+    }
+
+    /// ADR-0051 item 8: an agent finds a material, reads what it can insert, and proposes
+    /// some of it (or says what it has when asked for something it doesn't).
+    #[tokio::test]
+    async fn agents_find_materials_and_propose_their_values_and_curves() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = Session::new(None);
+        session.create_sample(&dir.path().join("beam.cruncha")).await.unwrap();
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
+        let all = backend.materials().await.unwrap();
+        let found = cruncha_mcp::tools::find_materials(&all, "3xx stainless annealed bar");
+        let m = found.first().expect("a NIST cryogenic material");
+        assert_eq!(m.id, "builtin/pd-3xx-stainless-steel-annealed-bar");
+        assert!(!m.on_this_computer && m.curves > 0);
+        let page = backend.material(m.id.clone()).await.unwrap();
+        assert!(page.items.iter().any(|x| x.kind == "curve" && x.name == "E_T(T)" && x.source.contains("NIST")), "{:?}", page.items);
+
+        let insert = |items: Option<Vec<String>>| cruncha_mcp::TemplateInsert {
+            id: format!("material:{}", m.id),
+            message: "the bar's modulus".into(),
+            material_items: items,
+            ..Default::default()
+        };
+        let e = backend.propose_template(insert(Some(vec!["S_y".into()]))).await.unwrap_err();
+        assert!(e.contains("has no item S_y") && e.contains("E_T(T)"), "{e}");
+        let e = backend.propose_template(cruncha_mcp::TemplateInsert { row: Some("M8".into()), ..insert(None) }).await.unwrap_err();
+        assert!(e.contains("takes `material_items`"), "{e}");
+        let p = backend.propose_template(insert(Some(vec!["E_T".into()]))).await.unwrap();
+        assert!(p.message.contains("3xx Stainless Steel, Annealed Bar"), "{}", p.message);
+        let mut s = backend.0.lock("test").await;
+        s.accept_proposal(&p.id, false).await.unwrap();
+        let cells = s.cells(None).await.unwrap();
+        let f = cells.iter().find(|c| c.defines.contains(&"E_T".to_string())).expect("the curve's function");
+        assert!(f.source.starts_with("E_T(T) = lerp("), "{}", f.source);
+        assert!(matches!(f.provenance, cruncha_store::Provenance::AiAccepted { .. }), "{:?}", f.provenance);
+        assert!(cells.iter().any(|c| c.source.starts_with("plot_ET = plot(E_T(T), T,")), "the chart follows");
     }
 
     #[tokio::test]
