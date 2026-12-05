@@ -1,11 +1,11 @@
 +++
 cruncha-template = 2
 id = "structural.beams.proppedPointLoad"
-version = "1.1.0"
+version = "1.2.0"
 title = "Propped cantilever, point load: reactions, moments, slope, deflection and diagrams"
 summary = "Reactions, the fixed-end moment, the moment under the load, the slope at the pinned end and the deflections of a beam pinned at one end and fixed at the other, carrying one concentrated load (Roark Table 8.1, case 1c), with shear, moment and deflection diagrams."
 category = ["Structural engineering", "Beams"]
-tags = ["beam", "propped cantilever", "fixed-pinned", "point load", "concentrated load", "statically indeterminate", "deflection", "Roark", "shear diagram", "moment diagram", "Plotly", "Python"]
+tags = ["beam", "propped cantilever", "fixed-pinned", "point load", "concentrated load", "statically indeterminate", "deflection", "Roark", "shear diagram", "moment diagram", "chart"]
 from = "lacewing:structural.beam"
 license = "GPL-3.0-or-later"
 inputs = ["P", "a", "L", "E", "I"]
@@ -22,7 +22,6 @@ source = "Lacewing Lab beam_test (Roark 7th Table 8.1 case 1c): RA = W(l − a)�
 inputs = { P = "10 kN", a = "2 m", L = "6 m", E = "200 GPa", I = "1e8 mm^4" }
 expect = { R_A = "5.1851852 kN", R_B = "4.8148148 kN", M_B = "-8.8888889 kN·m", M_P = "10.37037 kN·m", "θ_A" = "0.00066666667", y_P = "0.98765432 mm", y_max = "1.0098619 mm", x_m = "2.3076923 m", M_peak = "10.37037 kN·m", M_hog = "-8.8888889 kN·m", y_peak = "1.0098619 mm" }
 tolerance = "1e-7"
-figures = 1
 checks = "pass"
 
 [[tests]]
@@ -31,7 +30,6 @@ source = "By hand, a = 4 m > 0.414 l: RA = 10 × 2² × 16/(2 × 216) = 1.4815 k
 inputs = { P = "10 kN", a = "4 m", L = "6 m", E = "200 GPa", I = "1e8 mm^4" }
 expect = { R_A = "1.4814815 kN", R_B = "8.5185185 kN", M_B = "-11.111111 kN·m", M_P = "5.9259259 kN·m", "θ_A" = "0.00033333333", y_P = "0.54320988 mm", y_max = "0.66666667 mm", x_m = "3 m", M_peak = "5.9259259 kN·m", M_hog = "-11.111111 kN·m", y_peak = "0.66666667 mm" }
 tolerance = "1e-7"
-figures = 1
 checks = "pass"
 
 [[tests]]
@@ -40,7 +38,6 @@ source = "By hand: b = 16 ft, RA = 12 × 16² × 56/(2 × 24³) = 6.2222 kips, M
 inputs = { P = "12 kips", a = "8 ft", L = "24 ft", E = "29000 ksi", I = "510 in^4" }
 expect = { R_A = "6.2222222 kips", R_B = "5.7777778 kips", M_B = "-42.666667 kip·ft", M_P = "49.777778 kip·ft", y_max = "0.18122945 in", M_peak = "49.777778 kip·ft", M_hog = "-42.666667 kip·ft", y_peak = "0.18122945 in" }
 tolerance = "1e-7"
-figures = 1
 checks = "pass"
 
 # Drawn by scripts/draw-figures.py (beam (propped); ADR-0049); edit freely.
@@ -132,55 +129,44 @@ y_max = { P × a × (L^2 - a^2)^3 / (3 × E × I × (3 × L^2 - a^2)^2) if a < (
 
 ### Diagrams
 
-The shear steps down by P under the load; the moment rises to M_P under the load and falls to M_B at the fixed end. Deflection is drawn downward.
+The shear steps down by P under the load; the moment rises to M_P under the load and falls to M_B at the fixed end. The deflection is drawn downward as a positive magnitude, as the results give it. The diagrams are live charts of the functions below: point at one to read V, M or y at that x, worked out by the engine, and they follow the inputs.
 
-```python {description="Shear, moment and deflection along the beam, and their diagrams"}
-import numpy as np
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-from cruncha import Q_, show
-
-_L = L.to("m").magnitude
-_P = P.to("N").magnitude
-_a = a.to("m").magnitude
-_b = _L - _a
-_EI = (E * I).to("N*m^2").magnitude
-# Roark Table 8.1's expressions along x from A: the values at A, then the load's terms
-_R = _P * _b**2 * (2 * _L + _a) / (2 * _L**3)
-_M0 = 0.0
-_th = _P * _a * _b**2 / (4 * _EI * _L)
-_keys = np.array([x_m.to("m").magnitude])
-# x from A, in two pieces that meet under the load; _past is 1 beyond it
-_xl = np.unique(np.r_[np.linspace(0, _a, 101), _keys[_keys < _a]])
-_xr = np.unique(np.r_[np.linspace(_a, _L, 101), _keys[_keys > _a]])
-x_s = np.r_[_xl, _xr]
-_past = np.r_[np.zeros(_xl.size), np.ones(_xr.size)]
-V_s = Q_(_R - _P * _past, "N").to("kN")
-M_s = Q_(_M0 + _R * x_s - _P * _past * (x_s - _a), "N*m").to("kN*m")
-y_s = Q_(_th * x_s - (_M0 * x_s**2 / 2 + _R * x_s**3 / 6 - _P * _past * (x_s - _a)**3 / 6) / _EI, "m").to("mm")
-
-fig = make_subplots(rows=3, cols=1, shared_xaxes=True, subplot_titles=("Shear (kN)", "Moment (kN·m)", "Deflection (mm, downward)"))
-fig.add_trace(go.Scatter(x=x_s, y=V_s.magnitude, fill="tozeroy", name="V"), row=1, col=1)
-fig.add_trace(go.Scatter(x=x_s, y=M_s.magnitude, fill="tozeroy", name="M"), row=2, col=1)
-fig.add_trace(go.Scatter(x=x_s, y=y_s.magnitude, fill="tozeroy", name="y"), row=3, col=1)
-fig.update_yaxes(autorange="reversed", row=3, col=1)
-fig.update_xaxes(title_text="x from A (m)", row=3, col=1)
-fig.update_layout(showlegend=False)
-show(fig)
+```calc {description="Shear at x from A: R_A, less P past the load"}
+V(x, a, P, R_A) = { R_A if x < a; R_A - P otherwise }
 ```
 
-The plotted extremes should equal the closed-form values:
-
-```calc {description="Largest sagging moment in the plotted diagram"}
-M_peak = max(M_s) = ?? kN·m
+```calc {description="Moment at x from A, positive sagging"}
+M(x, a, P, R_A) = { R_A × x if x < a; R_A × x - P × (x - a) otherwise }
 ```
 
-```calc {description="Largest hogging moment in the plotted diagram"}
-M_hog = min(M_s) = ?? kN·m
+```calc {description="Deflection at x from A, downward"}
+y(x, a, P, R_A, θ_A, E, I) = { θ_A × x - R_A × x^3 / (6 × E × I) if x < a; θ_A × x - (R_A × x^3 - P × (x - a)^3) / (6 × E × I) otherwise }
 ```
 
-```calc {description="Largest deflection in the plotted diagram"}
-y_peak = max(y_s) = ?? mm
+```calc {description="Shear diagram along the beam, x from A"}
+shear = plot(V(x, a, P, R_A), x, 0 'm', L) = ?? kN, m
+```
+
+```calc {description="Moment diagram along the beam, positive sagging, x from A"}
+moment = plot(M(x, a, P, R_A), x, 0 'm', L) = ?? kN·m, m
+```
+
+```calc {description="Deflected shape along the beam: deflection downward, drawn as a positive magnitude, x from A"}
+deflection = plot(y(x, a, P, R_A, θ_A, E, I), x, 0 'm', L) = ?? mm, m
+```
+
+The diagrams' extremes, from the functions where they occur, should equal the closed-form values:
+
+```calc {description="Largest sagging moment in the diagram: its ends and the point under the load"}
+M_peak = max(M((0 'm'), a, P, R_A), M(a, a, P, R_A), M(L, a, P, R_A)) = ?? kN·m
+```
+
+```calc {description="Largest hogging moment in the diagram"}
+M_hog = min(M((0 'm'), a, P, R_A), M(a, a, P, R_A), M(L, a, P, R_A)) = ?? kN·m
+```
+
+```calc {description="Largest deflection in the diagram, at x_m"}
+y_peak = y(x_m, a, P, R_A, θ_A, E, I) = ?? mm
 ```
 
 ### Checks

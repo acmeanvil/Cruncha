@@ -613,6 +613,44 @@ export interface CellResult {
   check?: boolean | null;
   /** A calc with an implied product (ADR-0035): the calc written out with its operators. */
   writtenOut?: string;
+  /** A `plot` calc's chart (ADR-0050), in its display units. */
+  chart?: Chart;
+}
+
+/** A chart read at one x (ADR-0050 §4): each series' value there from the engine, with its
+ *  slope and secant (in `slopeUnit`) and the plot's variable (in `varUnit`). */
+export interface ChartProbe {
+  x: number;
+  series: { y: number | null; slope: number | null; secant: number | null; t: number | null }[];
+  slopeUnit: string;
+  varUnit: string;
+}
+
+/** A chart from a calc (ADR-0050): cruncha-chart's `Chart`. */
+export interface Chart {
+  x: ChartAxis;
+  y: ChartAxis;
+  series: ChartSeries[];
+  fromZero: boolean;
+  yRange: [number, number] | null;
+  /** The plot's own variable (`x`, `σ`). */
+  var: string;
+}
+
+export interface ChartAxis {
+  label: string;
+  unit: string;
+  log: boolean;
+}
+
+export interface ChartSeries {
+  label: string;
+  /** In the axes' units; two points with one x are a jump. */
+  points: [number, number][];
+  markers: boolean;
+  /** Its y as the calc wrote it, and a curve's x: for a probe kept as a calc. */
+  source: string;
+  xSource: string;
 }
 
 export type PyState =
@@ -846,7 +884,7 @@ const DOC_COMMANDS = new Set([
   "setup_rust", "trust_document", "run_python", "stop_python", "restart_python", "report_settings",
   "set_report_settings", "export_report", "figures_to_render", "proposals", "accept_proposal", "reject_proposal",
   "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files", "image_info",
-  "template_save", "template_update_cells", "template_store_assets", "template_figure_cell",
+  "template_save", "template_update_cells", "template_store_assets", "template_figure_cell", "chart_probe",
 ]);
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
@@ -998,6 +1036,8 @@ export const api = {
   /** The figure relabelled with an insert's renames, stored in the document: its block. */
   templateFigureCell: (key: string, renames: Record<string, string>, doc?: string) =>
     call<{ cell: TemplateCell; asset: string }>("template_figure_cell", { key, renames, ...(doc ? { doc } : {}) }),
+  /** A chart read at `x` by the engine (ADR-0050 §4). */
+  chartProbe: (source: string, x: number, doc?: string) => call<ChartProbe>("chart_probe", { source, x, ...(doc ? { doc } : {}) }),
   templateRow: (key: string, row: string, columns?: string[]) => call<TemplateDetail>("template_row", { key, row, columns }),
   /** A set of constants with the cells the named constants insert (ADR-0043). */
   templateConstants: (key: string, names: string[]) => call<TemplateDetail>("template_constants", { key, names }),

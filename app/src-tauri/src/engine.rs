@@ -64,6 +64,24 @@ fn several_statements(source: &str) -> Option<String> {
     })
 }
 
+/// A chart read at one x (ADR-0050 §4), in its display units.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProbeView {
+    pub x: f64,
+    pub series: Vec<ProbePointView>,
+    pub slope_unit: String,
+    pub var_unit: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ProbePointView {
+    pub y: Option<f64>,
+    pub slope: Option<f64>,
+    pub secant: Option<f64>,
+    pub t: Option<f64>,
+}
+
 /// What a cell shows.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -99,6 +117,9 @@ pub struct CellResult {
     /// keeping the value it had, shown under the error (and printed by the report).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub written_out: Option<String>,
+    /// A `plot` calc's chart in its display units (ADR-0050), drawn below the calc.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chart: Option<cruncha_chart::Chart>,
 }
 
 /// A prepare error as the cell's error and, for an implied product, its written-out form.
@@ -1574,6 +1595,7 @@ impl Engine {
                 result.tex = with_operation(&op, &result.tex, literal);
             }
             result.text = outcome.result;
+            result.chart = outcome.chart;
             result.check = outcome.check;
             result.error = outcome.error.map(|e| clean_message(&e));
             // An integral or derivative short of its tolerance (ADR-0046 §1).
@@ -1876,6 +1898,19 @@ impl Engine {
 
     /// Evaluate `source` against the document's current values, without storing anything:
     /// the live preview while a calc is being typed.
+    /// A `plot` calc's chart read at `x` (ADR-0050 §4): its series evaluated there against the
+    /// values of the last run, with slopes and secants, in the chart's units.
+    pub fn chart_probe(&self, source: &str, x: f64) -> Result<ProbeView, String> {
+        let stmt = cruncha_eval::prepare(source, &self.opts).map_err(|e| e.to_string())?;
+        let p = cruncha_eval::chart_probe(&stmt, &self.vars, &self.opts, x).map_err(|e| clean_message(&e))?;
+        Ok(ProbeView {
+            x: p.x,
+            series: p.series.into_iter().map(|s| ProbePointView { y: s.y, slope: s.slope, secant: s.secant, t: s.t }).collect(),
+            slope_unit: p.slope_unit,
+            var_unit: p.var_unit,
+        })
+    }
+
     pub fn preview(&mut self, source: &str) -> CellResult {
         let source = source.trim();
         if source.is_empty() {
@@ -1928,6 +1963,7 @@ impl Engine {
         CellResult {
             tex,
             text: o.result,
+            chart: o.chart,
             error,
             check: o.check,
             values: value_views(&o.values),

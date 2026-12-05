@@ -233,6 +233,14 @@ const TABLE: &[Row] = &[
         ("u = poisson(0, x, 0 'm', 1 'm', y, 0 's', 1 's', fixed(0), fixed(0), fixed(0), fixed(1)) = ?", "Error. x and y and their ranges must have the same kind of unit"),
     ]),
     ("free", Unavailable, &[]),
+    // A chart's axes are in the units the calc asks for (tests/charts.rs works them by hand).
+    ("plot", Unavailable, &[]),
+    ("curve", Unavailable, &[]),
+    ("points", Unavailable, &[]),
+    ("samples", Converts, &[
+        // w x (L − x)/2 at mid-span, x = 10 ft of 20 ft: 2 × 10 × 10 / 2 = 100 kip·ft.
+        ("L = 20 'ft'\nw = 2 'kip/ft'\nM(x, w, L) = w × x × (L - x) / 2\nMs = samples(M(x, w, L), x, 0 'ft', L, 3)\nz = Ms.M[2] = ?? kip·ft", "100 kip·ft"),
+    ]),
     ("fixed", Unavailable, &[]),
     ("insulated", Unavailable, &[]),
     ("flux", Unavailable, &[]),

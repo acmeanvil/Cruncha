@@ -239,7 +239,8 @@ fn result_view(r: &CellResult) -> ResultView {
                 (v.name.clone(), shown)
             })
             .collect(),
-        outputs: r
+        // A chart (ADR-0050 §7): what it shows, as text: each series' range and extremes.
+        outputs: r.chart.as_ref().map(chart_summary).unwrap_or_default().into_iter().chain(r
             .python
             .as_ref()
             .map(|p| {
@@ -249,13 +250,49 @@ fn result_view(r: &CellResult) -> ResultView {
                 }
                 o
             })
-            .unwrap_or_default(),
+            .unwrap_or_default()).collect(),
         figure_data: r
             .python
             .as_ref()
             .map(|p| p.outputs.iter().flat_map(figure_ranges).collect())
             .unwrap_or_default(),
     }
+}
+
+/// A chart as agents read it (ADR-0050 §7): the axes, then each series' x range and its least
+/// and greatest values with where they are. `run` evaluates a series at any point.
+fn chart_summary(c: &cruncha_chart::Chart) -> Vec<String> {
+    let unit = |u: &str| if u.is_empty() { String::new() } else { format!(" {u}") };
+    let n = |v: f64| cruncha_chart::label(v);
+    // The y-axis by its name, or by the series' names when the legend tells them apart.
+    let y = if c.y.label.is_empty() {
+        let names: Vec<&str> = c.series.iter().map(|s| s.label.as_str()).collect();
+        cruncha_chart::title(&cruncha_chart::Axis { label: names.join(", "), ..c.y.clone() })
+    } else {
+        cruncha_chart::title(&c.y)
+    };
+    let mut out = vec![format!("chart: {y} against {}", cruncha_chart::title(&c.x))];
+    for s in &c.series {
+        let Some(first) = s.points.first() else { continue };
+        let last = s.points.last().unwrap_or(first);
+        let lo = s.points.iter().min_by(|a, b| a[1].total_cmp(&b[1])).unwrap_or(first);
+        let hi = s.points.iter().max_by(|a, b| a[1].total_cmp(&b[1])).unwrap_or(first);
+        out.push(format!(
+            "series {}{}: x from {} to {}{}; least {}{} at {}, greatest {}{} at {}",
+            s.label,
+            if s.markers { " (data)" } else { "" },
+            n(first[0]),
+            n(last[0]),
+            unit(&c.x.unit),
+            n(lo[1]),
+            unit(&c.y.unit),
+            n(lo[0]),
+            n(hi[1]),
+            unit(&c.y.unit),
+            n(hi[0])
+        ));
+    }
+    out
 }
 
 fn proposal_info(p: ProposalView) -> ProposalInfo {

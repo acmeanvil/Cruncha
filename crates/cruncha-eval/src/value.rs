@@ -36,6 +36,8 @@ pub(crate) mod dt {
     pub const DRAWING: i64 = 131072;
     pub const RICHTEXT: i64 = 262144;
     pub const MACRO: i64 = 1048576;
+    /// A chart (ADR-0050): Cruncha's own, not Hurmet's.
+    pub const CHART: i64 = 4194304;
 }
 
 /// A JavaScript value, as far as Hurmet operands use them.
@@ -65,6 +67,8 @@ pub(crate) enum V {
     Udf(Arc<Udf>),
     /// A module: named functions and values.
     Module(Arc<HashMap<String, Value>>),
+    /// A chart (ADR-0050): its samples in SI.
+    Chart(Arc<crate::chart::ChartData>),
 }
 
 impl V {
@@ -427,6 +431,8 @@ pub enum Kind {
     Map,
     Tuple,
     Function,
+    /// A chart (ADR-0050).
+    Chart,
     Error,
     Missing,
     Other,
@@ -460,6 +466,8 @@ impl Value {
             Kind::Missing
         } else if d == dt::ERROR || self.error {
             Kind::Error
+        } else if d & dt::CHART != 0 {
+            Kind::Chart
         } else if d & dt::DATAFRAME != 0 {
             Kind::DataFrame
         } else if d & dt::MAP != 0 {

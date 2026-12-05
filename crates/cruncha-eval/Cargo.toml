@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+cruncha-chart = { path = "../cruncha-chart" }
 cruncha-lang = { path = "../cruncha-lang" }
 cruncha-units = { path = "../cruncha-units" }
 num-bigint = "0.4"

@@ -1856,6 +1856,7 @@ dependencies = [
  "chrono",
  "cruncha-acp",
  "cruncha-agent",
+ "cruncha-chart",
  "cruncha-eval",
  "cruncha-graph",
  "cruncha-kernel-py",
@@ -1889,9 +1890,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cruncha-chart"
+version = "0.0.1"
+dependencies = [
+ "cruncha-units",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cruncha-eval"
 version = "0.0.1"
 dependencies = [
+ "cruncha-chart",
  "cruncha-lang",
  "cruncha-units",
  "num-bigint 0.4.8",

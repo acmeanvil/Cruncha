@@ -30,6 +30,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 cruncha-store = { path = "../../crates/cruncha-store" }
 cruncha-eval = { path = "../../crates/cruncha-eval" }
+cruncha-chart = { path = "../../crates/cruncha-chart" }
 cruncha-lang = { path = "../../crates/cruncha-lang" }
 cruncha-units = { path = "../../crates/cruncha-units" }
 cruncha-prose = { path = "../../crates/cruncha-prose" }

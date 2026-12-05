@@ -489,6 +489,24 @@ pub fn build(
                     text: if failed || r.text.is_empty() { c.source.trim().to_owned() } else { r.text.clone() },
                     check: r.check.is_some() || crate::engine::is_test(&c.source),
                 });
+                // Its chart (ADR-0050), drawn by Cruncha as vector graphics: the same bytes on
+                // every computer. A calc that failed has none, and prints its reason above.
+                if let (Some(chart), false) = (&r.chart, failed) {
+                    let path = format!("/img/{}-chart.svg", c.id);
+                    files.push((path.clone(), cruncha_chart::render(chart, &cruncha_chart::PRINT).into_bytes()));
+                    let series: Vec<&str> = chart.series.iter().map(|s| s.label.as_str()).collect();
+                    blocks.push(Block::Image {
+                        id: format!("{}-chart", c.id),
+                        path: Some(path),
+                        width: 1.0,
+                        caption: c.attrs["description"].as_str().unwrap_or_default().to_owned(),
+                        alt: format!("Chart: {} against {}", series.join(", "), chart.x.label),
+                        asset: String::new(),
+                        reason: None,
+                        overlay: None,
+                        unknown_annotations: 0,
+                    });
+                }
             }
             CellKind::Python | CellKind::Rust => {
                 let mut outputs = Vec::new();

@@ -1,11 +1,11 @@
 +++
 cruncha-template = 2
 id = "structural.beams.simpleUniformDiagrams"
-version = "1.1.0"
+version = "1.2.0"
 title = "Simply supported beam, uniform load: reactions, moment, deflection and diagrams"
 summary = "Reactions, maximum shear and moment, end slope and mid-span deflection of a simply supported beam under a uniform load over its whole span, with shear, moment and deflection diagrams."
 category = ["Structural engineering", "Beams"]
-tags = ["beam", "simply supported", "uniform load", "UDL", "shear diagram", "moment diagram", "deflection", "deflection diagram", "Roark", "Plotly", "Python"]
+tags = ["beam", "simply supported", "uniform load", "UDL", "shear diagram", "moment diagram", "deflection", "deflection diagram", "Roark", "chart"]
 from = "lacewing:structural.beam"
 license = "GPL-3.0-or-later"
 inputs = ["w", "L", "E", "I"]
@@ -27,7 +27,6 @@ source = "Lacewing Lab beam_test: M = wl²/8 = 45 kN·m, y = 5wl⁴/384EI = 8.43
 inputs = { w = "10 kN/m", L = "6 m", E = "200 GPa", I = "1e8 mm^4" }
 expect = { R = "30 kN", M_max = "45 kN·m", "θ_A" = "0.0045", y_max = "8.4375 mm", M_peak = "45 kN·m", y_peak = "8.4375 mm" }
 tolerance = "1e-9"
-figures = 1
 
 [[tests]]
 name = "AISC Manual Table 3-23, case 1: 2 kip/ft over 30 ft, I = 1830 in⁴"
@@ -36,7 +35,6 @@ basis = "table"
 inputs = { w = "2 kip/ft", L = "30 ft", E = "29000 ksi", I = "1830 in^4" }
 expect = { R = "30 kips", M_max = "225 kip·ft", "θ_A" = "0.0061051441", y_max = "0.68682872 in", M_peak = "225 kip·ft", y_peak = "0.68682872 in" }
 tolerance = "1e-7"
-figures = 1
 
 [[tests]]
 name = "1.2 kip/ft over 24 ft"
@@ -44,7 +42,6 @@ source = "By hand: R = 1.2 × 24/2 = 14.4 kips, M = 1.2 × 24²/8 = 86.4 kip·ft
 inputs = { w = "1.2 kip/ft", L = "24 ft", E = "29000 ksi", I = "510 in^4" }
 expect = { R = "14.4 kips", M_max = "86.4 kip·ft", M_peak = "86.4 kip·ft" }
 tolerance = "1e-9"
-figures = 1
 
 # Drawn by scripts/draw-figures.py (beam (simple); ADR-0049); edit freely.
 [figure]
@@ -115,41 +112,38 @@ y_max = 5 × w × L^4 / (384 × E × I) = ?? mm
 
 ### Diagrams
 
-The shear falls linearly from R to −R, the moment is a parabola with its peak at mid-span, and the deflection is the quartic of case 2e, also peaking at mid-span. Deflection is drawn downward.
+The shear falls linearly from R to −R, the moment is a parabola with its peak at mid-span, and the deflection is the quartic of case 2e, also peaking at mid-span. The deflection is drawn downward as a positive magnitude, as the results give it. The diagrams are live charts of the functions below: point at one to read V, M or y at that x, worked out by the engine, and they follow the inputs.
 
-```python {description="Shear, moment and deflection along the span, and their diagrams"}
-import numpy as np
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-from cruncha import Q_, show
-
-_L = L.to("m").magnitude
-_w = w.to("N/m").magnitude
-_EI = (E * I).to("N*m^2").magnitude
-# Roark Table 8.1's expressions along x from A: the values at A, then the load's terms
-_R = _w * _L / 2
-_th = _w * _L**3 / (24 * _EI)
-x_s = np.unique(np.r_[np.linspace(0, _L, 201), _L / 2])
-V_s = Q_(_R - _w * x_s, "N").to("kN")
-M_s = Q_(_R * x_s - _w * x_s**2 / 2, "N*m").to("kN*m")
-y_s = Q_(_th * x_s - (_R * x_s**3 / 6 - _w * x_s**4 / 24) / _EI, "m").to("mm")
-
-fig = make_subplots(rows=3, cols=1, shared_xaxes=True, subplot_titles=("Shear (kN)", "Moment (kN·m)", "Deflection (mm, downward)"))
-fig.add_trace(go.Scatter(x=x_s, y=V_s.magnitude, fill="tozeroy", name="V"), row=1, col=1)
-fig.add_trace(go.Scatter(x=x_s, y=M_s.magnitude, fill="tozeroy", name="M"), row=2, col=1)
-fig.add_trace(go.Scatter(x=x_s, y=y_s.magnitude, fill="tozeroy", name="y"), row=3, col=1)
-fig.update_yaxes(autorange="reversed", row=3, col=1)
-fig.update_xaxes(title_text="x from A (m)", row=3, col=1)
-fig.update_layout(showlegend=False)
-show(fig)
+```calc {description="Shear at x from A"}
+V(x, w, R) = R - w × x
 ```
 
-The plotted peaks should equal the closed-form values:
-
-```calc {description="Largest moment in the plotted diagram"}
-M_peak = max(M_s) = ?? kN·m
+```calc {description="Moment at x from A, positive sagging"}
+M(x, w, R) = R × x - w × x^2 / 2
 ```
 
-```calc {description="Largest deflection in the plotted diagram"}
-y_peak = max(y_s) = ?? mm
+```calc {description="Deflection at x from A, downward (the quartic of case 2e)"}
+y(x, w, R, θ_A, E, I) = θ_A × x - (R × x^3 / 6 - w × x^4 / 24) / (E × I)
+```
+
+```calc {description="Shear diagram along the span, x from A"}
+shear = plot(V(x, w, R), x, 0 'm', L) = ?? kN, m
+```
+
+```calc {description="Moment diagram along the span, positive sagging, x from A"}
+moment = plot(M(x, w, R), x, 0 'm', L) = ?? kN·m, m
+```
+
+```calc {description="Deflected shape along the span: deflection downward, drawn as a positive magnitude, x from A"}
+deflection = plot(y(x, w, R, θ_A, E, I), x, 0 'm', L) = ?? mm, m
+```
+
+The diagrams' peaks, from the functions at the ends and mid-span, should equal the closed-form values:
+
+```calc {description="Largest moment in the diagram: its ends and mid-span"}
+M_peak = max(M((0 'm'), w, R), M(L / 2, w, R), M(L, w, R)) = ?? kN·m
+```
+
+```calc {description="Largest deflection in the diagram, at mid-span"}
+y_peak = y(L / 2, w, R, θ_A, E, I) = ?? mm
 ```

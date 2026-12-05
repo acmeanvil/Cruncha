@@ -43,6 +43,14 @@ pub(crate) struct Ctx<'a> {
     /// The significant digits a calculus result in this statement supports (ADR-0046 §1):
     /// the result is shown to no more, so a conversion to the display unit shows no noise.
     pub result_digits: Cell<Option<u32>>,
+    /// A chart probe (ADR-0050 §4): `plot` evaluates its series at this x instead of sampling.
+    pub probe: std::cell::RefCell<Option<crate::chart::ProbeRequest>>,
+    /// The calc being evaluated, as written: `samples` names its columns from it.
+    pub entry: std::cell::RefCell<String>,
+    /// A `plot` or `samples` calc's display units (`kN, m`), y then x.
+    pub chart_units: std::cell::RefCell<Option<String>>,
+    /// What the probe found.
+    pub probe_out: std::cell::RefCell<Option<Result<crate::Probe, String>>>,
 }
 
 impl Ctx<'_> {
@@ -1668,6 +1676,43 @@ pub(crate) fn eval_rpn(
                         return o;
                     }
                     stack.push(o);
+                }
+                "samples" => {
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    let o = crate::chart::samples(args, &ctx.entry.borrow(), scope, ctx, unit_aware, lib);
+                    if o.is_error() {
+                        return o;
+                    }
+                    stack.push(o);
+                }
+                "plot" => {
+                    // ADR-0050: the series (quoted), the variable, the start, the end, then
+                    // options (plot) or the count (samples).
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    let o = crate::chart::plot(args, scope, ctx, unit_aware, lib);
+                    if o.is_error() {
+                        return o;
+                    }
+                    stack.push(o);
+                }
+                "curve" | "points" => {
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    stack.push(crate::chart::constructor(tkn, args));
                 }
                 "fixed" | "insulated" | "free" | "flux" | "convection" => {
                     // An end of the bar for heat (ADR-0048 stage 2).

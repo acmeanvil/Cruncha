@@ -1898,6 +1898,9 @@
   .editor :global(.calc-cell.selected) { border-color: var(--select-border); background: var(--select); }
   .editor :global(.calc-cell.editing) { border-color: var(--accent); background: var(--panel); }
   .editor :global(.calc-display) { cursor: text; min-height: 1.6em; position: relative; display: flex; align-items: center; gap: 8px; }
+  /* A chart takes a row of its own; the formula keeps sharing the first with its description. */
+  .editor :global(.calc-display.has-chart) { flex-wrap: wrap; }
+  .editor :global(.calc-display.has-chart > .calc-math) { flex: 1 1 0; min-width: 0; }
   .editor :global(.calc-math) { overflow-x: auto; overflow-y: hidden; }
   .editor :global(.calc-display.has-error) { box-shadow: inset 3px 0 0 var(--danger); padding-left: 8px; margin-left: -8px; }
   .editor :global(.calc-lint) {
@@ -1915,6 +1918,36 @@
      bottom edge: without it the bar sat on the description box (the owner's report). */
   .editor :global(.calc-preview .calc-math) { padding-bottom: 12px; }
   .editor :global(.calc-hint) { font-size: 11px; color: var(--muted); }
+  /* A calc's chart (ADR-0050): the theme's colours; series in six distinct hues. */
+  /* Its own row under the formula and description, the editor's full width (it shared their
+     row and was squeezed: the owner's report); the text is sized in the chart's 600-unit box. */
+  .editor :global(.calc-chart) { display: block; flex: 0 0 100%; width: 100%; max-width: 820px; margin: 6px 0 2px; cursor: crosshair; }
+  .editor :global(.calc-chart svg) { display: block; width: 100%; height: auto; font: 13px var(--sans, Inter, sans-serif); }
+  .editor :global(.calc-chart .axis-title) { font-size: 14px; }
+  .editor :global(.calc-chart .grid) { stroke: color-mix(in srgb, var(--border) 70%, transparent); stroke-width: 1; }
+  .editor :global(.calc-chart .frame) { fill: none; stroke: var(--muted); stroke-width: 1; }
+  .editor :global(.calc-chart .zero) { stroke: var(--muted); stroke-width: 1; }
+  .editor :global(.calc-chart .tick) { fill: var(--muted); }
+  .editor :global(.calc-chart .axis-title), .editor :global(.calc-chart .legend text) { fill: var(--text); }
+  .editor :global(.calc-chart .series path) { fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+  .editor :global(.calc-chart .s0) { stroke: #2f6fb0; fill: #2f6fb0; }
+  .editor :global(.calc-chart .s1) { stroke: #d9480f; fill: #d9480f; }
+  .editor :global(.calc-chart .s2) { stroke: #2e8b57; fill: #2e8b57; }
+  .editor :global(.calc-chart .s3) { stroke: #8e44ad; fill: #8e44ad; }
+  .editor :global(.calc-chart .s4) { stroke: #b7791f; fill: #b7791f; }
+  .editor :global(.calc-chart .s5) { stroke: #0e7490; fill: #0e7490; }
+  .editor :global(.calc-chart .series path) { fill: none; }
+  .editor :global(.calc-chart .legend line) { stroke-width: 1.8; }
+  .editor :global(.calc-chart .legend text) { stroke: none; }
+  .editor :global(.calc-chart .probe line) { stroke: var(--muted); stroke-dasharray: 3 3; }
+  .editor :global(.calc-chart .probe circle) { stroke: var(--bg); stroke-width: 1.5; }
+  .editor :global(.calc-chart .tools line) { stroke-width: 1.3; stroke-dasharray: 6 3; }
+  .editor :global(.chart-tools) { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 0 64px; }
+  .editor :global(.chart-tools button), .editor :global(.calc-chart .chart-reset) { font: 12px var(--sans, Inter, sans-serif); padding: 1px 8px; }
+  .editor :global(.chart-tools button[aria-pressed="true"]) { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+  .editor :global(.calc-chart .selection) { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: var(--accent); stroke-width: 1; }
+  .editor :global(.calc-chart .chart-reset) { font-size: 12px; padding: 1px 8px; margin-left: 64px; }
+  .editor :global(.chart-readout) { font: 12px var(--mono); color: var(--muted); min-height: 1.4em; padding: 2px 0 0 64px; white-space: pre-wrap; }
   .editor :global(.calc-desc) {
     margin-left: auto; padding-left: 16px; flex: 0 1 auto; max-width: 45%; text-align: right;
     font: italic 0.93em/1.35 var(--doc); color: var(--muted);

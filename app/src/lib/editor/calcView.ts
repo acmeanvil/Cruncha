@@ -2,6 +2,8 @@
 // The calc block: typeset math (Temml) when idle; a source editor with a live preview when
 // clicked, as in Hurmet. Enter submits (and commits at once), Escape cancels.
 import temml from "temml";
+import { renderChart, type ChartActions } from "./chartView";
+import { api } from "../api";
 import type { Node } from "prosemirror-model";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import type { EditorView, NodeView } from "prosemirror-view";
@@ -66,8 +68,9 @@ function appendDescription(el: HTMLElement, description: string) {
 }
 
 /** Show a calc: its typeset line (or source and error), lints, and its description. */
-export function renderMath(el: HTMLElement, r: CellResult | undefined, source: string, description = "") {
+export function renderMath(el: HTMLElement, r: CellResult | undefined, source: string, description = "", chart: ChartActions = {}) {
   el.replaceChildren();
+  el.classList.toggle("has-chart", !!(r?.chart && !r.error));
   el.title = r?.text ?? "";
   if (!r || (!r.tex && !r.error)) {
     const code = document.createElement("code");
@@ -108,6 +111,8 @@ export function renderMath(el: HTMLElement, r: CellResult | undefined, source: s
     el.append(w);
   }
   appendDescription(el, description);
+  // A `plot` calc's chart, below its line (ADR-0050).
+  if (r.chart && !r.error) el.append(renderChart(r.chart, chart));
 }
 
 export class CalcView implements NodeView {
@@ -154,10 +159,21 @@ export class CalcView implements NodeView {
     const { id, source, cellAttrs } = this.node.attrs;
     const r = this.results.get(id, source);
     const description = descriptionOf(cellAttrs);
-    const key = [source, description, r?.tex, r?.error, r?.text, r?.pending, r?.warnings?.join("\n")];
+    const key = [source, description, r?.tex, r?.error, r?.text, r?.pending, r?.warnings?.join("\n"), r?.chart ? JSON.stringify(r.chart) : null];
     if (this.shown && key.every((k, i) => k === this.shown![i])) return;
     this.shown = key;
-    renderMath(this.display, r, source, description);
+    renderMath(this.display, r, source, description, {
+      probe: (x) => api.chartProbe(source, x),
+      keep: this.view.editable ? (calc) => this.insertAfter(calc) : undefined,
+    });
+  }
+
+  /** A calc after this one (a chart's probe kept as a calc, ADR-0050 §4). */
+  private insertAfter(source: string) {
+    const pos = this.getPos();
+    if (pos == null) return;
+    const at = pos + this.node.nodeSize;
+    this.view.dispatch(this.view.state.tr.insert(at, schema.nodes.calc.create({ source })).scrollIntoView());
   }
 
   update(node: Node) {

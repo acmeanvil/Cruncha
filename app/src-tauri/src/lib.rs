@@ -825,6 +825,12 @@ async fn preview_calc(source: String, doc: Option<String>, s: State<'_, Shared>)
     s.lock("preview_calc").await.on(doc.as_deref())?.preview_calc(&source)
 }
 
+/// A `plot` calc's chart read at `x` (ADR-0050 §4): the engine's values there, not the samples'.
+#[tauri::command]
+async fn chart_probe(source: String, x: f64, doc: Option<String>, s: State<'_, Shared>) -> Result<engine::ProbeView> {
+    s.lock("chart_probe").await.on(doc.as_deref())?.chart_probe(&source, x)
+}
+
 #[tauri::command]
 async fn create_sample_document(path: PathBuf, s: State<'_, Shared>) -> Result<DocInfo> {
     s.lock("create_sample_document").await.create_sample(&path).await
@@ -1866,6 +1872,7 @@ pub fn run() {
             template,
             template_row,
             template_figure,
+            chart_probe,
             template_figure_cell,
             template_constants,
             log_write,

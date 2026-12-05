@@ -81,6 +81,7 @@
 
 mod attrs;
 mod calculus;
+mod chart;
 mod compile;
 mod complex;
 mod dataframe;
@@ -342,6 +343,8 @@ pub struct Outcome {
     /// What evaluation found doubtful without failing: an integral or a derivative short of
     /// its tolerance (ADR-0046 §1).
     pub warnings: Vec<String>,
+    /// A `plot` calc's chart, in its display units (ADR-0050): shown below the calc.
+    pub chart: Option<cruncha_chart::Chart>,
 }
 
 pub(crate) fn ctx_for<'a>(opts: &'a Options, format_spec: &str) -> Ctx<'a> {
@@ -354,6 +357,54 @@ pub(crate) fn ctx_for<'a>(opts: &'a Options, format_spec: &str) -> Ctx<'a> {
         warnings: Default::default(),
         calculus_depth: Cell::new(0),
         result_digits: Cell::new(None),
+        probe: Default::default(),
+        probe_out: Default::default(),
+        entry: Default::default(),
+        chart_units: Default::default(),
+    }
+}
+
+/// A chart read at one x (ADR-0050 §4), in the chart's display units.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Probe {
+    /// The x asked for.
+    pub x: f64,
+    pub series: Vec<ProbePoint>,
+    /// The unit a slope is in: the y-axis's unit for a dimensionless x (a modulus from a
+    /// strain), else y-unit/x-unit.
+    pub slope_unit: String,
+    /// The unit the plot's variable is shown in (the unit its range was stated in).
+    pub var_unit: String,
+}
+
+/// One series at the probe's x.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ProbePoint {
+    /// Its value there; `None` where the series doesn't reach the x.
+    pub y: Option<f64>,
+    /// dy/dx there, in [`Probe::slope_unit`]; `None` for data points.
+    pub slope: Option<f64>,
+    /// y/x there (the secant from the origin), in [`Probe::slope_unit`].
+    pub secant: Option<f64>,
+    /// The plot's variable there, in [`Probe::var_unit`] (for a curve, the value that gives the x).
+    pub t: Option<f64>,
+}
+
+/// Read a `plot` calc's chart at `x` (in its x-axis's display unit): each series' value there
+/// evaluated by the engine, not read from the samples, with its slope and secant (ADR-0050 §4).
+pub fn chart_probe(stmt: &Statement, vars: &Vars, opts: &Options, x: f64) -> Result<Probe, String> {
+    let a = &stmt.attrs;
+    let Some(rpn) = a.rpn.clone() else { return Err("not a chart".into()) };
+    let spec = format_spec_of(vars);
+    let ctx = ctx_for(opts, &spec);
+    *ctx.probe.borrow_mut() = Some(chart::ProbeRequest { x, units: a.chart_units.clone() });
+    let mut scope = Scope::global(vars);
+    let o = eval_rpn(&rpn, &mut scope, &ctx, true, None);
+    let out = ctx.probe_out.borrow_mut().take();
+    match out {
+        Some(r) => r,
+        None if o.is_error() => Err(o.value.str().trim().to_string()),
+        None => Err("not a chart".into()),
     }
 }
 
@@ -558,10 +609,27 @@ fn run(stmt: &Statement, vars: &Vars, opts: &Options) -> Attrs {
         result::error_result(&mut a, &error::err_msg(msg));
         return a;
     }
+    *ctx.entry.borrow_mut() = a.entry.clone();
+    *ctx.chart_units.borrow_mut() = a.chart_units.clone();
     let oprnd = eval_rpn(&rpn, &mut scope, &ctx, unit_aware, None);
     a.warnings = ctx.warnings.borrow().clone();
     if oprnd.is_error() {
         result::error_result(&mut a, &oprnd);
+        return a;
+    }
+    // A chart (ADR-0050): drawn in the units the calc asks for; the line shows the calc.
+    if let V::Chart(data) = &oprnd.value {
+        match chart::display(data, a.chart_units.as_deref(), &a.entry, &ctx) {
+            Ok(c) => a.chart = Some(c),
+            Err(e) => {
+                result::error_result(&mut a, &error::err_msg(e));
+                return a;
+            }
+        }
+        let label = value::Operand::string("chart below");
+        result::format_result(&mut a, &label, &spec, &ctx, None, false);
+        a.value = oprnd.value.clone();
+        a.dtype = oprnd.dtype;
         return a;
     }
     if matches!(&oprnd.value, V::R(r) if !r.is_finite()) {
@@ -758,6 +826,7 @@ pub fn evaluate(stmt: &Statement, vars: &Vars, opts: &Options) -> Outcome {
         check: if a.error { None } else { a.check },
         error,
         warnings: a.warnings.clone(),
+        chart: a.chart.clone(),
     }
 }
 

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340" font-family="Inter, sans-serif" font-size="11">
+<rect x="0" y="0" width="600" height="340" fill="#ffffff"/>
+<defs><clipPath id="plot"><rect x="64" y="30" width="520" height="266"/></clipPath></defs>
+<line x1="64" y1="30" x2="64" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="64" y="311" text-anchor="middle" fill="#57606a">0</text>
+<line x1="150.667" y1="30" x2="150.667" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="150.667" y="311" text-anchor="middle" fill="#57606a">1</text>
+<line x1="237.333" y1="30" x2="237.333" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="237.333" y="311" text-anchor="middle" fill="#57606a">2</text>
+<line x1="324" y1="30" x2="324" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="324" y="311" text-anchor="middle" fill="#57606a">3</text>
+<line x1="410.667" y1="30" x2="410.667" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="410.667" y="311" text-anchor="middle" fill="#57606a">4</text>
+<line x1="497.333" y1="30" x2="497.333" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="497.333" y="311" text-anchor="middle" fill="#57606a">5</text>
+<line x1="584" y1="30" x2="584" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="584" y="311" text-anchor="middle" fill="#57606a">6</text>
+<line x1="64" y1="296" x2="584" y2="296" stroke="#e5e7eb" stroke-width="1"/>
+<text x="58" y="296" text-anchor="end" dominant-baseline="central" fill="#57606a">-10</text>
+<line x1="64" y1="229.5" x2="584" y2="229.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="58" y="229.5" text-anchor="end" dominant-baseline="central" fill="#57606a">0</text>
+<line x1="64" y1="163" x2="584" y2="163" stroke="#e5e7eb" stroke-width="1"/>
+<text x="58" y="163" text-anchor="end" dominant-baseline="central" fill="#57606a">10</text>
+<line x1="64" y1="96.5" x2="584" y2="96.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="58" y="96.5" text-anchor="end" dominant-baseline="central" fill="#57606a">20</text>
+<line x1="64" y1="30" x2="584" y2="30" stroke="#e5e7eb" stroke-width="1"/>
+<text x="58" y="30" text-anchor="end" dominant-baseline="central" fill="#57606a">30</text>
+<line x1="64" y1="229.5" x2="584" y2="229.5" stroke="#57606a" stroke-width="1"/>
+<rect x="64" y="30" width="520" height="266" fill="none" stroke="#57606a" stroke-width="1"/>
+<path d="M64 96.5L237.333 96.5L237.333 296L584 296" fill="none" stroke="#1f5f9e" stroke-width="1.8" stroke-linejoin="round" clip-path="url(#plot)"/>
+<circle cx="150.667" cy="149.7" r="3" fill="#c2410c" clip-path="url(#plot)"/>
+<circle cx="324" cy="30" r="3" fill="#c2410c" clip-path="url(#plot)"/>
+<circle cx="497.333" cy="176.3" r="3" fill="#c2410c" clip-path="url(#plot)"/>
+<text x="324" y="332" text-anchor="middle" fill="#1f2328">x (m)</text>
+<text x="8" y="18" fill="#1f2328">(kN)</text>
+<circle cx="513.2" cy="18" r="3" fill="#c2410c"/>
+<text x="525.2" y="18" dominant-baseline="central" fill="#1f2328">M &lt;test&gt;</text>
+<line x1="472.6" y1="18" x2="488.6" y2="18" stroke="#1f5f9e" stroke-width="1.8"/>
+<text x="492.6" y="18" dominant-baseline="central" fill="#1f2328">V</text>
+</svg>

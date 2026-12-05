@@ -839,11 +839,11 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 
 <!-- status:begin (scripts/lacewing-status.py writes this table) -->
 
-132 of 286 calculators have at least one template (373 templates; 351 of them with a figure, ADR-0049).
+133 of 286 calculators have at least one template (374 templates; 352 of them with a figure, ADR-0049).
 
 | Section | Calculators | With templates | Templates | With figures |
 |---|---|---|---|---|
-| Materials | 10 | 0 | 0 | 0 |
+| Materials | 10 | 1 | 1 | 1 |
 | Geometry | 6 | 1 | 2 | 2 |
 | Mechanical engineering | 101 | 100 | 243 | 230 |
 | Machining | 7 | 0 | 0 | 0 |
@@ -857,7 +857,7 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 | Section | Calculator | Status | Templates | Figures |
 |---|---|---|---|---|
 | Materials | `materials.library` | Not started |  |  |
-| Materials | `materials.rambergOsgood` | Not started |  |  |
+| Materials | `materials.rambergOsgood` | Templates | `materials.rambergOsgood.curve` | 1 of 1 |
 | Materials | `materials.periodicTable` | Not started |  |  |
 | Materials | `materials.selection` | Not started |  |  |
 | Materials | `materials.composites` | Not started |  |  |

@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Charts (December 2026)
+
+- **A calc can draw a chart:** `moment = plot(M(x, w, L), x, 0 'm', L) = ?? kN·m, m` draws the moment along the beam below the calc, and the chart prints in your report. Several series go in a column, `[V(x, …); M(x, …)]`; `curve(ε(σ, …), σ)` plots strain against stress; `points(ε_test, σ_test)` adds test data. Options in quotes: `"log x, log y, from zero, markers"`. A step in a curve (shear at a point load) is drawn as a step.
+- **Point at a chart to read it; click to pin exact values.** A pinned point shows each series' value there as the engine works it out, not read off the drawing. **Tangent** and **Secant** draw those lines and give their slopes (on a stress–strain curve, the tangent and secant moduli). **Keep** inserts the value or slope as a calc after the chart, tied to your inputs.
+- **Drag across a chart to select a range:** zoom to it, **Export range** (a `samples(…)` calc: the values there as a table that follows your inputs), or **Export values** (the numbers as fixed vectors, for an FE material table or to send someone).
+- A `samples(…)` table sits on the line under its calc, its columns named after their functions and in the units you stated (MPa, not Pa). A chart spans the page's width under its calc, and a calc that draws or tabulates doesn't repeat its call with the values filled in.
+
 ## Template figures (December 2026)
 
 - **Templates and tables show a figure of what each name is.** Open a template in the Templates tab (or a table in the Tables tab) and a labelled sketch is above its inputs and outputs: point at a name to see it marked in the figure, or at a label to see which name it is. 352 of the 377 built-in templates have one: Lacewing Lab's sketches, and new drawings of the steel, aluminium and cold-formed shapes, screws, nuts, washers, bolted joints, welds, beams, columns, frames, wind and snow, springs, pressure vessels, seals, stress and cracks, strain gauges, fits, bearings, shafts, gears, brakes, vibrations, GD&T and fluids. The rest (coefficient tables, statistics, property fits) have nothing to draw.

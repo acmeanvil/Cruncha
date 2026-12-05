@@ -63,4 +63,8 @@ pub(crate) struct Attrs {
     pub unit_error: Option<String>,
     /// What evaluation found doubtful without failing (ADR-0046 §1): the outcome's warnings.
     pub warnings: Vec<String>,
+    /// A `plot` calc's display units (ADR-0050): `kN, m` from `= ?? kN, m`, y then x.
+    pub chart_units: Option<String>,
+    /// A `plot` calc's chart in its display units, once evaluated.
+    pub chart: Option<cruncha_chart::Chart>,
 }

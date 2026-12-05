@@ -158,6 +158,15 @@ pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
     // selector to define a name (Hurmet's rule), and a solution has no value to show, so it is
     // computed with its display suppressed (`= !`).
     static ODE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*[^=]+?=\s*(?:ode|heat|wave|poisson)\(").unwrap());
+    // A chart is shown below its calc even without a selector, and samples' table with it
+    // (ADR-0050).
+    static PLOT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*[^=]+?=\s*(?:plot|samples)\(").unwrap());
+    if PLOT_RE.is_match(input) && !input.contains("= ?") && !input.contains("= !") {
+        let with = format!("{} = ?", input.trim_end());
+        let mut c = compile(&with, ctx)?;
+        c.attrs.entry = input.to_string();
+        return Ok(c);
+    }
     if ODE_RE.is_match(input) && !input.trim_end().ends_with(['?', '!', '@', '%']) && !input.contains("= ?") {
         let with = format!("{} = !", input.trim_end());
         let mut c = compile(&with, ctx)?;
@@ -377,6 +386,20 @@ pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
         }
     }
 
+    // A chart's `= ?? kN, m` names its axes' units, not the value's (ADR-0050 §1): kept as
+    // written (a `%` there is the unit, not the percent selector).
+    static PLOT_RPN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|\x{a0})(?:plot|samples)\x{a0}\d+$").unwrap());
+    let chart_units = (is_calc && PLOT_RPN_RE.is_match(&rpn)).then(|| trail_str.trim_start_matches(['?', '!', '@', '%', ' ']).trim().to_string());
+    if chart_units.is_some() {
+        // The chart is the result; an echo would only write the call out again.
+        echo.clear();
+        // A samples(…) table goes on the line under its call (Hurmet's `;` before `= ?`), not
+        // beside it: beside it, the call sat halfway down the table's height (the owner's report).
+        if rpn.rsplit('\u{a0}').nth(1) == Some("samples") {
+            must_align = true;
+        }
+        trail_str =trail_str.chars().take_while(|c| matches!(c, '?' | '!' | '@' | '%')).collect();
+    }
     let mut unit_str: Option<String> = None;
     let leads_with_currency = trail_str.starts_with(['$', '£', '¥'])
         || trail_str.starts_with(|c: char| ('\u{20A0}'..='\u{20CF}').contains(&c));
@@ -513,6 +536,7 @@ pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
         attrs.rpn = Some(rpn.clone());
     }
     attrs.dependencies = dependencies;
+    attrs.chart_units = chart_units.filter(|u| !u.is_empty());
     let unit_given = unit_str.as_deref().filter(|u| !u.is_empty());
     if is_calc {
         if let Some(u) = unit_given

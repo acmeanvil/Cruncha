@@ -137,7 +137,7 @@ impl Solution {
 
 /// The values a quoted body gives: one, or each element of a column vector literal (which
 /// is evaluated as a tuple, so each element keeps its own unit).
-fn elements(body: &str, scope: &mut Scope, ctx: &Ctx, unit_aware: bool, lib: Option<&HashMap<String, Value>>) -> Result<Vec<Operand>, Operand> {
+pub(crate) fn elements(body: &str, scope: &mut Scope, ctx: &Ctx, unit_aware: bool, lib: Option<&HashMap<String, Value>>) -> Result<Vec<Operand>, Operand> {
     let toks: Vec<&str> = body.split('\u{a0}').collect();
     let rpn = match toks.as_slice() {
         [front @ .., "matrix", n, "1"] if n.parse::<usize>().is_ok_and(|n| n > 1) => format!("{}\u{a0}tuple\u{a0}{n}", front.join("\u{a0}")),

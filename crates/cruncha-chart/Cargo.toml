@@ -1,0 +1,13 @@
+[package]
+name = "cruncha-chart"
+description = "Cruncha's charts from calcs (ADR-0050): the chart a calc's value shows, nice axis ticks, and its SVG for reports"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cruncha-units = { path = "../cruncha-units" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

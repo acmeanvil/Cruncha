@@ -1,11 +1,11 @@
 +++
 cruncha-template = 2
 id = "structural.beams.twoSpanUniform"
-version = "1.1.0"
+version = "1.2.0"
 title = "Two equal continuous spans, uniform load: reactions, moments, deflection and diagrams"
 summary = "Reactions, the moment over the middle support, the largest span moment and the largest deflection of a beam continuous over two equal spans under a uniform load on both, with shear, moment and deflection diagrams."
 category = ["Structural engineering", "Beams"]
-tags = ["beam", "continuous beam", "two-span", "uniform load", "UDL", "statically indeterminate", "deflection", "Roark", "shear diagram", "moment diagram", "Plotly", "Python"]
+tags = ["beam", "continuous beam", "two-span", "uniform load", "UDL", "statically indeterminate", "deflection", "Roark", "shear diagram", "moment diagram", "chart"]
 from = "lacewing:structural.beam"
 license = "GPL-3.0-or-later"
 inputs = ["w", "L", "E", "I"]
@@ -27,7 +27,6 @@ source = "Lacewing Lab beam_test (continuous, two equal spans): end reactions 3w
 inputs = { w = "10 kN/m", L = "3 m", E = "200 GPa", I = "1e8 mm^4" }
 expect = { R_A = "11.25 kN", R_B = "37.5 kN", M_B = "-11.25 kN·m", M_pos = "6.328125 kN·m", x_m = "1.2646055 m", y_max = "0.21935293 mm", M_peak = "6.328125 kN·m", M_hog = "-11.25 kN·m", y_peak = "0.21935293 mm" }
 tolerance = "1e-7"
-figures = 1
 checks = "pass"
 
 [[tests]]
@@ -37,7 +36,6 @@ basis = "table"
 inputs = { w = "5 kN/m", L = "6 m", E = "200 GPa", I = "5e7 mm^4" }
 expect = { R_A = "11.25 kN", R_B = "37.5 kN", M_B = "-22.5 kN·m", M_pos = "12.65625 kN·m", x_m = "2.529211 m", y_max = "3.5096468 mm", M_peak = "12.65625 kN·m", M_hog = "-22.5 kN·m", y_peak = "3.5096468 mm" }
 tolerance = "1e-7"
-figures = 1
 checks = "pass"
 
 [[tests]]
@@ -46,7 +44,6 @@ source = "By hand: RA = 3 × 1.2 × 20/8 = 9 kips, RB = 10 × 1.2 × 20/8 = 30 k
 inputs = { w = "1.2 kip/ft", L = "20 ft", E = "29000 ksi", I = "510 in^4" }
 expect = { R_A = "9 kips", R_B = "30 kips", M_B = "-60 kip·ft", M_pos = "33.75 kip·ft", y_max = "0.1214969 in", M_peak = "33.75 kip·ft", M_hog = "-60 kip·ft", y_peak = "0.1214969 in" }
 tolerance = "1e-7"
-figures = 1
 checks = "pass"
 
 # Drawn by scripts/draw-figures.py (beam (two); ADR-0049); edit freely.
@@ -141,50 +138,42 @@ y_max = w × x_m × (L^3 - 3 × L × x_m^2 + 2 × x_m^3) / (48 × E × I) = ?? m
 
 ### Diagrams
 
-Both spans are plotted, from A to C. The shear jumps by R_B over the middle support, and the moment is two parabolas meeting at M_B over it. Deflection is drawn downward.
+Both spans are plotted, from A to C. The shear jumps by R_B over the middle support, and the moment is two parabolas meeting at M_B over it. The deflection is drawn downward as a positive magnitude, as the results give it. The diagrams are live charts of the functions below: point at one to read V, M or y at that x, worked out by the engine, and they follow the inputs.
 
-```python {description="Shear, moment and deflection along the beam, and their diagrams"}
-import numpy as np
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-from cruncha import Q_, show
-
-_L = L.to("m").magnitude
-_w = w.to("N/m").magnitude
-_EI = (E * I).to("N*m^2").magnitude
-# Roark Table 8.1's expressions along x from A: the values at A, the load's term, then B's reaction
-_R = 3 * _w * _L / 8
-_RB = 10 * _w * _L / 8
-_th = _w * _L**3 / (48 * _EI)
-_xl = np.unique(np.r_[np.linspace(0, _L, 101), 3 * _L / 8, x_m.to("m").magnitude])
-_xr = 2 * _L - _xl[::-1]
-# x from A over both spans, in two pieces that meet at B; _past is 1 beyond B
-x_s = np.r_[_xl, _xr]
-_past = np.r_[np.zeros(_xl.size), np.ones(_xr.size)]
-V_s = Q_(_R - _w * x_s + _RB * _past, "N").to("kN")
-M_s = Q_(_R * x_s - _w * x_s**2 / 2 + _RB * _past * (x_s - _L), "N*m").to("kN*m")
-y_s = Q_(_th * x_s - (_R * x_s**3 / 6 - _w * x_s**4 / 24 + _RB * _past * (x_s - _L)**3 / 6) / _EI, "m").to("mm")
-
-fig = make_subplots(rows=3, cols=1, shared_xaxes=True, subplot_titles=("Shear (kN)", "Moment (kN·m)", "Deflection (mm, downward)"))
-fig.add_trace(go.Scatter(x=x_s, y=V_s.magnitude, fill="tozeroy", name="V"), row=1, col=1)
-fig.add_trace(go.Scatter(x=x_s, y=M_s.magnitude, fill="tozeroy", name="M"), row=2, col=1)
-fig.add_trace(go.Scatter(x=x_s, y=y_s.magnitude, fill="tozeroy", name="y"), row=3, col=1)
-fig.update_yaxes(autorange="reversed", row=3, col=1)
-fig.update_xaxes(title_text="x from A (m)", row=3, col=1)
-fig.update_layout(showlegend=False)
-show(fig)
+```calc {description="Shear at x from A, over both spans: up by R_B past B"}
+V(x, w, L, R_A, R_B) = { R_A - w × x if x < L; R_A - w × x + R_B otherwise }
 ```
 
-The plotted extremes should equal the closed-form values:
-
-```calc {description="Largest sagging moment in the plotted diagram"}
-M_peak = max(M_s) = ?? kN·m
+```calc {description="Moment at x from A, positive sagging"}
+M(x, w, L, R_A, R_B) = { R_A × x - w × x^2 / 2 if x < L; R_A × x - w × x^2 / 2 + R_B × (x - L) otherwise }
 ```
 
-```calc {description="Largest hogging moment in the plotted diagram"}
-M_hog = min(M_s) = ?? kN·m
+```calc {description="Deflection at x from A, downward"}
+y(x, w, L, R_A, R_B, E, I) = { w × L^3 × x / (48 × E × I) - (R_A × x^3 / 6 - w × x^4 / 24) / (E × I) if x < L; w × L^3 × x / (48 × E × I) - (R_A × x^3 / 6 - w × x^4 / 24 + R_B × (x - L)^3 / 6) / (E × I) otherwise }
 ```
 
-```calc {description="Largest deflection in the plotted diagram"}
-y_peak = max(y_s) = ?? mm
+```calc {description="Shear diagram along the beam, x from A"}
+shear = plot(V(x, w, L, R_A, R_B), x, 0 'm', 2 × L) = ?? kN, m
+```
+
+```calc {description="Moment diagram along the beam, positive sagging, x from A"}
+moment = plot(M(x, w, L, R_A, R_B), x, 0 'm', 2 × L) = ?? kN·m, m
+```
+
+```calc {description="Deflected shape along the beam: deflection downward, drawn as a positive magnitude, x from A"}
+deflection = plot(y(x, w, L, R_A, R_B, E, I), x, 0 'm', 2 × L) = ?? mm, m
+```
+
+The diagrams' extremes, from the functions where they occur, should equal the closed-form values:
+
+```calc {description="Largest sagging moment in the diagram: the supports and 3L/8 from each end, where the shear is zero"}
+M_peak = max(M((0 'm'), w, L, R_A, R_B), M(3 × L / 8, w, L, R_A, R_B), M(L, w, L, R_A, R_B), M(13 × L / 8, w, L, R_A, R_B), M(2 × L, w, L, R_A, R_B)) = ?? kN·m
+```
+
+```calc {description="Largest hogging moment in the diagram"}
+M_hog = min(M((0 'm'), w, L, R_A, R_B), M(3 × L / 8, w, L, R_A, R_B), M(L, w, L, R_A, R_B), M(13 × L / 8, w, L, R_A, R_B), M(2 × L, w, L, R_A, R_B)) = ?? kN·m
+```
+
+```calc {description="Largest deflection in the diagram, at x_m (and its mirror in the other span)"}
+y_peak = y(x_m, w, L, R_A, R_B, E, I) = ?? mm
 ```

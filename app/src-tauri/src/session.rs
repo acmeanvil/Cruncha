@@ -2614,6 +2614,11 @@ impl Session {
 
     /// Evaluate a calc source while it is being typed, against the latest values (nothing is
     /// committed).
+    /// A chart read at `x` (ADR-0050 §4), against the open document's last evaluation.
+    pub fn chart_probe(&self, source: &str, x: f64) -> Result<crate::engine::ProbeView> {
+        self.doc()?.engine.lock().unwrap().chart_probe(source, x)
+    }
+
     pub fn preview_calc(&mut self, source: &str) -> Result<CellResult> {
         Ok(self.doc()?.engine.lock().unwrap().preview(source))
     }

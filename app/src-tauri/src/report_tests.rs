@@ -757,3 +757,38 @@ async fn every_block_kind_and_state_prints_as_it_should() {
     }
     other.close_all().await;
 }
+
+/// ADR-0050: a `plot` calc prints its chart as vector graphics after its line, captioned with
+/// its description, in the units it asked for; the same chart is the same bytes.
+#[test]
+fn a_chart_prints_after_its_calc() {
+    let mut desc = cell(CellKind::Calc, "P", "a3", "moment = plot(M(x, w, L), x, 0 'm', L) = ?? kN·m, m");
+    desc.attrs = serde_json::json!({ "description": "Bending moment along the beam" });
+    let cells = [
+        cell(CellKind::Calc, "L", "a0", "L = 6 'm'"),
+        cell(CellKind::Calc, "W", "a1", "w = 4 'kN/m'"),
+        cell(CellKind::Calc, "M", "a2", "M(x, w, L) = w × x × (L - x) / 2"),
+        desc,
+    ];
+    let mut e = crate::engine::Engine::new();
+    let r = e.run(&cells);
+    let chart = r["P"].chart.as_ref().expect("the calc's chart");
+    assert_eq!((chart.y.unit.as_str(), chart.x.unit.as_str()), ("kN·m", "m"));
+    let (report, files) = crate::report::build(&cells, &r, &facts(), &ReportStyle::default(), &|_, _| None, &|_, _| Err("none".into()));
+    let at = report.blocks.iter().position(|b| matches!(b, Block::Calc { id, .. } if id == "P")).unwrap();
+    match &report.blocks[at + 1] {
+        Block::Image { id, path: Some(path), caption, alt, .. } => {
+            assert_eq!((id.as_str(), caption.as_str()), ("P-chart", "Bending moment along the beam"));
+            assert_eq!(alt, "Chart: M against x");
+            let svg = &files.iter().find(|(p, _)| p == path).expect("the chart's file").1;
+            assert_eq!(svg, &cruncha_chart::render(chart, &cruncha_chart::PRINT).into_bytes());
+        }
+        b => panic!("the chart should follow its calc: {b:?}"),
+    }
+    // Agents read it as text (ADR-0050 §7): M = w x (L − x)/2 is 0 at the ends, 18 kN·m mid-span.
+    let seen = crate::agents::result_view_for_tests(&r["P"]).outputs;
+    assert_eq!(seen[0], "chart: M (kN·m) against x (m)");
+    assert_eq!(seen[1], "series M: x from 0 to 6 m; least 0 kN·m at 0, greatest 18 kN·m at 3");
+    let text = pdf_text(&report, &files);
+    assert!(text.matches("Bending moment along the beam").count() >= 2, "the calc's description and the figure's caption: {text}");
+}

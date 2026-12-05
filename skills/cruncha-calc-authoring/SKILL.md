@@ -131,6 +131,9 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 - **Laplace and Poisson in 2-D** (ADR-0048): `u = poisson(f, x, x0, x1, y, y0, y1, left, right, bottom, top)` solves ∇²u = f (as written; f = 0 for Laplace) on a rectangle; f and the edges may depend on x and y; edges as for heat, at least one `fixed` or `convection`; a zero in any unit is zero. `u(x, y)` reads it. Example: `T = poisson(0, x, 0 'm', 1 'm', y, 0 'm', 1 'm', fixed(0 '°C'), fixed(0 '°C'), fixed(0 '°C'), fixed(100 '°C'))`. Torsion: `φ = poisson(-2 × G × θ, …, fixed(0), fixed(0), fixed(0), fixed(0))`. Not yet: disks and annuli.
 - **Symbolic results** (ADR-0046, ADR-0047): `symbolic(operation)` gives a formula, worked out by SymPy. Operations: `derivative(E, x)` and `integral(E, x)` (no point, no limits; `integral(E, x, a, b)` for a definite one), `simplify(E)`, `expand(E)`, `factor(E)`, `limit(E, x, a)`, `series(E, x, a, n)`, `substitute(E, x, value)`, `solve(L == R, x)`. A one-line definition defines a function with it: `V(x, w) = symbolic(derivative(M(x, w), x))`; a value: `A = symbolic(integral(b × y, y, 0 'm', h)) = ?? m³`. User functions inside must be one-line definitions, and functions see only their parameters, so pass document values in (`M(x, w)`). The answer is stored with the document (used anywhere, with no Python), written as an ordinary calc expression, and checked numerically (a warning if it doesn't agree). It needs Python set up where it is first worked out; elsewhere it says it isn't available. Outside `symbolic(…)`, `simplify` and the others are errors. An answer SymPy gives in functions a calc doesn't have (erf, Γ, piecewise) is an error that says so.
 
+- **Charts** (ADR-0050): `name = plot(y, x, a, b[, "options"]) = ?? y-unit, x-unit` draws y against x from a to b below the calc, live, and prints it in reports. x is the call's own. Several series as a column, `[V(x, a, P, R_A); …]` (one kind of unit); `curve(xs, ys)` for a curve whose x is itself an expression of the variable (Ramberg–Osgood: `plot(curve(ε(σ, E, σ_y, n), σ), σ, 0 'MPa', σ_max) = ?? MPa, %`); `points(xs, ys)` for data, drawn as markers. Either unit may be left out (then the units the values were stated in). Options in quotes: `"log x, log y, from zero, markers, y 0 to 20"`. The engine samples closely where a curve bends and keeps each jump (shear at a point load). Functions are pure, so a plotted function takes the document's values as arguments, and a series is named after its function: `plot(V(x, a, P, R_A), x, 0 'm', L)` labels V. The engineer can point at the chart, pin exact values (the engine's, with the slope and secant), and keep them as calcs; read a value yourself with a calc such as `V((2 'm'), a, P, R_A) = ?? kN`.
+- **Samples** (ADR-0050 §5): `samples(y, x, a, b, n) = ?? y-unit, x-unit` is the series at n even values of x as a data frame (a column for x, one per series; a curve gives its x and y), in the units asked for, else as stated, live with the document's values. `S.M` is a column, `max(S.M)` its greatest value.
+
 ## Examples (each row is evaluated by a test)
 
 `crates/cruncha-eval/tests/skills.rs` evaluates every row, top to bottom as one document, and every `calc` fence in the skills, so these are the engine's own answers.
@@ -171,6 +174,11 @@ Where Cruncha differs from Hurmet (ADR-0022, `docs/design/03-hurmet-differences.
 | `I_x = integral(x, x, 0 'in', 1 's') = ?` | error: `same kind of unit` |
 | `q(x) = 3 × x^2` | `3 × x^2` |
 | `Q_q = integral(q(x), x, 0, 2) = ?` | `8` |
+| `M_q(x, w) = w × x^2 / 2` | `w × x^2 / 2` |
+| `S = samples(M_q(x, w), x, 0 'ft', 10 'ft', 3) = !` | `samples(M_q(x, w), x, 0 'ft', 10 'ft', 3)` |
+| `M_5 = S.M_q[2] = ?? lbf·ft` | `1,250 lbf·ft` |
+| `C = plot(M_q(x, w), x, 0 'ft', 10 'ft') = ?? lbf·ft, ft` | `chart below` |
+| `C_2 = plot(M_q(x, w), x, 0 'ft', 10 'ft', "logy")` | error: `the options are log x` |
 | `@test M > 0 'lbf·ft'` | `M > 0 'lbf·ft', ok ✓` |
 
 ## Checklist before proposing a calc

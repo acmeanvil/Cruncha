@@ -107,6 +107,10 @@ pub const BUILT_IN_FUNCTIONS: &[&str] = &[
 pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "accumulate",
     "convection",
+    "curve",
+    "plot",
+    "points",
+    "samples",
     "derivative",
     "expand",
     "factor",
@@ -2691,7 +2695,6 @@ impl<'a> Parser<'a> {
                     self.num_free_commas += 1; // an item in a tuple
                 }
             } else {
-                let token_sep = self.token_sep;
                 let next_is_close_bracket = self.s.starts_with(']');
                 let di = self.delims.len() - 1;
                 if input == ";" {
@@ -2701,26 +2704,10 @@ impl<'a> Parser<'a> {
                         self.token_sep = "§";
                     }
                 }
-                if self.delims[di].num_rows == 1 {
-                    if (input == "," || input == "\t") && next_is_close_bracket {
-                        self.rpn.push_str("®0/1");
-                    }
-                    if input == ","
-                        && self.delims[di].delim_type == DelimType::Function
-                        && self.delims[di].num_args == 2
-                        && self.delims[di].name == "plot"
-                    {
-                        // The literal function of a plot() statement inside draw().
-                        let a = char_offset(&self.rpn, self.delims[di].rpn_pos, 5);
-                        let mut body = self.rpn[a..].to_string();
-                        drop_last_char(&mut body);
-                        self.rpn = format!(
-                            "{}\"{}\"{}",
-                            &self.rpn[..a],
-                            body.replace(NBSP, "§"),
-                            token_sep
-                        );
-                    }
+                // Hurmet also quoted the function of a `plot()` inside `draw()` here. Cruncha
+                // has no `draw()`; its `plot` is ADR-0050's, bound when it closes.
+                if self.delims[di].num_rows == 1 && (input == "," || input == "\t") && next_is_close_bracket {
+                    self.rpn.push_str("®0/1");
                 }
                 self.delims[di].num_args += 1;
                 let at = (self.rpn.len(), self.dependencies.len());
@@ -2796,6 +2783,13 @@ impl<'a> Parser<'a> {
                             self.bind_variable(&top, &symbol)?;
                         } else if symbol == "ode" {
                             self.bind_ode(&top)?;
+                        } else if symbol == "plot" {
+                            // plot(series, x, a, b[, options]) (ADR-0050): the series are quoted,
+                            // evaluated later with x bound.
+                            self.bind_spec(&top, "plot", &[0], &[1], 4, "plot(V(x), x, 0 'm', L)")?;
+                        } else if symbol == "samples" {
+                            // samples(series, x, a, b, n) (ADR-0050 §5).
+                            self.bind_spec(&top, "samples", &[0], &[1], 5, "samples(V(x, w, L), x, 0 'm', L, 21)")?;
                         } else if symbol == "poisson" {
                             // poisson(f, x, x0, x1, y, y0, y1, left, right, bottom, top[, tolerance]).
                             self.bind_spec(&top, "poisson", &[0, 7, 8, 9, 10], &[1, 4], 11, "poisson(0, x, 0 'm', 1 'm', y, 0 'm', 1 'm', fixed(0 '°C'), fixed(0 '°C'), fixed(0 '°C'), fixed(100 '°C'))")?;
@@ -2815,14 +2809,6 @@ impl<'a> Parser<'a> {
                                 "log" => symbol = "logn".into(),
                                 "round" => symbol = "roundn".into(),
                                 "atan" => symbol = "atan2".into(),
-                                "plot" => {
-                                    let a = char_offset(&self.rpn, 0, 6);
-                                    self.rpn = format!(
-                                        "{}\"{}\"",
-                                        &self.rpn[..a],
-                                        self.rpn[a..].replace(NBSP, "§")
-                                    );
-                                }
                                 _ => {}
                             }
                         } else if symbol == "log" && ends_bang {
@@ -3079,14 +3065,6 @@ fn starts_with_atop_space(s: &str) -> bool {
         .is_some_and(|r| r.starts_with(is_js_space))
 }
 
-/// Byte offset of `base + n` chars (JS `rpnPos + n`).
-fn char_offset(s: &str, base: usize, n: usize) -> usize {
-    let mut p = base.min(s.len());
-    for _ in 0..n {
-        p = next_char_boundary(s, p);
-    }
-    p
-}
 
 fn take_utf16(s: &str, n: usize) -> &str {
     let rest = skip_utf16(s, n);

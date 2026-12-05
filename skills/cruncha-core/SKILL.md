@@ -71,6 +71,8 @@ Cruncha documents are engineering calculation packages: prose, calc cells, Pytho
 
 A document can show numbers with other separators (`1.234,56`) and a fixed number of places (ADR-0034); `read_doc`'s header says so when it isn't `1,234.56`. Read results that way, and always write numbers in sources with a dot.
 
+A **chart** (a `plot(…)` calc, ADR-0050) reads in `read_doc` as text after its result: `chart: M (kN·m) against x (m)`, then one line per series with its x range and its least and greatest values and where they are. That is what the chart shows; for a value anywhere on it, evaluate the series there with `run` (`M((2.5 'm'), w, L) = ?? kN·m`) rather than reading it off the samples.
+
 In `read_doc`'s mirror, each cell's fence carries its ID (```` ```calc {#01JC3… description="…"} ````), and the engine's result follows on a `> ⇒` line. A failing check is marked `✗ (CHECK FAILS)`. A cell that wasn't computed says `not calculated` and why.
 
 ## Cell IDs and provenance
