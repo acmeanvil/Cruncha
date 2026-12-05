@@ -24,7 +24,7 @@
   import { isKeepEverything } from "./format";
   import TextSizeFields from "./TextSizeFields.svelte";
   import { bytes, describeRetention } from "./format";
-  import { DEFAULT_NUMBERS, FORMATS, SEPARATORS, formatLabel, separatorLabel } from "./numbers";
+  import { DEFAULT_NUMBERS, FORMAT_GROUPS, SEPARATORS, formatLabel, separatorLabel } from "./numbers";
 
   let {
     doc,
@@ -208,10 +208,12 @@
       <p class="small muted note">Saved in the document, so everyone who opens it sees the same sizes.</p>
       <h3>Numbers</h3>
       <div class="numbers">
-        <label for="doc-places">Decimal places</label>
+        <label for="doc-places">Precision</label>
         <select id="doc-places" value={settings.numbers?.format ?? ""} onchange={(e) => setNumber("format", (e.currentTarget as HTMLSelectElement).value)}>
           <option value="">The app's: {formatLabel(appNumbers.format)}</option>
-          {#each FORMATS as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
+          {#each FORMAT_GROUPS as g (g.label)}
+            <optgroup label={g.label}>{#each g.options as f (f.value)}<option value={f.value}>{f.label}</option>{/each}</optgroup>
+          {/each}
         </select>
         <label for="doc-seps">Separators</label>
         <select id="doc-seps" value={settings.numbers?.separators ?? ""} onchange={(e) => setNumber("separators", (e.currentTarget as HTMLSelectElement).value)}>
@@ -220,8 +222,10 @@
         </select>
       </div>
       <p class="small muted note">
-        How results show numbers here; the document's choice wins over the app's (Settings → New documents). Calcs are always
-        typed with a dot (<code>1234.56</code>). A <code>format = "f3"</code> calc changes the places for the calcs after it.
+        This document's number display, saved in it so everyone who opens it sees the same. It wins over the app's (Settings →
+        New documents → Numbers), which applies only while this says "The app's". A <code>format = "r4"</code> calc wins over
+        both for the calcs after it: <code>f3</code> is 3 decimal places, <code>r4</code> 4 significant digits. Calcs are
+        always typed with a dot (<code>1234.56</code>).
       </p>
     {:else if tab === "report"}
       <h3>Title block</h3>

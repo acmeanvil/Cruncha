@@ -6,7 +6,7 @@
 export interface NumberFormat {
   /** Hurmet's separator style, e.g. "1,000,000." or "1.000.000,". */
   separators: string;
-  /** Hurmet's precision code: "h15" (Automatic) or "fN" (N places, always shown). */
+  /** Hurmet's precision code: "h15" (Automatic), "fN" (N decimal places) or "rN" (N significant digits). */
   format: string;
 }
 
@@ -28,11 +28,34 @@ export const SEPARATORS: { value: string; label: string }[] = [
   { value: "1,00,000.", label: "12,34,567.89" },
 ];
 
-/** Automatic, or 0–8 places. */
-export const FORMATS: { value: string; label: string }[] = [
-  { value: "h15", label: "Automatic (up to 15 significant digits)" },
-  ...Array.from({ length: 9 }, (_, n) => ({ value: `f${n}`, label: n === 0 ? "0 (whole numbers)" : `${n} (${(1234.5).toFixed(n)})` })),
+/** The precision choices, grouped: Automatic; a fixed number of decimal places (`fN`: 1234.500);
+ *  or a number of significant digits (`rN`: 1235, 0.003250, kept to N digits with their
+ *  trailing zeros, so a column of results lines up). */
+export const FORMAT_GROUPS: { label: string; options: { value: string; label: string }[] }[] = [
+  { label: "Automatic", options: [{ value: "h15", label: "Automatic (up to 15 significant digits)" }] },
+  {
+    label: "Decimal places",
+    options: Array.from({ length: 9 }, (_, n) => ({
+      value: `f${n}`,
+      label: n === 0 ? "0 decimal places (1235)" : `${n} decimal place${n === 1 ? "" : "s"} (${(1234.5).toFixed(n)})`,
+    })),
+  },
+  {
+    label: "Significant digits",
+    options: Array.from({ length: 9 }, (_, i) => {
+      const n = i + 2;
+      return { value: `r${n}`, label: `${n} significant digits (${sig(1234.5, n)}, ${sig(0.00325, n)})` };
+    }),
+  },
 ];
+
+export const FORMATS: { value: string; label: string }[] = FORMAT_GROUPS.flatMap((g) => g.options);
+
+/** `x` to `n` significant digits, as the engine's `rN` shows it (trailing zeros kept). */
+function sig(x: number, n: number): string {
+  const s = x.toPrecision(n);
+  return s.includes("e") ? String(Number(s)) : s;
+}
 
 export const separatorLabel = (v: string) => SEPARATORS.find((s) => s.value === v)?.label ?? v;
 export const formatLabel = (v: string) => FORMATS.find((f) => f.value === v)?.label ?? v;

@@ -2479,6 +2479,34 @@ mod tests {
         assert!(r["B"].text.ends_with("0.667"), "{}", r["B"].text);
     }
 
+    // A samples(…) table (ADR-0050) is shown in the document's number setting, as any result.
+    #[test]
+    fn a_samples_table_follows_the_documents_number_setting() {
+        let mut e = Engine::new();
+        e.numbers = NumberFormat { separators: SEPARATORS[0].into(), format: "f3".into() };
+        let r = e.run(&[
+            calc("E", "a0", "E = 200 'GPa'"),
+            calc("Y", "a1", "σ_y = 250 'MPa'"),
+            calc("N", "a2", "n = 10"),
+            calc("F", "a3", "ε(σ, E, σ_y, n) = σ / E + 0.002 × (σ / σ_y)^n"),
+            calc("T", "a4", "p = samples(curve(ε(σ, E, σ_y, n), σ), σ, σ_y, 400 'MPa', 3) = ?"),
+        ]);
+        assert!(r["T"].error.is_none(), "{:?}", r["T"].error);
+        assert!(r["T"].tex.contains("0.003&250.000") && !r["T"].tex.contains("0.00325"), "{}", r["T"].tex);
+        // Significant digits (`r4`, the settings' "4 significant digits (1235, 0.003250)").
+        e.numbers.format = "r4".into();
+        let r = e.run(&[
+            calc("E", "a0", "E = 200 'GPa'"),
+            calc("Y", "a1", "σ_y = 250 'MPa'"),
+            calc("N", "a2", "n = 10"),
+            calc("F", "a3", "ε(σ, E, σ_y, n) = σ / E + 0.002 × (σ / σ_y)^n"),
+            calc("T", "a4", "p = samples(curve(ε(σ, E, σ_y, n), σ), σ, σ_y, 400 'MPa', 3) = ?"),
+            calc("B", "a5", "b = 1234.5 = ?"),
+        ]);
+        assert!(r["T"].tex.contains("0.003250&250.0"), "{}", r["T"].tex);
+        assert!(r["B"].text.ends_with("1235") || r["B"].text.ends_with("1,235"), "{}", r["B"].text);
+    }
+
     // ADR-0032 ENG-6: names unpacked from one value are shown in the format in force, as one
     // assigned name is: 1/3 and 2/3 to two places.
     #[test]

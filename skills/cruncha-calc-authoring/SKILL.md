@@ -36,7 +36,7 @@ Hurmet's doubled forms (`??`, `%%`) are accepted. **Cruncha is always unit-aware
 
 ### How numbers show (ADR-0034)
 
-- **Decimal places and separators are settings**, not part of a calc: Settings → New documents → Numbers for the app, and Document settings → Numbers for one document (the document's wins). Places are Automatic (up to 15 significant digits) or a fixed 0–8 (always shown: 2.50). Separators can be `1,234.56`, `1.234,56`, `1 234,56`, `1 234.56`, `1’234.56` or `12,34,567.89`.
+- **Precision and separators are settings**, not part of a calc: Settings → New documents → Numbers for the app, and Document settings → Numbers for one document (the document's wins; a `format = "…"` calc wins over both below it). Precision is Automatic (up to 15 significant digits, `h15`), a fixed 0–8 decimal places (`f2`: 2.50, always shown), or 2–10 significant digits (`r4`: 1235, 0.003250, trailing zeros kept). Separators can be `1,234.56`, `1.234,56`, `1 234,56`, `1 234.56`, `1’234.56` or `12,34,567.89`.
 - **Always write numbers in a source with a dot and no thousands separators** (`F = 1234.56 kN`), whatever the document shows. A result such as `1.234,56 kN` in `read_doc` (its header says when) is one thousand two hundred thirty-four.
 - **How a number is read (ADR-0035).** These would otherwise give a number nobody meant, so Cruncha reads them as mathematics or refuses them with a message saying what to write:
   - `-2^2` is −4 (the minus applies after the power, as in `-a^2`); `10^-2^2` is 10⁻⁴; write `(-2)^2` for 4.

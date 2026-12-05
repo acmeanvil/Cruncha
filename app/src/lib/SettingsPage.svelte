@@ -39,7 +39,7 @@
   import RetentionControl from "./RetentionControl.svelte";
   import TextSizeFields from "./TextSizeFields.svelte";
   import { bytes, describeRetention, isKeepEverything } from "./format";
-  import { DEFAULT_NUMBERS, FORMATS, SEPARATORS, type NumberFormat } from "./numbers";
+  import { DEFAULT_NUMBERS, FORMAT_GROUPS, SEPARATORS, type NumberFormat } from "./numbers";
 
   let {
     prefs: initial,
@@ -548,11 +548,17 @@
           onchange={(t: TextSizes) => persist({ ...$state.snapshot(prefs), textSizes: t })}
         />
         <h3>Numbers</h3>
-        <p class="hint">How results show numbers. You always type numbers in calcs with a dot: <code>1234.56</code>.</p>
+        <p class="hint">
+          The app's number display: how results show numbers in every document that doesn't set its own (a document's
+          own choice is in its Document settings, and a <code>format = "r4"</code> calc changes it for the calcs after
+          it). You always type numbers in calcs with a dot: <code>1234.56</code>.
+        </p>
         <div class="fields">
-          <label for="num-places">Decimal places</label>
+          <label for="num-places">Precision</label>
           <select id="num-places" value={numbers.format} onchange={(e) => setNumbers({ format: (e.currentTarget as HTMLSelectElement).value })}>
-            {#each FORMATS as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
+            {#each FORMAT_GROUPS as g (g.label)}
+              <optgroup label={g.label}>{#each g.options as f (f.value)}<option value={f.value}>{f.label}</option>{/each}</optgroup>
+            {/each}
           </select>
           <label for="num-seps">Separators</label>
           <select id="num-seps" value={numbers.separators} onchange={(e) => setNumbers({ separators: (e.currentTarget as HTMLSelectElement).value })}>
