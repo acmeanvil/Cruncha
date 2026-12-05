@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boltedJoint.fatigue"
 version = "1.0.0"
 title = "Preloaded bolt in fatigue: Goodman, Gerber, ASME-elliptic (Shigley)"
@@ -47,6 +47,20 @@ inputs = { C = "0.2803", F_i = "14.4075 kip", A_t = "0.226 in²", S_p = "85 ksi"
 expect = { n_f = "2.434544" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.boltedJoint sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[10, 30], [110, 52]] },
+  { box = [[10, 52], [110, 80]], accent = true },
+  { box = [[48, 18], [72, 30]], accent = true },
+  { box = [[54, 30], [66, 68]], accent = true },
+  { line = [[48, 30], [36, 52]], dashed = true },
+  { line = [[72, 30], [84, 52]], dashed = true },
+  { dimension = [[112, 30], [112, 80]], offset = -4, text = "l" },
+  { note = [28, 22], label = "F_i" },
+]
 +++
 
 ## Preloaded bolt in fatigue

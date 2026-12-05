@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.powerScrews.stresses"
 version = "1.0.0"
 title = "Power screw stresses: body and thread root"
@@ -44,6 +44,40 @@ inputs = { d = "32 mm", p = "4 mm", F = "6.4 kN", T_raise = "26.18 N·m", x_1 = 
 expect = { n = "1.849" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.powerScrews sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[20, 20], [29, 35]] },
+  { line = [[29, 35], [38, 20]] },
+  { line = [[20, 80], [29, 65]] },
+  { line = [[29, 65], [38, 80]] },
+  { line = [[38, 20], [47, 35]] },
+  { line = [[47, 35], [56, 20]] },
+  { line = [[38, 80], [47, 65]] },
+  { line = [[47, 65], [56, 80]] },
+  { line = [[56, 20], [65, 35]] },
+  { line = [[65, 35], [74, 20]] },
+  { line = [[56, 80], [65, 65]] },
+  { line = [[65, 65], [74, 80]] },
+  { line = [[74, 20], [83, 35]] },
+  { line = [[83, 35], [92, 20]] },
+  { line = [[74, 80], [83, 65]] },
+  { line = [[83, 65], [92, 80]] },
+  { line = [[92, 20], [101, 35]] },
+  { line = [[101, 35], [110, 20]] },
+  { line = [[92, 80], [101, 65]] },
+  { line = [[101, 65], [110, 80]] },
+  { line = [[110, 20], [119, 35]] },
+  { line = [[119, 35], [128, 20]] },
+  { line = [[110, 80], [119, 65]] },
+  { line = [[119, 65], [128, 80]] },
+  { line = [[10, 50], [135, 50]], dashed = true },
+  { dimension = [[126, 20], [126, 80]], label = "d" },
+  { dimension = [[8, 35], [8, 65]], offset = 8, label = "d_r" },
+  { dimension = [[20, 14], [38, 14]], label = "p" },
+]
 +++
 
 ## Power screw stresses: body and thread root

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.drag.cylinder"
 version = "1.0.0"
 title = "Cylinder in cross-flow: drag and vortex shedding"
@@ -34,6 +34,16 @@ source = "By hand: Re = 1.204 × 3 × 0.05/1.81e-5 = 9 977.9, where Marks Fig. 1
 inputs = { "ρ" = "1.204 kg/m^3", "μ" = "0.0181 mPa·s", V = "3 m/s", d = "50 mm", l = "1 m", C_D = "1.2", S = "0.2" }
 expect = { Re = "9977.9006", q = "5.418 Pa", A = "0.05 m^2", F_D = "0.32508 N", f_s = "12 Hz" }
 tolerance = "1e-6"
+
+# Carried from Lacewing Lab's fluids.drag sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { line = [[5, 50], [30, 50]], accent = true },
+  { note = [15, 42], label = "V" },
+  { disc = [60, 50], radius = 18 },
+  { line = [[80, 50], [95, 50]], accent = true },
+  { note = [90, 42], label = "F_D" },
+]
 +++
 
 ## Cylinder in cross-flow

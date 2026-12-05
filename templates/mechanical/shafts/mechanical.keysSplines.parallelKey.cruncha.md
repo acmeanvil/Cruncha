@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.keysSplines.parallelKey"
 version = "1.0.0"
 title = "Parallel key in shear and crushing (square or rectangular key)"
@@ -57,6 +57,17 @@ inputs = { d = "28 mm", T = "150 N·m", w = "8 mm", h = "7 mm", t_2 = "3.3 mm", 
 expect = { F = "10714.286 N", "S_(y,c)" = "250 MPa", h_c = "3.3 mm", "τ" = "37.202381 MPa", "σ_c" = "90.187590 MPa", n_s = "5.428416", n_c = "2.772", l_s = "13.263538 mm", l_c = "25.974026 mm", l_req = "25.974026 mm" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.keysSplines sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [60, 55], radius = 35, accent = true },
+  { box = [[52, 14], [68, 30]] },
+  { dimension = [[52, 8], [68, 8]], label = "w" },
+  { dimension = [[76, 14], [76, 30]], label = "h" },
+  { dimension = [[25, 96], [95, 96]], label = "d" },
+]
 +++
 
 ## Parallel key in shear and crushing

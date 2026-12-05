@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.impactLoading.beam"
 version = "1.0.0"
 title = "Weight dropped on a beam: impact stress and deflection"
@@ -39,6 +39,19 @@ inputs = { W = "200 N", h = "50 mm", beam = "2", L = "1 m", E = "200 GPa", I = "
 expect = { k_b = "600 kN/m", k = "600 kN/m", "δ_st" = "0.333333333 mm", IF = "18.349352", "δ" = "6.1164505 mm", F_e = "3669.8703 N", M = "3669.8703 N·m", "σ" = "183.49352 MPa", U = "11.223290 J" }
 tolerance = "1e-7"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.impactLoading sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[38, 8], [62, 24]], accent = true },
+  { note = [50, 16], label = "W" },
+  { line = [[70, 24], [70, 50]], dashed = true },
+  { note = [80, 37], label = "h" },
+  { box = [[10, 54], [90, 60]] },
+  { note = [50, 70], text = "L, E, I" },
+  { line = [[14, 60], [14, 90]] },
+  { line = [[86, 60], [86, 90]] },
+]
 +++
 
 ## Weight dropped on a beam

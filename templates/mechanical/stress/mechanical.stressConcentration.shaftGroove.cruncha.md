@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.stressConcentration.shaftGroove"
 version = "1.0.1"
 title = "Stress concentration: round shaft with U groove"
@@ -81,6 +81,18 @@ inputs = { D = "50 mm", d = "45 mm", r = "2.5 mm", S_ut = "600 MPa", P = "10 kN"
 expect = { K_ta = "2.55764", K_tb = "2.38779", K_ts = "1.69111", q = "0.807632", q_s = "0.848051", K_fb = "2.12083", K_fs = "1.58610", "σ_b" = "22.3559 MPa", "τ" = "16.7669 MPa", K_fa = "2.258000", "σ_a" = "6.287603 MPa", "σ_(b,max)" = "53.38127 MPa", "σ_(b,f)" = "47.41300 MPa", "τ_max" = "28.35482 MPa", "τ_f" = "26.59405 MPa" }
 tolerance = "1e-4"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.stressConcentration sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[4, 50], [156, 50]], dashed = true },
+  { poly = [[10, 20], [72, 20], [72, 22], [73.56, 22.15], [75.06, 22.61], [76.44, 23.35], [77.66, 24.34], [78.65, 25.56], [79.39, 26.94], [79.85, 28.44], [80, 30], [150, 30], [150, 70], [80, 70], [79.85, 71.56], [79.39, 73.06], [78.65, 74.44], [77.66, 75.66], [76.44, 76.65], [75.06, 77.39], [73.56, 77.85], [72, 78], [72, 80], [10, 80]] },
+  { dimension = [[40, 80], [40, 20]], label = "D" },
+  { dimension = [[120, 70], [120, 30]], label = "d" },
+  { note = [88, 18], label = "r" },
+  { note = [80, 94], text = "T  (torsion)" },
+]
 +++
 
 ## Stress concentration: round shaft with U groove

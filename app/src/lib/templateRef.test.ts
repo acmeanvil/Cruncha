@@ -18,6 +18,7 @@ const t = (over: Partial<TemplateSummary>): TemplateSummary => ({
   hidden: false,
   isTable: false,
   isConstants: false,
+  figureLabels: [],
   error: null,
   ...over,
 });

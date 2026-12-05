@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.coneClutches.capacity"
 version = "1.0.0"
 title = "Cone clutch or brake, uniform wear or uniform pressure"
@@ -62,6 +62,22 @@ inputs = { model = "2", r_o = "6 in", r_i = "5.5 in", "α" = "12.528808°", f = 
 expect = { F_T = "242 lbf", F_max = "242 lbf" }
 tolerance = "0.3%"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.coneClutches sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[5, 85], [135, 85]], dashed = true },
+  { poly = [[30, 85], [30, 23.4], [69.52, 15], [69.52, 85]] },
+  { line = [[30, 23.4], [69.52, 15]], accent = true },
+  { dimension = [[22, 85], [22, 23.4]], label = "r_i" },
+  { dimension = [[77.52, 85], [77.52, 15]], label = "r_o" },
+  { note = [57.76, 29.2], label = "α" },
+  { line = [[5, 60], [28, 60]], accent = true },
+  { line = [[28, 60], [23, 63]], accent = true },
+  { line = [[28, 60], [23, 57]], accent = true },
+  { note = [10, 52], label = "F" },
+]
 +++
 
 ## Cone clutch or brake

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.journalBearings.petroff"
 version = "1.0.0"
 title = "Journal bearing friction, Petroff's equation"
@@ -36,6 +36,24 @@ inputs = { d = "1.5 in", l = "1.5 in", c = "0.0015 in", N = "1800 rpm", W = "500
 expect = { r = "0.75 in", P = "222.222222 psi", "μNP" = "5.4e-7", S = "0.135", f_P = "0.00532958638", T_q = "1.99859489 lbf·in", H = "0.0570797366 hp" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.journalBearings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { disc = [52, 52], radius = 40 },
+  { disc = [56.7, 55.73], radius = 32, accent = true },
+  { line = [[52, 6], [52, 28]], accent = true },
+  { note = [60, 10], label = "W" },
+  { line = [[52, 52], [83.33, 76.86]], dashed = true },
+  { note = [88.03, 80.59], text = "h0" },
+  { note = [44, 64], text = "φ" },
+  { dimension = [[56.7, 55.73], [24.7, 55.73]], label = "r" },
+  { note = [16, 18], label = "c" },
+  { note = [52, 98], label = "N" },
+  { box = [[104, 20], [124, 84]], fill = false },
+  { dimension = [[104, 92], [124, 92]], label = "l" },
+]
 +++
 
 ## Journal bearing friction, Petroff's equation

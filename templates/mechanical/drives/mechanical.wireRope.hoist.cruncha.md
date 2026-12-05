@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.wireRope.hoist"
 version = "1.0.0"
 title = "Wire rope on a hoist: tension, bending and safety factors (Shigley)"
@@ -47,6 +47,21 @@ inputs = { d = "1 in", D = "20 in", W = "2000 lbf", m = "1", l = "531.5 ft", a =
 expect = { F_b = "16080 lbf", F_f = "3360 lbf" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.wireRope sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { disc = [50, 24], radius = 18, fill = false },
+  { disc = [50, 24], radius = 2.5 },
+  { line = [[32, 24], [32, 80]], accent = true },
+  { line = [[68, 24], [92, 6]] },
+  { box = [[20, 80], [44, 94]], accent = true },
+  { note = [32, 98], label = "W" },
+  { dimension = [[50, 6], [50, 42]], label = "D" },
+  { note = [20, 52], label = "l" },
+  { note = [84, 22], text = "drum" },
+  { note = [62, 66], text = "a ↑" },
+]
 +++
 
 ## Wire rope on a hoist

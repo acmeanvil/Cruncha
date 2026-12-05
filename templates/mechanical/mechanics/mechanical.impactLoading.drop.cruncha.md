@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.impactLoading.drop"
 version = "1.0.0"
 title = "Falling weight on an elastic structure (energy method)"
@@ -43,6 +43,19 @@ source = "By hand: δst = 1 mm, IF = 1 + √201 = 15.177447, δ = 15.177447 mm, 
 inputs = { W = "100 N", h = "100 mm", k_st = "100000 N/m", support = "0" }
 expect = { k = "100000 N/m", "δ_st" = "1 mm", IF = "15.177447", "δ" = "15.177447 mm", F_e = "1517.7447 N", U = "11.517745 J", "τ_n" = "0.063448233 s" }
 tolerance = "1e-7"
+
+# Carried from Lacewing Lab's mechanical.impactLoading sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[38, 8], [62, 24]], accent = true },
+  { note = [50, 16], label = "W" },
+  { line = [[70, 24], [70, 50]], dashed = true },
+  { note = [80, 37], label = "h" },
+  { box = [[10, 54], [90, 60]] },
+  { note = [50, 70], text = "L, E, I" },
+  { line = [[14, 60], [14, 90]] },
+  { line = [[86, 60], [86, 90]] },
+]
 +++
 
 ## Falling weight on an elastic structure

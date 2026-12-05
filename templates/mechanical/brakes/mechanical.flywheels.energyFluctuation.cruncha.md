@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.flywheels.energyFluctuation"
 version = "1.0.0"
 title = "Flywheel for an energy fluctuation, with a flat disk's size and stresses (Shigley)"
@@ -39,6 +39,22 @@ inputs = { "ΔE" = "5000 J", C_s = "0.05", n = "150 rad/s", "ρ" = "7200 kg/m³"
 expect = { t = "48.515453 mm", m = "98.765432 kg", "σ_t" = "6.2421308 MPa", "σ_r" = "6.2421308 MPa" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.flywheels sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[30, 15], [44, 85]] },
+  { line = [[10, 50], [130, 50]], dashed = true },
+  { box = [[24, 44], [50, 56]], fill = false, accent = true },
+  { dimension = [[60, 50], [60, 15]], label = "r_o" },
+  { dimension = [[80, 50], [80, 44]], label = "r_i" },
+  { dimension = [[30, 92], [44, 92]], label = "t" },
+  { line = [[100, 30], [100, 70]], accent = true },
+  { line = [[100, 70], [97, 65]], accent = true },
+  { line = [[100, 70], [103, 65]], accent = true },
+  { note = [112, 50], text = "ω" },
+]
 +++
 
 ## Flywheel for an energy fluctuation

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.adhesiveJoints.singleLap"
 version = "1.0.0"
 title = "Adhesive single-lap joint, Hart-Smith elastic analysis"
@@ -49,6 +49,21 @@ inputs = { E = "10 Mpsi", "ν" = "0.33", t = "0.064 in", G = "185185.185185 psi"
 expect = { n_av = "1.5" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.adhesiveJoints sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 118
+shapes = [
+  { box = [[6, 40], [70, 48]] },
+  { box = [[40, 50], [104, 58]] },
+  { box = [[40, 48], [70, 50]], accent = true },
+  { dimension = [[40, 66], [70, 66]], label = "l" },
+  { note = [2, 44], label = "t" },
+  { note = [78, 46], label = "η" },
+  { line = [[104, 54], [114, 54]], accent = true },
+  { line = [[6, 44], [-4, 44]], accent = true },
+  { note = [112, 62], label = "P" },
+]
 +++
 
 ## Adhesive single-lap joint (Hart-Smith)

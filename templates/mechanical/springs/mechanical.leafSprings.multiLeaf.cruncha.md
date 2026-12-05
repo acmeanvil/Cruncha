@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.leafSprings.multiLeaf"
 version = "1.0.0"
 title = "Multi-leaf spring: graduated and full-length leaves, nip and fatigue"
@@ -81,6 +81,21 @@ inputs = { mount = "1", nip = "0", L_0 = "1364 mm", b = "83.2 mm", t = "7 mm", n
 expect = { n_y = "1.095914", n_Gerber = "0.7629673" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.leafSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[10, 40], [130, 40]] },
+  { line = [[21, 45], [119, 45]] },
+  { line = [[32, 50], [108, 50]] },
+  { line = [[43, 55], [97, 55]] },
+  { line = [[54, 60], [86, 60]] },
+  { disc = [10, 40], radius = 3, fill = false },
+  { disc = [130, 40], radius = 3, fill = false },
+  { note = [70, 80], label = "W", accent = true },
+  { dimension = [[10, 92], [130, 92]], text = "2L" },
+]
 +++
 
 ## Multi-leaf spring

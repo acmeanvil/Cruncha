@@ -9,6 +9,7 @@ license.workspace = true
 cruncha-prose = { path = "../cruncha-prose" }
 cruncha-eval = { path = "../cruncha-eval" }
 cruncha-lang = { path = "../cruncha-lang" }
+cruncha-units = { path = "../cruncha-units" }
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 base64 = "0.22"
@@ -18,3 +19,5 @@ sha2 = "0.10"
 cruncha-kernel-py = { path = "../cruncha-kernel-py" }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread"] }
+# The figure example draws figures to PNG as the app does (ADR-0049); the version the app uses.
+resvg = { version = "0.47", default-features = false, features = ["text"] }

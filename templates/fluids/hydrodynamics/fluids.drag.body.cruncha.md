@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.drag.body"
 version = "1.0.0"
 title = "Drag force on an immersed body"
@@ -29,6 +29,16 @@ source = "By hand: Re = 998.2 × 2 × 0.05/0.98e-3 = 101 857, near which Marks F
 inputs = { "ρ" = "998.2 kg/m^3", "μ" = "0.98 mPa·s", V = "2 m/s", A = "0.0019634954 m^2", "ℓ" = "0.05 m", C_D = "0.47" }
 expect = { Re = "101857.14", q = "1996.4 Pa", F_D = "1.8423634 N" }
 tolerance = "1e-6"
+
+# Carried from Lacewing Lab's fluids.drag sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { line = [[5, 50], [30, 50]], accent = true },
+  { note = [15, 42], label = "V" },
+  { disc = [60, 50], radius = 18 },
+  { line = [[80, 50], [95, 50]], accent = true },
+  { note = [90, 42], label = "F_D" },
+]
 +++
 
 ## Drag on an immersed body

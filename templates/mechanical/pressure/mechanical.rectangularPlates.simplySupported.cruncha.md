@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rectangularPlates.simplySupported"
 version = "1.0.0"
 title = "Simply supported rectangular plate, uniform pressure (Navier)"
@@ -52,6 +52,19 @@ inputs = { a = "500 mm", b = "1000 mm", t = "10 mm", p_0 = "200 kPa", E = "200 G
 expect = { w = "6.9128125 mm", n_y = "0.81954092" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.rectangularPlates sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[30, 15], [90, 85]] },
+  { line = [[30, 85], [90, 85]], accent = true },
+  { line = [[30, 15], [90, 15]], accent = true },
+  { line = [[30, 15], [30, 85]], accent = true },
+  { line = [[90, 15], [90, 85]], accent = true },
+  { dimension = [[30, 94], [90, 94]], label = "a" },
+  { dimension = [[104, 15], [104, 85]], label = "b" },
+]
 +++
 
 ## Simply supported rectangular plate under uniform pressure

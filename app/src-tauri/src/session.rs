@@ -181,6 +181,10 @@ pub struct Prefs {
     /// lists the rest. On this computer only: never read from a document, never set by an agent.
     #[serde(default)]
     pub run_code_runs_new_code: bool,
+    /// The Templates and Tables tabs' "Insert the figure" unticked (ADR-0049 §4): templates
+    /// insert without their figure. Off by default, so figures are inserted.
+    #[serde(default)]
+    pub leave_out_template_figures: bool,
 }
 
 /// An image stored in a document (ADR-0031): what the editor puts in the new block.
@@ -934,7 +938,27 @@ impl Session {
             let bytes = a.bytes()?;
             store.put_asset(&bytes).await.map_err(err)?;
         }
-        Ok(t.manifest.assets.len())
+        // Its figure (ADR-0049 §4), drawn as the document keeps it.
+        let figure = crate::library::figure_image(&t).map(|(_, svg)| svg);
+        if let Some(svg) = &figure {
+            store.put_asset(svg).await.map_err(err)?;
+        }
+        Ok(t.manifest.assets.len() + usize::from(figure.is_some()))
+    }
+
+    /// A template's figure drawn with an insert's renames (ADR-0049 §4), stored in the document,
+    /// as the image block the Templates tab inserts.
+    pub async fn template_figure_cell(&mut self, key: &str, renames: &BTreeMap<String, String>) -> Result<crate::library::FigureCell> {
+        let t = cruncha_templates::parse(&self.library().text(key)?)?;
+        let (cell, svg) = crate::library::figure_image_with(&t, renames).ok_or_else(|| format!("{key} has no figure"))?;
+        let asset = self.doc()?.store.put_asset(&svg).await.map_err(err)?;
+        Ok(crate::library::FigureCell { cell, asset })
+    }
+
+    /// Whether the document's latest version shows the image `asset` (a table's figure goes in
+    /// once, ADR-0049 §4).
+    pub async fn shows_asset(&self, asset: &str) -> Result<bool> {
+        Ok(self.cells(None).await?.iter().any(|c| c.assets.iter().any(|a| a == asset)))
     }
 
     /// The built-in templates in `builtin`; the user's library in `user` unless the
@@ -979,6 +1003,13 @@ impl Session {
 
     pub fn template(&self, key: &str) -> Result<crate::library::TemplateDetail> {
         self.library().detail(key, &self.hidden_templates())
+    }
+
+    /// A template's figure as a PNG data URL for the Templates and Tables tabs (ADR-0049 §3).
+    pub fn template_figure(&self, key: &str, dark: bool, highlight: Option<&str>, scale: f64) -> Result<String> {
+        use base64::Engine;
+        let png = self.library().figure_png(key, dark, highlight, scale)?;
+        Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)))
     }
 
     /// A table template's detail with the cells a row inserts (ADR-0027 §2).
@@ -1117,7 +1148,7 @@ impl Session {
         names.extend(bindings.iter().filter(|(a, b)| a != b).map(|(a, b)| (a.clone(), b.clone())));
         let views: Vec<SourceView> =
             kept.iter().filter(|c| code(&c.kind)).map(|c| SourceView { kind: c.kind.clone(), source: c.source.clone() }).collect();
-        let sources = if names.is_empty() { views.iter().map(|v| v.source.clone()).collect() } else { self.rename_cells(views.clone(), names).await? };
+        let sources = if names.is_empty() { views.iter().map(|v| v.source.clone()).collect() } else { self.rename_cells(views.clone(), names.clone()).await? };
         let renamed: Vec<SourceView> =
             views.iter().zip(&sources).map(|(v, s)| SourceView { kind: v.kind.clone(), source: s.clone() }).collect();
         let clashes = self.paste_clashes(renamed).await?;
@@ -1145,7 +1176,29 @@ impl Session {
         // Prose travels as Markdown (proposals take prose as Markdown). Listed in reverse with
         // the same `after`, the cells land in order.
         let mut sources = sources.into_iter();
-        let mut edits = Vec::with_capacity(kept.len());
+        let mut edits = Vec::with_capacity(kept.len() + 1);
+        // The figure first, as the Templates tab inserts it (ADR-0049 §4): its SVG stored
+        // before the proposal lists it; a table's only once per document.
+        // Drawn with the insert's renames, so its labels are the names the document gets.
+        if t.figure.is_some() && !self.prefs.leave_out_template_figures {
+            let (cell, svg) = crate::library::figure_image_with(&cruncha_templates::parse(&self.library().text(&t.summary.key)?)?, &names)
+                .ok_or("the figure didn't draw")?;
+            let asset = cruncha_templates::Asset::new(&svg, "image/svg+xml").sha256;
+            let shown = t.table.is_some() && self.shows_asset(&asset).await?;
+            if !shown {
+                self.doc()?.store.put_asset(&svg).await.map_err(err)?;
+                edits.push(cruncha_mcp::Edit::Insert {
+                    after: after.clone(),
+                    kind: "prose".into(),
+                    source: cruncha_prose::to_markdown(&cruncha_prose::parse_json(&cell.source)),
+                    description: None,
+                });
+            }
+            if let Some(f) = t.figure.as_mut() {
+                f.cell = cell;
+                f.asset = asset;
+            }
+        }
         for c in kept {
             let source = if code(&c.kind) {
                 sources.next().expect("a source per code cell")
@@ -2336,13 +2389,26 @@ impl Session {
         message: &str,
         edits: Vec<cruncha_mcp::Edit>,
     ) -> Result<ProposalView> {
+        self.propose_with(actor, base_version, message, edits, &[]).await
+    }
+
+    /// [`Session::propose`], the edits allowed to insert the images `figures`: the figure of the
+    /// template an agent inserts (ADR-0049 §4), stored by [`Session::template_edits_with`].
+    pub async fn propose_with(
+        &mut self,
+        actor: &str,
+        base_version: Option<u64>,
+        message: &str,
+        edits: Vec<cruncha_mcp::Edit>,
+        figures: &[String],
+    ) -> Result<ProposalView> {
         let _op = crate::applog::Op::new("agent", format!("proposal from {actor}: {} edit(s)", edits.len()));
         if message.trim().is_empty() {
             return Err("a proposal needs a message saying what it does and why".into());
         }
         let cells = self.cells(None).await?;
         let revs = self.doc()?.store.cell_revs().await.map_err(err)?;
-        let mut changes = proposals::to_changes(edits, &cells, &revs, base_version)?;
+        let mut changes = proposals::to_changes(edits, &cells, &revs, base_version, figures)?;
         self.list_proposed_assets(&mut changes).await?;
         // Names and cycles are checked on the combined document.
         let draft = cruncha_store::Proposal {
@@ -3472,10 +3538,13 @@ mod tests {
         assert!(!sources.iter().any(|s| s.starts_with("V_u =")), "V_u's definition is left out");
         assert!(sources.iter().any(|s| s.contains("f_rv = V / (A_b × n_s)")), "{sources:?}");
         assert!(sources.contains(&"ϕ2 = 0.75"), "{sources:?}");
-        assert!(sources[0].starts_with("## "), "prose as Markdown, in order: {sources:?}");
+        // The figure first, its V_u relabelled V as bound; then the prose, as Markdown, in order.
+        assert!(sources[0].starts_with("![Bolt shear and tension") && sources[0].contains("alt=\"Figure: d\\_b, T\\_u, V\""), "{sources:?}");
+        assert!(sources[1].starts_with("## "), "prose as Markdown, in order: {sources:?}");
 
         let msg = format!("Insert template {} {}: bolt check", t.summary.title, t.summary.version);
-        let p = session.propose("ai:claude", None, &msg, edits).await.unwrap();
+        let figures: Vec<String> = t.figure.iter().map(|f| f.asset.clone()).collect();
+        let p = session.propose_with("ai:claude", None, &msg, edits, &figures).await.unwrap();
         session.accept_proposal(&p.id, false).await.unwrap();
         let cells = session.cells(None).await.unwrap();
         let r = session.results(&At::default()).await.unwrap();
@@ -3483,6 +3552,90 @@ mod tests {
         assert!(r[&f_rv.id].error.is_none(), "{:?}", r[&f_rv.id]);
         assert!(f_rv.reads.contains(&"V".to_string()));
         assert!(session.history().await.unwrap()[0].message.contains("Insert template Bolt shear and tension"));
+    }
+
+    #[tokio::test]
+    async fn a_templates_figure_inserts_first_once_per_table_and_not_when_left_out() {
+        use cruncha_mcp::Edit;
+        let dir = tempfile::tempdir().unwrap();
+        let user = dir.path().join("library");
+        std::fs::create_dir_all(&user).unwrap();
+        let nuts = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates/mechanical/tables/nuts/mechanical.tables.iso.hexNut.cruncha.md")).unwrap();
+        // The table's own figure (last in its front matter) is replaced by the test's.
+        let nuts = match nuts.find("\n# Drawn by") {
+            Some(i) => format!("{}\n+++\n", &nuts[..i]),
+            None => nuts,
+        };
+        let drawn = nuts
+            .replace("cruncha-template = 1", "cruncha-template = 2")
+            .replace("id = \"mechanical.tables.iso.hexNut\"", "id = \"user.nut\"")
+            .replace(
+                "[table]",
+                "[figure]\nshapes = [\n  { poly = [[30, 20], [70, 20], [80, 50], [70, 80], [30, 80], [20, 50]] },\n  \
+                 { dimension = [[20, 90], [80, 90]], label = \"s\" },\n]\n\n[table]",
+            );
+        std::fs::write(user.join("nut.cruncha.md"), drawn).unwrap();
+        let path = dir.path().join("beam.cruncha");
+        let mut session = Session::new(None).with_library(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates")), user);
+        session.create_sample(&path).await.unwrap();
+        let none = BTreeMap::new();
+        let insert = |edits: &[Edit]| -> Vec<String> {
+            edits
+                .iter()
+                .rev()
+                .map(|e| match e {
+                    Edit::Insert { source, .. } => source.clone(),
+                    _ => unreachable!(),
+                })
+                .collect()
+        };
+        let cols = ["s_max".to_owned()];
+        let (t, edits) = session.template_edits("user.nut", &none, &none, None, Some("M8"), Some(&cols), None).await.unwrap();
+        let fig = t.figure.clone().expect("the table's figure");
+        assert_eq!(fig.labels, ["s"]);
+        let sources = insert(&edits);
+        assert_eq!(sources.len(), 3, "the figure, the line, the value: {sources:?}");
+        assert!(sources[0].starts_with(&format!("![Hex nuts, style 1, ISO 4032 (DIN 934)](cruncha-asset:{})", fig.asset)), "{sources:?}");
+        assert!(sources[0].contains("mime=image/svg+xml") && sources[0].contains("width=60%"), "{sources:?}");
+        // Only the template's own figure: any other image is still refused.
+        assert!(session.propose("ai:claude", None, "M8 nut", edits.clone()).await.unwrap_err().contains("can't add or replace images"));
+        let p = session.propose_with("ai:claude", None, "M8 nut", edits, std::slice::from_ref(&fig.asset)).await.unwrap();
+        session.accept_proposal(&p.id, false).await.unwrap();
+        let cells = session.cells(None).await.unwrap();
+        let image = cells.iter().find(|c| c.assets.contains(&fig.asset)).expect("the figure is in the document");
+        assert!(image.source.contains("\"alt\":\"Figure: s\""), "{}", image.source);
+        assert!(session.shows_asset(&fig.asset).await.unwrap());
+        // The stored SVG is the print figure, byte for byte: the document keeps it as drawn.
+        let svg = session.doc().unwrap().store.read_asset(&fig.asset).await.unwrap();
+        assert!(svg.starts_with(b"<svg ") && String::from_utf8_lossy(&svg).contains("#ffffff"));
+
+        // A second row of the same table: its figure is in the document already.
+        let cols = ["m_max".to_owned()];
+        let (_, edits) = session.template_edits("user.nut", &none, &none, None, Some("M10"), Some(&cols), Some("b")).await.unwrap();
+        assert!(!insert(&edits)[0].starts_with("!["), "{:?}", insert(&edits));
+
+        // "Insert the figure" unticked: none, even in a new document.
+        let mut prefs = session.prefs().clone();
+        prefs.leave_out_template_figures = true;
+        session.set_prefs(prefs).unwrap();
+        session.create_sample(&dir.path().join("other.cruncha")).await.unwrap();
+        let (_, edits) = session.template_edits("user.nut", &none, &none, None, Some("M8"), Some(&cols), None).await.unwrap();
+        assert!(insert(&edits).iter().all(|s| !s.starts_with("![")), "{:?}", insert(&edits));
+
+        // The Templates tab's insert stores the figure with the template's own images.
+        let mut prefs = session.prefs().clone();
+        prefs.leave_out_template_figures = false;
+        session.set_prefs(prefs).unwrap();
+        assert_eq!(session.store_template_assets("user:nut.cruncha.md").await.unwrap(), 1);
+        assert!(session.doc().unwrap().store.read_asset(&fig.asset).await.is_ok());
+
+        // Inserted with a suffix or a clash's rename, the figure names what the document defines.
+        let renames: BTreeMap<String, String> = [("s".to_owned(), "s_nut".to_owned())].into();
+        let renamed = session.template_figure_cell("user:nut.cruncha.md", &renames).await.unwrap();
+        assert_ne!(renamed.asset, fig.asset);
+        assert!(renamed.cell.source.contains("\"alt\":\"Figure: s_nut\""), "{}", renamed.cell.source);
+        let svg = String::from_utf8(session.doc().unwrap().store.read_asset(&renamed.asset).await.unwrap()).unwrap();
+        assert!(svg.contains(">s</tspan><tspan") && svg.contains(">nut</tspan>"), "drawn as s with the subscript nut: {svg}");
     }
 
     #[tokio::test]
@@ -3511,10 +3664,12 @@ mod tests {
                 _ => unreachable!(),
             })
             .collect();
-        assert_eq!(sources.len(), 3, "{sources:?}");
-        assert!(sources[0].starts_with("Hex nut, style 1 M8 · "), "{sources:?}");
-        assert_eq!(sources[1..], ["s_max = 13 mm", "m_max = 6.8 mm"]);
-        let p = session.propose("ai:claude", None, "M8 nut", edits).await.unwrap();
+        assert_eq!(sources.len(), 4, "the table's figure, its line, two values: {sources:?}");
+        assert!(sources[0].starts_with("![Hex nuts, style 1"), "{sources:?}");
+        assert!(sources[1].starts_with("Hex nut, style 1 M8 · "), "{sources:?}");
+        assert_eq!(sources[2..], ["s_max = 13 mm", "m_max = 6.8 mm"]);
+        let figures: Vec<String> = t.figure.iter().map(|f| f.asset.clone()).collect();
+        let p = session.propose_with("ai:claude", None, "M8 nut", edits, &figures).await.unwrap();
         session.accept_proposal(&p.id, false).await.unwrap();
         let cells = session.cells(None).await.unwrap();
         let r = session.results(&At::default()).await.unwrap();
@@ -3588,8 +3743,9 @@ mod tests {
         let row = session.template_by_id(springs).unwrap().table.unwrap().rows[0][0].clone();
         let none = BTreeMap::new();
         let insert = |edits: &Vec<Edit>| edits.clone();
-        let (_, first) = session.template_edits(springs, &none, &none, None, Some(&row), None, None).await.unwrap();
-        let p = session.propose("ai:claude", None, "first", insert(&first)).await.unwrap();
+        let figure = |t: &crate::library::TemplateDetail| -> Vec<String> { t.figure.iter().map(|f| f.asset.clone()).collect() };
+        let (t, first) = session.template_edits(springs, &none, &none, None, Some(&row), None, None).await.unwrap();
+        let p = session.propose_with("ai:claude", None, "first", insert(&first), &figure(&t)).await.unwrap();
         session.accept_proposal(&p.id, false).await.unwrap();
         // The same row again clashes on every name (h_0, K_1, t′…): one suffix renames them all.
         assert!(session.template_edits(springs, &none, &none, None, Some(&row), None, None).await.unwrap_err().contains("already defines"));
@@ -3599,8 +3755,8 @@ mod tests {
         assert_eq!(names["h₀"], "h_(0,b2)");
         assert_eq!(names["D_e"], "D_(e,b2)");
         assert_eq!(names["σ_(II,III)"], "σ_(II,III,b2)");
-        let (_, second) = session.template_edits(springs, &none, &names, None, Some(&row), None, None).await.unwrap();
-        let p = session.propose("ai:claude", None, "second", second).await.unwrap();
+        let (t, second) = session.template_edits(springs, &none, &names, None, Some(&row), None, None).await.unwrap();
+        let p = session.propose_with("ai:claude", None, "second", second, &figure(&t)).await.unwrap();
         session.accept_proposal(&p.id, false).await.unwrap();
         let cells = session.cells(None).await.unwrap();
         let r = session.results(&At::default()).await.unwrap();
@@ -3610,8 +3766,8 @@ mod tests {
         }
         assert!(session.suffix_names(&views, "a b").await.unwrap_err().contains("letters and digits"));
         // An agent gives the suffix to propose_template directly.
-        let (_, third) = session.template_edits(springs, &none, &none, None, Some(&row), None, Some("b3")).await.unwrap();
-        let p = session.propose("ai:claude", None, "third", third).await.unwrap();
+        let (t, third) = session.template_edits(springs, &none, &none, None, Some(&row), None, Some("b3")).await.unwrap();
+        let p = session.propose_with("ai:claude", None, "third", third, &figure(&t)).await.unwrap();
         session.accept_proposal(&p.id, false).await.unwrap();
         assert!(session.cells(None).await.unwrap().iter().any(|c| c.defines.contains(&"h_(0,b3)".to_string())));
     }
@@ -3632,11 +3788,13 @@ mod tests {
             }
             session.create(&dir.path().join(format!("t{k}.cruncha"))).await.unwrap();
             let start = Instant::now();
-            let (_, edits) = tokio::time::timeout(Duration::from_secs(20), session.template_edits(id, &none, &none, None, None, None, None))
+            let (t, edits) = tokio::time::timeout(Duration::from_secs(20), session.template_edits(id, &none, &none, None, None, None, None))
                 .await
                 .unwrap_or_else(|_| panic!("{id}: template_edits hung"))
                 .unwrap();
-            let p = session.propose("ai:claude", None, id, edits).await.unwrap();
+            // Its figure goes in first, as the agents' propose_template sends it (ADR-0049 §4).
+            let figures: Vec<String> = t.figure.iter().map(|f| f.asset.clone()).collect();
+            let p = session.propose_with("ai:claude", None, id, edits, &figures).await.unwrap();
             tokio::time::timeout(Duration::from_secs(20), session.accept_proposal(&p.id, false))
                 .await
                 .unwrap_or_else(|_| panic!("{id}: accept hung"))

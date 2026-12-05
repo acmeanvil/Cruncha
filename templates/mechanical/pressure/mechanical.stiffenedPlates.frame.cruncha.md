@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.stiffenedPlates.frame"
 version = "1.0.0"
 title = "Stiffener frame of a rectangular vessel, ASME VIII-1 Appendix 13-8(e)"
@@ -52,6 +52,27 @@ inputs = { P = "40 psi", L = "61.625 in", p = "14 in", t_n = "0.375 in", c = "0 
 expect = { S_m = "2642.7765 psi" }
 tolerance = "2e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.stiffenedPlates sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 224
+shapes = [
+  { box = [[8, 14], [96, 80]] },
+  { line = [[8, 25], [96, 25]], accent = true },
+  { line = [[8, 47], [96, 47]], accent = true },
+  { line = [[8, 69], [96, 69]], accent = true },
+  { line = [[5, 14], [5, 80]], dashed = true },
+  { line = [[99, 14], [99, 80]], dashed = true },
+  { dimension = [[8, 90], [96, 90]], label = "L" },
+  { dimension = [[106, 25], [106, 47]], label = "p" },
+  { box = [[122, 66], [214, 71]] },
+  { box = [[139.01, 66], [196.99, 71]], accent = true },
+  { dimension = [[122, 84], [214, 84]], label = "p" },
+  { dimension = [[139.01, 94], [196.99, 94]], label = "w" },
+  { note = [138, 78], label = "P" },
+  { poly = [[164.88, 66], [171.12, 66], [171.12, 16], [164.88, 16]] },
+  { dimension = [[210, 66], [210, 16]], offset = -6, label = "d" },
+]
 +++
 
 ## Stiffener frame of a rectangular vessel, ASME VIII-1 13-8(e)

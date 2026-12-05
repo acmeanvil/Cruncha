@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.toleranceStack.worstCaseRss"
 version = "1.0.0"
 title = "One-dimensional tolerance stack, worst case and RSS"
@@ -60,6 +60,30 @@ inputs = { L = "[30; 10] mm", s = "[1; -1]", t_u = "[0.1; 0.2] mm", t_l = "[0.1;
 expect = { w_0 = "20 mm", w = "19.9 mm", t_wc = "0.2 mm", "w_(wc,lo)" = "19.7 mm", "w_(wc,hi)" = "20.1 mm", t_rss = "0.1414214 mm", L_m = "[30; 10.1] mm", t = "[0.1; 0.1] mm" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.toleranceStack sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { line = [[8, 4], [8, 96]], dashed = true },
+  { line = [[8, 8], [92, 8]] },
+  { line = [[92, 8], [90, 6]] },
+  { line = [[92, 8], [90, 10]] },
+  { note = [50, 4], text = "1" },
+  { line = [[92, 24], [56, 24]] },
+  { line = [[56, 24], [58, 22]] },
+  { line = [[56, 24], [58, 26]] },
+  { note = [74, 20], text = "2" },
+  { line = [[56, 40], [50.24, 40]] },
+  { line = [[50.24, 40], [52.24, 38]] },
+  { line = [[50.24, 40], [52.24, 42]] },
+  { note = [53.12, 36], text = "3" },
+  { line = [[50.24, 56], [8.24, 56]] },
+  { line = [[8.24, 56], [10.24, 54]] },
+  { line = [[8.24, 56], [10.24, 58]] },
+  { note = [29.24, 52], text = "4" },
+  { line = [[8, 72], [8.24, 72]], accent = true },
+  { note = [8.12, 68], text = "result", accent = true },
+]
 +++
 
 ## One-dimensional tolerance stack

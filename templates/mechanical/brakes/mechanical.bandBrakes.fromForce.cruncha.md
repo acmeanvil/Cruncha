@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.bandBrakes.fromForce"
 version = "1.0.0"
 title = "Band brake, simple or differential, from the lever force"
@@ -44,6 +44,29 @@ inputs = { r = "500 mm", w = "30 mm", "φ" = "235°", f = "0.45", a = "1 m", c =
 expect = { p_max = "253.29761 kPa" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.bandBrakes sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [70, 40], radius = 26, fill = false },
+  { poly = [[44, 40], [44.22, 36.61], [44.89, 33.27], [45.98, 30.05], [47.48, 27], [49.37, 24.17], [51.62, 21.61], [54.17, 19.37], [57, 17.48], [60.05, 15.98], [63.27, 14.89], [66.61, 14.22], [70, 14], [73.4, 14.22], [76.73, 14.89], [79.95, 15.98], [83, 17.48], [85.83, 19.37], [88.39, 21.62], [90.63, 24.17], [92.52, 27], [94.02, 30.05], [95.11, 33.27], [95.78, 36.61], [96, 40], [99, 40], [98.75, 36.22], [98.01, 32.5], [96.79, 28.9], [95.12, 25.5], [93.01, 22.35], [90.51, 19.5], [87.66, 16.99], [84.5, 14.89], [81.1, 13.21], [77.51, 11.99], [73.79, 11.25], [70, 11], [66.22, 11.25], [62.5, 11.99], [58.9, 13.21], [55.5, 14.88], [52.35, 16.99], [49.49, 19.49], [46.99, 22.35], [44.89, 25.5], [43.21, 28.9], [41.99, 32.49], [41.25, 36.21], [41, 40]], accent = true },
+  { line = [[42.5, 40], [42.5, 85]] },
+  { line = [[97.5, 40], [97.5, 88]] },
+  { box = [[90, 88], [102, 94]] },
+  { line = [[30, 85], [135, 85]] },
+  { marker = [50, 85], text = "pivot" },
+  { line = [[135, 70], [135, 84]], accent = true },
+  { line = [[135, 84], [132, 79]], accent = true },
+  { line = [[135, 84], [138, 79]], accent = true },
+  { note = [130, 66], label = "F" },
+  { note = [30, 60], label = "P_2" },
+  { note = [105, 60], label = "P_1" },
+  { dimension = [[42.5, 85], [50, 85]], offset = -6, label = "a" },
+  { dimension = [[50, 85], [135, 85]], offset = -14, label = "c" },
+  { dimension = [[70, 40], [70, 14]], label = "r" },
+  { note = [70, 6], text = "wrap φ" },
+]
 +++
 
 ## Band brake from the lever force

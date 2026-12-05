@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.extensionSprings.fatigue"
 version = "1.0.0"
 title = "Helical extension spring with hook ends in fatigue (Shigley, Gerber-Zimmerli)"
@@ -39,6 +39,31 @@ inputs = { d = "0.035 in", OD = "0.248 in", r_1 = "0.106 in", r_2 = "0.089 in", 
 expect = { "n_(f,A)" = "1.08" }
 tolerance = "0.5%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.extensionSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[22, 70], [28.86, 30]] },
+  { line = [[28.86, 30], [35.71, 70]] },
+  { line = [[35.71, 70], [42.57, 30]] },
+  { line = [[42.57, 30], [49.43, 70]] },
+  { line = [[49.43, 70], [56.29, 30]] },
+  { line = [[56.29, 30], [63.14, 70]] },
+  { line = [[63.14, 70], [70, 30]] },
+  { line = [[70, 30], [76.86, 70]] },
+  { line = [[76.86, 70], [83.71, 30]] },
+  { line = [[83.71, 30], [90.57, 70]] },
+  { line = [[90.57, 70], [97.43, 30]] },
+  { line = [[97.43, 30], [104.29, 70]] },
+  { line = [[104.29, 70], [111.14, 30]] },
+  { line = [[111.14, 30], [118, 70]] },
+  { disc = [13, 50], radius = 9, fill = false },
+  { disc = [127, 50], radius = 9, fill = false },
+  { dimension = [[22, 86], [118, 86]], text = "L0 (inside the loops)" },
+  { dimension = [[124, 30], [124, 70]], offset = 6, label = "OD" },
+  { note = [25.43, 22], label = "d" },
+]
 +++
 
 ## Helical extension spring with hook ends in fatigue

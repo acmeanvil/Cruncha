@@ -4,19 +4,30 @@
      value for, then the template's own cells. Double-click a row to insert it at once. -->
 <script lang="ts">
   import type { TableView } from "./api";
-  import { filterRows } from "./templateRef";
+  import { filterRows, sameName } from "./templateRef";
 
   let {
     table,
     editable,
     busy,
     oninsert,
+    labels = [],
+    lit = null,
+    onhover = () => {},
   }: {
     table: TableView;
     editable: boolean;
     busy: boolean;
     oninsert: (row: string, columns: string[] | undefined) => Promise<void> | void;
+    /** The names the table's figure labels (ADR-0049): its columns' symbols or names. */
+    labels?: string[];
+    /** The name marked in the figure. */
+    lit?: string | null;
+    onhover?: (name: string | null) => void;
   } = $props();
+
+  /** The figure's label for a column, if it draws one. */
+  const drawn = (c: TableView["columns"][number]) => labels.find((l) => sameName(l, c.symbol) || sameName(l, c.var)) ?? null;
 
   let query = $state("");
   let picked = $state<string | null>(null);
@@ -57,7 +68,9 @@
         <tr>
           <th class="size">{table.rowLabel}</th>
           {#each table.columns as c (c.var)}
-            <th class:off={off.has(c.var)} title="{c.description}{unitOf(c) ? ` (${unitOf(c)})` : ''}: inserts as {c.var}">
+            {@const label = drawn(c)}
+            <th class:off={off.has(c.var)} class:lit={!!label && !!lit && sameName(label, lit)} title="{c.description}{unitOf(c) ? ` (${unitOf(c)})` : ''}: inserts as {c.var}"
+              onmouseenter={() => label && onhover(label)} onmouseleave={() => label && onhover(null)}>
               <label>
                 <input type="checkbox" checked={!off.has(c.var)} onchange={() => toggle(c.var)} />
                 <span>{c.heading}</span>
@@ -117,6 +130,7 @@
   th.size { z-index: 2; background: var(--sunken); }
   td.text { text-align: left; white-space: normal; min-width: 12em; font-family: inherit; }
   .off { color: var(--muted); opacity: 0.55; }
+  th.lit { background: color-mix(in srgb, var(--accent) 22%, var(--sunken)); color: var(--accent); }
   tbody tr { cursor: pointer; }
   tbody tr:hover td { background: var(--sunken); }
   tr.picked td { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }

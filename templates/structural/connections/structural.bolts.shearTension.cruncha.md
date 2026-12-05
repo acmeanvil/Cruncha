@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.bolts.shearTension"
 version = "1.1.0"
 title = "Bolt shear and tension, AISC 360 (LRFD or ASD)"
@@ -76,6 +76,30 @@ inputs = { LRFD = "1", d_b = "0.75 in", n_s = "1", F_nv = "54 ksi", F_nt = "90 k
 expect = { "R_(a,ntc)" = "24.04 kips" }
 tolerance = "0.05%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bolted joint; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { poly = [[30, 20], [52, 20], [52, 80], [30, 80]] },
+  { poly = [[52, 20], [74, 20], [74, 80], [52, 80]] },
+  { line = [[30, 41], [74, 41]], dashed = true },
+  { line = [[30, 59], [74, 59]], dashed = true },
+  { poly = [[18, 34], [30, 34], [30, 66], [18, 66]] },
+  { poly = [[74, 34], [86, 34], [86, 66], [74, 66]] },
+  { poly = [[30, 43], [98, 43], [98, 57], [30, 57]], fill = false, dashed = true },
+  { line = [[78, 43], [80, 57]] },
+  { line = [[82, 43], [84, 57]] },
+  { line = [[86, 43], [88, 57]] },
+  { line = [[90, 43], [92, 57]] },
+  { line = [[94, 43], [96, 57]] },
+  { line = [[10, 50], [104, 50]], dashed = true },
+  { dimension = [[98, 43], [98, 57]], label = "d_b", offset = 6 },
+  { arrow = [[2, 50], [-14, 50]], label = "T_u" },
+  { arrow = [[110, 50], [126, 50]] },
+  { arrow = [[41, 98], [41, 84]], label = "V_u" },
+  { arrow = [[63, 2], [63, 16]] },
+]
 +++
 
 ## Bolt shear and tension (AISC 360)

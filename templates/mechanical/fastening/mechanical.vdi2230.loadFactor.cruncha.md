@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.vdi2230.loadFactor"
 version = "1.0.0"
 title = "Bolted joint resilience and load factor, VDI 2230 (R3, R4)"
@@ -63,6 +63,22 @@ inputs = { d = "16 mm", P = "2 mm", E_S = "205 GPa", l_K = "60 mm", l_1 = "65 mm
 expect = { D_AGr = "58.4 mm" }
 tolerance = "0.2%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.vdi2230 sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[15, 30], [105, 56]] },
+  { box = [[15, 56], [105, 82]], accent = true },
+  { box = [[46, 18], [74, 30]], accent = true },
+  { box = [[53, 30], [67, 70]], accent = true },
+  { line = [[46, 30], [30, 56]], dashed = true },
+  { line = [[74, 30], [90, 56]], dashed = true },
+  { dimension = [[108, 30], [108, 82]], offset = -4, label = "l_K" },
+  { dimension = [[46, 12], [74, 12]], label = "d_W" },
+  { dimension = [[15, 96], [105, 96]], label = "D_A" },
+  { note = [30, 22], text = "FM" },
+]
 +++
 
 ## Bolted joint resilience and load factor (VDI 2230, R3 and R4)

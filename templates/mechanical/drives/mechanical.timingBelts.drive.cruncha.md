@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.timingBelts.drive"
 version = "1.0.0"
 title = "Timing belt drive: geometry and power rating (trapezoidal tooth)"
@@ -52,6 +52,52 @@ inputs = { p = "0.2 in", N_1 = "10", N_2 = "30", N_min = "10", C = "6 in", n = "
 expect = { N_m = "4", H_a = "0.17445059 hp" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.timingBelts sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [32, 48], radius = 14, fill = false },
+  { disc = [108, 48], radius = 26, fill = false },
+  { disc = [32, 48], radius = 2.5 },
+  { disc = [108, 48], radius = 2.5 },
+  { line = [[29.79, 61.82], [103.89, 73.67]], accent = true },
+  { line = [[29.79, 34.18], [103.89, 22.33]] },
+  { disc = [46, 48], radius = 1.4, accent = true },
+  { disc = [43.33, 56.23], radius = 1.4, accent = true },
+  { disc = [36.33, 61.31], radius = 1.4, accent = true },
+  { disc = [27.67, 61.31], radius = 1.4, accent = true },
+  { disc = [20.67, 56.23], radius = 1.4, accent = true },
+  { disc = [18, 48], radius = 1.4, accent = true },
+  { disc = [20.67, 39.77], radius = 1.4, accent = true },
+  { disc = [27.67, 34.69], radius = 1.4, accent = true },
+  { disc = [36.33, 34.69], radius = 1.4, accent = true },
+  { disc = [43.33, 39.77], radius = 1.4, accent = true },
+  { disc = [134, 48], radius = 1.4, accent = true },
+  { disc = [132.43, 56.89], radius = 1.4, accent = true },
+  { disc = [127.92, 64.71], radius = 1.4, accent = true },
+  { disc = [121, 70.52], radius = 1.4, accent = true },
+  { disc = [112.51, 73.61], radius = 1.4, accent = true },
+  { disc = [103.49, 73.61], radius = 1.4, accent = true },
+  { disc = [95, 70.52], radius = 1.4, accent = true },
+  { disc = [88.08, 64.71], radius = 1.4, accent = true },
+  { disc = [83.57, 56.89], radius = 1.4, accent = true },
+  { disc = [82, 48], radius = 1.4, accent = true },
+  { disc = [83.57, 39.11], radius = 1.4, accent = true },
+  { disc = [88.08, 31.29], radius = 1.4, accent = true },
+  { disc = [95, 25.48], radius = 1.4, accent = true },
+  { disc = [103.49, 22.39], radius = 1.4, accent = true },
+  { disc = [112.51, 22.39], radius = 1.4, accent = true },
+  { disc = [121, 25.48], radius = 1.4, accent = true },
+  { disc = [127.92, 31.29], radius = 1.4, accent = true },
+  { disc = [132.43, 39.11], radius = 1.4, accent = true },
+  { dimension = [[32, 62], [32, 34]], label = "d" },
+  { dimension = [[140, 74], [140, 22]], label = "D" },
+  { dimension = [[32, 92], [108, 92]], label = "C" },
+  { note = [70, 12], text = "F2 (slack)" },
+  { note = [70, 84], text = "F1 (tight)", accent = true },
+  { note = [14, 20], label = "n" },
+]
 +++
 
 ## Timing belt drive

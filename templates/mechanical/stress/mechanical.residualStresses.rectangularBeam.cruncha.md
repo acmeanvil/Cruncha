@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.residualStresses.rectangularBeam"
 version = "1.0.0"
 title = "Residual stresses: rectangular beam bent past yield"
@@ -47,6 +47,20 @@ inputs = { b = "25 mm", h = "50 mm", S_y = "300 MPa", E = "200 GPa", M = "4125 N
 expect = { "M_rev" = "2125 N·m" }
 tolerance = "0.01%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.residualStresses sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[40, 10], [80, 90]] },
+  { box = [[40, 10], [80, 26]], accent = true },
+  { box = [[40, 74], [80, 90]], accent = true },
+  { line = [[30, 50], [90, 50]], dashed = true },
+  { dimension = [[40, 90], [80, 90]], offset = -8, label = "b" },
+  { dimension = [[80, 90], [80, 10]], offset = -10, label = "h" },
+  { dimension = [[40, 10], [40, 26]], offset = 8, text = "a" },
+  { note = [60, 18], text = "yielded" },
+]
 +++
 
 ## Residual stresses: rectangular beam bent past yield

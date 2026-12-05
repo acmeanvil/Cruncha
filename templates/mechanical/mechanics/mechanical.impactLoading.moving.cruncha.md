@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.impactLoading.moving"
 version = "1.0.0"
 title = "Moving weight striking an elastic structure (energy method)"
@@ -29,6 +29,19 @@ source = "Lacewing Lab impact_loading_test (Eq. 7.5, σ = √(2UE/V)). By hand: 
 inputs = { W = "50 N", v = "3 m/s", k = "20000 kN/m" }
 expect = { U = "22.943615 J", F_e = "30294.300 N", "δ" = "1.5147150 mm" }
 tolerance = "1e-7"
+
+# Carried from Lacewing Lab's mechanical.impactLoading sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[38, 8], [62, 24]], accent = true },
+  { note = [50, 16], label = "W" },
+  { line = [[70, 24], [70, 50]], dashed = true },
+  { note = [80, 37], text = "h" },
+  { box = [[10, 54], [90, 60]] },
+  { note = [50, 70], text = "L, E, I" },
+  { line = [[14, 60], [14, 90]] },
+  { line = [[86, 60], [86, 90]] },
+]
 +++
 
 ## Moving weight striking an elastic structure

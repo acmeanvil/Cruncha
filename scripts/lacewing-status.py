@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Regenerate the conversion status table in docs/research/02-lacewing-lab-inventory.md
 (ADR-0014 item 7): every Lacewing Lab calculator in the inventory, by section, with the
-built-in templates whose `from` names it.
+built-in templates whose `from` names it, and how many of those have a figure (ADR-0049).
 
     python3 scripts/lacewing-status.py          # rewrite the table
     python3 scripts/lacewing-status.py --check  # fail if the table is out of date
@@ -40,44 +40,51 @@ def calculators(text):
 
 
 def templates():
-    """Calculator id -> the built-in template ids converted from it."""
-    by = defaultdict(list)
+    """Calculator id -> the built-in template ids converted from it; and the ids with a figure."""
+    by, drawn = defaultdict(list), set()
     for p in sorted(TEMPLATES.rglob("*.cruncha.md")):
         s = p.read_text()
         tid = re.search(r'^id = "([^"]+)"', s, re.M)
         src = re.search(r'^from = "lacewing:([^"]+)"', s, re.M)
         if tid and src:
             by[src.group(1)].append(tid.group(1))
-    return by
+            if re.search(r"^\[figure\]$", s.split("+++")[1], re.M):
+                drawn.add(tid.group(1))
+    return by, drawn
 
 
 def table(text):
     calcs = calculators(text)
-    by = templates()
+    by, drawn = templates()
     known = {c for _, c in calcs}
     lines = [BEGIN, ""]
     unknown = sorted(set(by) - known)
     if unknown:
         sys.exit(f"templates name calculators the inventory doesn't list: {', '.join(unknown)}")
-    counts = defaultdict(lambda: [0, 0])
+    counts = defaultdict(lambda: [0, 0, 0, 0])
     for section, cid in calcs:
+        ts = by.get(cid, [])
         counts[section][0] += 1
-        counts[section][1] += bool(by.get(cid))
+        counts[section][1] += bool(ts)
+        counts[section][2] += len(ts)
+        counts[section][3] += sum(t in drawn for t in ts)
     done = sum(c[1] for c in counts.values())
+    total = sum(len(v) for v in by.values())
     lines.append(f"{done} of {len(calcs)} calculators have at least one template "
-                 f"({sum(len(v) for v in by.values())} templates).")
+                 f"({total} templates; {sum(c[3] for c in counts.values())} of them with a figure, ADR-0049).")
     lines.append("")
-    lines.append("| Section | Calculators | With templates |")
-    lines.append("|---|---|---|")
-    for section, (n, k) in counts.items():
-        lines.append(f"| {section} | {n} | {k} |")
+    lines.append("| Section | Calculators | With templates | Templates | With figures |")
+    lines.append("|---|---|---|---|---|")
+    for section, (n, k, t, f) in counts.items():
+        lines.append(f"| {section} | {n} | {k} | {t} | {f} |")
     lines.append("")
-    lines.append("| Section | Calculator | Status | Templates |")
-    lines.append("|---|---|---|---|")
+    lines.append("| Section | Calculator | Status | Templates | Figures |")
+    lines.append("|---|---|---|---|---|")
     for section, cid in calcs:
         ts = by.get(cid, [])
         status = "Templates" if ts else ("Reference page, not converted: owner's decision" if cid in NOT_TEMPLATES else "Not started")
-        lines.append(f"| {section} | `{cid}` | {status} | {', '.join(f'`{t}`' for t in ts)} |")
+        figs = f"{sum(t in drawn for t in ts)} of {len(ts)}" if ts else ""
+        lines.append(f"| {section} | `{cid}` | {status} | {', '.join(f'`{t}`' for t in ts)} | {figs} |")
     lines.append("")
     lines.append(END)
     return "\n".join(lines)

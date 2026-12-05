@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.grooveWelds.flare"
 version = "1.0.0"
 title = "Flare groove weld strength, AISC 360 J2 (LRFD or ASD)"
@@ -60,6 +60,22 @@ inputs = { LRFD = "1", R = "0.25 in", k_f = "0.75", bevel = "0", n_f = "1", u = 
 expect = { E = "0.1875 in" }
 tolerance = "1e-9"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (groove weld; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { box = [[10, 55], [100, 70]] },
+  { disc = [55, 34], radius = 20 },
+  { poly = [[35, 55], [42, 55], [37, 45]], accent = true },
+  { poly = [[75, 55], [68, 55], [73, 45]], accent = true },
+  { line = [[69, 20], [86, 14]] },
+  { note = [90, 14], label = "R" },
+  { line = [[38, 52], [20, 44]] },
+  { note = [16, 44], label = "u" },
+  { arrow = [[14, 85], [-4, 85]], label = "P_r" },
+  { arrow = [[96, 85], [114, 85]] },
+]
 +++
 
 ## Flare groove weld strength (AISC 360 J2)

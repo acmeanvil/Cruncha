@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.weldCapacity.filletFatigue"
 version = "1.0.0"
 title = "Fatigue of a fillet weld, Shigley's stress-concentration method"
@@ -44,6 +44,22 @@ inputs = { w = "0.375 in", L = "4 in", K_fs = "2", F_a = "1000 lbf", F_m = "1000
 expect = { A = "1.06066017 in²", "τ_a" = "1885.61808 psi", "S_e′" = "29 kpsi", k_a = "0.70204030", S_se = "12.0119095 kpsi", S_su = "38.86 kpsi", n_Gerber = "5.85593429", n_Goodman = "4.86612291", L_req = "5.46454 in" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (fillet weld; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { poly = [[10, 60], [100, 60], [100, 74], [10, 74]] },
+  { poly = [[46, 14], [56, 14], [56, 60], [46, 60]] },
+  { poly = [[46, 60], [34, 60], [46, 48]], accent = true },
+  { poly = [[56, 60], [68, 60], [56, 48]], accent = true },
+  { dimension = [[56, 60], [68, 60]], label = "w", offset = -20 },
+  { line = [[56, 60], [62, 54]] },
+  { note = [82, 48], text = "throat" },
+  { line = [[62, 54], [74, 48]] },
+  { arrow = [[51, 12], [51, -6]], label = "F_a" },
+  { note = [25, 88], text = "weld length L along the joint" },
+]
 +++
 
 ## Fatigue of a fillet weld (Shigley Sec. 9-7)

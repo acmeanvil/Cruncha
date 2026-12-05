@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.criticalSpeeds.shaft"
 version = "1.0.0"
 title = "Critical speeds of a shaft carrying disks (Holzer)"
@@ -71,6 +71,19 @@ inputs = { L = "31 in", d = "1 in", E = "30000000 psi", "ρ" = "0 kg/m³", x = "
 expect = { "ω_c1" = "124.8 rad/s" }
 tolerance = "0.2%"
 checks = "pass"
+
+# Carried from Lacewing Lab's dynamics.criticalSpeeds sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[10, 50], [110, 50]] },
+  { disc = [10, 56], radius = 4, fill = false },
+  { disc = [110, 56], radius = 4, fill = false },
+  { box = [[44, 32], [52, 68]], accent = true },
+  { box = [[78, 38], [84, 62]], accent = true },
+  { dimension = [[10, 82], [110, 82]], label = "L" },
+  { dimension = [[10, 22], [48, 22]], text = "x1" },
+]
 +++
 
 ## Critical speeds of a shaft carrying disks

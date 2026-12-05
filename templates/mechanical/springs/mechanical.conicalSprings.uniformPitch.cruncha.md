@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.conicalSprings.uniformPitch"
 version = "1.0.0"
 title = "Conical compression spring, uniform pitch (Shigley)"
@@ -50,6 +50,18 @@ inputs = { d = "1.5 mm", D_1 = "10 mm", D_2 = "20 mm", N_a = "6", G = "79.3 GPa"
 expect = { "τ" = "1658.928 MPa", n = "0.3616794" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.conicalSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[40, 20], [100, 20]] },
+  { line = [[30, 40], [110, 40]] },
+  { line = [[20, 60], [120, 60]] },
+  { line = [[10, 80], [130, 80]] },
+  { dimension = [[40, 10], [100, 10]], label = "D_1" },
+  { dimension = [[10, 92], [130, 92]], label = "D_2" },
+]
 +++
 
 ## Conical compression spring

@@ -146,10 +146,25 @@ def write(path, head, columns, rows, row_notes, notes, unit, row_label, part, so
     if row_notes:
         lines += ["", "[table.row_notes]"]
         lines += [f"{s(k)} = {s(v)}" for k, v in row_notes.items()]
+    # A figure (ADR-0049) written by gen-template-figures.py or by hand is kept: it is last in
+    # the front matter, and makes the file format 2.
+    figure = existing_figure(path)
+    if figure:
+        lines[2] = "cruncha-template = 2"
+        lines += ["", figure]
     lines.append("+++")
     text = "\n".join(lines) + "\n" + (("\n" + body.strip() + "\n") if body.strip() else "")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
+
+
+def existing_figure(path):
+    """The `[figure]` section of the file at `path` as it is (comment line included), if any."""
+    if not path.exists():
+        return None
+    front = path.read_text().split("+++")[1]
+    m = re.search(r"(?m)^(# .*\n)?\[figure\]\n(?:(?!\[).*\n?)*", front)
+    return m.group(0).rstrip() if m else None
 
 
 def standard_tables(dump):

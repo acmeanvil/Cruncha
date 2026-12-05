@@ -266,6 +266,9 @@ pub(crate) fn validate_table(t: &Template, table: &Table) -> Vec<String> {
             let cells = table_cells(t, size, None).expect("a listed size");
             let mut manifest = t.manifest.clone();
             manifest.table = None;
+            // The figure is checked once, against the columns, by the caller.
+            manifest.figure = None;
+            manifest.format = manifest.needed_format();
             for p in crate::validate(&Template { manifest, cells }) {
                 problems.push(format!("row {size:?}: {p}"));
             }

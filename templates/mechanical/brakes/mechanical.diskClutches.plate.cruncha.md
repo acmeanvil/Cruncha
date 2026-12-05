@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.diskClutches.plate"
 version = "1.0.0"
 title = "Plate (disk) clutch or brake, uniform wear or uniform pressure"
@@ -68,6 +68,18 @@ inputs = { model = "2", r_o = "100 mm", r_i = "60 mm", f = "0.3", p_a = "1 MPa",
 expect = { r_e = "81.666667 mm", F_max = "20106.193 N", T_cap = "492.60172 N·m", p_F = "1.4920775 MPa", T_1 = "492.601728 N·m" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.diskClutches sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [70, 50], radius = 40 },
+  { disc = [70, 50], radius = 23.2, fill = false },
+  { disc = [70, 50], radius = 13.92, fill = false, accent = true },
+  { dimension = [[70, 50], [110, 50]], label = "r_o" },
+  { dimension = [[70, 50], [53.6, 33.6]], label = "r_i" },
+  { note = [70, 96], text = "friction face" },
+]
 +++
 
 ## Plate clutch or brake

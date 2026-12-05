@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.curvedBeams.rectangle"
 version = "1.0.0"
 title = "Curved beam in bending: rectangular section"
@@ -34,6 +34,20 @@ source = "Juvinall 5th ed., Sample Problem 4.1: e = 0.089761h, σi = 9.141M/(bh�
 inputs = { b = "20 mm", h = "50 mm", r_i = "25 mm", M = "1 kN·m", F = "0 N" }
 expect = { e = "4.48805 mm", "σ_i" = "182.82 MPa", "σ_o" = "-87.60 MPa", K_i = "1.5235", K_o = "0.7300" }
 tolerance = "0.05%"
+
+# Carried from Lacewing Lab's mechanical.curvedBeams sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[18, 50], [133, 50]], dashed = true },
+  { marker = [18, 50], text = "O" },
+  { poly = [[53, 56.56], [53, 43.44], [123, 43.44], [123, 56.56]] },
+  { line = [[81.72, 39.44], [81.72, 60.56]], accent = true },
+  { note = [81.72, 66.56], label = "r_n" },
+  { note = [88, 44], label = "r_c" },
+  { dimension = [[18, 66.56], [53, 66.56]], label = "r_i" },
+  { dimension = [[53, 33.44], [123, 33.44]], label = "h" },
+]
 +++
 
 ## Curved beam in bending: rectangular section

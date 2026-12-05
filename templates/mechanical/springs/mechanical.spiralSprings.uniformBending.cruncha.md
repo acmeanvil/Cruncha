@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.spiralSprings.uniformBending"
 version = "1.0.0"
 title = "Flat spiral spring, coils free (strip in uniform bending)"
@@ -49,6 +49,16 @@ inputs = { b = "0.25 in", t = "0.020 in", L = "50 in", E = "29 Mpsi", M = "1 lbf
 expect = { I = "1.6666667e-7 in^4", k = "0.096666667 lbf·in/rad", "θ" = "10.344828 rad", "N_θ" = "1.6464304", "σ" = "60000 psi", U = "5.1724138 lbf·in" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.spiralSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { disc = [50, 50], radius = 10, fill = false },
+  { disc = [50, 50], radius = 19, fill = false },
+  { disc = [50, 50], radius = 28, fill = false },
+  { disc = [50, 50], radius = 37, fill = false },
+  { note = [50, 50], label = "M", accent = true },
+]
 +++
 
 ## Flat spiral spring

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.couplings.hookeJoint"
 version = "1.0.0"
 title = "Hooke's (Cardan) universal joint: speed ratio, fluctuation, output angle and torque"
@@ -49,6 +49,18 @@ inputs = { u = "30°", "ω_1" = "1000 rpm", a = "200°", T_1 = "50 N·m", u_max 
 expect = { "r_ω" = "1.1113655", "θ_2" = "202.79588°", "e_θ" = "2.79588°" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.couplings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[6, 50], [70, 50]] },
+  { line = [[70, 50], [134, 20]] },
+  { disc = [70, 50], radius = 6, accent = true },
+  { note = [96, 54], label = "u" },
+  { note = [14, 40], label = "ω_1" },
+  { note = [118, 14], label = "ω_2" },
+]
 +++
 
 ## Hooke's (Cardan) universal joint

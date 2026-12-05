@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.drumBrakes.longShoe"
 version = "1.0.0"
 title = "Drum brake, long shoes hinged on a pin, internal or external (Shigley)"
@@ -52,6 +52,26 @@ inputs = { kind = "1", r = "150 mm", a = "122.7 mm", c = "212 mm", "θ_1" = "0°
 expect = { M_N = "787.62890 N·m" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.drumBrakes sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [60, 62], radius = 30, fill = false },
+  { box = [[52, 24], [68, 32]], accent = true },
+  { line = [[12, 18], [130, 18]] },
+  { line = [[60, 18], [60, 24]] },
+  { marker = [12, 18], label = "A" },
+  { line = [[130, 4], [130, 17]], accent = true },
+  { line = [[130, 17], [127, 12]], accent = true },
+  { line = [[130, 17], [133, 12]], accent = true },
+  { note = [136, 6], label = "F" },
+  { dimension = [[12, 18], [60, 18]], offset = 6, label = "b" },
+  { dimension = [[12, 18], [130, 18]], offset = 14, label = "c" },
+  { dimension = [[6, 18], [6, 32]], label = "a" },
+  { line = [[6, 32], [52, 32]], dashed = true },
+  { dimension = [[60, 62], [90, 62]], label = "r" },
+]
 +++
 
 ## Drum brake, long shoes hinged on a pin

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.compressionSprings.static"
 version = "1.0.0"
 title = "Helical compression spring, static design (Shigley)"
@@ -46,6 +46,29 @@ inputs = { d = "0.105 in", OD = "0.9 in", N_a = "8", ends = "4", L_0 = "2.0 in",
 expect = { S_ut = "278.69143 kpsi", C = "7.5714286", K_B = "1.1832461", k = "44.413367 lbf/in", y = "0.45031487 in", L_s = "1.05 in", F_s = "42.192699 lbf", "τ_s" = "87.307535 kpsi", n_s = "1.4364298", "ξ" = "1.1096350", "τ" = "41.385139 kpsi", n = "3.0303424", p = "0.22375 in", "L_(0,cr)" = "4.0092924 in", m_a = "0.049135322 lb", f_n = "295.37479 Hz" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.compressionSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[12, 70], [20.29, 30]] },
+  { line = [[20.29, 30], [28.57, 70]] },
+  { line = [[28.57, 70], [36.86, 30]] },
+  { line = [[36.86, 30], [45.14, 70]] },
+  { line = [[45.14, 70], [53.43, 30]] },
+  { line = [[53.43, 30], [61.71, 70]] },
+  { line = [[61.71, 70], [70, 30]] },
+  { line = [[70, 30], [78.29, 70]] },
+  { line = [[78.29, 70], [86.57, 30]] },
+  { line = [[86.57, 30], [94.86, 70]] },
+  { line = [[94.86, 70], [103.14, 30]] },
+  { line = [[103.14, 30], [111.43, 70]] },
+  { line = [[111.43, 70], [119.71, 30]] },
+  { line = [[119.71, 30], [128, 70]] },
+  { dimension = [[12, 86], [128, 86]], label = "L_0" },
+  { dimension = [[134, 30], [134, 70]], offset = 6, label = "OD" },
+  { note = [16.14, 22], label = "d" },
+]
 +++
 
 ## Helical compression spring, static design

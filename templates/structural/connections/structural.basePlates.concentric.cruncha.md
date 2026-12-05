@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.basePlates.concentric"
 version = "1.0.0"
 title = "Column base plate, concentric axial load, AISC 360 J8 and Manual Part 14 (LRFD or ASD)"
@@ -65,6 +65,18 @@ inputs = { LRFD = "1", P_r = "728 kips", B = "14 in", N = "17 in", d = "11.1 in"
 expect = { t_min = "1.4025 in" }
 tolerance = "0.05%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (base plate; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { box = [[20, 10], [90, 90]] },
+  { poly = [[38, 27], [72, 27], [72, 32], [57, 32], [57, 68], [72, 68], [72, 73], [38, 73], [38, 68], [53, 68], [53, 32], [38, 32]], accent = true },
+  { dimension = [[90, 10], [90, 90]], label = "N", offset = 8 },
+  { dimension = [[20, 10], [90, 10]], label = "B", offset = 6 },
+  { dimension = [[38, 73], [38, 27]], label = "d", offset = 6 },
+  { dimension = [[38, 73], [72, 73]], label = "b_f", offset = -6 },
+]
 +++
 
 ## Column base plate under concentric compression

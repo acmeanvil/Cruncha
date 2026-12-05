@@ -2016,6 +2016,8 @@ dependencies = [
  "cruncha-kernel-py",
  "cruncha-lang",
  "cruncha-prose",
+ "cruncha-units",
+ "resvg",
  "serde",
  "serde_json",
  "sha2 0.10.9",

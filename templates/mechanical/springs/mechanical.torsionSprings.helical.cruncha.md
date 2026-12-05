@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.torsionSprings.helical"
 version = "1.0.0"
 title = "Helical torsion spring (Shigley)"
@@ -51,6 +51,28 @@ inputs = { d = "0.072 in", OD = "0.59375 in", N_b = "4.25", l_1 = "1 in", l_2 = 
 expect = { "σ_a" = "91.29 kpsi" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.torsionSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[12, 70], [23.6, 30]] },
+  { line = [[23.6, 30], [35.2, 70]] },
+  { line = [[35.2, 70], [46.8, 30]] },
+  { line = [[46.8, 30], [58.4, 70]] },
+  { line = [[58.4, 70], [70, 30]] },
+  { line = [[70, 30], [81.6, 70]] },
+  { line = [[81.6, 70], [93.2, 30]] },
+  { line = [[93.2, 30], [104.8, 70]] },
+  { line = [[104.8, 70], [116.4, 30]] },
+  { line = [[116.4, 30], [128, 70]] },
+  { line = [[12, 70], [4, 92]] },
+  { line = [[128, 70], [136, 8]] },
+  { note = [4, 94], text = "M", accent = true },
+  { dimension = [[12, 86], [128, 86]], text = "body" },
+  { dimension = [[134, 30], [134, 70]], offset = 6, label = "OD" },
+  { note = [17.8, 22], label = "d" },
+]
 +++
 
 ## Helical torsion spring

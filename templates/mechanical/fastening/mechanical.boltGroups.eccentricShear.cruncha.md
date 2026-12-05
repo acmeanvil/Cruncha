@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boltGroups.eccentricShear"
 version = "1.0.0"
 title = "Bolt group under eccentric shear (Shigley)"
@@ -60,6 +60,29 @@ inputs = { x_b = "[-75; 75; -75; 75] mm", y_b = "[60; 60; -60; -60] mm", d_b = "
 expect = { "τ_max" = "104.3090 MPa" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bolt group; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [30, 30], radius = 4 },
+  { disc = [30, 60], radius = 4 },
+  { disc = [55, 30], radius = 4 },
+  { disc = [55, 60], radius = 4 },
+  { disc = [80, 30], radius = 4 },
+  { disc = [80, 60], radius = 4 },
+  { line = [[18, 45], [96, 45]], dashed = true },
+  { line = [[55, 18], [55, 76]], dashed = true },
+  { marker = [55, 45], text = "centroid" },
+  { line = [[84, 30], [94, 22]] },
+  { note = [98, 22], label = "d_b" },
+  { arrow = [[120, 20], [120, 45]], label = "F_y" },
+  { dimension = [[55, 96], [120, 96]], label = "a_x" },
+  { arrow = [[100, 63], [120, 63]], label = "F_x" },
+  { arc = [55, 45], radius = 30, from = 215, to = 325, head = true, label = "M_z" },
+  { dimension = [[55, 10], [80, 10]], label = "x_b" },
+  { dimension = [[12, 45], [12, 30]], label = "y_b" },
+]
 +++
 
 ## Bolt group under eccentric shear

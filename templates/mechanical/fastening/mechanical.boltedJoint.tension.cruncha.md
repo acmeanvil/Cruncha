@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boltedJoint.tension"
 version = "1.0.0"
 title = "Preloaded bolted joint in tension (Shigley)"
@@ -55,6 +55,20 @@ inputs = { d = "0.625 in", A_t = "0.226 in²", L = "2.25 in", L_T = "1.5 in", E_
 expect = { n_0 = "0.912" }
 tolerance = "0.5%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.boltedJoint sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[10, 30], [110, 52]] },
+  { box = [[10, 52], [110, 80]], accent = true },
+  { box = [[48, 18], [72, 30]], accent = true },
+  { box = [[54, 30], [66, 68]], accent = true },
+  { line = [[48, 30], [36, 52]], dashed = true },
+  { line = [[72, 30], [84, 52]], dashed = true },
+  { dimension = [[112, 30], [112, 80]], offset = -4, label = "l" },
+  { note = [28, 22], label = "F_i" },
+]
 +++
 
 ## Preloaded bolted joint in tension

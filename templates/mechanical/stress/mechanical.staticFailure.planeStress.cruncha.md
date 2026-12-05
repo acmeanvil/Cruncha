@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.staticFailure.planeStress"
 version = "1.0.0"
 title = "Static yield of a ductile material, plane stress"
@@ -84,6 +84,23 @@ inputs = { "σ_x" = "60 ksi", "σ_y" = "40 ksi", "τ_xy" = "-15 ksi", S_yt = "10
 expect = { n = "1.6963779" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.staticFailure sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[34, 50], [126, 50]], dashed = true },
+  { line = [[40, 96], [40, 4]], dashed = true },
+  { disc = [80, 50], radius = 40 },
+  { disc = [98.8, 50], radius = 21.2, fill = false, accent = true },
+  { disc = [58.8, 50], radius = 18.8, fill = false, accent = true },
+  { note = [120, 58], label = "σ_1" },
+  { note = [77.6, 58], label = "σ_2" },
+  { note = [40, 58], label = "σ_3" },
+  { note = [80, 4], label = "τ_max" },
+  { note = [130, 46], text = "σ" },
+  { note = [46, 6], text = "τ" },
+]
 +++
 
 ## Static yield of a ductile material, plane stress

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.journalBearings.raimondiBoyd"
 version = "1.0.0"
 title = "Hydrodynamic journal bearing, Raimondi-Boyd charts"
@@ -49,6 +49,24 @@ inputs = { d = "1.5 in", l = "1.5 in", c = "0.0015 in", N = "1800 rpm", W = "500
 expect = { S = "0.54", h_0 = "0.001155 in", f = "0.022", T_q = "8.25 lbf·in", H = "0.235619449 hp", Q = "0.18478125 in³/s", Q_s = "0.0580213125 in³/s", "ΔT" = "81.8473455 Δ°F", T_max = "180.923673 °F", p_max = "424.08821 psi", "μNP" = "2.16e-6" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.journalBearings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { disc = [52, 52], radius = 40 },
+  { disc = [56.7, 55.73], radius = 32, accent = true },
+  { line = [[52, 6], [52, 28]], accent = true },
+  { note = [60, 10], label = "W" },
+  { line = [[52, 52], [83.33, 76.86]], dashed = true },
+  { note = [88.03, 80.59], label = "h_0" },
+  { note = [44, 64], label = "φ" },
+  { dimension = [[56.7, 55.73], [24.7, 55.73]], label = "r" },
+  { note = [16, 18], label = "c" },
+  { note = [52, 98], label = "N" },
+  { box = [[104, 20], [124, 84]], fill = false },
+  { dimension = [[104, 92], [124, 92]], label = "l" },
+]
 +++
 
 ## Hydrodynamic journal bearing, Raimondi and Boyd

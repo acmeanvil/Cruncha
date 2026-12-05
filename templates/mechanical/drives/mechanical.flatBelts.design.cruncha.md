@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.flatBelts.design"
 version = "1.0.0"
 title = "Flat belt drive at its tension limit (Shigley)"
@@ -60,6 +60,24 @@ inputs = { H_nom = "15 hp", n = "1750 rpm", d = "6 in", D = "18 in", C = "96 in"
 expect = { "φ" = "3.3922483", "θ_D" = "3.3922483", L = "231.20107 in", r_t = "15.086475", "f′" = "0.2913973", b_min = "4.0346073 in", F_shaft = "588.56835 lbf" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.flatBelts sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [32, 48], radius = 14 },
+  { disc = [108, 48], radius = 26 },
+  { disc = [32, 48], radius = 2.5 },
+  { disc = [108, 48], radius = 2.5 },
+  { line = [[29.79, 61.82], [103.89, 73.67]], accent = true },
+  { line = [[29.79, 34.18], [103.89, 22.33]] },
+  { dimension = [[32, 62], [32, 34]], label = "d" },
+  { dimension = [[140, 74], [140, 22]], label = "D" },
+  { dimension = [[32, 92], [108, 92]], label = "C" },
+  { note = [70, 12], text = "F2 (slack)" },
+  { note = [70, 84], text = "F1 (tight)", accent = true },
+  { note = [14, 20], label = "n" },
+]
 +++
 
 ## Flat belt drive at its tension limit

@@ -28,7 +28,7 @@
   import { bytes } from "./format";
   import { CodeView } from "./editor/codeView";
   import { api } from "./api";
-  import { cellToNode, docFromCells, nodeToContent, withDescription } from "./editor/cells";
+  import { cellToNode, docFromCells, nodeToContent, showsAsset, withDescription } from "./editor/cells";
   import { markdownPaste } from "./editor/paste";
   import { adaptPasted, pastedCells, plainText, stampOrigin, withSources } from "./editor/clipboard";
   import PasteClashDialog, { type Choice, type Clash } from "./PasteClashDialog.svelte";
@@ -424,7 +424,7 @@
     const names = await api.suffixNames(code, suffix, docId ?? undefined);
     const renamed = await api.renameCells(code, names, docId ?? undefined);
     let k = 0;
-    return { ...t, cells: t.cells.map((c) => (CODE.has(c.kind) ? { ...c, source: renamed[k++] } : c)) };
+    return { ...t, renames: { ...(t.renames ?? {}), ...names }, cells: t.cells.map((c) => (CODE.has(c.kind) ? { ...c, source: renamed[k++] } : c)) };
   }
 
   async function finishTemplate(choices: Choice[]) {
@@ -453,7 +453,11 @@
         out.push({ ...c, source: renamed[i] });
       }
       templateClash = null;
-      await placeTemplate(t, out, pending.g);
+      // A clash's rename follows a suffix's: the figure's labels go to the final names.
+      const renames: Record<string, string> = {};
+      for (const [from, to] of Object.entries(t.renames ?? {})) renames[from] = names[to] ?? to;
+      for (const [from, to] of Object.entries(names)) if (!Object.values(t.renames ?? {}).includes(from)) renames[from] = to;
+      await placeTemplate({ ...t, renames }, out, pending.g);
     } catch (e) {
       templateClash = { ...pending, error: String(e) };
     }
@@ -461,6 +465,20 @@
 
   async function placeTemplate(t: TemplateDetail, cells: TemplateCell[], g: number) {
     if (!view || !still(g)) return;
+    // The figure, relabelled when the insert renamed names (ADR-0049 §4); a table's goes in once.
+    let figureAsset = t.figure?.asset;
+    if (t.figure && t.renames && Object.keys(t.renames).length && cells.some((c) => c.attrs?.templateFigure)) {
+      try {
+        const f = await api.templateFigureCell(t.key, t.renames, docId ?? undefined);
+        figureAsset = f.asset;
+        cells = cells.map((c) => (c.attrs?.templateFigure ? f.cell : c));
+      } catch (e) {
+        onerror?.(`Couldn't draw the template's figure: ${e}`);
+        cells = cells.filter((c) => !c.attrs?.templateFigure);
+      }
+      if (!still(g)) return;
+    }
+    if (t.row && figureAsset && showsAsset(view!.state.doc, figureAsset)) cells = cells.filter((c) => !c.attrs?.templateFigure);
     const nodes = cells.map((c) => cellToNode({ id: null, order_key: null, kind: c.kind, source: c.source, attrs: c.attrs ?? {} } as unknown as Cell));
     if (nodes.length === 0) return;
     // Its images go into the document first, so the cells that show them can be saved.

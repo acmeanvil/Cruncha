@@ -122,3 +122,14 @@ export function findConstants<C extends { name: string; title: string; var: stri
   });
   return scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , c]) => c);
 }
+
+/** A name as the calc engine compares it: a numeric subscript written `x_1` is `x₁`
+ *  (cruncha-lang `check_for_numeric_subscript`), so a figure's label finds either spelling. */
+export function canonicalName(name: string): string {
+  return name.replace(/_([0-9]+)(?=′|$)/, (_, d: string) => [...d].map((c) => String.fromCharCode(0x2080 + Number(c))).join(""));
+}
+
+/** Whether two names are the same variable. */
+export function sameName(a: string, b: string): boolean {
+  return canonicalName(a) === canonicalName(b);
+}

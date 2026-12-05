@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanics.impact.central"
 version = "1.0.0"
 title = "Central impact of two bodies"
@@ -47,6 +47,17 @@ inputs = { m_1 = "2 kg", m_2 = "5 kg", V_1 = "1 m/s", V_2 = "2 m/s", e = "0.6" }
 expect = { v_c = "1.7142857 m/s" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanics.impact sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { disc = [30, 50], radius = 12 },
+  { disc = [72, 50], radius = 16, fill = false },
+  { line = [[10, 30], [30, 30]], accent = true },
+  { note = [30, 50], label = "m_1" },
+  { note = [72, 50], label = "m_2" },
+  { note = [20, 22], label = "V_1" },
+]
 +++
 
 ## Central impact of two bodies

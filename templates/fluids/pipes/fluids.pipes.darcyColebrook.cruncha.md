@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.pipes.darcyColebrook"
 version = "1.0.0"
 title = "Pipe pressure drop: Darcy–Weisbach with the Colebrook friction factor"
@@ -40,6 +40,17 @@ source = "By hand: Re = 880 × 0.2546 × 0.05/0.1 = 112.0, f = 64/112.0 = 0.5712
 inputs = { Q = "0.5 L/s", D = "50 mm", L = "20 m", "ε" = "0.045 mm", "ρ" = "880 kg/m^3", "μ" = "0.1 Pa·s" }
 expect = { Re = "112.045", f = "0.571199", "Δp" = "6.51899 kPa" }
 tolerance = "1e-5"
+
+# Carried from Lacewing Lab's fluids.pipeFlow sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[5, 60], [75, 70]] },
+  { box = [[65, 15], [75, 70]] },
+  { box = [[65, 15], [115, 25]] },
+  { note = [30, 54], label = "L" },
+  { dimension = [[112, 30], [112, 65]], text = "Δz" },
+]
 +++
 
 ## Pipe pressure drop: Darcy–Weisbach with Colebrook

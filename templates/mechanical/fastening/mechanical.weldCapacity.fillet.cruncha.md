@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.weldCapacity.fillet"
 version = "1.0.0"
 title = "Fillet weld allowable load, AWS D1.1 and AISC 360 (ASD)"
@@ -65,6 +65,25 @@ inputs = { w = "0.1875 in", L = "4 in", F_EXX = "70 ksi", "θ" = "0 deg", F = "5
 expect = { F_all = "11.1369 kips" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (fillet weld; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { poly = [[10, 60], [100, 60], [100, 74], [10, 74]] },
+  { poly = [[46, 14], [56, 14], [56, 60], [46, 60]] },
+  { poly = [[46, 60], [34, 60], [46, 48]], accent = true },
+  { poly = [[56, 60], [68, 60], [56, 48]], accent = true },
+  { dimension = [[56, 60], [68, 60]], label = "w", offset = -20 },
+  { line = [[56, 60], [62, 54]] },
+  { note = [82, 48], text = "throat" },
+  { line = [[62, 54], [74, 48]] },
+  { line = [[46, 30], [34, 24]] },
+  { note = [30, 24], label = "t_p" },
+  { arrow = [[51, 12], [51, -6]], label = "F" },
+  { arc = [51, 14], radius = 12, from = 90, to = 50, head = true, label = "θ" },
+  { note = [25, 88], text = "weld length L along the joint" },
+]
 +++
 
 ## Fillet weld allowable load (AWS D1.1, AISC 360 ASD)

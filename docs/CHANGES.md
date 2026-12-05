@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Template figures (December 2026)
+
+- **Templates and tables show a figure of what each name is.** Open a template in the Templates tab (or a table in the Tables tab) and a labelled sketch is above its inputs and outputs: point at a name to see it marked in the figure, or at a label to see which name it is. 215 of the 373 built-in templates have one so far: Lacewing Lab's sketches, and new drawings of the steel, aluminium and cold-formed shapes, screws, nuts, washers, bolted joints and welds. More come section by section.
+- **Inserting puts the figure first**, as an image captioned with the template's title, so it prints in your report. Its labels follow any names you change on insert (a suffix such as `bolt1`, or a rename). A table's figure goes in once per document. Untick **Insert the figure** to leave it out; Cruncha remembers the choice.
+- A template file with a figure says `cruncha-template = 2`, and older versions of Cruncha won't open it; files without one are unchanged.
+
 ## Differential equations (December 2026)
 
 - **`ode(…)` solves an ordinary differential equation:** `T = ode(-k × (T - T_a), t, T, 0 's', 90 '°C', 600 's')` solves Newton cooling from 90 °C over 10 minutes, and `T(300 's') = ?? °C` reads the temperature at 5 minutes. Systems take vectors, each element in its own unit: `x, v = ode([v; -k / m × x], t, [x; v], 0 's', [0.1 'm'; 0 'm/s'], 5 's')` for a spring and mass. A value read from a solution is shown to the digits its accuracy supports.

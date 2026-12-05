@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.singleDof.forced"
 version = "1.0.0"
 title = "Single degree of freedom, damped free and forced vibration"
@@ -56,6 +56,20 @@ expect = { TR = "1", "β" = "0.7624928517" }
 tolerance = "1e-9"
 checks = "pass"
 figures = 1
+
+# Carried from Lacewing Lab's dynamics.singleDof sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[10, 88], [90, 94]] },
+  { line = [[30, 88], [30, 50]] },
+  { note = [22, 70], label = "k" },
+  { line = [[70, 88], [70, 50]], dashed = true },
+  { note = [80, 70], label = "c" },
+  { box = [[20, 30], [80, 50]], accent = true },
+  { note = [50, 40], label = "m" },
+  { line = [[50, 30], [50, 10]], accent = true },
+  { note = [62, 14], text = "P0 sin ωt" },
+]
 +++
 
 ## Single degree of freedom, damped free and forced vibration

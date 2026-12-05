@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.weldGroup.rectangle"
 version = "1.0.0"
 title = "Fillet weld group on a rectangular outline, weld treated as a line"
@@ -60,6 +60,26 @@ inputs = { n_t = "1", n_b = "1", n_l = "1", n_r = "0", b = "5 in", d = "10 in", 
 expect = { "τ" = "15.10 ksi" }
 tolerance = "0.3%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (weld group; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[30, 20], [80, 80]], fill = false, dashed = true },
+  { line = [[30, 20], [80, 20]], accent = true },
+  { line = [[30, 80], [80, 80]], accent = true },
+  { line = [[30, 20], [30, 80]], accent = true },
+  { line = [[80, 20], [80, 80]], accent = true },
+  { dimension = [[30, 20], [80, 20]], label = "b", offset = 7 },
+  { dimension = [[30, 80], [30, 20]], label = "d", offset = 8 },
+  { note = [55, 27], text = "top" },
+  { note = [55, 73], text = "bottom" },
+  { marker = [55, 50], text = "centroid" },
+  { arrow = [[125, 18], [125, 48]], label = "V" },
+  { dimension = [[55, 96], [125, 96]], label = "e_V" },
+  { line = [[80, 30], [96, 24]] },
+  { note = [100, 24], label = "w" },
+]
 +++
 
 ## Fillet weld group on a rectangular outline

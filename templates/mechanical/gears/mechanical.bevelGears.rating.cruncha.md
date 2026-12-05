@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.bevelGears.rating"
 version = "1.0.0"
 title = "Straight bevel gear rating, AGMA 2003 (Shigley)"
@@ -52,6 +52,20 @@ inputs = { m = "0.16666667 in", N_P = "18", N_G = "40", "Σ" = "90°", F = "1.0 
 expect = { v_t = "942.47780 ft/min", W_t = "175.07044 lbf", K_v = "1.2549804", K_s = "0.52223333", C_s = "0.5625", K_m = "1.1036", C_H = "1.0030384", "σ_c" = "92300.137 psi", "σ_(t,P)" = "4129.1387 psi", "σ_(t,G)" = "4998.4311 psi", "S_(F,P)" = "3.6193250", "S_(F,G)" = "2.5966059", "S_(H,P)" = "1.5672782", "S_(H,G)" = "1.4261125", H_b = "12.983029 hp", H_w = "10.168984 hp" }
 tolerance = "2e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.bevelGears sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[20, 80], [100, 80]], dashed = true },
+  { line = [[20, 80], [20, 0]], dashed = true },
+  { line = [[20, 80], [76.57, 23.43]] },
+  { line = [[76.57, 23.43], [76.57, 80]] },
+  { line = [[76.57, 23.43], [20, 23.43]] },
+  { note = [66, 88], text = "pinion axis" },
+  { note = [86.57, 17.43], label = "A_0" },
+  { note = [42, 72], label = "γ" },
+]
 +++
 
 ## Straight bevel gear rating, AGMA 2003

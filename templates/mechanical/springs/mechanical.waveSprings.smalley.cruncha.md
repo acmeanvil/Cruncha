@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.waveSprings.smalley"
 version = "1.0.0"
 title = "Wave spring, single turn, crest to crest or nested (Smalley)"
@@ -77,6 +77,26 @@ inputs = { mode = "1", D_o = "50 mm", D_i = "40 mm", t = "0.5 mm", N = "3.5", Z 
 expect = { S = "2077.298 MPa", r_S = "1.384865" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.waveSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[10, 55], [20, 45]] },
+  { line = [[20, 45], [30, 55]] },
+  { line = [[30, 55], [40, 45]] },
+  { line = [[40, 45], [50, 55]] },
+  { line = [[50, 55], [60, 45]] },
+  { line = [[60, 45], [70, 55]] },
+  { line = [[70, 55], [80, 45]] },
+  { line = [[80, 45], [90, 55]] },
+  { line = [[90, 55], [100, 45]] },
+  { line = [[100, 45], [110, 55]] },
+  { line = [[110, 55], [120, 45]] },
+  { line = [[120, 45], [130, 55]] },
+  { dimension = [[10, 80], [130, 80]], text = "OD" },
+  { note = [70, 30], label = "P", accent = true },
+]
 +++
 
 ## Wave spring (Smalley)

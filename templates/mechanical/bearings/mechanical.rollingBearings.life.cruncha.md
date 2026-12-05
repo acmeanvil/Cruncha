@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rollingBearings.life"
 version = "1.0.0"
 title = "Rolling bearing life and selection (Shigley, ISO 281)"
@@ -65,6 +65,22 @@ inputs = { kind = "1", C_10 = "35.1 kN", C_0 = "19.6 kN", F_r = "5 kN", F_a = "0
 expect = { F_e = "5 kN", L_10 = "345.94841e6", "L_(10,h)" = "3843.8712 h", x_D = "1800", C_req = "71364.813 N", R = "0.28411459", L_nm = "221.40698e6", "L_(nm,h)" = "2460.07757 h", F_D = "5 kN", n_r = "1500 1/min", P_0 = "5 kN", s_0 = "3.92" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.rollingBearings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[30, 12], [90, 28]] },
+  { box = [[30, 56], [90, 72]] },
+  { disc = [60, 42], radius = 13, accent = true },
+  { line = [[6, 92], [114, 92]], dashed = true },
+  { line = [[60, 2], [60, 12]], accent = true },
+  { note = [70, 5], label = "F_r" },
+  { line = [[10, 64], [30, 64]], accent = true },
+  { note = [14, 58], label = "F_a" },
+  { dimension = [[104, 12], [104, 92]], text = "D/2" },
+  { dimension = [[22, 72], [22, 92]], text = "d/2" },
+]
 +++
 
 ## Rolling bearing life and selection

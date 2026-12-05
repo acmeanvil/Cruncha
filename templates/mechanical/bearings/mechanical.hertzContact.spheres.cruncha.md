@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.hertzContact.spheres"
 version = "1.0.0"
 title = "Hertz contact of spheres (Shigley)"
@@ -58,6 +58,19 @@ expect = { a = "0.61046457 mm", p_max = "1281.2104 MPa", "δ" = "11.179559 µm",
 tolerance = "2e-5"
 checks = "pass"
 
+# Carried from Lacewing Lab's mechanical.hertzContact sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[60, 98], [60, 70]], accent = true },
+  { note = [70, 92], label = "F" },
+  { disc = [60, 52], radius = 16, accent = true },
+  { poly = [[14, 44], [45.21, 45.06], [45.96, 43.74], [46.83, 42.49], [47.81, 41.33], [48.89, 40.26], [50.07, 39.3], [51.33, 38.45], [52.66, 37.71], [54.05, 37.1], [55.49, 36.62], [56.97, 36.28], [58.48, 36.07], [60, 36], [61.52, 36.07], [63.03, 36.28], [64.51, 36.62], [65.95, 37.1], [67.34, 37.71], [68.67, 38.45], [69.93, 39.3], [71.11, 40.26], [72.19, 41.33], [73.17, 42.49], [74.04, 43.74], [74.79, 45.06], [106, 44], [106, 18], [14, 18]] },
+  { line = [[4, 96], [116, 96]], dashed = true },
+  { dimension = [[112, 52], [112, 96]], text = "dm/2" },
+  { note = [26, 62], text = "D" },
+  { note = [60, 10], text = "f = r/D" },
+]
 +++
 
 ## Hertz contact of spheres

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.threads.basicSize"
 version = "1.0.0"
 title = "Thread size: basic diameters and tensile-stress area (UN, M)"
@@ -70,6 +70,24 @@ inputs = { d = "12 mm", P = "1.75 mm", UN = "0", S = "640 MPa" }
 expect = { d_p = "10.86334175 mm", d_r = "9.85297925 mm", A_t = "84.266538 mm²", D_1 = "10.105569 mm" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.threads sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { line = [[5, 50.77], [22.77, 20]] },
+  { line = [[22.77, 20], [28.38, 20]] },
+  { line = [[28.38, 20], [46.14, 50.77]] },
+  { line = [[46.14, 50.77], [50, 50.77]] },
+  { line = [[50, 50.77], [67.77, 20]] },
+  { line = [[67.77, 20], [73.38, 20]] },
+  { line = [[73.38, 20], [91.14, 50.77]] },
+  { line = [[91.14, 50.77], [95, 50.77]] },
+  { line = [[5, 38.87], [95, 38.87]], dashed = true },
+  { note = [50, 46.87], text = "D1 max (stripping of the external thread)" },
+  { dimension = [[5, 14], [50, 14]], label = "P" },
+  { dimension = [[97, 20], [97, 50.77]], offset = -6, text = "h" },
+  { note = [50, 92], text = "External thread, axial section" },
+]
 +++
 
 ## Thread size: basic diameters and tensile-stress area

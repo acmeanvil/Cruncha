@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.intermittentWelds.lengthPitch"
 version = "1.0.0"
 title = "Intermittent fillet welds: length and pitch for a continuous weld's strength"
@@ -52,6 +52,18 @@ inputs = { w_c = "0.3125 in", w_i = "0.375 in", l_i = "4 in", p = "4.5 in" }
 expect = { R = "0.833333333" }
 tolerance = "1e-8"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (intermittent weld; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[8, 40], [132, 60]] },
+  { box = [[14, 36], [36, 40]], accent = true },
+  { box = [[54, 36], [76, 40]], accent = true },
+  { box = [[94, 36], [116, 40]], accent = true },
+  { dimension = [[14, 36], [36, 36]], label = "l_i", offset = 6 },
+  { dimension = [[14, 60], [54, 60]], label = "p", offset = -7 },
+]
 +++
 
 ## Intermittent fillet welds

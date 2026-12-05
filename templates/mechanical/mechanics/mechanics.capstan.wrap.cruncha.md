@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanics.capstan.wrap"
 version = "1.0.0"
 title = "Capstan: wrap needed to hold a load"
@@ -39,6 +39,17 @@ inputs = { T_0 = "200 N", T_1 = "150 N", f = "0.25" }
 expect = { T_ratio = "0.75" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanics.capstan sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { disc = [50, 40], radius = 22, fill = false },
+  { line = [[28, 40], [28, 90]] },
+  { line = [[72, 40], [72, 90]] },
+  { note = [20, 92], label = "T_0" },
+  { note = [82, 92], label = "T_1" },
+  { note = [50, 40], label = "f" },
+]
 +++
 
 ## Capstan: wrap needed to hold a load

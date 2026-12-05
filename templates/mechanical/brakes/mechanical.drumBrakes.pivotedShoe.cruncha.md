@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.drumBrakes.pivotedShoe"
 version = "1.0.0"
 title = "Drum brake, symmetrical pivoted shoe (Shigley)"
@@ -53,6 +53,26 @@ inputs = { r = "100 mm", "θ_2" = "60°", b = "40 mm", f = "0.3", p_a = "0.8 MPa
 expect = { a = "117.0 mm" }
 tolerance = "0.05%"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.drumBrakes sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [60, 62], radius = 30, fill = false },
+  { box = [[52, 24], [68, 32]], accent = true },
+  { line = [[12, 18], [130, 18]] },
+  { line = [[60, 18], [60, 24]] },
+  { marker = [12, 18], text = "A" },
+  { line = [[130, 4], [130, 17]], accent = true },
+  { line = [[130, 17], [127, 12]], accent = true },
+  { line = [[130, 17], [133, 12]], accent = true },
+  { note = [136, 6], text = "F" },
+  { dimension = [[12, 18], [60, 18]], offset = 6, label = "b" },
+  { dimension = [[12, 18], [130, 18]], offset = 14, text = "c" },
+  { dimension = [[6, 18], [6, 32]], label = "a" },
+  { line = [[6, 32], [52, 32]], dashed = true },
+  { dimension = [[60, 62], [90, 62]], label = "r" },
+]
 +++
 
 ## Drum brake, symmetrical pivoted shoe

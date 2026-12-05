@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.diskClutches.annularPad"
 version = "1.0.0"
 title = "Caliper disk brake, annular pads (Shigley)"
@@ -44,6 +44,18 @@ inputs = { r_o = "5.5 in", r_i = "3.875 in", "θ_p" = "108°", f = "0.37", T = "
 expect = { "r_(e,new)" = "4.7344444 in", "r̄_new" = "4.0640172 in" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.diskClutches sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [70, 50], radius = 40 },
+  { disc = [70, 50], radius = 23.2, fill = false },
+  { disc = [70, 50], radius = 13.92, fill = false, accent = true },
+  { dimension = [[70, 50], [110, 50]], label = "r_o" },
+  { dimension = [[70, 50], [53.6, 33.6]], label = "r_i" },
+  { note = [70, 96], text = "friction face" },
+]
 +++
 
 ## Caliper disk brake, annular pads

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.boltedPlate.tension"
 version = "1.0.0"
 title = "Bolted plate in tension, AISC 360 J3 and J4 (LRFD or ASD)"
@@ -63,6 +63,26 @@ inputs = { LRFD = "1", d_b = "0.75 in", n_s = "1", F_nv = "54 ksi", d_h = "0.812
 expect = { "r_(n,end)" = "16.3125 kips" }
 tolerance = "0.05%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bolted plate; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[10, 20], [110, 80]] },
+  { disc = [40, 38], radius = 4 },
+  { disc = [40, 62], radius = 4 },
+  { disc = [65, 38], radius = 4 },
+  { disc = [65, 62], radius = 4 },
+  { disc = [90, 38], radius = 4 },
+  { disc = [90, 62], radius = 4 },
+  { dimension = [[40, 20], [65, 20]], label = "s", offset = 6 },
+  { dimension = [[90, 20], [110, 20]], label = "l_e", offset = 6 },
+  { dimension = [[110, 62], [110, 38]], label = "g", offset = -6 },
+  { dimension = [[110, 80], [110, 62]], label = "e_g", offset = -6 },
+  { line = [[43, 62], [30, 92]] },
+  { note = [26, 92], label = "d_b" },
+  { arrow = [[118, 50], [136, 50]], label = "P_r" },
+]
 +++
 
 ## Bolted plate in tension (AISC 360 J3 and J4)

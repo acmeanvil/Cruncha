@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.bevelGears.geometry"
 version = "1.0.0"
 title = "Straight bevel gear geometry and tooth forces"
@@ -44,6 +44,20 @@ inputs = { m = "0.16666667 in", N_P = "18", N_G = "40", "Σ" = "75°", F = "1.5 
 expect = { m_G = "2.2222222", d_P = "3 in", d_G = "6.6666667 in", F_max = "1.2403616 in", c = "0.033333333 in", "γ" = "21.272096°", "Γ" = "53.727904°", A_0 = "4.1345387 in", m_90 = "1.8708945", a_G = "0.11190322 in", a_P = "0.22143011 in", "D_(o,P)" = "3.4126873 in", "D_(o,G)" = "6.7990752 in", d_av = "2.4558039 in", W_t = "128.31920 lbf", "W_(r,P)" = "43.522309 lbf", "W_(a,P)" = "16.944225 lbf", "W_(r,G)" = "27.631267 lbf", "W_(a,G)" = "37.653834 lbf" }
 tolerance = "2e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.bevelGears sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[20, 80], [100, 80]], dashed = true },
+  { line = [[20, 80], [20, 0]], dashed = true },
+  { line = [[20, 80], [76.57, 23.43]] },
+  { line = [[76.57, 23.43], [76.57, 80]] },
+  { line = [[76.57, 23.43], [20, 23.43]] },
+  { note = [66, 88], text = "pinion axis" },
+  { note = [86.57, 17.43], label = "A_0" },
+  { note = [42, 72], label = "γ" },
+]
 +++
 
 ## Straight bevel gear geometry and tooth forces

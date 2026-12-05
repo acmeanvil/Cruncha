@@ -37,9 +37,10 @@ crates/cruncha-lang/       Hurmet lexer + parser port (spike S1; MIT notice in L
 crates/cruncha-prose/      prose cells: the stored ProseMirror JSON (one block) as a tree, written back exactly as the editor writes it
                            (tests/fixtures/canonical.json, also checked by app's markdown.test.ts), Markdown in (pulldown-cmark; fenced calc/python/rust/tex become cells) and out
 crates/cruncha-templates/  templates and snippets (ADR-0014): the `<id>.cruncha.md` format (TOML front matter + Markdown cells; images as `[[asset]]` tables, ADR-0031), validate,
+                           src/figure.rs template figures (ADR-0049: the `[figure]` spec, label checks, SVG renderer, palettes, label boxes; format 2), examples/figure.rs (a figure to PNG),
                            library_problems (an independent worked example or `no_independent_case`, every output expected), run_tests / run_tests_with (code cells through a CodeRunner),
                            write, load_dir; src/table.rs table templates (ADR-0027); src/constants.rs constant sets (ADR-0043: `[constants]`, `constant_cells`); examples/check.rs (one template), examples/explicit.rs (ADR-0035's rewriter over Markdown files;
-                           `--spans` for inline calcs); tests/library.rs (every built-in template), table.rs, constants.rs (the CODATA set against NIST's table), format.rs, skill_example.rs (the cruncha-templates skill's example)
+                           `--spans` for inline calcs); tests/library.rs (every built-in template), table.rs, constants.rs (the CODATA set against NIST's table), format.rs, figure.rs (fixtures/figure-every-shape.svg), skill_example.rs (the cruncha-templates skill's example)
 templates/                 the built-in library: templates/<section>/…/<id>.cruncha.md (bundled with the app); templates/constants/ is the CODATA set (generated: scripts/gen-constants.py); `from = "lacewing:<id>"` names a calculator in research 02
 crates/cruncha-graph/      reactive dependency graph (design 02 §3.1): evaluation order, duplicate names, cycles, use-above-definition lint, affected cells
 crates/cruncha-units/      units and numbers (spike S2b; MIT notice in LICENSE-HURMET)
@@ -100,7 +101,7 @@ app/                       desktop app (ADR-0008, ADR-0012): Svelte 5 + Vite + T
   src/lib/*.svelte         Sidebar (Outline, History), HistoryPanel (history.ts), SnapshotDialog, ArchiveDialog, PruneConfirm, BottomPanel (⌘J: Variables, Proposals, Log (ADR-0029:
                            LogViewer, log.ts, logView.ts, logFeed.svelte.ts)), ProposalsPanel (diff.ts: line and word diffs), AgentPanel (panelPatch.ts), ExternalAgents, FindBar and RenameDialog (ADR-0045), FunctionReference
                            (⌘⇧F; Units ⌘⇧U, Templates ⌘⇧T, Tables ⌘⇧L, Constants ⌘⇧K tabs; ConstantLibrary, ADR-0043), CropDialog, ReduceDialog, AdjustDialog, AnnotateDialog, PasteClashDialog, SnippetDialog, LibraryDialog,
-                           TablePicker, RetentionControl, SettingsPage (⌘,), DocumentSettings; keys.ts (shortcut labels per platform), numbers.ts, format.ts
+                           TablePicker, TemplateFigure (ADR-0049), RetentionControl, SettingsPage (⌘,), DocumentSettings; keys.ts (shortcut labels per platform), numbers.ts, format.ts
   src-tauri/               Rust backend (crate `cruncha-app`); src/main.rs also runs `--acp-agent`, `--mcp-stdio`, `--py-sandbox`, `--build-sandbox`
     src/lib.rs             Tauri commands, the menu, mac_quit (applicationShouldTerminate:)
     src/session.rs         Session (one OpenDoc per tab), commits (commit_seen), proposals, reports, trust; most backend tests
@@ -124,7 +125,9 @@ scripts/run-app.sh         launch the app for review (deps check, npm ci if need
 scripts/build-app.sh       the macOS app for testing (release build; .app and .dmg, unsigned); Windows (.exe installer) and Linux (.deb, AppImage) test packages: .github/workflows/package.yml (`gh workflow run package.yml`; the run's artifacts)
 scripts/lacewing-status.py the Lacewing Lab conversion table in docs/research/02 §5 (--check fails if stale)
 scripts/gen-constants.py   the constants library's CODATA set (ADR-0043) from scripts/codata/ (NIST's table, pinned by SHA-256, and our calc names; --check fails if stale)
-scripts/gen-table-templates.py  the table templates (ADR-0027) from a JSON dump of Lacewing's tables (scripts/lacewing-tables/dump.dart; see its docstring)
+scripts/gen-table-templates.py  the table templates (ADR-0027) from a JSON dump of Lacewing's tables (scripts/lacewing-tables/dump.dart; see its docstring); keeps a table's figure
+scripts/gen-template-figures.py Lacewing's sketches as template figures (ADR-0049) from scripts/lacewing-figures/dump_test.dart (a Flutter test run in Lacewing; see its docstring)
+scripts/draw-figures.py    template figures drawn by shape family (ADR-0049 §5), each dimension only where the template names it
 scripts/check-npm-licenses.mjs  the npm licence check (CI)
 ```
 
@@ -142,6 +145,7 @@ cargo test  -p cruncha-graph -p cruncha-prose  # fast
 cargo test  -p cruncha-templates               # the format, every built-in template's cases (Python ones need the environment), the skill's example
 cargo run   -p cruncha-templates --example check -- templates/…/<id>.cruncha.md   # one template's validation and cases
 cargo run   -p cruncha-templates --example explicit -- [--write] [--spans] <files>   # implied products and calls in Markdown (ADR-0035 §8)
+cargo run   -p cruncha-templates --example figure -- --out <dir> <files>   # template figures to PNG (plain, dark, each label highlighted)
 cargo test  -p cruncha-report                  # TeX -> Typst corpus (336 strings), fonts (CRUNCHA_REAL_CJK=<dir> also draws with the real CJK font), figures
 cargo test  -p cruncha-mcp -p cruncha-acp -p cruncha-agent   # MCP over real HTTP and its guard; ACP refusals; the built-in agent end to end (mock model APIs)
 cargo run   -p cruncha-kernel-py --example setup_env   # set up the Python environment where the app looks; prints its python
@@ -261,6 +265,7 @@ Each names the test that keeps it; "no test" means none does, and is in `docs/TO
 - **Replace changes words, and a variable is renamed everywhere or not at all** (ADR-0045). Find (`editor/find.ts`) looks at everything written in the document. Replace from the document reaches prose, descriptions and captions only (`canReplace`), or only the code cell or calc the user was in; no "replace in all calcs" exists, and one isn't added without a new ADR. A variable is renamed from the variable browser: `Session::rename_variable` runs the insert's renames and checks (each language's tools, every changed cell scanned again, a name in use refused), and the editor applies the result as one edit (`DocSync.editAs`). A regular expression is matched in the backend (`find.rs`, the `regex` crate: linear time, so no pattern hangs the window; never the page's own engine) and reaches what plain text reaches. Tests: `editor/find.test.ts` (all), `editor/findBar.test.ts` (all); `find.rs` (all); `session.rs` `a_variable_is_renamed_everywhere_or_not_at_all`; `rename.rs` `a_rename_to_a_numeric_subscript_passes_the_check`.
 - **A physical constant is a calc in the document, never a built-in name** (ADR-0043): the Constants tab and `propose_template`'s `constants` insert `G = 6.67430e-11 m³/(kg·s²)` with its name, edition and uncertainty as the description, through ADR-0014's insert path (names checked, Imported provenance). The built-in names stay `π`, `e`, `j`, `true`, `false` and `ℏ`. The set's values are NIST's table digit for digit (`scripts/codata/`, pinned by SHA-256); a new edition is a new file, and nothing rewrites a value in a document. `eV`, `Da` and `hartree` hold the same adjustment. Tests: `cruncha-templates/tests/constants.rs` (all); `library.rs`; `session.rs` `an_agent_inserts_constants_as_calcs`; `cruncha-units/tests/conversions.rs` `the_units_of_the_constants_library_are_codata_2022`.
 - The Units palette (`catalog()`) lists every name `unit_from_name` knows, Cruncha's added rows included (`cruncha-units/tests/catalog.rs`).
+- **A template's figure is data drawn by Cruncha, labelled with the template's own names** (ADR-0049): a `[figure]` of shapes whose `label`s must be the template's inputs or outputs (a table's column symbols or names), rendered to SVG of a closed element set with every text escaped, and shown in the page only as `resvg`'s PNG. A file with one is `cruncha-template = 2`. Inserting puts the print figure first as an image asset, relabelled with the insert's renames, a table's once per document, unless `leaveOutTemplateFigures`; it is the one image an agent's proposal may add. Tests: `cruncha-templates/tests/figure.rs` (all), `skill_example.rs`; `library.rs` `a_templates_figure_is_placed_and_drawn_in_the_themes_colours`; `session.rs` `a_templates_figure_inserts_first_once_per_table_and_not_when_left_out`; `agents.rs` `agents_see_a_templates_figure_and_insert_it_first`; `TemplateFigure.svelte.test.ts`.
 
 ## Decisions and docs as we go
 

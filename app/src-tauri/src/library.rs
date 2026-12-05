@@ -50,6 +50,8 @@ pub struct TemplateSummary {
     pub is_table: bool,
     /// A set of constants (ADR-0043): the Constants tab lists its rows.
     pub is_constants: bool,
+    /// The names its figure labels (ADR-0049); empty: it has none.
+    pub figure_labels: Vec<String>,
     /// Why the file doesn't read (the other fields are then empty but `title`, its name).
     pub error: Option<String>,
 }
@@ -105,6 +107,87 @@ pub struct TemplateDetail {
     pub row: Option<String>,
     /// A set of constants (ADR-0043); `cells` are then empty until constants are picked.
     pub constants: Option<ConstantsView>,
+    /// Its figure (ADR-0049): the names it labels and where; the picture is `template_figure`.
+    pub figure: Option<FigureView>,
+}
+
+/// A template's figure as the Templates and Tables tabs place it (ADR-0049 §3).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FigureView {
+    /// The names it labels, each once, in the order drawn.
+    pub labels: Vec<String>,
+    /// Where each label is drawn: fractions of the picture's width and height.
+    pub boxes: Vec<cruncha_templates::figure::LabelBox>,
+    /// Width over height.
+    pub aspect: f64,
+    /// The image block an insert puts before the cells (ADR-0049 §4), showing `asset`.
+    pub cell: CellView,
+    /// The SHA-256 of the print figure's SVG: the asset `cell` shows.
+    pub asset: String,
+}
+
+fn figure_view(t: &Template) -> Option<FigureView> {
+    use cruncha_templates::figure;
+    let f = t.manifest.figure.as_ref()?;
+    let (cell, svg) = figure_image(t)?;
+    Some(FigureView {
+        labels: figure::labels(f),
+        boxes: figure::label_boxes(f),
+        aspect: figure::aspect(f),
+        cell,
+        asset: cruncha_templates::Asset::new(&svg, SVG).sha256,
+    })
+}
+
+const SVG: &str = "image/svg+xml";
+
+/// A figure's image block and the asset it shows.
+#[derive(Debug, Clone, Serialize)]
+pub struct FigureCell {
+    pub cell: CellView,
+    pub asset: String,
+}
+
+/// How wide a template's figure prints, as a fraction of the text width.
+pub const FIGURE_WIDTH: f64 = 0.6;
+
+/// A template's figure as a document keeps it (ADR-0049 §4): the print palette's SVG, and the
+/// image block that shows it, captioned with the template's title, its alt text the names it
+/// labels, and `templateFigure` (the template's id) among the cell's attributes.
+pub fn figure_image(t: &Template) -> Option<(CellView, Vec<u8>)> {
+    figure_image_with(t, &BTreeMap::new())
+}
+
+/// [`figure_image`], its labels renamed as the insert renames the names (a binding, a suffix,
+/// a clash), so the picture names what the document defines.
+pub fn figure_image_with(t: &Template, renames: &BTreeMap<String, String>) -> Option<(CellView, Vec<u8>)> {
+    use cruncha_templates::figure;
+    let mut f = t.manifest.figure.clone()?;
+    for s in &mut f.shapes {
+        if let Some(new) = s.label.as_ref().and_then(|l| renames.get(l)) {
+            s.label = Some(new.clone());
+        }
+    }
+    let f = &f;
+    let svg = figure::render(f, &figure::PRINT, None).into_bytes();
+    let [w, h] = figure::pixel_size(f);
+    let image = cruncha_prose::Image {
+        asset: cruncha_templates::Asset::new(&svg, SVG).sha256,
+        mime: SVG.into(),
+        px: [w, h],
+        width: FIGURE_WIDTH,
+        caption: t.manifest.title.clone(),
+        alt: format!("Figure: {}", figure::labels(f).join(", ")),
+        origin: format!("{}.svg", t.manifest.id),
+        ..Default::default()
+    };
+    let cell = CellView {
+        kind: "prose".into(),
+        source: cruncha_prose::to_json(&cruncha_prose::Block::Image(Box::new(image))),
+        attrs: serde_json::json!({ "templateFigure": t.manifest.id }),
+    };
+    Some((cell, svg))
 }
 
 /// A set of constants as the Constants tab shows it.
@@ -174,6 +257,8 @@ pub struct TableView {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ColumnView {
+    /// As the standard writes it (`F`): what a figure labels.
+    pub symbol: String,
     pub heading: String,
     pub description: String,
     pub unit: Option<String>,
@@ -192,6 +277,7 @@ fn table_view(t: &cruncha_templates::Table) -> TableView {
             .columns
             .iter()
             .map(|c| ColumnView {
+                symbol: c.symbol.clone(),
                 heading: c.heading(),
                 description: c.description(),
                 unit: c.unit.clone(),
@@ -318,6 +404,7 @@ impl Library {
                     hidden: library == "builtin" && hidden.contains(&m.id),
                     is_table: m.table.is_some(),
                     is_constants: m.constants.is_some(),
+                    figure_labels: m.figure.as_ref().map(cruncha_templates::figure::labels).unwrap_or_default(),
                     error: None,
                 }
             }
@@ -336,6 +423,7 @@ impl Library {
                 hidden: false,
                 is_table: false,
                 is_constants: false,
+                figure_labels: Vec::new(),
                 error: Some(err.clone()),
             },
         }
@@ -408,7 +496,18 @@ impl Library {
             table: m.table.as_ref().map(table_view),
             row: None,
             constants: m.constants.as_ref().map(constants_view),
+            figure: figure_view(&t),
         })
+    }
+
+    /// A template's figure as PNG (ADR-0049 §3): the app theme's palette, `highlight` drawn in
+    /// the highlight colour; `scale` × the SVG's own size (3 px per design unit).
+    pub fn figure_png(&self, key: &str, dark: bool, highlight: Option<&str>, scale: f64) -> Result<Vec<u8>> {
+        use cruncha_templates::figure;
+        let (_, _, t) = self.read(key)?;
+        let f = t.manifest.figure.as_ref().ok_or_else(|| format!("{key} has no figure"))?;
+        let svg = figure::render(f, if dark { &figure::DARK } else { &figure::LIGHT }, highlight);
+        crate::images::svg_png(svg.as_bytes(), scale.clamp(0.25, 4.0))
     }
 
     /// A set of constants with the cells `names` insert (ADR-0043 §1): one calc each. `row`
@@ -490,6 +589,7 @@ impl Library {
             tests: Vec::new(),
             table: None,
             constants: None,
+            figure: None,
             assets: Vec::new(),
         })
     }
@@ -747,6 +847,41 @@ mod tests {
         l.empty_trash().unwrap();
         let keys = l.import(&[out]).unwrap();
         assert_eq!(l.detail(&keys[0], &BTreeSet::new()).unwrap().summary.id, "user.physics.kinematics.fromTime");
+    }
+
+    #[test]
+    fn a_templates_figure_is_placed_and_drawn_in_the_themes_colours() {
+        let d = tempfile::tempdir().unwrap();
+        let l = lib(d.path());
+        fs::create_dir_all(&l.user).unwrap();
+        let text = "+++\ncruncha-template = 2\nid = \"user.thread\"\nversion = \"1.0.0\"\ntitle = \"Thread\"\ninputs = [\"d\", \"p\"]\n\n\
+                    [figure]\nwidth = 140\nshapes = [\n  { line = [[10, 50], [135, 50]], dashed = true },\n  \
+                    { dimension = [[126, 20], [126, 80]], label = \"d\" },\n  { dimension = [[20, 14], [38, 14]], label = \"p\" },\n]\n+++\n\n\
+                    ```calc\nd = 10 mm_\n```\n\n```calc\np = 1.5 mm_\n```\n";
+        fs::write(l.user.join("thread.cruncha.md"), text).unwrap();
+        let det = l.detail("user:thread.cruncha.md", &BTreeSet::new()).unwrap();
+        assert!(det.problems.is_empty(), "{:?}", det.problems);
+        let f = det.figure.expect("its figure");
+        assert_eq!(f.labels, ["d", "p"]);
+        assert_eq!(f.boxes.len(), 2);
+        let fig = cruncha_templates::parse(text).unwrap().manifest.figure.unwrap();
+        assert_eq!(f.aspect, cruncha_templates::figure::aspect(&fig));
+        assert!(f.aspect > 1.2, "wider than tall: {}", f.aspect);
+        // Drawn as PNG (the page never gets SVG), differently for a highlight and for the dark theme.
+        let plain = l.figure_png("user:thread.cruncha.md", false, None, 1.0).unwrap();
+        assert!(plain.starts_with(b"\x89PNG"));
+        let lit = l.figure_png("user:thread.cruncha.md", false, Some("d"), 1.0).unwrap();
+        let dark = l.figure_png("user:thread.cruncha.md", true, None, 1.0).unwrap();
+        assert!(lit != plain && dark != plain);
+        let (w, h) = image::load_from_memory(&l.figure_png("user:thread.cruncha.md", false, None, 2.0).unwrap()).map(|i| (i.width(), i.height())).unwrap();
+        let [pw, ph] = cruncha_templates::figure::pixel_size(&fig);
+        assert_eq!((w, h), (2 * pw, 2 * ph), "twice its own size");
+        // A template without one says so; a duplicate keeps it.
+        let plain = l.save_snippet(&Details { title: "No figure".into(), ..Default::default() }, &cells(), vec![]).unwrap();
+        assert!(l.detail(&plain, &BTreeSet::new()).unwrap().figure.is_none());
+        assert!(l.figure_png(&plain, false, None, 1.0).unwrap_err().contains("has no figure"));
+        let copy = l.duplicate("user:thread.cruncha.md").unwrap();
+        assert_eq!(l.detail(&copy, &BTreeSet::new()).unwrap().figure.unwrap().labels, ["d", "p"]);
     }
 
     #[test]

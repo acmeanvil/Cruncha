@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanics.gyroscope.turning"
 version = "1.0.0"
 title = "Gyroscopic couple at a steady turning rate"
@@ -29,6 +29,17 @@ source = "By hand: Ω = 628.31853 rad/s, M = 0.05 × 628.31853 × 0.4 = 12.56637
 inputs = { I = "0.05 kg·m^2", "Ω" = "6000 rpm", a = "0.15 m", "ω" = "0.4 rad/s" }
 expect = { M = "12.566371 N·m", F = "83.775804 N" }
 tolerance = "1e-7"
+
+# Carried from Lacewing Lab's mechanics.gyroscope sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[46, 20], [54, 80]], accent = true },
+  { line = [[10, 50], [90, 50]] },
+  { box = [[10, 44], [18, 56]] },
+  { box = [[82, 44], [90, 56]] },
+  { note = [50, 12], label = "Ω" },
+  { dimension = [[14, 88], [86, 88]], label = "a" },
+]
 +++
 
 ## Gyroscopic couple at a steady turning rate

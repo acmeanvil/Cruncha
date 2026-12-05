@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gdtFasteners.floating"
 version = "1.0.0"
 title = "Floating fastener: clearance holes and positional tolerance (ASME Y14.5 App. B)"
@@ -39,6 +39,22 @@ inputs = { F = "6 mm", H = "6.44 mm", T = "0.5 mm" }
 expect = { H_req = "6.5 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.gdtFasteners sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[8, 30], [40, 50]] },
+  { box = [[60, 30], [92, 50]] },
+  { box = [[8, 50], [40, 72]] },
+  { box = [[60, 50], [92, 72]] },
+  { box = [[44, 22], [56, 66]], accent = true },
+  { box = [[36, 14], [64, 22]], accent = true },
+  { dimension = [[40, 30], [60, 30]], offset = 4, label = "H" },
+  { dimension = [[44, 40], [56, 40]], label = "F" },
+  { dimension = [[92, 30], [92, 50]], offset = -4, text = "P" },
+  { dimension = [[92, 50], [92, 66]], offset = -4, text = "D" },
+  { note = [50, 96], text = "fastener fixed in the lower part" },
+]
 +++
 
 ## Floating fastener

@@ -232,3 +232,14 @@ export function withDescription(cellAttrs: string, description: string): string 
   else delete obj.description;
   return JSON.stringify(obj);
 }
+
+/** Whether the document shows the image `asset` anywhere (an image block or one in a row). */
+export function showsAsset(doc: Node, asset: string): boolean {
+  let found = false;
+  doc.descendants((n) => {
+    if (found) return false;
+    if (n.type.name === "image" && n.attrs.asset === asset) found = true;
+    return !found;
+  });
+  return found;
+}

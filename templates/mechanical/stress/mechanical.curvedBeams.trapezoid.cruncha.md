@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.curvedBeams.trapezoid"
 version = "1.0.0"
 title = "Curved beam in bending: trapezoidal section"
@@ -34,6 +34,20 @@ source = "By hand: A = 800 mm², rc = 30 + 40 × 50/120 = 46.6667 mm; rn = 800/(
 inputs = { h = "40 mm", b_i = "30 mm", b_o = "10 mm", r_i = "30 mm", M = "500 N·m", F = "2 kN" }
 expect = { A = "800 mm^2", r_c = "46.66667 mm", r_n = "44.129644 mm", e = "2.537023 mm", c_i = "14.129644 mm", c_o = "25.870356 mm", e_approx = "2.6190476 mm", "σ_i" = "118.5287 MPa", "σ_o" = "-88.5458 MPa", K_i = "1.361404", K_o = "0.763051" }
 tolerance = "1e-5"
+
+# Carried from Lacewing Lab's mechanical.curvedBeams sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[18, 50], [133, 50]], dashed = true },
+  { marker = [18, 50], text = "O" },
+  { poly = [[53, 56.56], [53, 43.44], [123, 43.44], [123, 56.56]] },
+  { line = [[81.72, 39.44], [81.72, 60.56]], accent = true },
+  { note = [81.72, 66.56], label = "r_n" },
+  { note = [88, 44], label = "r_c" },
+  { dimension = [[18, 66.56], [53, 66.56]], label = "r_i" },
+  { dimension = [[53, 33.44], [123, 33.44]], label = "h" },
+]
 +++
 
 ## Curved beam in bending: trapezoidal section

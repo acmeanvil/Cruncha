@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.torsionBars.rectangle"
 version = "1.0.0"
 title = "Torsion bar spring, square, rectangular or laminated"
@@ -60,6 +60,19 @@ inputs = { b = "1.25 in", c = "0.25 in", n_L = "1", l = "4 in", G = "11.5 Mpsi",
 expect = { "τ_max" = "87.89 kpsi" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.torsionBars sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[4, 36], [18, 64]] },
+  { box = [[18, 43], [114, 57]], accent = true },
+  { line = [[114, 50], [130, 18]] },
+  { disc = [130, 18], radius = 2.5, accent = true },
+  { note = [132, 8], label = "F" },
+  { dimension = [[18, 80], [114, 80]], label = "l" },
+  { note = [128, 40], label = "R" },
+]
 +++
 
 ## Torsion bar spring, square, rectangular or laminated

@@ -11,6 +11,8 @@ fn the_skills_example_template_is_valid_and_passes() {
     let start = skill.find("````markdown\n").expect("the skill has a ````markdown example") + "````markdown\n".len();
     let len = skill[start..].find("\n````").expect("the example is closed");
     let t = cruncha_templates::parse(&skill[start..start + len]).expect("the example parses");
+    // Its figure (ADR-0049) is checked with it: every label one of its names.
+    assert!(t.manifest.figure.is_some(), "the example shows a [figure]");
     let mut problems = cruncha_templates::validate(&t);
     problems.extend(cruncha_templates::library_problems(&t));
     assert!(problems.is_empty(), "{problems:#?}");

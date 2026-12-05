@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rivetedJoints.shear"
 version = "1.0.0"
 title = "Riveted or bolted lap and butt joint in shear (Shigley)"
@@ -60,6 +60,36 @@ inputs = { n_st = "1", w = "100 mm", t = "8 mm", t_s = "5 mm", d = "12 mm", d_h 
 expect = { "F_(br,m)" = "22500 N", F_e = "12982.5 N", F_cap = "12982.5 N", r_e = "1" }
 tolerance = "1e-8"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.rivetedJoints sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[8, 16], [59, 22]] },
+  { box = [[61, 16], [112, 22]] },
+  { box = [[30, 12], [90, 16]] },
+  { box = [[30, 22], [90, 26]] },
+  { box = [[36, 10.5], [40, 27.5]], accent = true },
+  { box = [[48, 10.5], [52, 27.5]], accent = true },
+  { box = [[68, 10.5], [72, 27.5]], accent = true },
+  { box = [[80, 10.5], [84, 27.5]], accent = true },
+  { note = [4, 19], label = "t" },
+  { note = [96, 10], label = "t_s" },
+  { line = [[8, 19], [0, 19]], accent = true },
+  { line = [[112, 19], [120, 19]], accent = true },
+  { box = [[20, 42], [100, 90]], fill = false },
+  { dimension = [[20, 90], [20, 42]], offset = -8, label = "w" },
+  { dimension = [[100, 50], [86, 50]], offset = -6, text = "e" },
+  { note = [62, 96], label = "n_row" },
+  { note = [40, 38], label = "d" },
+  { disc = [72, 54], radius = 3, fill = false },
+  { disc = [72, 66], radius = 3, fill = false },
+  { disc = [72, 78], radius = 3, fill = false },
+  { disc = [86, 54], radius = 3, fill = false },
+  { disc = [86, 66], radius = 3, fill = false },
+  { disc = [86, 78], radius = 3, fill = false },
+  { line = [[72, 92], [72, 46]], dashed = true },
+]
 +++
 
 ## Riveted or bolted lap and butt joint in shear

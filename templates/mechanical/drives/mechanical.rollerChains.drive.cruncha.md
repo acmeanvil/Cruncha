@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rollerChains.drive"
 version = "1.0.0"
 title = "Roller chain drive: power rating and geometry (Shigley)"
@@ -52,6 +52,52 @@ inputs = { p = "0.75 in", F_u = "7030 lbf", H_nom = "10 hp", n_1 = "2500 rpm", N
 expect = { H_1 = "41.76706 hp", H_2 = "7.5728839 hp", K_1 = "1.1815634", H_a = "8.9444347 hp", N_L = "110", C_a = "30.478118 in" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.rollerChains sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [32, 48], radius = 14, fill = false },
+  { disc = [108, 48], radius = 26, fill = false },
+  { disc = [32, 48], radius = 2.5 },
+  { disc = [108, 48], radius = 2.5 },
+  { line = [[29.79, 61.82], [103.89, 73.67]], accent = true },
+  { line = [[29.79, 34.18], [103.89, 22.33]] },
+  { disc = [46, 48], radius = 1.4, accent = true },
+  { disc = [43.33, 56.23], radius = 1.4, accent = true },
+  { disc = [36.33, 61.31], radius = 1.4, accent = true },
+  { disc = [27.67, 61.31], radius = 1.4, accent = true },
+  { disc = [20.67, 56.23], radius = 1.4, accent = true },
+  { disc = [18, 48], radius = 1.4, accent = true },
+  { disc = [20.67, 39.77], radius = 1.4, accent = true },
+  { disc = [27.67, 34.69], radius = 1.4, accent = true },
+  { disc = [36.33, 34.69], radius = 1.4, accent = true },
+  { disc = [43.33, 39.77], radius = 1.4, accent = true },
+  { disc = [134, 48], radius = 1.4, accent = true },
+  { disc = [132.43, 56.89], radius = 1.4, accent = true },
+  { disc = [127.92, 64.71], radius = 1.4, accent = true },
+  { disc = [121, 70.52], radius = 1.4, accent = true },
+  { disc = [112.51, 73.61], radius = 1.4, accent = true },
+  { disc = [103.49, 73.61], radius = 1.4, accent = true },
+  { disc = [95, 70.52], radius = 1.4, accent = true },
+  { disc = [88.08, 64.71], radius = 1.4, accent = true },
+  { disc = [83.57, 56.89], radius = 1.4, accent = true },
+  { disc = [82, 48], radius = 1.4, accent = true },
+  { disc = [83.57, 39.11], radius = 1.4, accent = true },
+  { disc = [88.08, 31.29], radius = 1.4, accent = true },
+  { disc = [95, 25.48], radius = 1.4, accent = true },
+  { disc = [103.49, 22.39], radius = 1.4, accent = true },
+  { disc = [112.51, 22.39], radius = 1.4, accent = true },
+  { disc = [121, 25.48], radius = 1.4, accent = true },
+  { disc = [127.92, 31.29], radius = 1.4, accent = true },
+  { disc = [132.43, 39.11], radius = 1.4, accent = true },
+  { dimension = [[32, 62], [32, 34]], label = "D_1" },
+  { dimension = [[140, 74], [140, 22]], label = "D_2" },
+  { dimension = [[32, 92], [108, 92]], label = "C" },
+  { note = [70, 12], text = "F2 (slack)" },
+  { note = [70, 84], text = "F1 (tight)", accent = true },
+  { note = [14, 20], text = "n" },
+]
 +++
 
 ## Roller chain drive

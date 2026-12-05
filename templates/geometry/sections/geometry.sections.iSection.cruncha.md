@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "geometry.sections.iSection"
 version = "1.0.1"
 title = "Section properties: doubly symmetric I-section"
@@ -49,6 +49,20 @@ inputs = { d = "400 mm", b_f = "180 mm", t_f = "14 mm", t_w = "8 mm" }
 expect = { A = "8016 mm^2", I_x = "222136512 mm^4", I_y = "13623872 mm^4", S_x = "1110682.56 mm^3", S_y = "151376.3556 mm^3", Z_x = "1249488 mm^3", Z_y = "232752 mm^3", r_x = "166.46814 mm", r_y = "41.226021 mm", r_ts = "48.655726 mm", h_o = "386 mm" }
 tolerance = "1e-7"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (I-section; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { poly = [[27, 15], [83, 15], [83, 23], [62, 23], [60.92, 23.17], [59.94, 23.67], [59.17, 24.44], [58.67, 25.42], [58.5, 26.5], [58.5, 73.5], [58.67, 74.58], [59.17, 75.56], [59.94, 76.33], [60.92, 76.83], [62, 77], [83, 77], [83, 85], [27, 85], [27, 77], [48, 77], [49.08, 76.83], [50.06, 76.33], [50.83, 75.56], [51.33, 74.58], [51.5, 73.5], [51.5, 26.5], [51.33, 25.42], [50.83, 24.44], [50.06, 23.67], [49.08, 23.17], [48, 23], [27, 23]] },
+  { line = [[18, 50], [92, 50]], dashed = true },
+  { line = [[55, 6], [55, 94]], dashed = true },
+  { dimension = [[83, 15], [83, 85]], label = "d", offset = 10 },
+  { dimension = [[27, 15], [83, 15]], label = "b_f", offset = 7 },
+  { dimension = [[27, 23], [27, 15]], label = "t_f", offset = 6 },
+  { line = [[58.5, 66], [70.5, 66]] },
+  { note = [74.5, 66], label = "t_w" },
+]
 +++
 
 ## Section properties: doubly symmetric I-section

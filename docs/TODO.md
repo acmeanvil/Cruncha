@@ -45,7 +45,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0045 | The owner tries regular expressions in the running app (the `.*` button: a pattern, one that doesn't read, Replace with `$1`) | Not started | Built and tested without a window, 2026-12-03 |
 | 0046 | (left over) Assumptions for symbolic results (`assume(L > 0)`); infinite limits for `integral`; a second engine (Giac) | Not started | Symbols are real; integral limits finite |
 | 0048 | 3 (rest)–6. An implicit ODE method for stiff equations; a solution's samples for Python cells (`T.t`, `T.values`); u-dependent coefficients in heat; Laplace and Poisson on a disk and an annulus; templates from Lacewing's ODE and PDE calculators | **Partial** | `ode(…)`, `heat(…)`, `wave(…)` and `poisson(…)` on a rectangle built 2026-12-04 |
-| 0049 | 2–7. Template figures (the owner's next piece after PDEs): the renderer, the panes, insert, Lacewing's figures carried over and new ones by section (items 2–7) | Accepted | Accepted 2026-12-04 with the owner's decisions (item 1) |
+| 0049 | 6–7. Template figures: new figures for sections 4–7 (beams and columns, springs, pressure vessels, the rest); the 56 Lacewing sketches left out for naming other symbols (`gen-template-figures.py --report`) | **Partial** | Items 2–5 done 2026-12-04; 215 of 373 templates have a figure |
 
 ## Later
 

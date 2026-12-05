@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.torsionBars.round"
 version = "1.0.0"
 title = "Torsion bar spring, round bar or tube"
@@ -63,6 +63,19 @@ inputs = { d = "1 in", d_i = "0.9 in", l = "30 in", G = "11.5 Mpsi", T = "1000 l
 expect = { "τ_max" = "14809 psi" }
 tolerance = "1e-4"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.torsionBars sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[4, 36], [18, 64]] },
+  { box = [[18, 43], [114, 57]], accent = true },
+  { line = [[114, 50], [130, 18]] },
+  { disc = [130, 18], radius = 2.5, accent = true },
+  { note = [132, 8], label = "F" },
+  { dimension = [[18, 80], [114, 80]], label = "l" },
+  { note = [128, 40], label = "R" },
+]
 +++
 
 ## Torsion bar spring, round bar or tube

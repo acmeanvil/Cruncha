@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.grooveWelds.pjp"
 version = "1.0.0"
 title = "PJP groove weld strength, AISC 360 J2 (LRFD or ASD)"
@@ -105,6 +105,19 @@ inputs = { LRFD = "1", S_1 = "0.4375 in", S_2 = "0.4375 in", "ΔS" = "0.125 in",
 expect = { "R_(a,w)" = "253.125 kips" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (groove weld; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { poly = [[10, 40], [50, 40], [54, 60], [10, 60]] },
+  { poly = [[60, 40], [100, 40], [100, 60], [56, 60]] },
+  { poly = [[50, 40], [60, 40], [56, 60], [54, 60]], accent = true },
+  { dimension = [[100, 40], [100, 60]], label = "t", offset = 6 },
+  { note = [55, 30], text = "complete penetration" },
+  { arrow = [[14, 85], [-4, 85]], label = "P_r" },
+  { arrow = [[96, 85], [114, 85]] },
+]
 +++
 
 ## PJP groove weld strength (AISC 360 J2)

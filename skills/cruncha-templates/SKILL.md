@@ -43,6 +43,7 @@ The insert is a **proposal** (see `cruncha-core`). Nothing changes until the eng
 - **`suffix`**: one addition to every name the template defines, for a second copy in the same document. `"bolt2"` makes `S_y` into `S_(y,bolt2)`, `d_(k,max)` into `d_(k,max,bolt2)` and `Sy` into `Sy_bolt2`; names a Python or Rust cell uses become `S_y_bolt2`. Bound inputs and names in `rename` are left to those. Use it instead of listing every rename.
 - **Clashes are refused, never merged.** If the template defines a name the document already has, the call fails. The error lists the names, a free name for each (`"M": "M2"`), and which ones are inputs you could bind. Call again with `rename` or `bindings`.
 - **`after`**: the cell to insert after. Omit it for the start of the document. The template's cells keep their order.
+- **Its figure comes first.** A template with a figure (`templates` lists the names it labels as `figure`) is inserted with the figure before its cells, as an image captioned with the template's title, unless the engineer turned "Insert the figure" off. Its labels follow your `bindings`, `rename` and `suffix`, so it names what the document defines. A table's figure is inserted once per document.
 - **Code cells arrive not run.** Python and Rust cells in the template run only when the engineer presses Run in a trusted document. Their results are pending until then, so say so.
 
 Example: "add a bolt check for the shear we already have":
@@ -91,7 +92,7 @@ A shortened, LRFD-only version of the built-in bolt template (the real one, `str
 
 ````markdown
 +++
-cruncha-template = 1
+cruncha-template = 2                      # 2: it has a [figure]; 1 without one
 id = "example.bolts.shearTensionLrfd"     # dotted, stable: documents' provenance points to it
 version = "1.0.0"                         # major.minor.patch
 title = "Bolt shear and tension, AISC 360 (LRFD)"
@@ -123,6 +124,19 @@ inputs = { V_u = "8.83573 kips" }
 expect = { A_b = "0.44179 in²", f_rv = "20 ksi", "F_nt′" = "72.556 ksi", "ϕR_ntc" = "24.04 kips" }
 tolerance = "0.05%"
 checks = "pass"
+
+[figure]
+width = 120
+shapes = [
+  { box = [[20, 20], [100, 38]] },
+  { box = [[20, 38], [100, 56]] },
+  { box = [[52, 12], [68, 62]], accent = true },
+  { line = [[60, 6], [60, 68]], dashed = true },
+  { dimension = [[52, 62], [68, 62]], label = "d_b", offset = -6 },
+  { arrow = [[108, 26], [108, 8]], label = "T_u" },
+  { arrow = [[8, 47], [8, 29]], label = "V_u" },
+  { note = [36, 29], text = "plate" },
+]
 +++
 
 ## Bolt shear and tension
@@ -194,7 +208,13 @@ A Python or Rust cell is a `python` or `rust` fence, with the same optional desc
 - **Optional:** `summary`, `category` (a path), `tags`, `from` (where it was converted from, e.g. `lacewing:structural.bolts`), and `license`.
 - **For templates:** `inputs`, `outputs`, `no_independent_case` (only where no worked example can be independent), `[[references]]` and `[[tests]]`.
 - **For table templates:** a `[table]` with `unit`, `row_label`, `part`, `source`, `notes`, `rows`, `[[table.columns]]` and `[table.row_notes]` (see Table templates above). It has no `inputs` or `[[tests]]`; validation checks every row instead. The built-in ones are generated (`scripts/gen-table-templates.py`), so don't edit them by hand.
-- **Images** (ADR-0031): an image in the prose is `![caption](cruncha-asset:<sha256>){…}`, and its bytes are in the file, last in the front matter, as `[[asset]]` tables with `sha256`, `mime` and base64 `data` (at most 10 MB in all). Validation checks every image has one, intact, and none is unused. The app writes these when a snippet is saved from cells with images; inserting the template puts the images in the document. An agent can't insert a template with images (`propose_template` refuses it): ask the engineer to insert it from the Templates tab.
+- **A figure** (ADR-0049): `[figure]`, a labelled sketch of what each name is, shown in the Templates tab before inserting and inserted first, as an image. A file with one is `cruncha-template = 2`. It is `width` (the height is 100; y runs down) and `shapes`, each a table with one kind:
+  - `box = [[x0, y0], [x1, y1]]`, `disc = [x, y]` with `radius` (and `inner` for a ring), `poly = [[x, y], …]` (`open` for a polyline, `hole = [[x, y], …]` for a hollow section), `line = [a, b]` (`dashed` for an axis);
+  - `dimension = [a, b]` (arrowheads at both ends, `offset` to the left of a→b), `note = [x, y]`, `marker = [x, y]` (a dot where a value is taken), `arrow = [tail, head]` (a load), `arc = [x, y]` with `radius`, `from` and `to` in degrees counterclockwise from the right (`head` for an arrowhead: a moment or an angle), `ground = [a, b]` (a hatched support, `side` below, above, left or right);
+  - `label = "τ_all"` names a variable, checked against `inputs` and `outputs` (a table's column symbols and names) and drawn as a calc draws it; `text = "…"` is plain words. Options: `fill = false`, `accent`, `dashed`.
+  
+  Draw it from its parts, not traced from a book's figure. `cargo run -p cruncha-templates --example figure -- --out <dir> <file>` draws it to PNG, once per label highlighted, to check by eye.
+- **Images** (ADR-0031): an image in the prose is `![caption](cruncha-asset:<sha256>){…}`, and its bytes are in the file, last in the front matter, as `[[asset]]` tables with `sha256`, `mime` and base64 `data` (at most 10 MB in all). Validation checks every image has one, intact, and none is unused. The app writes these when a snippet is saved from cells with images; inserting the template puts the images in the document. An agent can't insert a template whose prose has images (`propose_template` refuses it): ask the engineer to insert it from the Templates tab. A template's **figure** is different: it is drawn by Cruncha and inserted with the template.
 - **Unknown keys are errors.**
 - Write a manifest name as a calc reads it: `λ_1` is `λ₁`. Quote keys that aren't plain ASCII: `"ϕR_nv" = "…"`.
 

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanics.gyroscope.roll"
 version = "1.0.0"
 title = "Gyroscopic couple on a rotor in a rolling vessel"
@@ -29,6 +29,17 @@ basis = "published"
 inputs = { I = "64 lbf·in·s^2", "Ω" = "10000 rpm", a = "8 in", "φ_0" = "45°", T = "10 s" }
 expect = { "ω" = "0.5 rad/s", M = "33500 lbf·in", F = "4200 lbf" }
 tolerance = "2%"
+
+# Carried from Lacewing Lab's mechanics.gyroscope sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[46, 20], [54, 80]], accent = true },
+  { line = [[10, 50], [90, 50]] },
+  { box = [[10, 44], [18, 56]] },
+  { box = [[82, 44], [90, 56]] },
+  { note = [50, 12], label = "Ω" },
+  { dimension = [[14, 88], [86, 88]], label = "a" },
+]
 +++
 
 ## Gyroscopic couple in a rolling vessel

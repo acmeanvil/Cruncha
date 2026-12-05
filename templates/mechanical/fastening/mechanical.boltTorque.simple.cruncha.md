@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boltTorque.simple"
 version = "1.0.0"
 title = "Bolt tightening torque from preload, VDI 2230"
@@ -81,6 +81,30 @@ inputs = { d = "12 mm", P = "1.75 mm", d_W = "13 mm", d_h = "13.5 mm", "μ_G" = 
 expect = { d_2 = "10.86334 mm" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bolted joint; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { poly = [[30, 20], [52, 20], [52, 80], [30, 80]] },
+  { poly = [[52, 20], [74, 20], [74, 80], [52, 80]] },
+  { line = [[30, 41], [74, 41]], dashed = true },
+  { line = [[30, 59], [74, 59]], dashed = true },
+  { poly = [[18, 34], [30, 34], [30, 66], [18, 66]] },
+  { poly = [[74, 34], [86, 34], [86, 66], [74, 66]] },
+  { poly = [[30, 43], [98, 43], [98, 57], [30, 57]], fill = false, dashed = true },
+  { line = [[78, 43], [80, 57]] },
+  { line = [[82, 43], [84, 57]] },
+  { line = [[86, 43], [88, 57]] },
+  { line = [[90, 43], [92, 57]] },
+  { line = [[94, 43], [96, 57]] },
+  { line = [[10, 50], [104, 50]], dashed = true },
+  { dimension = [[98, 43], [98, 57]], label = "d", offset = 6 },
+  { dimension = [[78, 57], [82, 57]], label = "P", offset = -14 },
+  { dimension = [[18, 66], [18, 34]], label = "d_W", offset = 5 },
+  { dimension = [[52, 41], [52, 59]], label = "d_h" },
+  { note = [52, 8], label = "F_M" },
+]
 +++
 
 ## Bolt tightening torque from preload (VDI 2230)

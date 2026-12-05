@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.interferenceFits.pressFit"
 version = "1.0.0"
 title = "Interference (press or shrink) fit: pressure, stresses, holding capacity and assembly temperature"
@@ -59,6 +59,18 @@ inputs = { d = "40 mm", d_i = "15 mm", d_o = "90 mm", l = "50 mm", "δ_min" = "2
 expect = { p_max = "49.924434 MPa", p_min = "27.735797 MPa", "σ_(t,o)" = "74.502617 MPa", "σ_(t,o,OD)" = "24.578183 MPa", "σ_(t,i)" = "-66.263339 MPa", "σ_(t,i,bore)" = "-116.18777 MPa", "σ_o′" = "108.45547 MPa", "σ_i′" = "116.18777 MPa", n_o = "1.8440747", n_i = "4.3033788", T_cap = "522.80745 N·m", F_cap = "26140.372 N", F_dem = "20615.528 N", F_press = "62736.894 N", "ΔT_hub" = "80.882353 ΔK", "ΔT_shaft" = "119.56522 ΔK", "δ_op" = "11.8 μm", p_op = "13.091296 MPa", T_op = "246.76512 N·m", "F_(cap,op)" = "12338.256 N", "ΔT_rel" = "113.63636 ΔK" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.interferenceFits sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[45, 10], [95, 90]] },
+  { box = [[10, 30], [130, 70]], accent = true },
+  { dimension = [[20, 30], [20, 70]], label = "d" },
+  { dimension = [[104, 10], [104, 90]], label = "d_o" },
+  { dimension = [[45, 96], [95, 96]], label = "l" },
+  { note = [55, 6], text = "hub" },
+]
 +++
 
 ## Interference fit

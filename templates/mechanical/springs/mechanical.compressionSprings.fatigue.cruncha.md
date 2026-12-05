@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.compressionSprings.fatigue"
 version = "1.0.0"
 title = "Helical compression spring in fatigue (Shigley, Zimmerli data)"
@@ -47,6 +47,29 @@ inputs = { d = "0.092 in", OD = "0.5625 in", A = "201 kpsi", m = "0.145", d_A = 
 expect = { "n_(f,Gerber)" = "1.21" }
 tolerance = "0.4%"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.compressionSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[12, 70], [20.29, 30]] },
+  { line = [[20.29, 30], [28.57, 70]] },
+  { line = [[28.57, 70], [36.86, 30]] },
+  { line = [[36.86, 30], [45.14, 70]] },
+  { line = [[45.14, 70], [53.43, 30]] },
+  { line = [[53.43, 30], [61.71, 70]] },
+  { line = [[61.71, 70], [70, 30]] },
+  { line = [[70, 30], [78.29, 70]] },
+  { line = [[78.29, 70], [86.57, 30]] },
+  { line = [[86.57, 30], [94.86, 70]] },
+  { line = [[94.86, 70], [103.14, 30]] },
+  { line = [[103.14, 30], [111.43, 70]] },
+  { line = [[111.43, 70], [119.71, 30]] },
+  { line = [[119.71, 30], [128, 70]] },
+  { dimension = [[12, 86], [128, 86]], text = "L0" },
+  { dimension = [[134, 30], [134, 70]], offset = 6, label = "OD" },
+  { note = [16.14, 22], label = "d" },
+]
 +++
 
 ## Helical compression spring in fatigue

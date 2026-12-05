@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.vBelts.drive"
 version = "1.0.0"
 title = "V-belt drive: rating, belts, tensions and life (Shigley)"
@@ -44,6 +44,24 @@ inputs = { H_nom = "10 hp", n = "1750 rpm", d = "7.4 in", D = "11 in", L_i = "11
 expect = { "ΔF" = "63.268699 lbf", F_1 = "91.066635 lbf", n_fs = "0.750519", N_P = "1.6176165e9" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.vBelts sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [32, 48], radius = 14 },
+  { disc = [108, 48], radius = 26 },
+  { disc = [32, 48], radius = 2.5 },
+  { disc = [108, 48], radius = 2.5 },
+  { line = [[29.79, 61.82], [103.89, 73.67]], accent = true },
+  { line = [[29.79, 34.18], [103.89, 22.33]] },
+  { dimension = [[32, 62], [32, 34]], label = "d" },
+  { dimension = [[140, 74], [140, 22]], label = "D" },
+  { dimension = [[32, 92], [108, 92]], label = "C" },
+  { note = [70, 12], text = "F2 (slack)" },
+  { note = [70, 84], text = "F1 (tight)", accent = true },
+  { note = [14, 20], label = "n" },
+]
 +++
 
 ## V-belt drive

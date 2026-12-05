@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.absorber.optimum"
 version = "1.0.0"
 title = "Damped vibration absorber, most favourable design (Den Hartog)"
@@ -39,6 +39,22 @@ inputs = { M = "200 kg", K = "2e6 N/m", m = "50 kg", P_0 = "500 N", x_allow = "0
 expect = { k_a = "320 kN/m", "ζ_opt" = "0.21908902", c_opt = "2190.8902 N·s/m", x_peak = "0.75 mm", g_1 = "0.78077641", g_2 = "1.2807764", "ζ_tuned" = "0.29930475", "ζ_L" = "0.42163702", c_L = "4216.3702 N·s/m" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Carried from Lacewing Lab's dynamics.absorber sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[10, 90], [90, 96]] },
+  { line = [[50, 90], [50, 64]] },
+  { note = [40, 78], label = "K" },
+  { box = [[20, 46], [80, 64]], accent = true },
+  { note = [50, 55], label = "M" },
+  { line = [[35, 46], [35, 26]] },
+  { note = [28, 36], text = "k" },
+  { line = [[65, 46], [65, 26]], dashed = true },
+  { note = [72, 36], text = "c" },
+  { box = [[28, 14], [72, 26]] },
+  { note = [50, 20], label = "m" },
+]
 +++
 
 ## Damped vibration absorber, most favourable design

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.flatSprings.table19"
 version = "1.0.0"
 title = "Flat spring: supported, cantilever, triangular or tapered (Machinery's Table 19)"
@@ -73,6 +73,18 @@ inputs = { form = "2", L = "100 mm", b = "20 mm", t = "1 mm", E = "200 GPa", P =
 expect = { S_b = "1200 MPa", n = "0.8333333" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.flatSprings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[10, 50], [130, 50]] },
+  { disc = [10, 56], radius = 4, accent = true },
+  { disc = [130, 56], radius = 4, accent = true },
+  { note = [70, 34], label = "P", accent = true },
+  { dimension = [[10, 80], [130, 80]], label = "L" },
+  { note = [70, 58], label = "t" },
+]
 +++
 
 ## Flat spring (Machinery's Table 19)

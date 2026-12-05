@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.depthPressure.pressure"
 version = "1.0.0"
 title = "Hydrostatic pressure at a depth"
@@ -29,6 +29,15 @@ source = "By hand: ρg = 1025 × 9.80665 = 10 051.82 Pa/m, p_g = 100 518.16 Pa, 
 inputs = { "ρ" = "1025 kg/m^3", h = "10 m", p_0 = "101.325 kPa" }
 expect = { "γ" = "10051.81625 Pa/m", p_g = "100518.1625 Pa", p = "201843.1625 Pa", h_w = "10.250308 m", h_Hg = "0.7539438 m" }
 tolerance = "1e-6"
+
+# Carried from Lacewing Lab's fluids.depthPressure sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { line = [[5, 15], [95, 15]], dashed = true },
+  { note = [10, 9], label = "p_0" },
+  { dimension = [[70, 15], [70, 80]], label = "h" },
+  { note = [40, 84], text = "p = p0 + ρgh" },
+]
 +++
 
 ## Pressure at a depth

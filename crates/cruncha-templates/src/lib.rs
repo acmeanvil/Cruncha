@@ -20,6 +20,10 @@
 //!
 //! A set of constants (ADR-0043) has a `[constants]` instead: a published table of constants,
 //! each inserted as one calc with its name, edition and uncertainty ([`constant_cells`]).
+//!
+//! A template or table template may have a `[figure]` (ADR-0049): a labelled sketch as a list
+//! of shapes, its labels checked against the template's names and drawn by [`figure::render`].
+//! A file with one is `cruncha-template = 2`.
 
 use std::collections::BTreeMap;
 
@@ -27,12 +31,17 @@ use cruncha_eval::{Num, Options, Plain, UnitAware, Vars};
 use serde::{Deserialize, Serialize};
 
 mod constants;
+pub mod figure;
 mod table;
 pub use constants::{Constant, Constants, constant_cells};
+pub use figure::Figure;
 pub use table::{Column, Table, Value, table_cells};
 
-/// The format version this crate reads (`cruncha-template = 1`).
+/// The format of a template without a figure (`cruncha-template = 1`).
 pub const FORMAT: u32 = 1;
+
+/// The format of a template with a `[figure]` (ADR-0049): a Cruncha that reads only 1 refuses it.
+pub const FIGURE_FORMAT: u32 = 2;
 
 /// The front matter.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -80,6 +89,9 @@ pub struct Manifest {
     /// A set of constants (ADR-0043): the user picks constants, each inserted as a calc.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constants: Option<Constants>,
+    /// Its figure (ADR-0049): what each variable is, drawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub figure: Option<Figure>,
     /// The images its prose uses (ADR-0031 item 13), in the file itself so a template is one
     /// file wherever it goes: `[[asset]]` tables, last in the front matter.
     #[serde(default, rename = "asset", skip_serializing_if = "Vec::is_empty")]
@@ -235,7 +247,10 @@ pub struct Template {
 /// A template as a `.cruncha.md` file that [`parse`] reads back as the same template: the
 /// manifest as TOML, then each cell (prose as Markdown, one fence per calc or code cell).
 pub fn write(t: &Template) -> Result<String, String> {
-    let front = toml::to_string(&t.manifest).map_err(|e| format!("front matter: {e}"))?;
+    // The format follows the figure: 2 with one, 1 without (ADR-0049 §1).
+    let mut manifest = t.manifest.clone();
+    manifest.format = manifest.needed_format();
+    let front = toml::to_string(&manifest).map_err(|e| format!("front matter: {e}"))?;
     let mut out = format!("+++\n{}+++\n", front);
     for c in &t.cells {
         let block = match c {
@@ -395,8 +410,20 @@ fn calc_defines(t: &Template) -> Vec<(usize, Vec<String>)> {
 pub fn validate(t: &Template) -> Vec<String> {
     let m = &t.manifest;
     let mut problems = Vec::new();
-    if m.format != FORMAT {
-        problems.push(format!("cruncha-template is {}; this Cruncha reads {FORMAT}", m.format));
+    if m.format != FORMAT && m.format != FIGURE_FORMAT {
+        problems.push(format!("cruncha-template is {}; this Cruncha reads {FORMAT} and {FIGURE_FORMAT}", m.format));
+    } else if m.format != m.needed_format() {
+        problems.push(match m.figure {
+            Some(_) => format!("a template with a [figure] is cruncha-template = {FIGURE_FORMAT}"),
+            None => format!("cruncha-template = {FIGURE_FORMAT} is for a template with a [figure]; this one is {FORMAT}"),
+        });
+    }
+    if let Some(f) = &m.figure {
+        if m.constants.is_some() {
+            problems.push("a set of constants has no figure".into());
+        } else {
+            problems.extend(figure::validate(f, &figure_names(m)));
+        }
     }
     let segment_ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if !m.id.split('.').all(segment_ok) {
@@ -543,6 +570,26 @@ pub fn validate(t: &Template) -> Vec<String> {
         problems.push(format!("its images are {} MB; a template carries up to {} MB", total >> 20, MAX_ASSET_BYTES >> 20));
     }
     problems
+}
+
+/// The names a figure's labels may use: the inputs and outputs, or a table's column names
+/// and symbols.
+pub fn figure_names(m: &Manifest) -> Vec<String> {
+    let mut names: Vec<String> = m.inputs.iter().chain(&m.outputs).cloned().collect();
+    if let Some(t) = &m.table {
+        for c in &t.columns {
+            names.push(c.var.clone());
+            names.push(c.symbol.clone());
+        }
+    }
+    names
+}
+
+impl Manifest {
+    /// The format this manifest's file needs: [`FIGURE_FORMAT`] with a figure, else [`FORMAT`].
+    pub fn needed_format(&self) -> u32 {
+        if self.figure.is_some() { FIGURE_FORMAT } else { FORMAT }
+    }
 }
 
 /// What a built-in calculation template needs beyond being valid (ADR-0014 §6, ADR-0032

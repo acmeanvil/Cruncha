@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.catenary.lengthGiven"
 version = "1.0.0"
 title = "Catenary from its length: horizontal tension, end reactions, sag and low point"
@@ -48,6 +48,21 @@ inputs = { q = "10 N/m", l = "100 m", d = "0 m", S_c = "99.9 m" }
 expect = { l = "100 m" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Carried from Lacewing Lab's structural.catenary sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[10, 20], [110, 20]], dashed = true },
+  { disc = [10, 20], radius = 3 },
+  { disc = [110, 20], radius = 3 },
+  { line = [[10, 20], [35, 48]] },
+  { line = [[35, 48], [60, 56]] },
+  { line = [[60, 56], [85, 48]] },
+  { line = [[85, 48], [110, 20]] },
+  { dimension = [[10, 80], [110, 80]], label = "l" },
+  { dimension = [[60, 20], [60, 56]], label = "s" },
+]
 +++
 
 ## Catenary from its length

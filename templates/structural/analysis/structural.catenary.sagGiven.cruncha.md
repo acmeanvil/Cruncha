@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.catenary.sagGiven"
 version = "1.0.0"
 title = "Catenary from its sag: horizontal tension, end reactions, length and low point"
@@ -39,6 +39,21 @@ inputs = { q = "15 N/m", l = "60 m", d = "-8 m", s_c = "2 m" }
 expect = { H = "3409.669253 N", a = "227.3112835 m", x_0 = "60.13204149 m", V_A = "912.537496 N", V_B = "-1.980622511 N", T_A = "3529.669828 N", T_B = "3409.669828 N", "θ_A" = "14.98305631°", "θ_B" = "-0.03328220116°", S = "60.70379157 m", s = "2 m", s_low = "0 m", s_par = "1.979664155 m" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Carried from Lacewing Lab's structural.catenary sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[10, 20], [110, 20]], dashed = true },
+  { disc = [10, 20], radius = 3 },
+  { disc = [110, 20], radius = 3 },
+  { line = [[10, 20], [35, 48]] },
+  { line = [[35, 48], [60, 56]] },
+  { line = [[60, 56], [85, 48]] },
+  { line = [[85, 48], [110, 20]] },
+  { dimension = [[10, 80], [110, 80]], label = "l" },
+  { dimension = [[60, 20], [60, 56]], label = "s" },
+]
 +++
 
 ## Catenary from its sag

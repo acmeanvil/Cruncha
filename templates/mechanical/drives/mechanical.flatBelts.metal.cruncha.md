@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.flatBelts.metal"
 version = "1.0.0"
 title = "Flat metal belt drive (Shigley)"
@@ -47,6 +47,24 @@ inputs = { T = "30 lbf·in", d = "4 in", D = "4 in", C = "20 in", t = "0.003 in"
 expect = { "F_(1,a)" = "21.266443 lbf", F_2 = "6.266443 lbf" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.flatBelts sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [32, 48], radius = 14 },
+  { disc = [108, 48], radius = 26 },
+  { disc = [32, 48], radius = 2.5 },
+  { disc = [108, 48], radius = 2.5 },
+  { line = [[29.79, 61.82], [103.89, 73.67]], accent = true },
+  { line = [[29.79, 34.18], [103.89, 22.33]] },
+  { dimension = [[32, 62], [32, 34]], label = "d" },
+  { dimension = [[140, 74], [140, 22]], label = "D" },
+  { dimension = [[32, 92], [108, 92]], label = "C" },
+  { note = [70, 12], text = "F2 (slack)" },
+  { note = [70, 84], text = "F1 (tight)", accent = true },
+  { note = [14, 20], text = "n" },
+]
 +++
 
 ## Flat metal belt drive

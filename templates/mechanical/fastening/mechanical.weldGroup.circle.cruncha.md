@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.weldGroup.circle"
 version = "1.0.0"
 title = "Fillet weld all round a circle, weld treated as a line"
@@ -52,6 +52,19 @@ inputs = { d = "2 in", V = "2000 lbf", e_V = "0 in", a_V = "8 in", P = "0 lbf", 
 expect = { "τ" = "14.43 ksi" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (weld group; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { disc = [55, 50], radius = 28, fill = false, accent = true },
+  { dimension = [[27, 90], [83, 90]], label = "d" },
+  { marker = [55, 50], text = "centroid" },
+  { arrow = [[125, 18], [125, 48]], label = "V" },
+  { dimension = [[55, 96], [125, 96]], label = "e_V" },
+  { line = [[75, 30], [96, 24]] },
+  { note = [100, 24], label = "w" },
+]
 +++
 
 ## Fillet weld all round a circle

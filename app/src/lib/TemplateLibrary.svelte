@@ -9,10 +9,11 @@
   import { onMount } from "svelte";
   import { save as saveDialog } from "@tauri-apps/plugin-dialog";
   import { api, type SnippetDetails, type TemplateCell, type TemplateDetail, type TemplateSummary } from "./api";
-  import { categoriesOf, findTemplates, groupOf, proseSummary, type Which } from "./templateRef";
+  import { categoriesOf, findTemplates, groupOf, proseSummary, sameName, type Which } from "./templateRef";
   import SnippetDialog from "./SnippetDialog.svelte";
   import LibraryDialog from "./LibraryDialog.svelte";
   import TablePicker from "./TablePicker.svelte";
+  import TemplateFigure from "./TemplateFigure.svelte";
   import { logAction } from "./log";
 
   let {
@@ -47,6 +48,23 @@
   let search: HTMLInputElement | undefined = $state();
   /** Added to every name on insert (blank: names as they are). */
   let suffix = $state("");
+  /** The name marked in the figure and beside it (ADR-0049 §3). */
+  let lit = $state<string | null>(null);
+  /** "Insert the figure" (ADR-0049 §4): on unless the user unticked it; remembered by the app. */
+  let withFigure = $state(true);
+  async function setWithFigure(on: boolean) {
+    withFigure = on;
+    logAction(`Templates: insert the figure ${on ? "on" : "off"}`);
+    try {
+      const p = await api.getPrefs();
+      await api.setPrefs({ ...p, leaveOutTemplateFigures: !on });
+    } catch (e) {
+      error = String(e);
+    }
+  }
+  /** A template's cells as they insert: its figure first, when it has one and the option is on. */
+  const withItsFigure = (t: TemplateDetail): TemplateDetail => (t.figure && withFigure ? { ...t, cells: [t.figure.cell, ...t.cells] } : t);
+  const drawnName = (n: string) => !!detail?.figure?.labels.some((l) => sameName(l, n));
 
   async function load(select?: string) {
     try {
@@ -60,6 +78,7 @@
   }
   onMount(() => {
     void load();
+    api.getPrefs().then((p) => (withFigure = !p.leaveOutTemplateFigures), () => {});
     search?.focus();
   });
 
@@ -71,6 +90,7 @@
     error = null;
     note = null;
     openTest = null;
+    lit = null;
     try {
       detail = await api.template(key);
     } catch (e) {
@@ -99,7 +119,7 @@
     error = null;
     try {
       logAction(`Insert template ${detail.id} ${detail.version} (${detail.cells.length} cells${suffix.trim() ? ", suffix" : ""})`);
-      await oninsert(detail, suffix.trim() || undefined);
+      await oninsert(withItsFigure(detail), suffix.trim() || undefined);
     } catch (e) {
       error = String(e);
     } finally {
@@ -116,7 +136,7 @@
     try {
       const t = await api.templateRow(detail.key, row, columns);
       logAction(`Insert table ${t.id} ${t.version} row ${row} (${t.cells.length} cells${columns ? `, ${columns.length} columns` : ""})`);
-      await oninsert(t, suffix.trim() || undefined);
+      await oninsert(withItsFigure(t), suffix.trim() || undefined);
     } catch (e) {
       error = String(e);
     } finally {
@@ -210,6 +230,11 @@
       <label class="suffix small" title="One addition to every name the insert defines: S_y becomes S_(y,bolt1), Sy becomes Sy_bolt1">
         Add to every name <input class="mono" placeholder="e.g. bolt1" bind:value={suffix} aria-label="Add to every name" />
       </label>
+      {#if d.figure}
+        <label class="small with-figure" title="Put the figure before the cells, captioned, as an image the document keeps{d.table ? ' (once per document)' : ''}">
+          <input type="checkbox" checked={withFigure} onchange={(e) => setWithFigure(e.currentTarget.checked)} /> Insert the figure
+        </label>
+      {/if}
       <div class="actions">
         {#if !d.table}
           <button class="primary" disabled={!editable || busy || d.problems.length > 0} onmousedown={keep} onclick={insert}
@@ -237,14 +262,31 @@
         </div>
       {/if}
 
+      {#if d.figure}
+        <TemplateFigure key={d.key} figure={d.figure} {lit} onhover={(n) => (lit = n)} />
+      {/if}
+
       {#if d.table && d.problems.length === 0}
-        <TablePicker table={d.table} {editable} {busy} oninsert={insertRow} />
+        <TablePicker table={d.table} {editable} {busy} oninsert={insertRow} labels={d.figure?.labels ?? []} {lit} onhover={(n) => (lit = n)} />
       {/if}
 
       {#if d.inputs.length || d.outputs.length}
         <dl class="names">
-          {#if d.inputs.length}<dt>Inputs</dt><dd>{#each d.inputs as n}<code>{n}</code>{/each}</dd>{/if}
-          {#if d.outputs.length}<dt>Outputs</dt><dd>{#each d.outputs as n}<code>{n}</code>{/each}</dd>{/if}
+          {#each [["Inputs", d.inputs], ["Outputs", d.outputs]] as [heading, names] (heading)}
+            {#if names.length}
+              <dt>{heading}</dt>
+              <dd>
+                {#each names as n (n)}
+                  {#if drawnName(n)}
+                    <button type="button" class="drawn" class:lit={!!lit && sameName(lit, n)} title="Marked in the figure" onmousedown={keep}
+                      onmouseenter={() => (lit = n)} onmouseleave={() => (lit = null)} onfocus={() => (lit = n)} onblur={() => (lit = null)}>{n}</button>
+                  {:else}
+                    <code>{n}</code>
+                  {/if}
+                {/each}
+              </dd>
+            {/if}
+          {/each}
         </dl>
       {/if}
 
@@ -394,6 +436,7 @@
   .sum { margin: 4px 0 8px; font-size: 13px; }
   .suffix { display: flex; gap: 6px; align-items: center; margin: 6px 0 0; color: var(--muted); }
   .suffix input { width: 9em; font: 12px var(--mono); }
+  .with-figure { display: flex; gap: 6px; align-items: center; margin: 6px 0 0; color: var(--muted); }
   .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .actions button { font-size: 12.5px; padding: 3px 10px; }
   .problems { background: var(--warn-bg); color: var(--warn); padding: 6px 8px; border-radius: 4px; }
@@ -402,6 +445,9 @@
   .names dt { color: var(--muted); }
   .names dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
   .names code { font: 12px var(--mono); background: var(--sunken); padding: 0 5px; border-radius: 3px; }
+  .names .drawn { font: 12px var(--mono); background: var(--sunken); padding: 0 5px; border: none; border-radius: 3px; color: inherit; cursor: default;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  .names .lit { background: color-mix(in srgb, var(--accent) 22%, var(--sunken)); color: var(--accent); }
   .tests, .refs { list-style: none; margin: 0; padding: 0; }
   .refs li { padding: 2px 0; }
   .test { display: flex; gap: 6px; border: none; background: none; padding: 3px 0; text-align: left; font-size: 13px; color: var(--text); }

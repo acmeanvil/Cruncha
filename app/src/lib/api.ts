@@ -31,6 +31,8 @@ export interface Prefs {
   /** Settings → Trusted documents (ADR-0042 §2): ▶ Run code also runs (and approves) new or
    *  changed code without asking. Off by default; insecure when on. This computer only. */
   runCodeRunsNewCode?: boolean;
+  /** "Insert the figure" unticked in the Templates and Tables tabs (ADR-0049 §4). */
+  leaveOutTemplateFigures?: boolean;
   /** The open tabs (paths, in order) and the active one, reopened at launch (kept by the backend). */
   openTabs?: string[];
   activeTab?: string | null;
@@ -138,6 +140,8 @@ export interface TemplateSummary {
   isTable: boolean;
   /** A set of constants (ADR-0043): the Constants tab lists its rows. */
   isConstants: boolean;
+  /** The names its figure labels (ADR-0049); empty: none. */
+  figureLabels: string[];
   /** Why the file doesn't read. */
   error: string | null;
 }
@@ -176,6 +180,24 @@ export interface TemplateDetail extends TemplateSummary {
   row: string | null;
   /** A set of constants (ADR-0043); `cells` are empty until `templateConstants` picks some. */
   constants: ConstantsView | null;
+  /** Its figure (ADR-0049): the names it labels and where; the picture is `templateFigure`. */
+  figure: FigureView | null;
+  /** The editor's own: names the insert renamed so far (a suffix, a clash), old → new. */
+  renames?: Record<string, string>;
+}
+
+/** A template's figure (ADR-0049 §3). */
+export interface FigureView {
+  /** The names it labels, each once. */
+  labels: string[];
+  /** Where each label is drawn, as fractions of the picture's width and height. */
+  boxes: { label: string; x: number; y: number; w: number; h: number }[];
+  /** Width over height. */
+  aspect: number;
+  /** The image block an insert puts before the cells. */
+  cell: TemplateCell;
+  /** The asset it shows (a table's figure goes in once per document). */
+  asset: string;
 }
 
 /** A published set of constants (ADR-0043). */
@@ -213,7 +235,7 @@ export interface TableView {
   /** Standard, table and page. */
   source: string;
   notes: string[];
-  columns: { heading: string; description: string; unit: string | null; var: string; text: boolean }[];
+  columns: { symbol: string; heading: string; description: string; unit: string | null; var: string; text: boolean }[];
   /** Each row: the designation, then a value per column (`""`: none given). */
   rows: string[][];
   rowNotes: Record<string, string>;
@@ -824,7 +846,7 @@ const DOC_COMMANDS = new Set([
   "setup_rust", "trust_document", "run_python", "stop_python", "restart_python", "report_settings",
   "set_report_settings", "export_report", "figures_to_render", "proposals", "accept_proposal", "reject_proposal",
   "prune_now", "clear_results", "paste_clashes", "rename_cells", "import_image_files", "image_info",
-  "template_save", "template_update_cells", "template_store_assets",
+  "template_save", "template_update_cells", "template_store_assets", "template_figure_cell",
 ]);
 function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return invoke<T>(cmd, DOC_COMMANDS.has(cmd) && !("doc" in args) ? { doc: activeDoc, ...args } : args).catch(
@@ -970,6 +992,12 @@ export const api = {
   templates: () => call<TemplateSummary[]>("templates"),
   template: (key: string) => call<TemplateDetail>("template", { key }),
   /** A table template with the cells `row` inserts: its values of `columns` (all when omitted). */
+  /** A template's figure as a PNG data URL: the theme's colours, `highlight` marked. */
+  templateFigure: (key: string, dark: boolean, highlight: string | null, scale: number) =>
+    call<string>("template_figure", { key, dark, highlight, scale }),
+  /** The figure relabelled with an insert's renames, stored in the document: its block. */
+  templateFigureCell: (key: string, renames: Record<string, string>, doc?: string) =>
+    call<{ cell: TemplateCell; asset: string }>("template_figure_cell", { key, renames, ...(doc ? { doc } : {}) }),
   templateRow: (key: string, row: string, columns?: string[]) => call<TemplateDetail>("template_row", { key, row, columns }),
   /** A set of constants with the cells the named constants insert (ADR-0043). */
   templateConstants: (key: string, names: string[]) => call<TemplateDetail>("template_constants", { key, names }),

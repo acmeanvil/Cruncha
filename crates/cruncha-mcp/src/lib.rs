@@ -263,6 +263,10 @@ pub struct TemplateInfo {
     pub table: bool,
     /// A set of constants (ADR-0043): each constant inserts as a named calc.
     pub constants: bool,
+    /// The names its figure labels (ADR-0049): inserting it puts the figure first, as an image,
+    /// unless the user turned that off. Empty: it has no figure.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub figure: Vec<String>,
 }
 
 /// One template: its listing, its file and what validation found.

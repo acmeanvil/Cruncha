@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boundaryBearings.temperature"
 version = "1.0.0"
 title = "Boundary-lubricated bushing: film temperature and least length"
@@ -39,6 +39,19 @@ inputs = { F = "50 lbf", D = "0.75 in", L = "1.0 in", N = "300 rpm", n_d = "2", 
 expect = { T_f = "224.208096 °F", L_min = "1.34093996 in" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.boundaryBearings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[20, 30], [100, 70]] },
+  { box = [[10, 40], [110, 60]], accent = true },
+  { dimension = [[20, 82], [100, 82]], label = "L" },
+  { dimension = [[112, 40], [112, 60]], label = "D" },
+  { line = [[60, 6], [60, 28]], accent = true },
+  { note = [68, 10], label = "F" },
+  { note = [60, 96], label = "N" },
+]
 +++
 
 ## Boundary-lubricated bushing: film temperature and least length

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="508.53" height="318" viewBox="-6.02 -3 169.51 106">
+<rect x="-6.02" y="-3" width="169.51" height="106" fill="#ffffff"/>
+<path d="M10 10H50V40H10Z" fill="#dfe3e8" stroke="#1f2328" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M55 10H75V40H55Z" fill="#f6dcc4" stroke="#b4530f" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="65" y="25" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#1f2328"><tspan font-style="italic">t</tspan></text>
+<path d="M80 10H100V40H80Z" fill="none" stroke="#1f2328" stroke-width="0.7" stroke-linejoin="round" stroke-dasharray="4 2.5"/>
+<circle cx="120" cy="25" r="10" fill="#dfe3e8" stroke="#1f2328" stroke-width="0.7"/>
+<circle cx="145" cy="25" r="8" fill="none" stroke="#1f2328" stroke-width="0.7"/>
+<text x="145" y="25" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#1f2328">hole</text>
+<path d="M10 60L40 60L25 80Z" fill="#dfe3e8" stroke="#1f2328" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M45 60L55 75L65 60" fill="none" stroke="#1f2328" stroke-width="0.7" stroke-linejoin="round" stroke-dasharray="4 2.5"/>
+<line x1="0" y1="50" x2="160" y2="50" stroke="#6b7280" stroke-width="0.49" stroke-linecap="round" stroke-dasharray="4 2.5"/>
+<line x1="70" y1="60" x2="90" y2="80" stroke="#b4530f" stroke-width="0.7" stroke-linecap="round"/>
+<line x1="10" y1="45" x2="50" y2="45" stroke="#c2410c" stroke-width="0.98" stroke-linecap="round"/>
+<path d="M10 45L12.6 46.09L12.6 43.91Z" fill="#c2410c"/>
+<path d="M50 45L47.4 43.91L47.4 46.09Z" fill="#c2410c"/>
+<text x="30" y="40.4" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#c2410c" font-weight="700"><tspan font-style="italic">b</tspan></text>
+<line x1="10" y1="10" x2="17.8" y2="10" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="10" y1="40" x2="17.8" y2="40" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="16" y1="10" x2="16" y2="40" stroke="#1f2328" stroke-width="0.42" stroke-linecap="round"/>
+<path d="M16 10L14.91 12.6L17.09 12.6Z" fill="#1f2328"/>
+<path d="M16 40L17.09 37.4L14.91 37.4Z" fill="#1f2328"/>
+<text x="19.34" y="25" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#1f2328"><tspan font-style="italic">h</tspan></text>
+<text x="30" y="90" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#1f2328"><tspan font-style="italic">τ</tspan><tspan dy="1.8" font-size="4.32">all</tspan></text>
+<text x="60" y="90" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#6b7280">weld &lt;throat&gt; &amp; &quot;leg&quot;</text>
+<circle cx="100" cy="70" r="1.5" fill="#b4530f"/>
+<text x="105.49" y="65.5" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#b4530f"><tspan font-style="italic">σ</tspan><tspan dy="1.8" font-size="4.32">1</tspan></text>
+<line x1="120" y1="50" x2="120" y2="68" stroke="#b4530f" stroke-width="1.05" stroke-linecap="round"/>
+<path d="M120 70L121.51 66.4L118.49 66.4Z" fill="#b4530f"/>
+<text x="120" y="74.5" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#1f2328"><tspan font-style="italic">F</tspan></text>
+<path d="M148 75A8 8 0 1 0 140 83" fill="none" stroke="#1f2328" stroke-width="0.84" stroke-linejoin="round"/>
+<path d="M140 83L137 81.74L137 84.26Z" fill="#1f2328"/>
+<text x="130.91" y="65.91" font-family="Inter, sans-serif" font-size="6" text-anchor="middle" dominant-baseline="central" fill="#1f2328"><tspan font-style="italic">M</tspan></text>
+<line x1="100" y1="95" x2="150" y2="95" stroke="#1f2328" stroke-width="0.91" stroke-linecap="round"/>
+<line x1="100" y1="95" x2="98.2" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="103.13" y1="95" x2="101.33" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="106.25" y1="95" x2="104.45" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="109.38" y1="95" x2="107.58" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="112.5" y1="95" x2="110.7" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="115.63" y1="95" x2="113.83" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="118.75" y1="95" x2="116.95" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="121.88" y1="95" x2="120.08" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="125" y1="95" x2="123.2" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="128.13" y1="95" x2="126.33" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="131.25" y1="95" x2="129.45" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="134.38" y1="95" x2="132.57" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="137.5" y1="95" x2="135.7" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="140.63" y1="95" x2="138.82" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="143.75" y1="95" x2="141.95" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="146.88" y1="95" x2="145.07" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="150" y1="95" x2="148.2" y2="97.6" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="55" x2="0" y2="95" stroke="#1f2328" stroke-width="0.91" stroke-linecap="round"/>
+<line x1="0" y1="55" x2="-2.6" y2="53.2" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="58.08" x2="-2.6" y2="56.28" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="61.15" x2="-2.6" y2="59.35" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="64.23" x2="-2.6" y2="62.43" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="67.31" x2="-2.6" y2="65.51" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="70.38" x2="-2.6" y2="68.58" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="73.46" x2="-2.6" y2="71.66" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="76.54" x2="-2.6" y2="74.74" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="79.62" x2="-2.6" y2="77.82" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="82.69" x2="-2.6" y2="80.89" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="85.77" x2="-2.6" y2="83.97" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="88.85" x2="-2.6" y2="87.05" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="91.92" x2="-2.6" y2="90.12" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<line x1="0" y1="95" x2="-2.6" y2="93.2" stroke="#6b7280" stroke-width="0.42" stroke-linecap="round"/>
+<path d="M156 60A6 6 0 1 0 144 60A6 6 0 1 0 156 60ZM154 60A4 4 0 1 0 146 60A4 4 0 1 0 154 60Z" fill="#dfe3e8" fill-rule="evenodd" stroke="#1f2328" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M130 82L158 82L158 92L130 92ZM133 84L155 84L155 90L133 90Z" fill="#dfe3e8" fill-rule="evenodd" stroke="#1f2328" stroke-width="0.7" stroke-linejoin="round"/>
+</svg>

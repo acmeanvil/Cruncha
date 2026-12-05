@@ -1481,6 +1481,24 @@ async fn template_row(key: String, row: String, columns: Option<Vec<String>>, s:
     s.lock("template_row").await.template_row(&key, &row, columns.as_deref())
 }
 
+/// A template's figure as a PNG data URL (ADR-0049 §3): the app theme's colours, one label
+/// highlighted; `scale` × its own size.
+#[tauri::command]
+async fn template_figure(key: String, dark: bool, highlight: Option<String>, scale: f64, s: State<'_, Shared>) -> Result<String> {
+    s.lock("template_figure").await.template_figure(&key, dark, highlight.as_deref(), scale)
+}
+
+/// A template's figure relabelled with an insert's renames, stored in the document (ADR-0049 §4).
+#[tauri::command]
+async fn template_figure_cell(
+    key: String,
+    renames: std::collections::BTreeMap<String, String>,
+    doc: Option<String>,
+    s: State<'_, Shared>,
+) -> Result<library::FigureCell> {
+    s.lock("template_figure_cell").await.on(doc.as_deref())?.template_figure_cell(&key, &renames).await
+}
+
 /// A set of constants with the cells the named constants insert (ADR-0043 §1): one calc each.
 #[tauri::command]
 async fn template_constants(key: String, names: Vec<String>, s: State<'_, Shared>) -> Result<library::TemplateDetail> {
@@ -1847,6 +1865,8 @@ pub fn run() {
             templates,
             template,
             template_row,
+            template_figure,
+            template_figure_cell,
             template_constants,
             log_write,
             log_records,

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.journalBearings.pressureFed"
 version = "1.0.0"
 title = "Pressure-fed journal bearing, central groove (one temperature trial)"
@@ -44,6 +44,24 @@ inputs = { d = "1.750 in", "l′" = "0.875 in", c = "0.0015 in", N = "3000 rpm",
 expect = { Q_s = "0.0609281775 in³/s", "ΔT" = "295.046861 Δ°F", "T_(av,2)" = "267.523431 °F" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.journalBearings sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { disc = [52, 52], radius = 40 },
+  { disc = [56.7, 55.73], radius = 32, accent = true },
+  { line = [[52, 6], [52, 28]], accent = true },
+  { note = [60, 10], label = "W" },
+  { line = [[52, 52], [83.33, 76.86]], dashed = true },
+  { note = [88.03, 80.59], label = "h_0" },
+  { note = [44, 64], text = "φ" },
+  { dimension = [[56.7, 55.73], [24.7, 55.73]], label = "r" },
+  { note = [16, 18], label = "c" },
+  { note = [52, 98], label = "N" },
+  { box = [[104, 20], [124, 84]], fill = false },
+  { dimension = [[104, 92], [124, 92]], text = "l" },
+]
 +++
 
 ## Pressure-fed journal bearing, central groove

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.wormGears.agma"
 version = "1.0.0"
 title = "Cylindrical worm gearing, AGMA (Shigley)"
@@ -49,6 +49,19 @@ inputs = { p_x = "0.625 in", N_W = "2", N_G = "40", d = "2.04 in", "φ_n" = "14.
 expect = { D = "7.96 in", "λ" = "11.04°", V_s = "652 ft/min", "W_(t,W)" = "103 lbf", W_r = "122 lbf", e_W = "0.87", f_lock = "0.19", H_W = "2 hp" }
 tolerance = "1%"
 checks = "pass"
+
+# Carried from Lacewing Lab's mechanical.wormGears sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [60, 64], radius = 32, fill = false },
+  { disc = [60, 64], radius = 2 },
+  { box = [[14, 14], [106, 32]], accent = true },
+  { line = [[8, 23], [112, 23]], dashed = true },
+  { dimension = [[114, 23], [114, 64]], offset = -4, label = "C" },
+  { dimension = [[10, 14], [10, 32]], offset = 4, label = "d" },
+  { note = [60, 82], text = "gear D" },
+]
 +++
 
 ## Cylindrical worm gearing, AGMA

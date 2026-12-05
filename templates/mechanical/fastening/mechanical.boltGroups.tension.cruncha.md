@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boltGroups.tension"
 version = "1.0.0"
 title = "Bolt group in tension and bending, rigid plate"
@@ -64,6 +64,28 @@ inputs = { x_b = "[-100; 0; 100] mm", y_b = "[0; 0; 0] mm", d_b = "12 mm", P_g =
 expect = { "F_(t,max)" = "2500 N" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bolt group; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [30, 30], radius = 4 },
+  { disc = [30, 60], radius = 4 },
+  { disc = [55, 30], radius = 4 },
+  { disc = [55, 60], radius = 4 },
+  { disc = [80, 30], radius = 4 },
+  { disc = [80, 60], radius = 4 },
+  { line = [[18, 45], [96, 45]], dashed = true },
+  { line = [[55, 18], [55, 76]], dashed = true },
+  { marker = [55, 45], text = "centroid" },
+  { line = [[84, 30], [94, 22]] },
+  { note = [98, 22], label = "d_b" },
+  { marker = [105, 25], label = "P_g" },
+  { dimension = [[55, 92], [105, 92]], label = "p_x", offset = -1 },
+  { dimension = [[132, 45], [132, 25]], label = "p_y" },
+  { dimension = [[55, 10], [80, 10]], label = "x_b" },
+  { dimension = [[12, 45], [12, 30]], label = "y_b" },
+]
 +++
 
 ## Bolt group in tension and bending

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.welds.filletStrength"
 version = "1.0.0"
 title = "Fillet weld strength, AISC 360 J2 (LRFD or ASD)"
@@ -84,6 +84,23 @@ inputs = { LRFD = "1", w = "0.25 in", l = "10 in", F_EXX = "70 ksi", "θ" = "0 d
 expect = { R_a = "55.68 kips" }
 tolerance = "0.05%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (fillet weld; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { poly = [[10, 60], [100, 60], [100, 74], [10, 74]] },
+  { poly = [[46, 14], [56, 14], [56, 60], [46, 60]] },
+  { poly = [[46, 60], [34, 60], [46, 48]], accent = true },
+  { poly = [[56, 60], [68, 60], [56, 48]], accent = true },
+  { dimension = [[56, 60], [68, 60]], label = "w", offset = -20 },
+  { line = [[56, 60], [62, 54]] },
+  { note = [82, 48], text = "throat" },
+  { line = [[62, 54], [74, 48]] },
+  { arrow = [[51, 12], [51, -6]], label = "P_r" },
+  { arc = [51, 14], radius = 12, from = 90, to = 50, head = true, label = "θ" },
+  { note = [25, 88], text = "weld length l along the joint" },
+]
 +++
 
 ## Fillet weld strength (AISC 360 J2)

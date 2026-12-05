@@ -137,6 +137,7 @@ fn template_info(t: crate::library::TemplateSummary) -> TemplateInfo {
         outputs: t.outputs,
         table: t.is_table,
         constants: t.is_constants,
+        figure: t.figure_labels,
     }
 }
 
@@ -575,7 +576,8 @@ impl Backend for AppBackend {
             None => t.summary.title.clone(),
         };
         let message = format!("Insert template {what} {}: {}", t.summary.version, insert.message.trim());
-        s.propose(&self.1, None, &message, edits).await.map(proposal_info)
+        let figures: Vec<String> = t.figure.iter().map(|f| f.asset.clone()).collect();
+        s.propose_with(&self.1, None, &message, edits, &figures).await.map(proposal_info)
     }
 
     async fn snapshot_named(&self, name: String) -> Result<DocSnapshot, String> {
@@ -766,6 +768,36 @@ mod tests {
         assert!(h.iter().any(|v| !v.snapshots.is_empty()), "the sample has a snapshot");
         let changes = backend.diff(0, doc.version).await.unwrap();
         assert!(changes.iter().all(|c| c.change == "added"), "everything was added since v0");
+    }
+
+    #[tokio::test]
+    async fn agents_see_a_templates_figure_and_insert_it_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let user = dir.path().join("library");
+        std::fs::create_dir_all(&user).unwrap();
+        std::fs::write(
+            user.join("thread.cruncha.md"),
+            "+++\ncruncha-template = 2\nid = \"user.thread\"\nversion = \"1.0.0\"\ntitle = \"Thread\"\ninputs = [\"d_t\"]\n\n\
+             [figure]\nshapes = [{ dimension = [[10, 20], [10, 80]], label = \"d_t\" }]\n+++\n\n```calc\nd_t = 10 mm_\n```\n",
+        )
+        .unwrap();
+        std::fs::write(user.join("plain.cruncha.md"), "+++\ncruncha-template = 1\nid = \"user.plain\"\nversion = \"1.0.0\"\ntitle = \"Plain\"\n+++\n\n```calc\nq_t = 1 mm\n```\n")
+            .unwrap();
+        let mut session = Session::new(None).with_library(std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates")), user);
+        session.create_sample(&dir.path().join("beam.cruncha")).await.unwrap();
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
+        let listed = backend.templates().await.unwrap();
+        assert_eq!(listed.iter().find(|t| t.id == "user.thread").unwrap().figure, ["d_t"]);
+        assert!(listed.iter().find(|t| t.id == "user.plain").unwrap().figure.is_empty());
+        let insert = cruncha_mcp::TemplateInsert { id: "user.thread".into(), message: "the thread".into(), ..Default::default() };
+        let p = backend.propose_template(insert).await.unwrap();
+        assert_eq!(p.changes.len(), 2, "the figure, then the input: {:?}", p.changes);
+        let mut s = backend.0.lock("test").await;
+        s.accept_proposal(&p.id, false).await.unwrap();
+        let cells = s.cells(None).await.unwrap();
+        let image = cells.iter().position(|c| !c.assets.is_empty()).expect("the figure is in the document");
+        let input = cells.iter().position(|c| c.defines.contains(&"d_t".to_string())).unwrap();
+        assert_eq!(input, image + 1, "the figure comes first");
     }
 
     #[tokio::test]

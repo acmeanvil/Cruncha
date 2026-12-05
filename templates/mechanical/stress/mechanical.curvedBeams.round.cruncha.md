@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.curvedBeams.round"
 version = "1.0.0"
 title = "Curved beam in bending: round section"
@@ -34,6 +34,20 @@ source = "By hand: A = π in², ci = 0.914 214 in, co = 1.085 786 in; σi = 1000
 inputs = { d = "2 in", r_i = "2 in", M = "1000 lbf·in", F = "0 lbf" }
 expect = { A = "3.14159265 in^2", r_c = "3 in", c_i = "0.91421356 in", c_o = "1.08578644 in", "σ_i" = "1696.09 psi", "σ_o" = "-1007.20 psi", K_i = "1.332107", K_o = "0.791053" }
 tolerance = "1e-5"
+
+# Carried from Lacewing Lab's mechanical.curvedBeams sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[18, 50], [133, 50]], dashed = true },
+  { marker = [18, 50], text = "O" },
+  { poly = [[53, 56.56], [53, 43.44], [123, 43.44], [123, 56.56]] },
+  { line = [[81.72, 39.44], [81.72, 60.56]], accent = true },
+  { note = [81.72, 66.56], label = "r_n" },
+  { note = [88, 44], label = "r_c" },
+  { dimension = [[18, 66.56], [53, 66.56]], label = "r_i" },
+  { dimension = [[53, 33.44], [123, 33.44]], text = "h" },
+]
 +++
 
 ## Curved beam in bending: round section

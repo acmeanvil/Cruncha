@@ -147,6 +147,12 @@ fn svg_pixels(tree: &resvg::usvg::Tree, scale: f64) -> Result<DynamicImage, Stri
     Ok(DynamicImage::ImageRgba8(img))
 }
 
+/// An SVG as PNG bytes at `scale` × its own size: a template's figure for the Templates tab
+/// (ADR-0049 §3), drawn as every SVG is, by `resvg`, so the page never loads the SVG itself.
+pub fn svg_png(bytes: &[u8], scale: f64) -> Result<Vec<u8>, String> {
+    encode(&svg_pixels(&svg_tree(bytes)?, scale)?, ImageFormat::Png, 0)
+}
+
 /// The format of `bytes`, if it's one Cruncha takes (SVG is handled before this).
 fn format_of(bytes: &[u8]) -> Result<ImageFormat, String> {
     match image::guess_format(bytes) {

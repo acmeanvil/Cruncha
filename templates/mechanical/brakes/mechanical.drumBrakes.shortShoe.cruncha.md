@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.drumBrakes.shortShoe"
 version = "1.0.0"
 title = "Drum brake, short shoe on a lever (Juvinall)"
@@ -44,6 +44,26 @@ inputs = { f = "0.4", r = "200 mm", a = "300 mm", b = "100 mm", F = "100 N", c =
 expect = { N_de = "454.54545 N", f_lock = "0.33333333", p_de = "0.0454545455 MPa" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Carried from Lacewing Lab's mechanical.drumBrakes sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [60, 62], radius = 30, fill = false },
+  { box = [[52, 24], [68, 32]], accent = true },
+  { line = [[12, 18], [130, 18]] },
+  { line = [[60, 18], [60, 24]] },
+  { marker = [12, 18], text = "A" },
+  { line = [[130, 4], [130, 17]], accent = true },
+  { line = [[130, 17], [127, 12]], accent = true },
+  { line = [[130, 17], [133, 12]], accent = true },
+  { note = [136, 6], label = "F" },
+  { dimension = [[12, 18], [60, 18]], offset = 6, label = "b" },
+  { dimension = [[12, 18], [130, 18]], offset = 14, label = "c" },
+  { dimension = [[6, 18], [6, 32]], label = "a" },
+  { line = [[6, 32], [52, 32]], dashed = true },
+  { dimension = [[60, 62], [90, 62]], label = "r" },
+]
 +++
 
 ## Drum brake, short shoe

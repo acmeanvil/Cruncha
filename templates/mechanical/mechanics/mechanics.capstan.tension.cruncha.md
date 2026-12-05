@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanics.capstan.tension"
 version = "1.0.0"
 title = "Capstan: tension from the wrap"
@@ -36,6 +36,17 @@ source = "By hand: φ = 4π = 12.566371 rad, T1/T0 = e^π = 23.140693, T1 = 4 62
 inputs = { T_0 = "200 N", f = "0.25", n = "2" }
 expect = { "φ" = "12.566371", T_ratio = "23.140693", T_1 = "4628.1385 N", F_f = "4428.1385 N" }
 tolerance = "1e-7"
+
+# Carried from Lacewing Lab's mechanics.capstan sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { disc = [50, 40], radius = 22, fill = false },
+  { line = [[28, 40], [28, 90]] },
+  { line = [[72, 40], [72, 90]] },
+  { note = [20, 92], label = "T_0" },
+  { note = [82, 92], label = "T_1" },
+  { note = [50, 40], label = "f" },
+]
 +++
 
 ## Capstan: tension from the wrap

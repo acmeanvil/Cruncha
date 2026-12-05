@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.absorber.response"
 version = "1.0.0"
 title = "Damped vibration absorber, response for a given tuning and damping"
@@ -47,6 +47,22 @@ inputs = { M = "200 kg", K = "2e6 N/m", m = "50 kg", P_0 = "500 N", f = "0.8", "
 expect = { "Ω_n" = "100 rad/s", x_st = "0.25 mm", k_a = "320 kN/m", c = "1000 N·s/m", "β" = "2.4567432", x_1 = "0.6141858 mm", "β_peak" = "4.9137030", x_peak = "1.2284257 mm" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Carried from Lacewing Lab's dynamics.absorber sketch by scripts/gen-template-figures.py (ADR-0049); edit freely.
+[figure]
+shapes = [
+  { box = [[10, 90], [90, 96]] },
+  { line = [[50, 90], [50, 64]] },
+  { note = [40, 78], label = "K" },
+  { box = [[20, 46], [80, 64]], accent = true },
+  { note = [50, 55], label = "M" },
+  { line = [[35, 46], [35, 26]] },
+  { note = [28, 36], text = "k" },
+  { line = [[65, 46], [65, 26]], dashed = true },
+  { note = [72, 36], label = "c" },
+  { box = [[28, 14], [72, 26]] },
+  { note = [50, 20], label = "m" },
+]
 +++
 
 ## Damped vibration absorber, response for a given tuning and damping
