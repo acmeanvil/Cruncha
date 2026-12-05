@@ -222,6 +222,17 @@ const TABLE: &[Row] = &[
         ("T = heat(1e-5 'm/s', x, 0 'm', 0.1 'm', t, 100 's', 30 '°C', fixed(30 '°C'), insulated()) = ?", "Error. α has the wrong kind of unit"),
     ]),
     // An end of the bar for heat: checked by heat, which knows the field's unit.
+    ("wave", Converts, &[
+        // A string at rest stays at rest: 0 mm, read in inches.
+        ("u = wave(100 'm/s', x, 0 'm', 1 'm', t, 0.01 's', 0 'mm', 0 'm/s', fixed(0 'm'), fixed(0 'm'))\nz = u(0.5 'm', 5 'ms') = ?? in", "0 in"),
+        ("u = wave(100 'm²/s', x, 0 'm', 1 'm', t, 0.01 's', 0 'm', 0 'm/s', fixed(0 'm'), free()) = ?", "Error. c has the wrong kind of unit"),
+    ]),
+    ("poisson", Converts, &[
+        // 0 °C and 100 °C at the sides, insulated top and bottom: 30 °C at x = 0.3 m, 86 °F.
+        ("u = poisson(0, x, 0 'm', 1 'm', y, 0 'm', 1 'm', fixed(0 '°C'), fixed(100 '°C'), insulated(), insulated())\nz = u(0.3 'm', 0.5 'm') = ?? °F", "86 °F"),
+        ("u = poisson(0, x, 0 'm', 1 'm', y, 0 's', 1 's', fixed(0), fixed(0), fixed(0), fixed(1)) = ?", "Error. x and y and their ranges must have the same kind of unit"),
+    ]),
+    ("free", Unavailable, &[]),
     ("fixed", Unavailable, &[]),
     ("insulated", Unavailable, &[]),
     ("flux", Unavailable, &[]),

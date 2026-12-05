@@ -44,7 +44,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0044 | The owner accepts or amends ADR-0044 (a fuller formatting toolbar: tiers of formats, each end to end) and decides its tiers; then items 2–6 | Not started | Proposed 2026-12-01. The simple Format row is built and the owner tried it (2026-12-01: "looks good and everything works") |
 | 0045 | The owner tries regular expressions in the running app (the `.*` button: a pattern, one that doesn't read, Replace with `$1`) | Not started | Built and tested without a window, 2026-12-03 |
 | 0046 | (left over) Assumptions for symbolic results (`assume(L > 0)`); infinite limits for `integral`; a second engine (Giac) | Not started | Symbols are real; integral limits finite |
-| 0048 | 3 (rest)–6. An implicit ODE method for stiff equations; a solution's samples for Python cells (`T.t`, `T.values`); the wave equation; u-dependent coefficients in heat; then 2-D Laplace and Poisson, docs and templates | **Partial** | `ode(…)` and `heat(…)` built 2026-12-04 |
+| 0048 | 3 (rest)–6. An implicit ODE method for stiff equations; a solution's samples for Python cells (`T.t`, `T.values`); u-dependent coefficients in heat; Laplace and Poisson on a disk and an annulus; templates from Lacewing's ODE and PDE calculators | **Partial** | `ode(…)`, `heat(…)`, `wave(…)` and `poisson(…)` on a rectangle built 2026-12-04 |
 | — | The owner's next piece after PDEs (2026-12-04): descriptive graphics for templates and table templates showing what each variable is, as Lacewing Lab's calculators have | Not started | Needs its own ADR |
 
 ## Later

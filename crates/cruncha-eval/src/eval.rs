@@ -1652,20 +1652,24 @@ pub(crate) fn eval_rpn(
                         err_msg(format!("Error. {tkn} works only inside symbolic(…): symbolic({tkn}(…))."))
                     };
                 }
-                "heat" => {
+                "heat" | "wave" | "poisson" => {
                     let num_args = next_num(i);
                     i += 1;
                     if stack.len() < num_args {
                         return err0("ERROR");
                     }
                     let args = stack.split_off(stack.len() - num_args);
-                    let o = crate::pde::heat(args, scope, ctx, unit_aware, lib);
+                    let o = match tkn {
+                        "wave" => crate::pde::wave(args, scope, ctx, unit_aware, lib),
+                        "poisson" => crate::pde::poisson(args, scope, ctx, unit_aware, lib),
+                        _ => crate::pde::heat(args, scope, ctx, unit_aware, lib),
+                    };
                     if o.is_error() {
                         return o;
                     }
                     stack.push(o);
                 }
-                "fixed" | "insulated" | "flux" | "convection" => {
+                "fixed" | "insulated" | "free" | "flux" | "convection" => {
                     // An end of the bar for heat (ADR-0048 stage 2).
                     let num_args = next_num(i);
                     i += 1;

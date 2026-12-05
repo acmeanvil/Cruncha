@@ -112,6 +112,7 @@ pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "factor",
     "fixed",
     "flux",
+    "free",
     "heat",
     "insulated",
     "integral",
@@ -126,6 +127,7 @@ pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "median",
     "min",
     "ode",
+    "poisson",
     "product",
     "rand",
     "range",
@@ -138,6 +140,7 @@ pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "sum",
     "symbolic",
     "variance",
+    "wave",
 ];
 
 const TRIG_FUNCTIONS: &[&str] = &[
@@ -2793,6 +2796,12 @@ impl<'a> Parser<'a> {
                             self.bind_variable(&top, &symbol)?;
                         } else if symbol == "ode" {
                             self.bind_ode(&top)?;
+                        } else if symbol == "poisson" {
+                            // poisson(f, x, x0, x1, y, y0, y1, left, right, bottom, top[, tolerance]).
+                            self.bind_spec(&top, "poisson", &[0, 7, 8, 9, 10], &[1, 4], 11, "poisson(0, x, 0 'm', 1 'm', y, 0 'm', 1 'm', fixed(0 '°C'), fixed(0 '°C'), fixed(0 '°C'), fixed(100 '°C'))")?;
+                        } else if symbol == "wave" {
+                            // wave(c, x, x0, x1, t, t1, u0, v0, left, right[, tolerance]).
+                            self.bind_spec(&top, "wave", &[0, 6, 7, 8, 9], &[1, 4], 10, "wave(c, x, 0 'm', L, t, 0.05 's', u_0, 0 'm/s', fixed(0 'm'), free())")?;
                         } else if symbol == "heat" {
                             // heat(α, x, x0, x1, t, t1, T0, left, right[, tolerance]): α, the
                             // start and the two ends may depend on x and t (ADR-0048 stage 2).
