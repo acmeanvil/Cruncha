@@ -117,7 +117,17 @@ pub(crate) static CRUNCHA_UNITS: &[crate::table::Row] = &[
     // Arcminute and arcsecond, π/10800 and π/648000 rad, with π as the table gives it.
     ("arcmin", "3.1415926535897932384626433832795028841971693993751", "10800", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),
     ("arcsec", "3.1415926535897932384626433832795028841971693993751", "648000", "0", "0", [0, 0, 0, 0, 0, 0, 0, 0]),
+    // ADR-0052 §2: ASCII spellings, as Pint writes them, of units whose symbols need special
+    // characters. The same units as `°C`, `°F` and `micron`; shown as their symbols
+    // (`cruncha_lang::hurmet::unit_display`). `deg` stays the angle.
+    ("degC", "1", "1", "273.15", "0", [0, 0, 0, 0, 1, 0, 0, 0]),
+    ("degF", "5", "9", "459.67", "0", [0, 0, 0, 0, 1, 0, 0, 0]),
+    ("um", "0.000001", "1", "0", "0", [1, 0, 0, 0, 0, 0, 0, 0]),
 ];
+
+/// ADR-0052 §2: the ASCII spellings above and the symbol each is shown as. The word `ohm` also
+/// takes a short SI prefix (`kohm`, `Mohm`), shown as `kΩ`, `MΩ`.
+pub const ASCII_SPELLINGS: &[(&str, &str)] = &[("degC", "°C"), ("degF", "°F"), ("um", "µm")];
 
 /// Every name [`unit_from_name`] looks up (before prefixes and plurals): the Units palette lists
 /// them all (catalog.rs checks).
@@ -301,7 +311,8 @@ fn unit_from_word(input: &str, currencies: &Currencies) -> Result<Unit, UnitErro
                     word = word[first.len_utf8()..].to_string();
                     if let Some(row) = TABLE.get(word.as_str()) {
                         found = Some(row);
-                        got_match = row.misc == "siSymbol";
+                        // ADR-0052 §2: the word `ohm` takes a short prefix too (`kohm`).
+                        got_match = row.misc == "siSymbol" || word == "ohm";
                         got_si_prefix_unit = true;
                     }
                 }

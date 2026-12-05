@@ -822,6 +822,19 @@ export interface FunctionEntry {
   insert?: string;
 }
 
+/** A name of the backslash completion and the Symbols palette (ADR-0052, `symbol_table`). */
+export interface SymbolEntry {
+  /** After the backslash: `alpha`, `^2`, `degC`. */
+  name: string;
+  /** What Tab puts in its place. */
+  text: string;
+  /** The palette's heading. */
+  group: string;
+  /** Calcs read it; otherwise it is for text (prose, descriptions, captions). */
+  calc: boolean;
+  note: string;
+}
+
 /** The units a calc can use (cruncha_units::catalog, `unit_catalog`). */
 export interface UnitCatalog {
   /** In the order the palette groups by; `si` is the unit sizes are shown in. */
@@ -1025,6 +1038,7 @@ export const api = {
   setupRust: () => call<Record<string, CellResult>>("setup_rust"),
   functionReference: () => call<FunctionReference>("function_reference"),
   unitCatalog: () => call<UnitCatalog>("unit_catalog"),
+  symbolTable: () => call<SymbolEntry[]>("symbol_table"),
   /** Let the document run its code as it is now: `remember` ("Always trust this document")
    *  or only this session ("Run this time"; ADR-0038). */
   trustDocument: (remember: boolean) => call<Record<string, CellResult>>("trust_document", { remember }),

@@ -188,3 +188,19 @@ fn angles_convert_exactly() {
     assert!(ratio("arcminute", "arcsecond").are_equal(&Rational::int(60)));
     assert!(ratio("°", "rad").are_equal(&Rational::pi().divide(&Rational::int(180))));
 }
+
+/// ADR-0052 §2: the ASCII spellings are exactly the units they spell (SI Brochure Table 8 for
+/// the micrometre; the kelvin offsets as for `°C` and `°F`), and `ohm` takes short prefixes.
+#[test]
+fn ascii_spellings_are_the_units_they_spell() {
+    for (ascii, symbol) in cruncha_units::ASCII_SPELLINGS {
+        assert_eq!(si(ascii), si(symbol), "{ascii} and {symbol}");
+    }
+    assert_eq!(si("degC"), (1.0, 273.15));
+    assert_eq!(si("um"), (1e-6, 0.0));
+    assert_eq!(si("kohm"), si("kΩ"));
+    assert_eq!(si("Mohms"), si("MΩ"));
+    assert_eq!(si("mohm").0, 1e-3);
+    assert_eq!(si("kiloohm"), si("kΩ"), "the long prefix still works");
+    assert!(unit_from_name("deg", &Currencies::new()).unwrap().expos[4] == 0.0, "deg stays the angle");
+}

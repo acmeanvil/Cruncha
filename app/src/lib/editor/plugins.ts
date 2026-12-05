@@ -11,6 +11,7 @@ import { gapCursor } from "prosemirror-gapcursor";
 import type { Mark, MarkType, Node } from "prosemirror-model";
 import { keyBetween, ulid } from "./ids";
 import { safeHref, schema } from "./schema";
+import { symbolPlugin } from "./symbols";
 
 /** The indices of a longest strictly increasing run (not necessarily adjacent) of `keys`,
  *  skipping nulls: the blocks whose keys can stay. O(n log n). */
@@ -278,6 +279,8 @@ export function editorPlugins(onSubmit: () => void, onRunCode?: (id: string) => 
   };
   return [
     cellIdentity,
+    // Before the keymaps: Tab after a backslash name completes it (ADR-0052).
+    symbolPlugin(),
     inputRules({
       rules: [
         ...markdownRules(),

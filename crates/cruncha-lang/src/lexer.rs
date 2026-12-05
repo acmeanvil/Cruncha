@@ -130,8 +130,10 @@ fn is_unary(prev: &Token) -> bool {
 }
 
 // utils.js isValidIdentifier, without the leading ^ and the trailing ′*$.
-pub const IDENTIFIER_START: &str = r"(?:[A-Za-zıȷ\x{0391}-\x{03C9}\x{03D5}\x{210B}\x{210F}\x{2110}\x{2112}\x{2113}\x{211B}\x{212C}\x{2130}\x{2131}\x{2133}]|[\x{1D400}-\x{1D433}\x{1D49C}-\x{1D4B5}])";
-pub const IDENTIFIER_BODY: &str = r"(?:[A-Za-z0-9\x{0391}-\x{03C9}\x{03D5}]+|[\x{0300}-\x{0308}\x{030A}\x{030C}\x{0332}\x{20d0}\x{20d1}\x{20d6}\x{20d7}\x{20e1}])?(?:(?:_(?:[A-Za-z0-9\x{0391}-\x{03C9}\x{03D5}]+|\([A-Za-z0-9\x{0391}-\x{03C9}\x{03D5},]+\))){1,2}|[₀-₉]+)?";
+// ADR-0052: Greek's variant forms (ɛ ϑ ϖ ϱ ϵ) are letters too; Hurmet's class had only ϕ, so
+// `\varepsilon` and `\vartheta` (the lexer's own `greek()`) made names nothing could read.
+pub const IDENTIFIER_START: &str = r"(?:[A-Za-zıȷ\x{0391}-\x{03C9}\x{03D5}\x{025B}\x{03D1}\x{03D6}\x{03F1}\x{03F5}\x{210B}\x{210F}\x{2110}\x{2112}\x{2113}\x{211B}\x{212C}\x{2130}\x{2131}\x{2133}]|[\x{1D400}-\x{1D433}\x{1D49C}-\x{1D4B5}])";
+pub const IDENTIFIER_BODY: &str = r"(?:[A-Za-z0-9\x{0391}-\x{03C9}\x{03D5}\x{025B}\x{03D1}\x{03D6}\x{03F1}\x{03F5}]+|[\x{0300}-\x{0308}\x{030A}\x{030C}\x{0332}\x{20d0}\x{20d1}\x{20d6}\x{20d7}\x{20e1}])?(?:(?:_(?:[A-Za-z0-9\x{0391}-\x{03C9}\x{03D5}\x{025B}\x{03D1}\x{03D6}\x{03F1}\x{03F5}]+|\([A-Za-z0-9\x{0391}-\x{03C9}\x{03D5}\x{025B}\x{03D1}\x{03D6}\x{03F1}\x{03F5},]+\))){1,2}|[₀-₉]+)?";
 
 static WORD_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
@@ -651,7 +653,7 @@ static UNARIES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
     ])
 });
 
-fn greek(s: &str) -> Option<&'static str> {
+pub(crate) fn greek(s: &str) -> Option<&'static str> {
     Some(match s {
         "alpha" => "α",
         "beta" => "β",

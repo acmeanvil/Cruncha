@@ -55,6 +55,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0049](0049-template-figures.md) | Template figures: a labelled sketch per template and table, written as a short spec in the template (Lacewing's shapes), drawn by Cruncha, labels checked against the variables, highlighted on hover before insert, inserted as an image | Accepted (done 2026-12-05) |
 | [0050](0050-charts-from-calcs.md) | Charts from calcs: `plot(…)` is a calc whose value is a chart, sampled by the engine with its jumps kept, drawn by Cruncha (Rust SVG for reports, a live chart in the editor), probed by evaluating its series, slope and secant tools, ranges exported as `samples(…)` calcs | Accepted |
 | [0051](0051-materials-library.md) | Materials library: a searchable library whose properties and curves insert as calcs (curves as `lerp` functions with charts, the whole record for an appendix); licensed data built into a local library on this computer, never committed | Accepted |
+| [0052](0052-symbol-input.md) | Typing symbols: `\alpha` then Tab (Julia and Jupyter), ASCII unit names (`degC`, `um`, `kohm`) shown as their symbols, and a Symbols palette | Accepted |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

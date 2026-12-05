@@ -48,6 +48,10 @@ fn grouped_sensibly() {
     assert_eq!(find("#").name, "lb");
     assert_eq!(find("N").prefixes, Some("symbol"));
     assert!(find("Fahrenheit").gauge != 0.0);
+    // ADR-0052: the ASCII spellings are aliases, never the name shown.
+    assert!(find("degC").aliases.contains(&"°C") || find("degC").name == "°C");
+    assert_ne!(find("degC").name, "degC");
+    assert_eq!(find("um").name, "micron");
     assert_eq!(find("USD").currency, Some("USD"));
     let names: Vec<&str> = cat.iter().map(|u| u.name).collect();
     let unique: std::collections::HashSet<_> = names.iter().collect();

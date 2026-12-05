@@ -95,9 +95,9 @@
   let bottomOpen = $state(false);
   let functions = $state(false);
   /** Which tab of the reference panel is showing. */
-  let refTab = $state<"functions" | "units" | "templates" | "tables" | "constants" | "materials">("functions");
+  let refTab = $state<"functions" | "units" | "symbols" | "templates" | "tables" | "constants" | "materials">("functions");
   /** Open the reference panel on `tab`, or close it if it's already showing there. */
-  function reference(tab: "functions" | "units" | "templates" | "tables" | "constants" | "materials") {
+  function reference(tab: "functions" | "units" | "symbols" | "templates" | "tables" | "constants" | "materials") {
     if (functions && refTab === tab) functions = false;
     else {
       refTab = tab;
@@ -1000,6 +1000,7 @@
           bind:tab={refTab}
           oninsert={(t, back) => editor?.insertInCalc(t, back)}
           oninserttemplate={(t, suffix) => editor?.insertTemplate(t, suffix)}
+          oninsertsymbol={(t) => editor?.insertSymbol(t)}
           selection={() => editor?.selectedCells() ?? []}
           onclose={act("Close the reference panel", () => (functions = false))}
         />

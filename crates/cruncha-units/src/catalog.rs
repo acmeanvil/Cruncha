@@ -175,6 +175,10 @@ fn primary(names: &[&'static str], misc: &'static str) -> &'static str {
     if names.contains(&misc) {
         return misc;
     }
+    // An ASCII spelling (`degC`, ADR-0052) is an alias, never the name shown.
+    let spelling = |n: &&str| crate::units::ASCII_SPELLINGS.iter().any(|(a, _)| a == n);
+    let names: Vec<&'static str> = names.iter().copied().filter(|n| !spelling(n)).collect();
+    let names = &names[..];
     let letter = |n: &&str| n.chars().next().is_some_and(char::is_alphabetic);
     let pool: Vec<&'static str> = if names.iter().any(letter) {
         names.iter().copied().filter(|n| letter(n)).collect()

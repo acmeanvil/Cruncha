@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 // The calc block in a real (simulated) DOM: open, type, submit, and what gets committed.
 import { beforeEach, expect, test, vi } from "vitest";
-import { EditorState, NodeSelection } from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { editorView } from "../../test/views";
 import type { Cell } from "../api";
@@ -206,4 +206,93 @@ test("pressing inside the open editor, on the preview, doesn't close it; the sou
   input.blur();
   await flushPromises();
   expect(host.querySelector("textarea.calc-input")).toBeNull();
+});
+
+// ADR-0052: backslash completion in the calc's fields.
+const { setSymbols } = await import("./symbols");
+const SYMS = [
+  { name: "alpha", text: "α", group: "Greek, lower case", calc: true, note: "" },
+  { name: "degC", text: "°C", group: "Units", calc: true, note: "" },
+  { name: "degree", text: "°", group: "Units", calc: true, note: "" },
+  { name: "pm", text: "±", group: "Operators and relations", calc: false, note: "" },
+];
+
+function openCalc() {
+  setSymbols(SYMS);
+  const m = mount([cell("C", "calc", "a0", "x = 1")]);
+  m.host.querySelector(".calc-display")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  const input = m.host.querySelector<HTMLTextAreaElement>("textarea.calc-input")!;
+  const type = (field: HTMLTextAreaElement | HTMLInputElement, text: string) => {
+    field.focus();
+    field.value = text;
+    field.setSelectionRange(text.length, text.length);
+    field.dispatchEvent(new Event("input"));
+  };
+  const key = (field: HTMLElement, k: string) => {
+    const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
+    field.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  return { ...m, input, type, key };
+}
+
+test("\\alpha then Tab gives α in the calc source; the popup lists matches", () => {
+  const { input, type, key } = openCalc();
+  type(input, "\\al");
+  expect(document.querySelector(".symbol-popup")?.textContent).toContain("\\alpha");
+  type(input, "\\alpha");
+  expect(key(input, "Tab")).toBe(true);
+  expect(input.value).toBe("α");
+  expect(document.querySelector(".symbol-popup")).toBeNull();
+  // Reverse lookup: \α gives its name.
+  type(input, "x = \\α");
+  key(input, "Tab");
+  expect(input.value).toBe("x = \\alpha");
+});
+
+test("with the popup open ↓ moves, Esc closes it and not the editor; text-only entries are marked", () => {
+  const { host, input, type, key } = openCalc();
+  type(input, "T = 20 '\\deg");
+  const rows = () => [...document.querySelectorAll(".symbol-row")].map((r) => r.querySelector("code")!.textContent);
+  expect(rows()).toEqual(["\\degC", "\\degree"]);
+  expect(key(input, "ArrowDown")).toBe(true);
+  expect(key(input, "Tab")).toBe(true);
+  expect(input.value).toBe("T = 20 '°");
+  type(input, "a = 2 \\p");
+  expect(document.querySelector(".symbol-row.text-only")).not.toBeNull();
+  expect(key(input, "Escape")).toBe(true);
+  expect(document.querySelector(".symbol-popup")).toBeNull();
+  expect(host.querySelector("textarea.calc-input")).not.toBeNull();
+  // Popup closed: Esc is the editor's again.
+  key(input, "Escape");
+  expect(host.querySelector("textarea.calc-input")).toBeNull();
+});
+
+test("without a backslash name Tab, ↑/↓ and space keep their meanings", () => {
+  const { host, input, type, key } = openCalc();
+  type(input, "x = alpha");
+  expect(key(input, "Tab")).toBe(false);
+  type(input, "x = \\alpha ");
+  expect(document.querySelector(".symbol-popup")).toBeNull();
+  expect(key(input, "Tab")).toBe(false);
+  expect(input.value).toBe("x = \\alpha ");
+  type(input, "x = \\zzz");
+  expect(key(input, "Tab")).toBe(false);
+  // The description completes too.
+  const desc = host.querySelector<HTMLInputElement>(".calc-desc-input")!;
+  type(desc, "at 20 \\degC");
+  key(desc, "Tab");
+  expect(desc.value).toBe("at 20 °C");
+});
+
+test("in prose \\degC then Tab gives °C; Tab elsewhere is the list's", () => {
+  setSymbols(SYMS);
+  const { view } = mount([cell("P", "prose", "a0", '{"type":"paragraph","content":[{"type":"text","text":"at 20 \\\\degC"}]}')]);
+  view.focus();
+  const end = view.state.doc.child(0).nodeSize - 1;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, end)));
+  const tab = () => view.someProp("handleKeyDown", (f) => f(view, new KeyboardEvent("keydown", { key: "Tab" })));
+  expect(tab()).toBe(true);
+  expect(view.state.doc.child(0).textContent).toBe("at 20 °C");
+  expect(tab()).toBeFalsy();
 });

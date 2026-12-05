@@ -1125,6 +1125,34 @@ async fn setup_python(app: AppHandle, doc: Option<String>, s: State<'_, Shared>)
 /// Set up Rust for Rust cells (ADR-0006): Cruncha's own toolchain, then a first build of the
 /// prelude (a minute or two; progress as `rust-setup` events). The session isn't locked meanwhile.
 /// The calc language's function reference (`cruncha_eval::REFERENCE`).
+/// One name of the backslash completion and the Symbols palette (ADR-0052,
+/// `cruncha_lang::symbols`).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SymbolView {
+    name: &'static str,
+    text: &'static str,
+    group: &'static str,
+    /// Calcs read it (else it is for text: prose, descriptions, captions).
+    calc: bool,
+    note: &'static str,
+}
+
+#[tauri::command]
+fn symbol_table() -> Vec<SymbolView> {
+    use cruncha_lang::symbols::{SYMBOLS, TEXT_ONLY};
+    SYMBOLS
+        .iter()
+        .map(|s| SymbolView {
+            name: s.name,
+            text: s.text,
+            group: s.group.title(),
+            calc: !s.note.starts_with("text only"),
+            note: if s.note == TEXT_ONLY { "" } else { s.note },
+        })
+        .collect()
+}
+
 /// The units a calc can use, for the Units palette (from `cruncha_units::catalog`).
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1892,6 +1920,7 @@ pub fn run() {
             setup_rust,
             function_reference,
             unit_catalog,
+            symbol_table,
             run_python,
             stop_python,
             restart_python,

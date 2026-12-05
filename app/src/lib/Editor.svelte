@@ -750,6 +750,28 @@
     view.dispatch(tr.scrollIntoView());
   }
 
+  /**
+   * Type a symbol where the cursor is (ADR-0052 §3): the calc source or description being
+   * edited, else the text cursor in prose or code, else a new calc holding it.
+   */
+  export function insertSymbol(text: string) {
+    if (!view || !editable) return;
+    const active = document.activeElement;
+    if ((active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) && active.closest(".calc-editor") && host.contains(active)) {
+      active.setRangeText(text, active.selectionStart ?? 0, active.selectionEnd ?? 0, "end");
+      active.dispatchEvent(new Event("input", { bubbles: true }));
+      active.focus();
+      return;
+    }
+    const sel = view.state.selection;
+    if (sel instanceof TextSelection && sel.$from.parent.isTextblock && sel.$from.parent.inlineContent) {
+      view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+      view.focus();
+      return;
+    }
+    insertInCalc(text);
+  }
+
   /** Jump to the block for cell `id`. */
   export function jumpToCell(id: string) {
     const pos = posOf(id);
@@ -1924,6 +1946,18 @@
      bottom edge: without it the bar sat on the description box (the owner's report). */
   .editor :global(.calc-preview .calc-math) { padding-bottom: 12px; }
   .editor :global(.calc-hint) { font-size: 11px; color: var(--muted); }
+  /* ADR-0052: the backslash completion's popup (on document.body, at the caret). */
+  :global(.symbol-popup) {
+    position: fixed; z-index: 1000; min-width: 220px; max-width: 360px; max-height: 260px; overflow: auto;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); padding: 3px 0; font: 13px var(--sans);
+  }
+  :global(.symbol-row) { display: grid; grid-template-columns: 2.2em auto 1fr; gap: 8px; align-items: baseline; padding: 2px 10px; cursor: pointer; }
+  :global(.symbol-row.on) { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+  :global(.symbol-row.text-only) { opacity: 0.6; }
+  :global(.symbol-char) { font-size: 15px; text-align: center; }
+  :global(.symbol-row code) { font: 12px var(--mono); }
+  :global(.symbol-note) { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A calc's chart (ADR-0050): the theme's colours; series in six distinct hues. */
   /* Its own row under the formula and description, the editor's full width (it shared their
      row and was squeezed: the owner's report); the text is sized in the chart's 600-unit box. */

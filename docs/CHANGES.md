@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Typing symbols (December 2026)
+
+- **Type `\alpha` then Tab for α**, as in Julia and Jupyter: in a calc, its description and prose. `\degC` gives °C, `\ohm` Ω, `\micro` µ, `\^2` ², `\_1` ₁, `\le` ≤, `\cdot` ·. After `\` and a letter a list of matches appears: ↑/↓ to choose, Tab to take one, Esc to close it. `\α` then Tab gives its name. Tab still moves to the description when no name is before the cursor, and a space never converts anything.
+- **A Symbols tab** in the reference panel lists Greek letters, unit symbols, operators, superscripts and subscripts and arrows, each with its shortcut; click one to type it where your cursor is. Symbols you've used stay at the top. Some (±, ≈, ∞, arrows) are for text: calcs don't read them, and the list says so.
+- **Units in plain letters:** `'20 degC'`, `'68 degF'`, `'5 um'` and `'4.7 kohm'` work, and show as 20 °C, 68 °F, 5 µm and 4.7 kΩ. `deg` is still the angle.
+- Names using Greek's other letter forms (ɛ, ϑ, ϖ, ϱ) now work in calcs; before, a calc could define one but not read it.
+
 ## Materials (December 2026)
 
 - **A Materials tab** (⌘⇧M, or Materials in the toolbar) lists materials by type and group, searchable by name, group or specification. Open one to see its values, curves, fits and other data, each with its source.

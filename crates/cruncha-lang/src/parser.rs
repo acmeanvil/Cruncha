@@ -348,7 +348,7 @@ fn is_combining(c: char) -> bool {
 
 fn factors_after_space(c: char) -> bool {
     c.is_ascii_alphabetic()
-        || matches!(c, 'ı' | 'ȷ' | '\u{0391}'..='\u{03C9}' | '\u{03D5}' | '\u{210B}' | '\u{210F}' | '\u{2110}' | '\u{2112}' | '\u{2113}' | '\u{211B}' | '\u{212C}' | '\u{2130}' | '\u{2131}' | '\u{2133}' | '\u{1D400}'..='\u{1D7FF}')
+        || matches!(c, 'ı' | 'ȷ' | '\u{0391}'..='\u{03C9}' | '\u{03D5}' | '\u{025B}' | '\u{03D1}' | '\u{03D6}' | '\u{03F1}' | '\u{03F5}' | '\u{210B}' | '\u{210F}' | '\u{2110}' | '\u{2112}' | '\u{2113}' | '\u{211B}' | '\u{212C}' | '\u{2130}' | '\u{2131}' | '\u{2133}' | '\u{1D400}'..='\u{1D7FF}')
 }
 
 /// `st` starts with the word `w`, not followed by more of a name.

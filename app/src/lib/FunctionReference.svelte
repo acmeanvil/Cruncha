@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The reference panel: functions, units (UnitReference), templates (TemplateLibrary),
+<!-- The reference panel: functions, units (UnitReference), symbols (SymbolReference, ADR-0052), templates (TemplateLibrary),
      tables (TemplateLibrary of table templates only, ADR-0027) and constants (ConstantLibrary,
      ADR-0043).
      The function reference: every built-in function, operator and constant of the calc language,
@@ -16,6 +16,7 @@
   import TemplateLibrary from "./TemplateLibrary.svelte";
   import ConstantLibrary from "./ConstantLibrary.svelte";
   import MaterialLibrary from "./MaterialLibrary.svelte";
+  import SymbolReference from "./SymbolReference.svelte";
   import type { TemplateCell, TemplateDetail } from "./api";
 
   let {
@@ -23,6 +24,7 @@
     oninsert,
     onclose,
     oninserttemplate,
+    oninsertsymbol,
     selection,
     tab = $bindable("functions"),
   }: {
@@ -31,9 +33,11 @@
     onclose: () => void;
     /** Insert a template into the document (ADR-0014 §3). */
     oninserttemplate: (t: TemplateDetail, suffix?: string) => Promise<void> | void;
+    /** Type a symbol where the cursor is (ADR-0052 §3). */
+    oninsertsymbol: (text: string) => void;
     /** The editor's selected blocks, for Save as snippet. */
     selection: () => TemplateCell[];
-    tab?: "functions" | "units" | "templates" | "tables" | "constants" | "materials";
+    tab?: "functions" | "units" | "symbols" | "templates" | "tables" | "constants" | "materials";
   } = $props();
 
   let reference = $state<FunctionReference | null>(null);
@@ -72,11 +76,12 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside class="ref" aria-label="Functions, units, templates, tables, constants and materials" onkeydown={(e) => e.key === "Escape" && onclose()}>
+<aside class="ref" aria-label="Functions, units, symbols, templates, tables, constants and materials" onkeydown={(e) => e.key === "Escape" && onclose()}>
   <header>
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected={tab === "functions"} class:on={tab === "functions"} onmousedown={keep} onclick={() => (logAction("Reference tab: functions"), (tab = "functions"))}><i>ƒ</i>x Functions</button>
       <button role="tab" aria-selected={tab === "units"} class:on={tab === "units"} onmousedown={keep} onclick={() => (logAction("Reference tab: units"), (tab = "units"))}>Units</button>
+      <button role="tab" aria-selected={tab === "symbols"} class:on={tab === "symbols"} onmousedown={keep} onclick={() => (logAction("Reference tab: symbols"), (tab = "symbols"))} title="Greek letters and symbols: \alpha then Tab">Symbols</button>
       <button role="tab" aria-selected={tab === "templates"} class:on={tab === "templates"} onmousedown={keep} onclick={() => (logAction("Reference tab: templates"), (tab = "templates"))} title={keys("Templates and snippets (⌘⇧T)")}>Templates</button>
       <button role="tab" aria-selected={tab === "tables"} class:on={tab === "tables"} onmousedown={keep} onclick={() => (logAction("Reference tab: tables"), (tab = "tables"))} title={keys("Tables of standard parts (⌘⇧L)")}>Tables</button>
       <button role="tab" aria-selected={tab === "constants"} class:on={tab === "constants"} onmousedown={keep} onclick={() => (logAction("Reference tab: constants"), (tab = "constants"))} title={keys("Physical constants (⌘⇧K)")}>Constants</button>
@@ -87,6 +92,8 @@
   </header>
   {#if tab === "units"}
     <UnitReference {editable} {oninsert} />
+  {:else if tab === "symbols"}
+    <SymbolReference {editable} oninsert={oninsertsymbol} />
   {:else if tab === "templates"}
     <TemplateLibrary {editable} oninsert={oninserttemplate} {selection} />
   {:else if tab === "tables"}

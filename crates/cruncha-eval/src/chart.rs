@@ -711,7 +711,7 @@ fn probe(s: &mut Series, series: &[SeriesData], a: f64, b: f64, var_stated: Opti
             t: Some(t / vf - vg),
         });
     }
-    Ok(crate::Probe { x: req.x, series: out, slope_unit: cruncha_lang::hurmet::check_for_numeric_subscript(&slope_unit), var_unit })
+    Ok(crate::Probe { x: req.x, series: out, slope_unit: cruncha_lang::hurmet::check_for_numeric_subscript(&cruncha_lang::hurmet::unit_display(&slope_unit)), var_unit: cruncha_lang::hurmet::unit_display(&var_unit) })
 }
 
 /// The chart in display units (ADR-0050 §1): the calc's `= ?? y-unit, x-unit` (either may be
@@ -733,7 +733,7 @@ pub(crate) fn display(data: &ChartData, units: Option<&str>, entry: &str, ctx: &
             x_source: if s.kind == Kind::Curve { sources.get(k).map(|p| p.1.clone()).unwrap_or_default() } else { String::new() },
         })
         .collect();
-    let unit_text = |n: String| if n.is_empty() { n } else { cruncha_lang::hurmet::check_for_numeric_subscript(&n) };
+    let unit_text = |n: String| if n.is_empty() { n } else { cruncha_lang::hurmet::check_for_numeric_subscript(&cruncha_lang::hurmet::unit_display(&n)) };
     Ok(cruncha_chart::Chart {
         x: cruncha_chart::Axis { label: x_label, unit: unit_text(xn), log: data.options.log_x },
         y: cruncha_chart::Axis { label: y_label, unit: unit_text(yn), log: data.options.log_y },

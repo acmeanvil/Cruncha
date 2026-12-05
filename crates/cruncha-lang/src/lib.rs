@@ -23,6 +23,7 @@ mod date;
 mod lexer;
 mod number;
 mod parser;
+pub mod symbols;
 mod utils;
 
 pub use lexer::{Token, Tt};
@@ -45,7 +46,7 @@ pub mod hurmet {
     };
     pub use crate::utils::{
         add_text_escapes, check_for_numeric_subscript, is_js_space, js_trim,
-        numeral_from_superscript, tabless_trim, unit_tex_from_string, utf16_len,
+        numeral_from_superscript, tabless_trim, unit_display, unit_tex_from_string, UNIT_SPELLINGS, utf16_len,
     };
 }
 

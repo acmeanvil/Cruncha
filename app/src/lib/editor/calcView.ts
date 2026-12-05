@@ -11,6 +11,7 @@ import type { CellResult } from "../api";
 import type { Results } from "./results";
 import { descriptionOf, withDescription } from "./cells";
 import { schema } from "./schema";
+import { FieldCompletion, loadSymbols } from "./symbols";
 
 /** The theme's echo and error colours, read once and again when the theme changes: reading
  *  computed style after each calc's MathML is replaced forces a style recalculation of the
@@ -127,6 +128,7 @@ export class CalcView implements NodeView {
   private previewEl: HTMLElement | null = null;
   private unsubscribe: () => void;
   private timer: number | undefined;
+  private completions: FieldCompletion[] = [];
   /** What the display last showed: a results update that changes none of it doesn't redraw. */
   private shown: unknown[] | null = null;
 
@@ -222,12 +224,19 @@ export class CalcView implements NodeView {
     desc.setAttribute("aria-label", "Description");
     const hint = document.createElement("div");
     hint.className = "calc-hint";
-    hint.textContent = "End with = ? to show the result (= ?? unit to choose its unit) · Enter to save · Shift+Enter new line · Tab to the description · Esc cancels";
+    hint.textContent =
+      "End with = ? to show the result (= ?? unit to choose its unit) · \\name Tab for a symbol (\\alpha, \\degC) · Enter to save · Shift+Enter new line · Tab to the description · Esc cancels";
     this.panel.append(input, this.previewEl, desc, hint);
     this.display.replaceWith(this.panel);
     this.input = input;
     this.descInput = desc;
+    // ADR-0052: `\alpha` then Tab gives α in either field; the completion takes its keys first.
+    const srcSymbols = new FieldCompletion(input, true);
+    const descSymbols = new FieldCompletion(desc);
+    this.completions = [srcSymbols, descSymbols];
+    void loadSymbols();
     desc.addEventListener("keydown", (e) => {
+      if (descSymbols.keydown(e)) return;
       if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         this.commitPending();
@@ -271,6 +280,7 @@ export class CalcView implements NodeView {
       this.timer = window.setTimeout(() => this.refreshPreview(), 60);
     });
     input.addEventListener("keydown", (e) => {
+      if (srcSymbols.keydown(e)) return;
       if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
         // ⌘S saves what is typed and the editor stays open (the keymap never sees keys here).
         e.preventDefault();
@@ -343,6 +353,8 @@ export class CalcView implements NodeView {
     const text = this.input.value.trim();
     const description = this.descInput?.value ?? "";
     const panel = this.panel;
+    for (const c of this.completions) c.destroy();
+    this.completions = [];
     // Clear first: removing the focused textarea fires `blur`, which calls close again.
     this.panel = this.input = this.descInput = this.previewEl = null;
     window.clearTimeout(this.timer);
@@ -391,6 +403,8 @@ export class CalcView implements NodeView {
   }
 
   destroy() {
+    for (const c of this.completions) c.destroy();
+    this.completions = [];
     window.clearTimeout(this.timer);
     this.unsubscribe();
   }

@@ -207,8 +207,41 @@ fn is_exponent_char(c: char) -> bool {
     matches!(c, '⁰' | '¹' | '²' | '³' | '\u{2074}'..='\u{2079}' | '⁻')
 }
 
+/// ADR-0052 §2: ASCII spellings of units shown as their symbols (`cruncha_units::ASCII_SPELLINGS`,
+/// which cruncha-eval's tests check this against).
+pub const UNIT_SPELLINGS: &[(&str, &str)] = &[("degC", "°C"), ("degF", "°F"), ("um", "µm")];
+
+const OHM_PREFIXES: &str = "YZEPTGMkhdcmµμnpfazy";
+
+/// A unit name as it is shown: each word of it that is an ASCII spelling (`degC`, `um`, `kohm`)
+/// becomes its symbol (`°C`, `µm`, `kΩ`); everything else stays as typed (ADR-0052 §2).
+pub fn unit_display(s: &str) -> String {
+    let word_char = |c: char| c.is_alphabetic() && !is_exponent_char(c);
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(start) = rest.find(word_char) {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        let end = tail.find(|c: char| !word_char(c)).unwrap_or(tail.len());
+        let w = &tail[..end];
+        if let Some((_, sym)) = UNIT_SPELLINGS.iter().find(|(a, _)| *a == w) {
+            out.push_str(sym);
+        } else if let Some(p) = w.strip_suffix("ohm").filter(|p| p.chars().count() == 1 && OHM_PREFIXES.contains(*p)) {
+            out.push_str(p);
+            out.push('Ω');
+        } else {
+            out.push_str(w);
+        }
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// TeX for a unit name, wrapped in an extra pair of braces.
 pub fn unit_tex_from_string(s: &str) -> String {
+    let shown = unit_display(s);
+    let s = shown.as_str();
     let mut unit = String::from(" {\\text{");
     let mut in_exponent = false;
     for (i, c) in s.char_indices() {
@@ -273,6 +306,16 @@ mod tests {
             unit_tex_from_string("AU3/days2"),
             " {\\text{AU}^{3}\\text{/days}^{2}}"
         );
+    }
+
+    #[test]
+    fn ascii_spellings_show_as_symbols() {
+        assert_eq!(unit_display("degC"), "°C");
+        assert_eq!(unit_display("kohm·m"), "kΩ·m");
+        assert_eq!(unit_display("um/degF"), "µm/°F");
+        assert_eq!(unit_display("ohm"), "ohm", "the word stays the word");
+        assert_eq!(unit_display("drum"), "drum", "whole words only");
+        assert_eq!(unit_tex_from_string("degC"), " {\\text{°C}}");
     }
 
     #[test]

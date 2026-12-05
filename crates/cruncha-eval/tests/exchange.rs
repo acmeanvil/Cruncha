@@ -449,11 +449,19 @@ fn unparsable_unit_name_falls_back_to_si() {
     // A gauge unit without a usable name: (value + gauge) * factor, shown in kelvin.
     let p = Plain::Number {
         value: Num::Float { value: 20.0 },
-        unit: Some(unit(Some("degC"), 1.0, 273.15, TEMP)),
+        unit: Some(unit(Some("degRé"), 1.0, 273.15, TEMP)),
     };
     let v = Value::from_plain(&p).unwrap();
     assert_eq!(v.unit_name(), Some("K"));
     assert!((v.as_f64().unwrap() - 293.15).abs() < 1e-12);
+    // Pint's `degC` is a name Cruncha reads (ADR-0052), so it is kept.
+    let p = Plain::Number {
+        value: Num::Float { value: 20.0 },
+        unit: Some(unit(Some("degC"), 1.0, 273.15, TEMP)),
+    };
+    let v = Value::from_plain(&p).unwrap();
+    assert_eq!(v.unit_name(), Some("degC"));
+    assert_eq!(v.as_f64(), Some(20.0));
 
     // Dimensionless with a factor (percent as a ratio) becomes a plain number.
     let p = Plain::Number {
