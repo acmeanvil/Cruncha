@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.seismic.verticalDistribution"
 version = "1.0.0"
 title = "Vertical distribution of seismic forces, ASCE 7-10 Sec. 12.8.3"
@@ -47,6 +47,26 @@ source = "2018 IBC SEAOC Structural/Seismic Design Manual Vol. 1 (ASCE 7-16; Sec
 inputs = { w_x = "[465; 440; 422; 422; 584; 405; 405; 405; 214] kips", h_x = "[20; 32; 44; 56; 68; 80; 92; 104; 116] ft", V = "233.2 kips", T = "1.06 s" }
 expect = { k = "1.28", "F_(x,top)" = "27.3 kips", "V_(x,base)" = "233.2 kips", "V_(x,top)" = "27.3 kips" }
 tolerance = "0.5%"
+
+# Drawn by scripts/draw-figures.py (building (storey forces); ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[45, 18], [95, 80]], fill = false },
+  { line = [[45, 64.5], [95, 64.5]] },
+  { line = [[45, 49], [95, 49]] },
+  { line = [[45, 33.5], [95, 33.5]] },
+  { ground = [[31, 80], [109, 80]] },
+  { arrow = [[21, 64.5], [44.5, 64.5]] },
+  { arrow = [[21, 49], [44.5, 49]] },
+  { arrow = [[21, 33.5], [44.5, 33.5]] },
+  { arrow = [[21, 18], [44.5, 18]] },
+  { note = [16, 33.5], label = "F_x" },
+  { line = [[95, 33.5], [109, 33.5]], dashed = true },
+  { dimension = [[107, 80], [107, 33.5]], label = "h_x" },
+  { marker = [55, 33.5], label = "w_x" },
+  { arrow = [[90, 91], [50, 91]], label = "V" },
+]
 +++
 
 ## Vertical distribution of seismic forces, ASCE 7-10

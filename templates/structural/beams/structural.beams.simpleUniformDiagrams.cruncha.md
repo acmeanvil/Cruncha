@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.simpleUniformDiagrams"
 version = "1.1.0"
 title = "Simply supported beam, uniform load: reactions, moment, deflection and diagrams"
@@ -45,6 +45,37 @@ inputs = { w = "1.2 kip/ft", L = "24 ft", E = "29000 ksi", I = "510 in^4" }
 expect = { R = "14.4 kips", M_max = "86.4 kip·ft", M_peak = "86.4 kip·ft" }
 tolerance = "1e-9"
 figures = 1
+
+# Drawn by scripts/draw-figures.py (beam (simple); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { poly = [[20, 52], [15, 59], [25, 59]] },
+  { ground = [[12, 59], [28, 59]] },
+  { poly = [[140, 52], [135, 58], [145, 58]] },
+  { disc = [137, 59.3], radius = 1.3, fill = false },
+  { disc = [143, 59.3], radius = 1.3, fill = false },
+  { ground = [[132, 60.6], [148, 60.6]] },
+  { line = [[20, 30], [140, 30]] },
+  { arrow = [[22, 30], [22, 47.5]] },
+  { arrow = [[36.5, 30], [36.5, 47.5]] },
+  { arrow = [[51, 30], [51, 47.5]] },
+  { arrow = [[65.5, 30], [65.5, 47.5]] },
+  { arrow = [[80, 30], [80, 47.5]] },
+  { arrow = [[94.5, 30], [94.5, 47.5]] },
+  { arrow = [[109, 30], [109, 47.5]] },
+  { arrow = [[123.5, 30], [123.5, 47.5]] },
+  { arrow = [[138, 30], [138, 47.5]] },
+  { note = [80, 25], label = "w" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[20, 86], [20, 64]] },
+  { note = [27, 82], label = "R" },
+  { arrow = [[140, 86], [140, 64]] },
+  { note = [133, 82], label = "R" },
+  { poly = [[20, 50], [25, 52.56], [30, 54.89], [35, 57], [40, 58.89], [45, 60.56], [50, 62], [55, 63.22], [60, 64.22], [65, 65], [70, 65.56], [75, 65.89], [80, 66], [85, 65.89], [90, 65.56], [95, 65], [100, 64.22], [105, 63.22], [110, 62], [115, 60.56], [120, 58.89], [125, 57], [130, 54.89], [135, 52.56], [140, 50]], open = true, dashed = true },
+  { marker = [80, 66], label = "y_max" },
+]
 +++
 
 ## Simply supported beam, uniform load

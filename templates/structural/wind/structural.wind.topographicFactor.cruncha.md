@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.topographicFactor"
 version = "1.1.0"
 title = "Wind topographic factor Kzt (hill, ridge, escarpment), ASCE 7-10"
@@ -68,6 +68,23 @@ source = "Lacewing Lab asce7_wind_test: H ≤ 0 gives Kzt = 1 (the owner's decis
 inputs = { H = "-30 ft", L_h = "100 ft", x = "0 ft", z = "0 ft", k_1 = "1.45", "γ" = "3", "μ" = "1.5" }
 expect = { K_zt = "1" }
 tolerance = "1e-12"
+
+# Drawn by scripts/draw-figures.py (escarpment; ADR-0049); edit freely.
+[figure]
+width = 170
+shapes = [
+  { poly = [[4, 82], [51, 82], [95, 42], [166, 42], [166, 98], [4, 98]] },
+  { line = [[95, 42], [40, 42]], dashed = true },
+  { dimension = [[44, 82], [44, 42]], label = "H" },
+  { line = [[73, 62], [73, 8]], dashed = true },
+  { line = [[95, 42], [95, 8]], dashed = true },
+  { dimension = [[73, 10], [95, 10]], label = "L_h" },
+  { dimension = [[95, 10], [135, 10]], label = "x" },
+  { line = [[135, 42], [135, 8]], dashed = true },
+  { dimension = [[135, 42], [135, 20]], label = "z" },
+  { marker = [135, 20], text = "site" },
+  { arrow = [[4, 58], [18, 58]], text = "wind" },
+]
 +++
 
 ## Wind topographic factor K_zt (ASCE 7-10)

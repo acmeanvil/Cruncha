@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.discSprings.single"
 version = "1.0.0"
 title = "Disc (Belleville) spring, DIN 2092 formulas"
@@ -80,6 +80,26 @@ inputs = { D_e = "45 mm", D_i = "22.4 mm", t = "1.75 mm", l_0 = "3.05 mm", "t′
 expect = { h_0 = "1.3 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (disc spring; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { poly = [[56, 40], [30, 49], [30, 54], [56, 45]] },
+  { poly = [[84, 40], [110, 49], [110, 54], [84, 45]] },
+  { line = [[70, 8], [70, 96]], dashed = true },
+  { dimension = [[56, 40], [84, 40]], label = "D_i", offset = 22 },
+  { dimension = [[30, 54], [110, 54]], label = "D_e", offset = -10 },
+  { dimension = [[110, 40], [110, 54]], label = "l_0", offset = 8 },
+  { dimension = [[30, 49], [30, 40]], label = "h_0", offset = 8 },
+  { line = [[100, 48.04], [106, 26]] },
+  { note = [110, 26], label = "t" },
+  { arrow = [[56, 24], [56, 39]] },
+  { arrow = [[84, 24], [84, 39]] },
+  { note = [50, 28], label = "F" },
+  { arrow = [[30, 68], [30, 55]] },
+  { arrow = [[110, 68], [110, 55]] },
+]
 +++
 
 ## Disc (Belleville) spring

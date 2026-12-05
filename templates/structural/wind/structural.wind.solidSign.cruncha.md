@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.solidSign"
 version = "1.1.0"
 title = "Wind on a solid freestanding wall or sign, ASCE 7-10"
@@ -55,6 +55,25 @@ inputs = { "ε" = "0.6" }
 expect = { "R_ε" = "0.747018" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (sign; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[30, 18], [100, 44]], fill = false },
+  { box = [[43, 44], [47, 90]] },
+  { box = [[83, 44], [87, 90]] },
+  { ground = [[15, 90], [115, 90]] },
+  { dimension = [[30, 18], [100, 18]], label = "B", offset = 7 },
+  { dimension = [[30, 44], [30, 18]], label = "s", offset = 8 },
+  { dimension = [[100, 90], [100, 18]], label = "h", offset = -26 },
+  { marker = [79, 31], label = "F_sign" },
+  { line = [[79, 31], [116, 31]], dashed = true },
+  { dimension = [[114, 90], [114, 31]], label = "y_F" },
+  { line = [[65, 44], [65, 56]], dashed = true },
+  { line = [[79, 31], [79, 56]], dashed = true },
+  { dimension = [[79, 54], [65, 54]], label = "e_B" },
+]
 +++
 
 ## Wind on a solid freestanding wall or sign (ASCE 7-10)

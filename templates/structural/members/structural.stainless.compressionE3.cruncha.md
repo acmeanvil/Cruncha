@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.stainless.compressionE3"
 version = "1.0.0"
 title = "Stainless steel column, flexural buckling, AISC 370 E3 (LRFD and ASD)"
@@ -52,6 +52,21 @@ inputs = { F_y = "30 ksi", E = "28000 ksi", A_g = "10 in^2", L_cx = "20 ft", r_x
 expect = { "F_(e,y)" = "10.79488 ksi", "F_(cr,y)" = "7.38045 ksi", P_n = "73.8045 kips", "F_(e,x)" = "76.76359 ksi", "F_(cr,x)" = "22.80285 ksi" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column; ADR-0049); edit freely.
+[figure]
+width = 90
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { arrow = [[45, 0], [45, 21.5]] },
+  { note = [51, 4], label = "P_u" },
+  { disc = [45, 22], radius = 1.6, fill = false },
+  { dimension = [[48, 22], [48, 84]], label = "L_cx", offset = 10 },
+  { dimension = [[42, 84], [42, 22]], label = "L_cy", offset = 10 },
+]
 +++
 
 ## Stainless steel column, flexural buckling (AISC 370 E3)

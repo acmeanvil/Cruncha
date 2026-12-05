@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.torsional.holzer"
 version = "1.0.0"
 title = "Torsional vibration of a chain of disks (Holzer)"
@@ -39,6 +39,26 @@ inputs = { I = "[0.5; 0.8; 2.0] kg·m²", k = "[80000; 50000] N·m/rad", "ω_max
 expect = { "ω" = "[238.222024; 539.212636] rad/s", N_m = "2", f_1 = "37.9142127 Hz", "β_1" = "[1; 0.645314169; -0.508125668]", "β_2" = "[1; -0.817189169; 0.0768756677]" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (disks on a shaft; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[6, 50], [134, 50]], dashed = true },
+  { box = [[14, 48], [126, 52]] },
+  { box = [[14, 26], [20, 74]] },
+  { box = [[50, 26], [56, 74]] },
+  { box = [[86, 26], [92, 74]] },
+  { box = [[120, 26], [126, 74]] },
+  { line = [[17, 26], [24, 14]] },
+  { note = [28, 14], label = "I" },
+  { line = [[70, 48], [76, 36]] },
+  { note = [80, 36], label = "k" },
+  { note = [17, 82], text = "1" },
+  { note = [53, 82], text = "2" },
+  { note = [123, 82], text = "n" },
+  { arc = [126, 50], radius = 9, from = 60, to = -60, head = true },
+]
 +++
 
 ## Torsional vibration by Holzer's method

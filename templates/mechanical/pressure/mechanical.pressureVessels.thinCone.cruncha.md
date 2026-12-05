@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.pressureVessels.thinCone"
 version = "1.0.0"
 title = "Thin-walled cone under pressure (Roark)"
@@ -40,6 +40,28 @@ inputs = { D_i = "600 mm", t = "5 mm", "α" = "30 deg", p_i = "1 MPa", p_o = "0 
 expect = { n_y = "4.1322314" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (thin cone; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { poly = [[16, 86], [92, 58.34], [92, 61.34], [16, 89]] },
+  { poly = [[16, 14], [92, 41.66], [92, 38.66], [16, 11]] },
+  { line = [[92, 41.66], [114.91, 50]], dashed = true },
+  { line = [[92, 58.34], [114.91, 50]], dashed = true },
+  { line = [[10, 50], [34, 50]], dashed = true },
+  { line = [[46, 50], [120.91, 50]], dashed = true },
+  { line = [[44, 15.19], [44, 84.81]], dashed = true },
+  { dimension = [[44, 75.81], [44, 24.19]], label = "D_i" },
+  { arc = [114.91, 50], radius = 24, from = 180, to = 160, label = "α" },
+  { line = [[64, 28.83], [72, 8]] },
+  { note = [76, 8], label = "t" },
+  { arrow = [[28, 44], [28, 19.37]] },
+  { arrow = [[28, 56], [28, 80.63]] },
+  { arrow = [[64, 44], [64, 32.47]] },
+  { arrow = [[64, 56], [64, 67.53]] },
+  { note = [54, 58], label = "p_i" },
+]
 +++
 
 ## Thin-walled cone under pressure

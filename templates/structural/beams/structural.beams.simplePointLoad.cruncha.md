@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.simplePointLoad"
 version = "1.1.0"
 title = "Simply supported beam, point load: reactions, moment, slopes, deflection and diagrams"
@@ -42,6 +42,31 @@ expect = { R_A = "3.3333333 kN", R_B = "6.6666667 kN", M_max = "13.333333 kN·m"
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (simple); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { poly = [[20, 52], [15, 59], [25, 59]] },
+  { ground = [[12, 59], [28, 59]] },
+  { poly = [[140, 52], [135, 58], [145, 58]] },
+  { disc = [137, 59.3], radius = 1.3, fill = false },
+  { disc = [143, 59.3], radius = 1.3, fill = false },
+  { ground = [[132, 60.6], [148, 60.6]] },
+  { arrow = [[62, 24], [62, 47.5]] },
+  { note = [67, 26], label = "P" },
+  { dimension = [[20, 16], [62, 16]], label = "a" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[20, 86], [20, 64]] },
+  { note = [27, 82], label = "R_A" },
+  { arrow = [[140, 86], [140, 64]] },
+  { note = [133, 82], label = "R_B" },
+  { poly = [[20, 50], [25, 52.56], [30, 54.89], [35, 57], [40, 58.89], [45, 60.56], [50, 62], [55, 63.22], [60, 64.22], [65, 65], [70, 65.56], [75, 65.89], [80, 66], [85, 65.89], [90, 65.56], [95, 65], [100, 64.22], [105, 63.22], [110, 62], [115, 60.56], [120, 58.89], [125, 57], [130, 54.89], [135, 52.56], [140, 50]], open = true, dashed = true },
+  { marker = [80, 66], label = "y_max" },
+  { line = [[80, 68], [80, 95]], dashed = true },
+  { dimension = [[20, 93], [80, 93]], label = "x_m" },
+]
 +++
 
 ## Simply supported beam, point load

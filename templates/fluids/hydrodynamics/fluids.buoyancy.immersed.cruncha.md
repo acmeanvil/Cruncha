@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.buoyancy.immersed"
 version = "1.0.0"
 title = "Buoyancy of an immersed body"
@@ -29,6 +29,22 @@ source = "By hand: F_B = 1025 × 9.80665 × 0.01 = 100.51816 N, W = 7850 × 9.80
 inputs = { V = "0.01 m^3", "ρ_b" = "7850 kg/m^3", "ρ_f" = "1025 kg/m^3" }
 expect = { F_B = "100.5181625 N", W = "769.822025 N", W_a = "669.3038625 N" }
 tolerance = "1e-9"
+
+# Drawn by scripts/draw-figures.py (immersed body; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { box = [[8, 25], [102, 92]], accent = true },
+  { line = [[8, 25], [102, 25]] },
+  { box = [[34, 44], [70, 70]] },
+  { arrow = [[60, 44], [60, 14]], label = "F_B" },
+  { arrow = [[44, 70], [44, 96]], label = "W" },
+  { line = [[70, 50], [84, 38]] },
+  { note = [88, 38], label = "V" },
+  { line = [[70, 64], [84, 76]] },
+  { note = [88, 76], label = "ρ_b" },
+  { note = [18, 84], label = "ρ_f" },
+]
 +++
 
 ## Buoyancy of an immersed body

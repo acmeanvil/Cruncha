@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.couplings.twoJoints"
 version = "1.0.0"
 title = "Two Hooke's joints on an intermediate shaft: output speed fluctuation"
@@ -49,6 +49,23 @@ inputs = { u_1 = "20°", u_2 = "12°", "φ" = "0°", "ω_1" = "600 rpm" }
 expect = { r_max = "1.0409229", r_min = "0.9606859", "Δω_3" = "48.142213 rpm" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (two Hooke's joints; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { line = [[6, 66], [50, 66]] },
+  { line = [[50, 66], [100, 38]] },
+  { line = [[100, 38], [144, 38]] },
+  { line = [[50, 66], [80, 66]], dashed = true },
+  { line = [[100, 38], [126.18, 23.34]], dashed = true },
+  { disc = [50, 66], radius = 4, accent = true },
+  { disc = [100, 38], radius = 4, accent = true },
+  { arc = [50, 66], radius = 24, to = 29.25, label = "u_1" },
+  { arc = [100, 38], radius = 24, to = 29.25, label = "u_2" },
+  { arc = [14, 66], radius = 8, from = 110, to = 250, head = true, label = "ω_1" },
+  { note = [132, 46], text = "output" },
+]
 +++
 
 ## Two Hooke's joints on an intermediate shaft

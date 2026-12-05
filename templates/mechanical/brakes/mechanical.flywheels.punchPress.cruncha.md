@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.flywheels.punchPress"
 version = "1.0.0"
 title = "Punch-press flywheel on an induction motor (Shigley)"
@@ -39,6 +39,18 @@ inputs = { P_r = "3 hp", n_r = "1125 rpm", n_s = "1200 rpm", T_L = "189.89091 NÂ
 expect = { T_r = "18.989091 NÂ·m" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (rotating disc; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [52, 50], radius = 36, inner = 7 },
+  { line = [[33.61, 65.43], [12, 92]] },
+  { note = [8, 92], label = "I" },
+  { arc = [52, 50], radius = 42, from = 110, to = 160, head = true, label = "n_r" },
+  { arc = [52, 50], radius = 44, from = 50, to = 15, head = true, label = "T_L" },
+  { arc = [52, 50], radius = 44, from = 250, to = 290, head = true, label = "T_r" },
+]
 +++
 
 ## Punch-press flywheel on an induction motor

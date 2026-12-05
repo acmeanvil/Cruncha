@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.residualStresses.shaftTorsion"
 version = "1.0.0"
 title = "Residual stresses: round shaft twisted past yield"
@@ -53,6 +53,19 @@ inputs = { d = "40 mm", d_i = "0 mm", "τ_y" = "150 MPa", G = "80 GPa", T = "240
 expect = { T_rev = "1369.91 N·m" }
 tolerance = "0.01%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (shaft in torsion; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [55, 50], radius = 34, inner = 11 },
+  { disc = [55, 50], radius = 22, fill = false, dashed = true },
+  { dimension = [[21, 84], [89, 84]], label = "d", offset = -7 },
+  { dimension = [[44, 50], [66, 50]], label = "d_i" },
+  { dimension = [[55, 50], [70.56, 65.56]], label = "ρ" },
+  { dimension = [[38.15, 35.86], [28.95, 28.15]], label = "a_y" },
+  { arc = [55, 50], radius = 42, from = 30, to = 100, head = true, label = "T" },
+]
 +++
 
 ## Residual stresses: round shaft twisted past yield

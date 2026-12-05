@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.sections.iBeamUnequalFlanges"
 version = "1.0.0"
 title = "I-section with unequal flanges: section properties, J, Cw and shear centre"
@@ -58,6 +58,24 @@ inputs = { d = "13.7 in", b_ft = "5 in", t_ft = "0.335 in", b_fb = "5 in", t_fb 
 expect = { I_y = "7.00 in^4", C_w = "314 in^6", S_y = "2.80 in^3", r_x = "5.54 in", r_y = "1.04 in" }
 tolerance = "1%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (I-section, unequal flanges; ADR-0049); edit freely.
+[figure]
+width = 125
+shapes = [
+  { poly = [[30, 15], [94, 15], [94, 21], [64, 21], [64, 77], [81, 77], [81, 85], [43, 85], [43, 77], [60, 77], [60, 21], [30, 21]] },
+  { line = [[26, 40], [100, 40]], dashed = true },
+  { line = [[62, 9], [62, 91]], dashed = true },
+  { dimension = [[94, 15], [94, 85]], label = "d", offset = 9 },
+  { dimension = [[30, 15], [94, 15]], label = "b_ft", offset = 6 },
+  { dimension = [[30, 21], [30, 15]], label = "t_ft", offset = 6 },
+  { dimension = [[43, 85], [81, 85]], label = "b_fb", offset = -6 },
+  { dimension = [[43, 85], [43, 77]], label = "t_fb", offset = 6 },
+  { line = [[64, 62], [76, 62]] },
+  { note = [80, 62], label = "t_w" },
+  { dimension = [[18, 85], [18, 40]], label = "y_c" },
+  { line = [[16, 85], [43, 85]], dashed = true },
+]
 +++
 
 ## I-section with unequal flanges

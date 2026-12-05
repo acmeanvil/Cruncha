@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "measurement.uncertainty.productOfPowers"
 version = "1.0.0"
 title = "Measurement uncertainty: density of a cylinder (GUM, first order)"
@@ -29,6 +29,18 @@ source = "By hand, GUM Eq. 12: 0.5/250, 2 × 0.05/30 and 0.1/45 combine to 0.448
 inputs = { m = "250 g", u_m = "0.5 g", d = "30 mm", u_d = "0.05 mm", h = "45 mm", u_h = "0.1 mm", k = "2" }
 expect = { "ρ" = "7859.503 kg/m^3", u_c = "35.1921 kg/m^3", U = "70.3843 kg/m^3" }
 tolerance = "1e-5"
+
+# Drawn by scripts/draw-figures.py (cylinder; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { box = [[32, 22], [68, 84]] },
+  { line = [[50, 14], [50, 92]], dashed = true },
+  { dimension = [[32, 22], [68, 22]], label = "d", offset = 6 },
+  { dimension = [[68, 22], [68, 84]], label = "h", offset = 7 },
+  { line = [[32, 64], [20, 72]] },
+  { note = [16, 72], label = "m" },
+]
 +++
 
 ## Measurement uncertainty: density of a cylinder

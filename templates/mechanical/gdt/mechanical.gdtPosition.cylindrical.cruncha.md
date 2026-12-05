@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gdtPosition.cylindrical"
 version = "1.0.0"
 title = "True position of a hole or pin from measured coordinates (ASME Y14.5.1)"
@@ -102,6 +102,25 @@ inputs = { X = "20 mm", Y = "15 mm", x = "20 mm", y = "15 mm", hole = "1", LL = 
 expect = { t_a = "0.48 mm" }
 tolerance = "1e-9"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (true position; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { line = [[16, 86], [122, 86]] },
+  { line = [[16, 86], [16, 8]] },
+  { line = [[66, 58], [66, 86]], dashed = true },
+  { line = [[50, 42], [16, 42]], dashed = true },
+  { disc = [66, 42], radius = 14, fill = false, accent = true },
+  { disc = [75, 35], radius = 22, fill = false },
+  { line = [[66, 42], [75, 35]], label = "r" },
+  { dimension = [[16, 86], [66, 86]], label = "X", offset = -7 },
+  { dimension = [[16, 86], [16, 42]], label = "Y", offset = 7 },
+  { line = [[56.1, 51.9], [36, 66]] },
+  { note = [32, 66], label = "t" },
+  { line = [[95.67, 27.48], [110, 18]] },
+  { note = [114, 18], label = "AS" },
+]
 +++
 
 ## True position from measured coordinates

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.pressureVessels.thinSphere"
 version = "1.0.0"
 title = "Thin-walled sphere under pressure (Roark)"
@@ -31,6 +31,28 @@ inputs = { D_i = "1000 mm", t = "8 mm", p_i = "2 MPa", p_o = "0 MPa", E = "200 G
 expect = { R_t = "63", "σ" = "63 MPa", "ΔD" = "0.222264 mm", n_y = "3.968254" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (thin sphere; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [55, 50], radius = 32, inner = 28.5 },
+  { arrow = [[62.05, 42.95], [74.8, 30.2]] },
+  { arrow = [[47.95, 42.95], [35.2, 30.2]] },
+  { arrow = [[47.95, 57.05], [35.2, 69.8]] },
+  { arrow = [[62.05, 57.05], [74.8, 69.8]] },
+  { note = [55, 65.67], label = "p_i" },
+  { arrow = [[93.11, 28], [83.15, 33.75]] },
+  { arrow = [[16.89, 28], [26.85, 33.75]] },
+  { arrow = [[16.89, 72], [26.85, 66.25]] },
+  { arrow = [[93.11, 72], [83.15, 66.25]] },
+  { note = [95.7, 26.5], label = "p_o" },
+  { dimension = [[26.5, 50], [83.5, 50]], label = "D_i" },
+  { line = [[44.65, 78.43], [29, 94]] },
+  { note = [25, 94], label = "t" },
+  { arrow = [[51, 13], [33, 15]] },
+  { arrow = [[59, 13], [77, 15]], label = "σ" },
+]
 +++
 
 ## Thin-walled sphere under pressure

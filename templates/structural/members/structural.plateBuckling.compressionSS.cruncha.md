@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.plateBuckling.compressionSS"
 version = "1.0.0"
 title = "Plate buckling: uniform compression, all edges simply supported"
@@ -60,6 +60,29 @@ inputs = { a = "900 mm", b = "300 mm", t = "3 mm", E = "70 GPa", "ν" = "0.33", 
 expect = { "σ_cr" = "25.843 MPa", "ρ_y" = "0.10768" }
 tolerance = "1e-4"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (plate; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[40, 25], [120, 75]] },
+  { arrow = [[22, 30], [39, 30]] },
+  { arrow = [[138, 30], [121, 30]] },
+  { arrow = [[22, 40], [39, 40]] },
+  { arrow = [[138, 40], [121, 40]] },
+  { arrow = [[22, 50], [39, 50]] },
+  { arrow = [[138, 50], [121, 50]] },
+  { arrow = [[22, 60], [39, 60]] },
+  { arrow = [[138, 60], [121, 60]] },
+  { arrow = [[22, 70], [39, 70]] },
+  { arrow = [[138, 70], [121, 70]] },
+  { note = [130, 81], label = "σ_cr" },
+  { dimension = [[40, 25], [120, 25]], label = "a", offset = 7 },
+  { dimension = [[14, 75], [14, 25]], label = "b" },
+  { note = [80, 96], text = "all four edges simply supported" },
+  { line = [[54, 75], [46, 86]] },
+  { note = [42, 86], label = "t" },
+]
 +++
 
 ## Plate buckling: uniform compression, all edges simply supported

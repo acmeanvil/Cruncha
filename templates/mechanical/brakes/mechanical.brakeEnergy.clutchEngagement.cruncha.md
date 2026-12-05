@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.brakeEnergy.clutchEngagement"
 version = "1.0.0"
 title = "Clutch engagement: slip time, heat and temperature rise (Shigley)"
@@ -44,6 +44,26 @@ inputs = { driver = "1", I_1 = "50 kg·m²", I_2 = "30 kg·m²", n_1 = "3000 rpm
 expect = { E = "925275.1 J" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (clutch; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[10, 45], [52, 55]] },
+  { box = [[52, 16], [64, 84]] },
+  { box = [[64, 20], [67, 80]], accent = true },
+  { box = [[67, 16], [79, 84]] },
+  { box = [[79, 45], [132, 55]] },
+  { line = [[4, 50], [138, 50]], dashed = true },
+  { line = [[56, 16], [40, 6]] },
+  { note = [36, 6], label = "I_1" },
+  { line = [[75, 16], [92, 6]] },
+  { note = [96, 6], label = "I_2" },
+  { arc = [10, 50], radius = 12, from = 110, to = 250, head = true, label = "n_1" },
+  { arc = [132, 50], radius = 12, from = 70, to = -70, head = true, label = "n_2" },
+  { line = [[65.5, 80], [65.5, 96]] },
+  { note = [69.5, 96], label = "T" },
+]
 +++
 
 ## Clutch engagement

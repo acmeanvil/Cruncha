@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.shaftCriticalSpeed.influence"
 version = "1.0.0"
 title = "Shaft critical speed from influence coefficients (Rayleigh, Dunkerley, exact lumped value)"
@@ -36,6 +36,25 @@ inputs = { W = "[35; 55] lbf", "δ" = "[0.0002061, 0.0002224; 0.0002224, 0.00035
 expect = { y = "[0.01945; 0.02722] in", y_max = "0.02722 in", "ω_R" = "124.8 rad/s", "ω_D" = "120.3 rad/s", "ω_1" = "124.674 rad/s", n_1 = "1190.55 rpm", r_cr = "0.95781" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (shaft on two supports; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[14, 42], [126, 46]] },
+  { poly = [[14, 44], [18.67, 45.7], [23.33, 47.36], [28, 48.97], [32.67, 50.5], [37.33, 51.91], [42, 53.19], [46.67, 54.31], [51.33, 55.26], [56, 56.01], [60.67, 56.56], [65.33, 56.89], [70, 57], [74.67, 56.89], [79.33, 56.56], [84, 56.01], [88.67, 55.26], [93.33, 54.31], [98, 53.19], [102.67, 51.91], [107.33, 50.5], [112, 48.97], [116.67, 47.36], [121.33, 45.7], [126, 44]], open = true, dashed = true, fill = false },
+  { poly = [[14, 46], [9, 55], [19, 55]] },
+  { ground = [[7, 55], [21, 55]] },
+  { poly = [[126, 46], [121, 55], [131, 55]] },
+  { ground = [[119, 55], [133, 55]] },
+  { box = [[45, 30], [51, 58]], accent = true },
+  { arrow = [[48, 4], [48, 28]] },
+  { note = [48, -1], label = "W" },
+  { box = [[77, 30], [83, 58]], accent = true },
+  { arrow = [[80, 4], [80, 28]] },
+  { note = [80, -1], label = "W" },
+  { dimension = [[80, 44], [80, 56.49]], label = "y", offset = 10 },
+]
 +++
 
 ## Shaft critical speed from influence coefficients

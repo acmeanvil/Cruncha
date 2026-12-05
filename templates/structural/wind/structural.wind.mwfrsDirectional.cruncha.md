@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.mwfrsDirectional"
 version = "1.1.0"
 title = "Wind on buildings, MWFRS directional procedure, ASCE 7-10"
@@ -40,6 +40,29 @@ source = "By hand: qh = 31.406 psf and qz at 40 ft = 27.971 psf (velocityPressur
 inputs = { q_h = "31.40645 psf", q_z = "27.97094 psf", GC_pi = "0.55" }
 expect = { "p_(ww,1)" = "1.7467 psf", "p_(lw,1)" = "-30.6215 psf", "p_(lw,2)" = "3.9258 psf" }
 tolerance = "1e-4"
+
+# Drawn by scripts/draw-figures.py (building pressures; ADR-0049); edit freely.
+[figure]
+width = 170
+shapes = [
+  { poly = [[55, 88], [55, 50], [85, 30], [115, 50], [115, 88]], fill = false },
+  { ground = [[10, 88], [160, 88]] },
+  { arrow = [[33, 58], [54, 58]] },
+  { arrow = [[116, 58], [135, 58]] },
+  { arrow = [[33, 68], [54, 68]] },
+  { arrow = [[116, 68], [135, 68]] },
+  { arrow = [[33, 78], [54, 78]] },
+  { arrow = [[116, 78], [135, 78]] },
+  { note = [19, 68], label = "p_(ww,1)" },
+  { note = [151, 68], label = "p_(lw,1)" },
+  { arrow = [[63.45, 43.17], [55.68, 31.52]] },
+  { arrow = [[75.45, 35.17], [67.68, 23.52]] },
+  { note = [59, 16], label = "p_(r1,1)" },
+  { arrow = [[94.55, 35.17], [102.32, 23.52]] },
+  { arrow = [[106.55, 43.17], [114.32, 31.52]] },
+  { note = [111, 16], label = "p_(r2,1)" },
+  { arrow = [[8, 30], [30, 30]], text = "wind" },
+]
 +++
 
 ## Wind on buildings: MWFRS, directional procedure (ASCE 7-10)

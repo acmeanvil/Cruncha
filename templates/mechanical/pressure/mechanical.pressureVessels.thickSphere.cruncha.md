@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.pressureVessels.thickSphere"
 version = "1.0.0"
 title = "Thick-walled sphere under pressure (Lamé, Roark)"
@@ -39,6 +39,25 @@ inputs = { D_i = "200 mm", t = "50 mm", p_i = "10 MPa", p_o = "0 MPa", E = "200 
 expect = { n_y = "11.728395" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (thick sphere; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [55, 50], radius = 32, inner = 19 },
+  { arrow = [[59.7, 45.3], [68.08, 36.92]] },
+  { arrow = [[50.3, 45.3], [41.92, 36.92]] },
+  { arrow = [[50.3, 54.7], [41.92, 63.08]] },
+  { arrow = [[59.7, 54.7], [68.08, 63.08]] },
+  { note = [55, 60.45], label = "p_i" },
+  { arrow = [[93.11, 28], [83.15, 33.75]] },
+  { arrow = [[16.89, 28], [26.85, 33.75]] },
+  { arrow = [[16.89, 72], [26.85, 66.25]] },
+  { arrow = [[93.11, 72], [83.15, 66.25]] },
+  { note = [95.7, 26.5], label = "p_o" },
+  { dimension = [[36, 50], [74, 50]], label = "D_i" },
+  { dimension = [[55, 69], [55, 82]], label = "t" },
+]
 +++
 
 ## Thick-walled sphere under pressure

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.brakeEnergy.repeatedStops"
 version = "1.0.0"
 title = "Brake temperatures under repeated stops (Shigley)"
@@ -36,6 +36,19 @@ inputs = { I = "289 lbf·in·s²", n_0 = "250 rpm", t_c = "150 s", h_r = "3.0e-6
 expect = { E = "10.605954 Btu", "ΔT" = "49.348379 Δ°F", h_CR = "37.089513 W/(m²·K)", "β" = "2.9313233e-3 1/s", T_max = "208.70890 °F", T_s = "182.23231 °F", H = "74.599166 W" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (rotating disc; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [52, 50], radius = 36, inner = 7 },
+  { box = [[82, 38], [92, 62]], accent = true },
+  { line = [[33.61, 65.43], [12, 92]] },
+  { note = [8, 92], label = "I" },
+  { arc = [52, 50], radius = 42, from = 110, to = 160, head = true, label = "n_0" },
+  { line = [[83.18, 68], [102, 84]] },
+  { note = [106, 84], label = "A" },
+]
 +++
 
 ## Brake temperatures under repeated stops

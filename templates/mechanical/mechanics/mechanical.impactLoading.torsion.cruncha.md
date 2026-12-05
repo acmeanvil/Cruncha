@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.impactLoading.torsion"
 version = "1.0.0"
 title = "Torsional impact: a spinning disc stopped by its shaft"
@@ -39,6 +39,22 @@ inputs = { r = "60 mm", t = "20 mm", "ρ" = "2000 kg/m^3", n = "2400 rpm", d = "
 expect = { n_s = "0.93262" }
 tolerance = "1e-4"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (disc on a shaft (torsional impact); ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { line = [[8, 50], [128, 50]], dashed = true },
+  { box = [[20, 15], [32, 85]] },
+  { box = [[32, 44], [120, 56]] },
+  { ground = [[120, 28], [120, 72]], side = "right" },
+  { dimension = [[20, 50], [20, 15]], label = "r", offset = 6 },
+  { dimension = [[20, 15], [32, 15]], label = "t", offset = 6 },
+  { line = [[82, 44], [92, 32]] },
+  { note = [96, 32], label = "d" },
+  { dimension = [[32, 56], [120, 56]], label = "L_s", offset = -18 },
+  { arc = [26, 50], radius = 44, from = 240, to = 295, head = true, label = "n" },
+]
 +++
 
 ## Torsional impact

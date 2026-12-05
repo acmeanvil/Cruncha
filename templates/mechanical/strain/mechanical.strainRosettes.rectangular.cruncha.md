@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.strainRosettes.rectangular"
 version = "1.0.0"
 title = "Rectangular strain rosette (0°, 45°, 90°)"
@@ -44,6 +44,31 @@ inputs = { "ε_a" = "1000 µm/m", "ε_b" = "-800 µm/m", "ε_c" = "-400 µm/m", 
 expect = { "ε_1" = "1603.840 µm/m", "ε_2" = "-1003.840 µm/m", "σ_1" = "286.305 MPa", "σ_2" = "-114.877 MPa", "τ_max" = "200.591 MPa", "θ_1" = "-28.7644 °" }
 tolerance = "0.01%"
 
+# Drawn by scripts/draw-figures.py (strain rosette; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[38, 64], [94, 64]], dashed = true },
+  { poly = [[60, 61], [76, 61], [76, 67], [60, 67]], accent = true },
+  { line = [[75, 65.2], [61, 65.2]] },
+  { line = [[75, 64], [61, 64]] },
+  { line = [[75, 62.8], [61, 62.8]] },
+  { note = [82, 64], label = "ε_a" },
+  { poly = [[51.44, 46.32], [62.75, 35.01], [66.99, 39.25], [55.68, 50.56]], accent = true },
+  { line = [[65.01, 38.69], [55.11, 48.59]] },
+  { line = [[64.16, 37.84], [54.26, 47.74]] },
+  { line = [[63.31, 36.99], [53.41, 46.89]] },
+  { note = [69.11, 32.89], label = "ε_b" },
+  { poly = [[35, 42], [35, 26], [41, 26], [41, 42]], accent = true },
+  { line = [[39.2, 27], [39.2, 41]] },
+  { line = [[38, 27], [38, 41]] },
+  { line = [[36.8, 27], [36.8, 41]] },
+  { note = [38, 20], label = "ε_c" },
+  { arc = [38, 64], radius = 10, to = 45, text = "45°" },
+  { line = [[38, 64], [76.85, 84.66]], dashed = true },
+  { arc = [38, 64], radius = 17, to = -28, head = true, label = "θ_1" },
+  { note = [82.15, 87.47], label = "ε_1" },
+]
 +++
 
 ## Rectangular strain rosette (0°, 45°, 90°)

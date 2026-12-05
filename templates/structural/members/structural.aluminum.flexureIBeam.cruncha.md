@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.aluminum.flexureIBeam"
 version = "1.0.0"
 title = "Aluminum I-beam in bending and shear, ADM 2015 F.2, F.3.1, F.4 and G.2 (LRFD and ASD)"
@@ -52,6 +52,29 @@ inputs = { F_ty = "35 ksi", F_tu = "38 ksi", k_t = "1", E = "10100 ksi", Z_x = "
 expect = { "M_(n,ASD)" = "93.05485 kip·in" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (unbraced segment; ADR-0049); edit freely.
+[figure]
+width = 190
+shapes = [
+  { box = [[25, 40], [125, 60]] },
+  { line = [[25, 44], [125, 44]] },
+  { line = [[25, 56], [125, 56]] },
+  { poly = [[25, 60], [20, 67], [30, 67]] },
+  { ground = [[17, 67], [33, 67]] },
+  { poly = [[125, 60], [120, 67], [130, 67]] },
+  { ground = [[117, 67], [133, 67]] },
+  { dimension = [[25, 84], [125, 84]], label = "L_b" },
+  { arc = [25, 50], radius = 12, from = 240, to = 120, head = true, label = "M_u" },
+  { arc = [125, 50], radius = 12, from = -60, to = 60, head = true },
+  { poly = [[152, 28], [178, 28], [178, 32], [166.5, 32], [166.5, 68], [178, 68], [178, 72], [152, 72], [152, 68], [163.5, 68], [163.5, 32], [152, 32]] },
+  { line = [[148, 50], [182, 50]], dashed = true },
+  { dimension = [[178, 28], [178, 72]], label = "d", offset = 6 },
+  { line = [[175, 30], [183, 20]] },
+  { note = [187, 20], label = "t_f" },
+  { line = [[166.5, 60], [177, 60]] },
+  { note = [181, 60], label = "t_w" },
+]
 +++
 
 ## Aluminum I-beam in bending and shear (ADM 2015)

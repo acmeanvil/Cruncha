@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.couplings.flangeBolts"
 version = "1.0.0"
 title = "Rigid flanged coupling: bolts in shear and bearing"
@@ -37,6 +37,31 @@ inputs = { n_b = "4", d_b = "12 mm", D_c = "100 mm", t_f = "15 mm", "S_(sy,b)" =
 expect = { T_s = "8352.9168 N·m", T_br = "9000 N·m", n_s = "1.6705834", n_br = "1.8" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (flanged coupling; ADR-0049); edit freely.
+[figure]
+width = 170
+shapes = [
+  { disc = [48, 50], radius = 38, inner = 10 },
+  { disc = [48, 50], radius = 27, fill = false, dashed = true },
+  { disc = [75, 50], radius = 4, accent = true },
+  { disc = [61.5, 26.62], radius = 4, accent = true },
+  { disc = [34.5, 26.62], radius = 4, accent = true },
+  { disc = [21, 50], radius = 4, accent = true },
+  { disc = [34.5, 73.38], radius = 4, accent = true },
+  { disc = [61.5, 73.38], radius = 4, accent = true },
+  { dimension = [[21, 50], [75, 50]], label = "D_c", offset = -44 },
+  { line = [[64.33, 23.79], [96, 14]] },
+  { note = [100, 14], label = "d_b" },
+  { arc = [48, 50], radius = 44, from = 120, to = 165, head = true, label = "T" },
+  { box = [[108, 34], [122, 66]] },
+  { box = [[138, 34], [152, 66]] },
+  { box = [[122, 12], [130, 88]] },
+  { box = [[130, 12], [138, 88]] },
+  { box = [[118, 20], [142, 26]], accent = true },
+  { line = [[102, 50], [158, 50]], dashed = true },
+  { dimension = [[122, 12], [130, 12]], label = "t_f", offset = 6 },
+]
 +++
 
 ## Rigid flanged coupling: bolts

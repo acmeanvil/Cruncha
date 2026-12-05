@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.proppedUniform"
 version = "1.1.0"
 title = "Propped cantilever, uniform load: reactions, moments, slope, deflection and diagrams"
@@ -33,6 +33,37 @@ expect = { R_A = "10.8 kips", R_B = "18 kips", M_B = "-86.4 kip·ft", M_pos = "4
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (propped); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { poly = [[20, 52], [15, 59], [25, 59]] },
+  { ground = [[12, 59], [28, 59]] },
+  { ground = [[140, 38], [140, 62]], side = "right" },
+  { line = [[20, 30], [140, 30]] },
+  { arrow = [[22, 30], [22, 47.5]] },
+  { arrow = [[36.5, 30], [36.5, 47.5]] },
+  { arrow = [[51, 30], [51, 47.5]] },
+  { arrow = [[65.5, 30], [65.5, 47.5]] },
+  { arrow = [[80, 30], [80, 47.5]] },
+  { arrow = [[94.5, 30], [94.5, 47.5]] },
+  { arrow = [[109, 30], [109, 47.5]] },
+  { arrow = [[123.5, 30], [123.5, 47.5]] },
+  { arrow = [[138, 30], [138, 47.5]] },
+  { note = [80, 25], label = "w" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[20, 86], [20, 64]] },
+  { note = [27, 82], label = "R_A" },
+  { arrow = [[140, 86], [140, 52.5]] },
+  { note = [133, 82], label = "R_B" },
+  { arc = [140, 50], radius = 12, from = 260, to = 195, head = true, label = "M_B" },
+  { poly = [[20, 50], [25, 54.13], [30, 57.56], [35, 60.34], [40, 62.5], [45, 64.1], [50, 65.19], [55, 65.8], [60, 66], [65, 65.82], [70, 65.31], [75, 64.52], [80, 63.5], [85, 62.29], [90, 60.94], [95, 59.49], [100, 58], [105, 56.51], [110, 55.06], [115, 53.71], [120, 52.5], [125, 51.48], [130, 50.69], [135, 50.18], [140, 50]], open = true, dashed = true },
+  { marker = [60.2, 66], label = "y_max" },
+  { line = [[60.2, 68], [60.2, 95]], dashed = true },
+  { dimension = [[20, 93], [60.2, 93]], label = "x_m" },
+]
 +++
 
 ## Propped cantilever, uniform load

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.columns.eulerJohnson"
 version = "1.0.1"
 title = "Column buckling: Euler or Johnson, by slenderness"
@@ -39,6 +39,20 @@ inputs = { E = "30000000 psi", S_y = "75000 psi", l_e = "15 in", A = "0.475 in^2
 expect = { P_cr = "20031.7 lbf" }
 tolerance = "0.01%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column; ADR-0049); edit freely.
+[figure]
+width = 90
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { arrow = [[45, 0], [45, 21.5]] },
+  { note = [51, 4], label = "P" },
+  { disc = [45, 22], radius = 1.6, fill = false },
+  { dimension = [[48, 22], [48, 84]], label = "l_e", offset = 10 },
+]
 +++
 
 ## Column buckling: Euler or Johnson

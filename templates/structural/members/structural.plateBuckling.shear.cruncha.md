@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.plateBuckling.shear"
 version = "1.0.0"
 title = "Plate buckling in shear (K given)"
@@ -39,6 +39,22 @@ inputs = { a = "300 mm", b = "300 mm", t = "2 mm", K = "7.75", E = "200 GPa", "�
 expect = { "τ_cr" = "75.7021 MPa", "ρ_y" = "0.524480" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (plate; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[40, 25], [120, 75]] },
+  { arrow = [[55, 18], [105, 18]] },
+  { arrow = [[105, 82], [55, 82]] },
+  { arrow = [[127, 68], [127, 32]] },
+  { arrow = [[33, 32], [33, 68]] },
+  { note = [80, 13], label = "τ_cr" },
+  { dimension = [[40, 75], [40, 25]], label = "b", offset = 16 },
+  { dimension = [[40, 75], [120, 75]], label = "a", offset = -14 },
+  { line = [[116, 25], [124, 10]] },
+  { note = [128, 10], label = "t" },
+]
 +++
 
 ## Plate buckling in shear

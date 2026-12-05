@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.column.alignmentK"
 version = "1.0.0"
 title = "Effective length factor K from the alignment charts, AISC 360"
@@ -48,6 +48,23 @@ inputs = { G_A = "0.5", G_B = "3" }
 expect = { K_b = "0.780414", K_s = "1.464953" }
 tolerance = "1e-5"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (column joints; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[20, 23], [100, 27]] },
+  { box = [[20, 73], [100, 77]] },
+  { box = [[57, 25], [63, 75]] },
+  { box = [[57, 5], [63, 23]], dashed = true, fill = false },
+  { box = [[57, 77], [63, 95]], dashed = true, fill = false },
+  { line = [[60, 25], [78, 12]] },
+  { note = [82, 12], label = "G_A" },
+  { line = [[60, 75], [78, 88]] },
+  { note = [82, 88], label = "G_B" },
+  { note = [78, 50], text = "column" },
+  { note = [32, 32], text = "beam" },
+]
 +++
 
 ## Effective length factor from the alignment charts

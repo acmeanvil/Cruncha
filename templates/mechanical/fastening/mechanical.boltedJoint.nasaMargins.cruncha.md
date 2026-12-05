@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.boltedJoint.nasaMargins"
 version = "1.0.0"
 title = "Fastener preload range and margins of safety (NASA-STD-5020B)"
@@ -52,6 +52,32 @@ inputs = { "P_(p,nom)" = "10000 N", "Γ_p" = "0.25", c_tol = "0.05", r_rel = "0.
 expect = { MS_sep = "0.471467", MS_slip = "-0.509511" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bolted joint; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { poly = [[30, 20], [52, 20], [52, 80], [30, 80]] },
+  { poly = [[52, 20], [74, 20], [74, 80], [52, 80]] },
+  { line = [[30, 41], [74, 41]], dashed = true },
+  { line = [[30, 59], [74, 59]], dashed = true },
+  { poly = [[18, 34], [30, 34], [30, 66], [18, 66]] },
+  { poly = [[74, 34], [86, 34], [86, 66], [74, 66]] },
+  { poly = [[30, 43], [98, 43], [98, 57], [30, 57]], fill = false, dashed = true },
+  { line = [[78, 43], [80, 57]] },
+  { line = [[82, 43], [84, 57]] },
+  { line = [[86, 43], [88, 57]] },
+  { line = [[90, 43], [92, 57]] },
+  { line = [[94, 43], [96, 57]] },
+  { line = [[10, 50], [104, 50]], dashed = true },
+  { arrow = [[2, 50], [-14, 50]], label = "P_tL" },
+  { arrow = [[110, 50], [126, 50]] },
+  { arrow = [[41, 98], [41, 84]] },
+  { note = [50, 94], label = "P_sL" },
+  { arrow = [[63, 2], [63, 16]] },
+  { line = [[92, 43], [104, 28]] },
+  { note = [108, 28], label = "P_(p,nom)" },
+]
 +++
 
 ## Fastener preload range and margins of safety (NASA-STD-5020B)

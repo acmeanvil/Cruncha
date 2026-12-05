@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.naturalFrequencies.circularPlate"
 version = "1.0.0"
 title = "Natural frequency of a uniform circular plate"
@@ -36,6 +36,17 @@ inputs = { E = "200 GPa", "ν" = "0.3", "ρ" = "7850 kg/m³", t = "2 mm", r = "1
 expect = { "ω_n" = "1603.8293 rad/s", s = "0.0205963" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (circular plate; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { disc = [45, 50], radius = 34 },
+  { dimension = [[45, 50], [79, 50]], label = "r" },
+  { box = [[100, 48], [156, 53]] },
+  { dimension = [[100, 53], [100, 48]], label = "t", offset = 6 },
+  { note = [128, 62], text = "edge" },
+]
 +++
 
 ## Natural frequency of a uniform circular plate

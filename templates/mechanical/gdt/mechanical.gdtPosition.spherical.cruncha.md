@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gdtPosition.spherical"
 version = "1.0.0"
 title = "True position of a spherical feature from measured coordinates (ASME Y14.5.1)"
@@ -58,6 +58,25 @@ inputs = { X = "50 mm", Y = "20 mm", Z = "10 mm", x = "50 mm", y = "20 mm", z = 
 expect = { r = "0.04 mm", d_p = "0.08 mm", LMC = "24.8 mm", MMC = "25 mm", b = "0.05 mm", t_a = "0.15 mm", m = "0.07 mm" }
 tolerance = "1e-9"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (true position; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { line = [[16, 86], [122, 86]] },
+  { line = [[16, 86], [16, 8]] },
+  { line = [[66, 58], [66, 86]], dashed = true },
+  { line = [[50, 42], [16, 42]], dashed = true },
+  { disc = [66, 42], radius = 14, fill = false, accent = true },
+  { disc = [75, 35], radius = 22, fill = false },
+  { line = [[66, 42], [75, 35]], label = "r" },
+  { dimension = [[16, 86], [66, 86]], label = "X", offset = -7 },
+  { dimension = [[16, 86], [16, 42]], label = "Y", offset = 7 },
+  { line = [[56.1, 51.9], [36, 66]] },
+  { note = [32, 66], label = "t" },
+  { line = [[95.67, 27.48], [110, 18]] },
+  { note = [114, 18], label = "AS" },
+]
 +++
 
 ## True position of a spherical feature

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.pressureVessels.thinCylinder"
 version = "1.0.0"
 title = "Thin-walled cylinder under pressure (Roark)"
@@ -39,6 +39,34 @@ inputs = { D_i = "1000 mm", t = "5 mm", p_i = "1 MPa", p_o = "0 MPa", capped = "
 expect = { "σ_2" = "100.5 MPa", "σ_1" = "50.25 MPa", "σ_vm" = "87.035553 MPa", "ΔD" = "0.42926062 mm", "Δl" = "0.201 mm" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (thin cylinder; ADR-0049); edit freely.
+[figure]
+width = 170
+shapes = [
+  { disc = [55, 50], radius = 32, inner = 28.5 },
+  { arrow = [[62.05, 42.95], [74.8, 30.2]] },
+  { arrow = [[47.95, 42.95], [35.2, 30.2]] },
+  { arrow = [[47.95, 57.05], [35.2, 69.8]] },
+  { arrow = [[62.05, 57.05], [74.8, 69.8]] },
+  { note = [55, 65.67], label = "p_i" },
+  { arrow = [[93.11, 28], [83.15, 33.75]] },
+  { arrow = [[16.89, 28], [26.85, 33.75]] },
+  { arrow = [[16.89, 72], [26.85, 66.25]] },
+  { arrow = [[93.11, 72], [83.15, 66.25]] },
+  { note = [95.7, 26.5], label = "p_o" },
+  { line = [[44.65, 78.43], [29, 94]] },
+  { note = [25, 94], label = "t" },
+  { arrow = [[51, 13], [33, 15]] },
+  { arrow = [[59, 13], [77, 15]], label = "σ_2" },
+  { box = [[104, 18], [146, 21.5]] },
+  { box = [[104, 78.5], [146, 82]] },
+  { line = [[100, 50], [106, 50]], dashed = true },
+  { line = [[118, 50], [150, 50]], dashed = true },
+  { dimension = [[104, 82], [146, 82]], label = "l", offset = -7 },
+  { dimension = [[114, 78.5], [114, 21.5]], label = "D_i" },
+  { arrow = [[147, 19.75], [159, 19.75]], label = "σ_1" },
+]
 +++
 
 ## Thin-walled cylinder under pressure

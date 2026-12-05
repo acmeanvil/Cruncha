@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.lipSeals.speed"
 version = "1.0.0"
 title = "Rotary lip seal: surface speed and pressure (SKF)"
@@ -58,6 +58,23 @@ inputs = { d = "50 mm", N = "1000 rpm", v_p = "25.2 m/s", p = "0.1 MPa", p_r = "
 expect = { v = "2.61799388 m/s" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (lip seal; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[20, 35], [120, 65]] },
+  { line = [[12, 50], [128, 50]], dashed = true },
+  { poly = [[56, 86], [80, 86], [80, 80], [74, 80], [70, 65], [66, 65], [62, 80], [56, 80]] },
+  { disc = [70, 75], radius = 2.2, accent = true },
+  { poly = [[56, 14], [80, 14], [80, 20], [74, 20], [70, 35], [66, 35], [62, 20], [56, 20]] },
+  { disc = [70, 25], radius = 2.2, accent = true },
+  { dimension = [[20, 65], [20, 35]], label = "d", offset = 7 },
+  { arc = [120, 50], radius = 21, from = 60, to = -60, head = true, label = "N" },
+  { arrow = [[100, 25], [83, 25]] },
+  { note = [106, 20], label = "p" },
+  { note = [104, 84], text = "sealed side" },
+]
 +++
 
 ## Rotary lip seal: surface speed and pressure

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rollingBearings.lubrication"
 version = "1.0.0"
 title = "Rolling bearing speed, lubrication and friction (ISO 281)"
@@ -59,6 +59,27 @@ inputs = { d = "50 mm", D = "90 mm", n = "300 rpm", "ν" = "10 mm²/s", n_ref = 
 expect = { "ν_1" = "47.277320 mm²/s", "κ" = "0.21151791" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (rolling bearing; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[8, 37], [66, 63]] },
+  { box = [[46, 37], [66, 31]] },
+  { box = [[46, 20], [66, 14]] },
+  { disc = [56, 25.5], radius = 5.5, accent = true },
+  { box = [[46, 63], [66, 69]] },
+  { box = [[46, 80], [66, 86]] },
+  { disc = [56, 74.5], radius = 5.5, accent = true },
+  { line = [[2, 50], [74, 50]], dashed = true },
+  { dimension = [[66, 37], [66, 63]], label = "d", offset = 9 },
+  { dimension = [[56, 25.5], [56, 74.5]], label = "d_m", offset = 30 },
+  { dimension = [[66, 14], [66, 86]], label = "D", offset = 41 },
+  { arrow = [[20, 6], [20, 36]] },
+  { note = [20, 1], label = "P" },
+  { arc = [8, 50], radius = 11, from = 110, to = 250, head = true, label = "n" },
+  { arc = [8, 50], radius = 19, from = 245, to = 115, head = true, label = "M" },
+]
 +++
 
 ## Rolling bearing speed, lubrication and friction

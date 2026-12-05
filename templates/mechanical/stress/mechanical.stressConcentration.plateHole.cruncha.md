@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.stressConcentration.plateHole"
 version = "1.0.0"
 title = "Stress concentration: plate with a central hole"
@@ -52,6 +52,24 @@ inputs = { H = "100 mm", d = "10 mm", h = "10 mm", S_ut = "500 MPa", P = "20 kN"
 expect = { K_ta = "2.73188", K_tb = "1.98308", q = "0.813223", K_fa = "2.408405", K_fb = "1.799463", "σ_a" = "22.2222 MPa", "σ_b" = "33.3333 MPa", "σ_(a,max)" = "60.70844 MPa", "σ_(b,max)" = "66.10265 MPa", "σ_(a,f)" = "53.52011 MPa", "σ_(b,f)" = "59.98211 MPa" }
 tolerance = "1e-5"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (plate with a hole; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { poly = [[30, 14], [125, 14], [125, 56], [30, 56]], hole = [[84, 35], [83.76, 33.19], [83.06, 31.5], [81.95, 30.05], [80.5, 28.94], [78.81, 28.24], [77, 28], [75.19, 28.24], [73.5, 28.94], [72.05, 30.05], [70.94, 31.5], [70.24, 33.19], [70, 35], [70.24, 36.81], [70.94, 38.5], [72.05, 39.95], [73.5, 41.06], [75.19, 41.76], [77, 42], [78.81, 41.76], [80.5, 41.06], [81.95, 39.95], [83.06, 38.5], [83.76, 36.81]] },
+  { ground = [[30, 14], [30, 56]], side = "left" },
+  { dimension = [[30, 56], [30, 14]], label = "H", offset = 9 },
+  { dimension = [[70, 35], [84, 35]], label = "d", offset = 27 },
+  { arrow = [[125, 35], [143, 35]], label = "P" },
+  { box = [[30, 74], [125, 80]] },
+  { line = [[70, 72], [70, 82]], dashed = true },
+  { line = [[84, 72], [84, 82]], dashed = true },
+  { line = [[55, 80], [47, 92]] },
+  { note = [43, 92], label = "h" },
+  { arc = [125, 77], radius = 10, from = 70, to = -70, head = true, label = "M" },
+  { arc = [30, 77], radius = 10, from = 110, to = 250, head = true },
+]
 +++
 
 ## Stress concentration: plate with a central hole

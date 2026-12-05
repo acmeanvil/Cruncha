@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.wear.archard"
 version = "1.0.0"
 title = "Sliding wear by Archard's equation (Juvinall)"
@@ -47,6 +47,21 @@ inputs = { K = "1.10e-4", H_n = "80", F = "20 N", v = "0.13404129 m/s", t = "6 h
 expect = { h = "0.64609219 mm" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (sliding wear; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[8, 64], [112, 76]] },
+  { box = [[40, 30], [76, 64]], accent = true },
+  { line = [[40, 59], [76, 59]], dashed = true },
+  { arrow = [[58, 6], [58, 29]] },
+  { note = [58, 1], label = "F" },
+  { arrow = [[82, 44], [100, 44]], label = "v" },
+  { dimension = [[76, 59], [76, 64]], label = "h", offset = 7 },
+  { line = [[42, 64], [24, 52]] },
+  { note = [20, 52], label = "A" },
+]
 +++
 
 ## Sliding wear by Archard's equation

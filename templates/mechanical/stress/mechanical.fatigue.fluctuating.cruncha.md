@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fatigue.fluctuating"
 version = "1.0.0"
 title = "Fatigue: fluctuating stress, factors of safety (Goodman, Gerber, ASME-elliptic, Soderberg) and Langer yield"
@@ -39,6 +39,19 @@ inputs = { S_e = "236 MPa", S_ut = "690 MPa", S_y = "580 MPa", K_fb = "1.55", K_
 expect = { "σ_a′" = "108.5 MPa", "σ_m′" = "136.14 MPa", "σ_max′" = "174.087 MPa", n_Gerber = "1.877", n_Goodman = "1.522", n_y = "3.33" }
 tolerance = "0.5%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (stress cycle; ADR-0049); edit freely.
+[figure]
+width = 156
+shapes = [
+  { arrow = [[14, 86], [112, 86]], text = "time" },
+  { arrow = [[14, 86], [14, 6]], text = "σ" },
+  { poly = [[20, 46], [22, 40.53], [24, 35.4], [26, 30.94], [28, 27.42], [30, 25.08], [32, 24.04], [34, 24.39], [36, 26.09], [38, 29.05], [40, 33.07], [42, 37.9], [44, 43.24], [46, 48.76], [48, 54.1], [50, 58.93], [52, 62.95], [54, 65.91], [56, 67.61], [58, 67.96], [60, 66.92], [62, 64.58], [64, 61.06], [66, 56.6], [68, 51.47], [70, 46], [72, 40.53], [74, 35.4], [76, 30.94], [78, 27.42], [80, 25.08], [82, 24.04], [84, 24.39], [86, 26.09], [88, 29.05], [90, 33.07], [92, 37.9], [94, 43.24], [96, 48.76], [98, 54.1], [100, 58.93], [102, 62.95], [104, 65.91], [106, 67.61], [108, 67.96], [110, 66.92], [112, 64.58], [114, 61.06], [116, 56.6], [118, 51.47], [120, 46]], open = true, accent = true },
+  { line = [[14, 46], [140, 46]], dashed = true },
+  { line = [[14, 24], [140, 24]], dashed = true },
+  { dimension = [[134, 86], [134, 46]], label = "σ_(m,b)", offset = -0.01 },
+  { dimension = [[134, 46], [134, 24]], label = "σ_(a,b)", offset = -0.01 },
+]
 +++
 
 ## Fluctuating stress: fatigue and first-cycle yield

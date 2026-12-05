@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.wear.pinOnDisk"
 version = "1.0.0"
 title = "Wear coefficient from a pin-on-disk test (Juvinall)"
@@ -39,6 +39,22 @@ inputs = { r = "16 mm", n = "80 rpm", t = "2 h", F = "20 N", W = "2.7 mm³", H_n
 expect = { S = "965.09726 m", H = "784.532 MPa", K = "1.0974212e-4", h = "0.21485917 mm" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (pin on disk; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[28, 36], [28, 98]], dashed = true },
+  { box = [[8, 62], [112, 70]] },
+  { box = [[24, 70], [32, 92]] },
+  { box = [[72, 30], [84, 62]], accent = true },
+  { line = [[78, 24], [78, 66]], dashed = true },
+  { arrow = [[78, 2], [78, 29]] },
+  { note = [78, -3], label = "F" },
+  { dimension = [[72, 62], [84, 62]], label = "d", offset = -16 },
+  { dimension = [[28, 70], [78, 70]], label = "r", offset = -24 },
+  { arc = [28, 50], radius = 9, from = 170, to = 40, head = true, label = "n" },
+]
 +++
 
 ## Wear coefficient from a pin-on-disk test

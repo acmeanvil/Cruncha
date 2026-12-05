@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.strainGauges.shaftTorque"
 version = "1.0.0"
 title = "Shaft torque from a ±45° strain gauge bridge"
@@ -44,6 +44,22 @@ inputs = { k = "5" }
 expect = { G = "76.92307692 GPa" }
 tolerance = "1e-8"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (torque shaft; ADR-0049); edit freely.
+[figure]
+width = 178
+shapes = [
+  { box = [[24, 35], [112, 65]] },
+  { line = [[16, 50], [120, 50]], dashed = true },
+  { poly = [[60.58, 53.89], [71.89, 42.58], [75.42, 46.11], [64.11, 57.42]], accent = true },
+  { poly = [[64.11, 42.58], [75.42, 53.89], [71.89, 57.42], [60.58, 46.11]], accent = true },
+  { note = [86, 28], text = "±45°" },
+  { arc = [112, 50], radius = 22, from = 60, to = -60, head = true, label = "T" },
+  { arc = [24, 50], radius = 22, from = 120, to = 240, head = true },
+  { disc = [158, 50], radius = 15, inner = 6 },
+  { dimension = [[143, 65], [173, 65]], label = "D", offset = -7 },
+  { dimension = [[152, 50], [164, 50]], label = "d_i", offset = 18.01 },
+]
 +++
 
 ## Shaft torque from a ±45° strain gauge bridge

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.diskClutches.buttonPad"
 version = "1.0.0"
 title = "Caliper disk brake, circular (button) pads (Shigley)"
@@ -44,6 +44,18 @@ inputs = { R = "1.2 in", e_p = "2 in", f = "0.31", p_max = "175 psi", n_p = "1",
 expect = { R_e = "0.6" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (button pad; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [55, 54], radius = 42, inner = 12 },
+  { disc = [83, 54], radius = 9, accent = true },
+  { dimension = [[55, 54], [83, 54]], label = "e_p", offset = 48 },
+  { line = [[88.79, 60.89], [104, 96]] },
+  { note = [108, 96], label = "R" },
+  { arc = [55, 54], radius = 48, from = 250, to = 200, head = true, label = "T" },
+]
 +++
 
 ## Caliper disk brake, circular pads

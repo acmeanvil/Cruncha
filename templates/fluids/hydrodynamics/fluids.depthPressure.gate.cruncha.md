@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.depthPressure.gate"
 version = "1.0.0"
 title = "Hydrostatic force on a submerged gate"
@@ -47,6 +47,27 @@ inputs = { "ρ" = "1.937 slug/ft^3", shape = "1", b = "3 ft", L = "5 ft", H = "4
 expect = { h_c = "1.5 ft" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (inclined gate; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { poly = [[4, 15], [56.16, 15], [101, 92.66], [4, 92.66]], accent = true },
+  { line = [[4, 15], [150, 15]] },
+  { line = [[56.16, 15], [101, 92.66]], dashed = true },
+  { poly = [[76.39, 46.83], [97.39, 83.2], [94.61, 84.8], [73.61, 48.43]] },
+  { dimension = [[75, 47.63], [96, 84]], label = "L", offset = -8 },
+  { arrow = [[89.35, 67.47], [104.5, 58.72]], label = "F" },
+  { arc = [56.16, 15], radius = 12, from = -60, label = "θ" },
+  { line = [[99, 84], [155, 84]], dashed = true },
+  { line = [[88.5, 65.81], [155, 65.81]], dashed = true },
+  { line = [[90.18, 68.72], [155, 68.72]], dashed = true },
+  { dimension = [[124, 15], [124, 65.81]], label = "h_c" },
+  { dimension = [[136, 15], [136, 68.72]], label = "h_F" },
+  { dimension = [[148, 15], [148, 84]], label = "H" },
+  { marker = [96, 84], label = "p_bot" },
+  { note = [38, 6], text = "width b into the page; or a circle d" },
+]
 +++
 
 ## Force on a submerged gate

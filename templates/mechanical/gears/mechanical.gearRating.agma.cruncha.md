@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gearRating.agma"
 version = "1.0.0"
 title = "Spur and helical gear rating, AGMA 2001 (Shigley)"
@@ -52,6 +52,30 @@ inputs = { m_n = "0.1 in", "φ_n" = "20°", "ψ" = "0°", N_P = "17", N_G = "52"
 expect = { W_t = "1648 lbf" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (gear pair; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { disc = [40, 52], radius = 25 },
+  { disc = [100, 52], radius = 41 },
+  { disc = [40, 52], radius = 25, fill = false },
+  { disc = [40, 52], radius = 22, fill = false, dashed = true },
+  { disc = [40, 52], radius = 20.67, fill = false },
+  { disc = [100, 52], radius = 41, fill = false },
+  { disc = [100, 52], radius = 38, fill = false, dashed = true },
+  { disc = [100, 52], radius = 35.71, fill = false },
+  { line = [[20.95, 41], [7.09, 33]] },
+  { note = [3.09, 33], label = "d_P" },
+  { line = [[132.91, 33], [143.3, 27]] },
+  { note = [147.3, 27], label = "d_G" },
+  { line = [[50.37, 83.95], [73.63, 20.05]], accent = true },
+  { line = [[62, 18], [62, 82]], dashed = true },
+  { arc = [62, 52], radius = 30, from = 90, to = 70, label = "φ_t" },
+  { arrow = [[59, 22], [59, 51]] },
+  { note = [53, 19], label = "W_t" },
+  { arc = [40, 52], radius = 32, from = 235, to = 295, head = true, label = "n_P" },
+]
 +++
 
 ## Spur and helical gear rating, AGMA 2001

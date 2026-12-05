@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.balancing.twoPlane"
 version = "1.0.0"
 title = "Two-plane balancing by influence coefficients"
@@ -31,6 +31,27 @@ inputs = { V_a0 = "6.224843 μm", "θ_a0" = "108.334490°", V_b0 = "8.994265 μm
 expect = { W_I = "3 g", "ψ_I" = "250°", W_II = "5 g", "ψ_II" = "20°", A_aI = "2 μm/g", A_bI = "0.5 μm/g", A_aII = "0.6 μm/g", A_bII = "1.8 μm/g" }
 tolerance = "1e-5"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (rotor (two planes); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[4, 50], [156, 50]], dashed = true },
+  { box = [[10, 47], [150, 53]] },
+  { box = [[48, 30], [112, 70]] },
+  { box = [[20, 53], [30, 62]], accent = true },
+  { ground = [[17, 62], [33, 62]] },
+  { note = [25, 74], text = "a" },
+  { box = [[130, 53], [140, 62]], accent = true },
+  { ground = [[127, 62], [143, 62]] },
+  { note = [135, 74], text = "b" },
+  { line = [[56, 30], [56, 80]], dashed = true },
+  { note = [56, 86], text = "I" },
+  { marker = [56, 30], label = "W_I" },
+  { line = [[104, 30], [104, 80]], dashed = true },
+  { note = [104, 86], text = "II" },
+  { marker = [104, 30], label = "W_II" },
+]
 +++
 
 ## Two-plane balancing by influence coefficients

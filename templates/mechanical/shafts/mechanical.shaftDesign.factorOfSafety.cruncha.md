@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.shaftDesign.factorOfSafety"
 version = "1.0.0"
 title = "Shaft design: fatigue and yield factors of safety at a section (DE-Goodman, DE-Gerber, DE-ASME elliptic, DE-Soderberg)"
@@ -44,6 +44,25 @@ inputs = { d = "40 mm", d_i = "20 mm", M_a = "400 N·m", M_m = "0 N·m", T_a = "
 expect = { Z = "5890.486 mm³", A = "942.4778 mm²", "σ_a′" = "112.3946 MPa", "σ_m′" = "57.36029 MPa", "σ_max′" = "127.0935 MPa", n_Goodman = "1.520743", n_Gerber = "1.730730", n_ASME = "1.735364", n_Soderberg = "1.450452", n_f = "1.730730", n_y = "3.540699", "n_(y,quick)" = "2.650881" }
 tolerance = "1e-5"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (shaft section; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[34, 32], [104, 68]] },
+  { line = [[34, 41], [104, 41]], dashed = true },
+  { line = [[34, 59], [104, 59]], dashed = true },
+  { line = [[28, 50], [110, 50]], dashed = true },
+  { dimension = [[34, 68], [34, 32]], label = "d", offset = 8 },
+  { dimension = [[34, 59], [34, 41]], label = "d_i", offset = 20 },
+  { arc = [104, 50], radius = 26, from = 105, to = 45, head = true, label = "M_a" },
+  { note = [126, 17], label = "M_m" },
+  { arrow = [[106, 50], [126, 50]], label = "T_a" },
+  { arrow = [[106, 50], [121, 50]] },
+  { note = [140, 50], label = "T_m" },
+  { arrow = [[106, 62], [126, 62]], label = "F_a" },
+  { note = [140, 62], label = "F_m" },
+]
 +++
 
 ## Shaft design: factors of safety at a section

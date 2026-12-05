@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.impactLoading.energyCapacity"
 version = "1.0.0"
 title = "Impact energy capacity of a stepped bar with stress raisers"
@@ -36,6 +36,28 @@ source = "Lacewing Lab impact_loading_test, after Juvinall 5th Sample Problem 7.
 inputs = { S = "300 MPa", E = "200 GPa", A_1 = "100 mm^2", L_1 = "500 mm", K_1 = "1", A_2 = "400 mm^2", L_2 = "500 mm", K_2 = "1", A_3 = "100 mm^2", L_3 = "0 mm", K_3 = "1" }
 expect = { P = "30000 N", U = "14.0625 J", V = "250000 mm^3", U_ideal = "56.25 J", "η" = "0.25", u = "56.25 kJ/m^3", u_R = "225 kJ/m^3" }
 tolerance = "1e-9"
+
+# Drawn by scripts/draw-figures.py (stepped bar (impact); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { poly = [[10, 37], [60, 37], [60, 43], [80, 43], [80, 40], [135, 40], [135, 60], [80, 60], [80, 57], [60, 57], [60, 63], [10, 63]] },
+  { line = [[10, 65], [10, 82]], dashed = true },
+  { dimension = [[10, 80], [60, 80]], label = "L_1" },
+  { line = [[35, 37], [41, 16]] },
+  { note = [45, 16], label = "A_1" },
+  { line = [[60, 59], [60, 82]], dashed = true },
+  { dimension = [[60, 80], [80, 80]], label = "L_2" },
+  { line = [[70, 43], [76, 22]] },
+  { note = [80, 22], label = "A_2" },
+  { line = [[80, 62], [80, 82]], dashed = true },
+  { dimension = [[80, 80], [135, 80]], label = "L_3" },
+  { line = [[107.5, 40], [113.5, 16]] },
+  { note = [117.5, 16], label = "A_3" },
+  { line = [[135, 62], [135, 82]], dashed = true },
+  { arrow = [[137, 50], [153, 50]], label = "P" },
+  { arrow = [[8, 50], [-8, 50]] },
+]
 +++
 
 ## Impact energy capacity of a bar

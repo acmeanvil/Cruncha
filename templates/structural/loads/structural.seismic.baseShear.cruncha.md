@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.seismic.baseShear"
 version = "1.0.0"
 title = "Seismic base shear, ASCE 7-10 equivalent lateral force"
@@ -82,6 +82,21 @@ inputs = { S_S = "1.5", S_1 = "0.6", F_a = "1.0", F_v = "1.5", T_L = "8 s", k_IV
 expect = { T_a = "0.37 s" }
 tolerance = "1%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (building (base shear); ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[45, 18], [95, 80]], fill = false },
+  { line = [[45, 64.5], [95, 64.5]] },
+  { line = [[45, 49], [95, 49]] },
+  { line = [[45, 33.5], [95, 33.5]] },
+  { ground = [[31, 80], [109, 80]] },
+  { dimension = [[45, 80], [45, 18]], label = "h_n", offset = 10 },
+  { line = [[95, 30], [105, 24]] },
+  { note = [109, 24], label = "W" },
+  { arrow = [[50, 91], [90, 91]], label = "V" },
+]
 +++
 
 ## Seismic base shear, ASCE 7-10

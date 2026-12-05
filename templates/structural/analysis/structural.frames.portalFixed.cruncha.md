@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.frames.portalFixed"
 version = "1.0.0"
 title = "Portal frame, fixed bases: reactions, base and corner moments, drift"
@@ -53,6 +53,52 @@ inputs = { L = "10 m", h = "5 m", I_b = "3e8 mm^4", I_c = "1.2e8 mm^4", E = "200
 expect = { k = "1.25", H_g = "18.46153846 kN", H_A = "3.461538462 kN", H_D = "-33.46153846 kN", V_A = "53.38235294 kN", V_D = "66.61764706 kN", M_A = "-11.14253394 kN·m", M_B = "-28.45022624 kN·m", M_C = "-94.62669683 kN·m", M_D = "72.68099548 kN·m", M_mid = "88.46153846 kN·m", "Δ" = "8.808210784 mm" }
 tolerance = "1e-8"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (portal frame; ADR-0049); edit freely.
+[figure]
+width = 175
+shapes = [
+  { box = [[38, 22], [132, 26]] },
+  { box = [[38, 22], [42, 83]] },
+  { box = [[128, 22], [132, 83]] },
+  { ground = [[31, 83], [49, 83]] },
+  { ground = [[121, 83], [139, 83]] },
+  { line = [[40, 9], [130, 9]] },
+  { arrow = [[43, 9], [43, 21.5]] },
+  { arrow = [[53.5, 9], [53.5, 21.5]] },
+  { arrow = [[64, 9], [64, 21.5]] },
+  { arrow = [[74.5, 9], [74.5, 21.5]] },
+  { arrow = [[85, 9], [85, 21.5]] },
+  { arrow = [[95.5, 9], [95.5, 21.5]] },
+  { arrow = [[106, 9], [106, 21.5]] },
+  { arrow = [[116.5, 9], [116.5, 21.5]] },
+  { arrow = [[127, 9], [127, 21.5]] },
+  { note = [85, 4.5], label = "w" },
+  { arrow = [[10, 24], [37.5, 24]] },
+  { note = [6, 24], label = "P" },
+  { line = [[130, 83], [140, 24]], dashed = true },
+  { dimension = [[130, 14], [140, 14]], label = "Δ" },
+  { dimension = [[40, 52], [130, 52]], label = "L" },
+  { dimension = [[130, 24], [130, 83]], label = "h", offset = 35 },
+  { arrow = [[40, 100], [40, 87]] },
+  { note = [47, 97], label = "V_A" },
+  { arrow = [[130, 100], [130, 87]] },
+  { note = [137, 97], label = "V_D" },
+  { arrow = [[56, 79], [42.5, 79]] },
+  { note = [61, 79], label = "H_A" },
+  { arrow = [[148, 79], [132.5, 79]] },
+  { note = [153, 79], label = "H_D" },
+  { arc = [40, 83], radius = 10, from = 100, to = 165, head = true, label = "M_A" },
+  { arc = [130, 83], radius = 10, from = 80, to = 15, head = true, label = "M_D" },
+  { arc = [40, 24], radius = 9, to = -90, label = "M_B" },
+  { arc = [130, 24], radius = 9, from = 180, to = 270, label = "M_C" },
+  { line = [[85, 26], [79, 36]] },
+  { note = [75, 36], label = "M_mid" },
+  { line = [[100, 26], [100, 40]] },
+  { note = [104, 40], label = "I_b" },
+  { line = [[128, 66], [118, 66]] },
+  { note = [114, 66], label = "I_c" },
+]
 +++
 
 ## Portal frame, fixed bases

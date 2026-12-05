@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.balancing.singlePlane"
 version = "1.0.0"
 title = "Single-plane balancing with one trial weight"
@@ -45,6 +45,19 @@ inputs = { V_0 = "3.694472580 mil", "θ_0" = "201.161359187°", W_t = "5 lb", "�
 expect = { W_c = "18.5 lb", "ψ_c" = "341.1667°", A = "0.2 mil/lb", "θ_A" = "40°" }
 tolerance = "0.2%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (rotor face (balancing); ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [50, 50], radius = 40 },
+  { line = [[50, 50], [98, 50]], dashed = true },
+  { note = [108, 50], text = "mark" },
+  { marker = [66.5, 21.42], label = "W_t" },
+  { arc = [50, 50], radius = 22, to = 60, head = true, label = "φ_t" },
+  { marker = [21.42, 66.5], label = "W_c" },
+  { arc = [50, 50], radius = 13, to = 210, head = true, label = "ψ_c" },
+]
 +++
 
 ## Single-plane balancing with one trial weight

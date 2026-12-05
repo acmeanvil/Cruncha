@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.stainless.flexureF2"
 version = "1.0.0"
 title = "Stainless I-shape or channel flexure with lateral-torsional buckling, AISC 370 F2 and F3 (LRFD and ASD)"
@@ -60,6 +60,25 @@ inputs = { F_y = "30 ksi", E = "28000 ksi", "β_LT" = "0.82", "β_pLT" = "0.90",
 expect = { "M_(n,ASD)" = "37.51768 kip·ft" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (unbraced segment; ADR-0049); edit freely.
+[figure]
+width = 190
+shapes = [
+  { box = [[25, 40], [125, 60]] },
+  { line = [[25, 44], [125, 44]] },
+  { line = [[25, 56], [125, 56]] },
+  { poly = [[25, 60], [20, 67], [30, 67]] },
+  { ground = [[17, 67], [33, 67]] },
+  { poly = [[125, 60], [120, 67], [130, 67]] },
+  { ground = [[117, 67], [133, 67]] },
+  { dimension = [[25, 84], [125, 84]], label = "L_b" },
+  { arc = [25, 50], radius = 12, from = 240, to = 120, head = true, label = "M_u" },
+  { arc = [125, 50], radius = 12, from = -60, to = 60, head = true },
+  { poly = [[152, 28], [178, 28], [178, 32], [166.5, 32], [166.5, 68], [178, 68], [178, 72], [152, 72], [152, 68], [163.5, 68], [163.5, 32], [152, 32]] },
+  { line = [[148, 50], [182, 50]], dashed = true },
+  { dimension = [[178, 30], [178, 70]], label = "h_o", offset = 6 },
+]
 +++
 
 ## Stainless I-shape or channel flexure (AISC 370 F2, F3)

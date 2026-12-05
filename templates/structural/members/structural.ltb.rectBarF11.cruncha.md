@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.ltb.rectBarF11"
 version = "1.0.0"
 title = "Rectangular bar in major-axis bending, AISC 360 F11 (LRFD and ASD)"
@@ -69,6 +69,23 @@ inputs = { F_y = "36 ksi", E = "29000 ksi", d = "6 in", t = "0.75 in", L_b = "12
 expect = { "M_(n,ASD)" = "143.2257 kip·in" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (unbraced segment (bar); ADR-0049); edit freely.
+[figure]
+width = 190
+shapes = [
+  { box = [[25, 40], [125, 60]] },
+  { poly = [[25, 60], [20, 67], [30, 67]] },
+  { ground = [[17, 67], [33, 67]] },
+  { poly = [[125, 60], [120, 67], [130, 67]] },
+  { ground = [[117, 67], [133, 67]] },
+  { dimension = [[25, 84], [125, 84]], label = "L_b" },
+  { arc = [25, 50], radius = 12, from = 240, to = 120, head = true, label = "M_u" },
+  { arc = [125, 50], radius = 12, from = -60, to = 60, head = true },
+  { box = [[160, 28], [170, 72]] },
+  { dimension = [[170, 28], [170, 72]], label = "d", offset = 7 },
+  { dimension = [[160, 72], [170, 72]], label = "t", offset = -6 },
+]
 +++
 
 ## Rectangular bar in major-axis bending (AISC 360 F11)

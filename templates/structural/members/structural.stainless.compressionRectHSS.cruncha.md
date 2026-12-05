@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.stainless.compressionRectHSS"
 version = "1.0.0"
 title = "Stainless rectangular HSS column with slender walls, AISC 370 E3 and E7 (LRFD and ASD)"
@@ -52,6 +52,26 @@ inputs = { F_y = "77 ksi", E = "29000 ksi", A_g = "3.91 in^2", t = "0.171 in", "
 expect = { "P_(n,ASD)" = "111.0602 kips" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { arrow = [[45, 0], [45, 21.5]] },
+  { note = [51, 4], label = "P_u" },
+  { disc = [45, 22], radius = 1.6, fill = false },
+  { dimension = [[48, 22], [48, 84]], label = "L_cx", offset = 10 },
+  { dimension = [[42, 84], [42, 22]], label = "L_cy", offset = 10 },
+  { poly = [[87, 32], [113, 32], [113, 68], [87, 68]], hole = [[90, 35], [110, 35], [110, 65], [90, 65]] },
+  { line = [[80, 50], [120, 50]], dashed = true },
+  { line = [[100, 26], [100, 74]], dashed = true },
+  { line = [[111.5, 60], [118, 80]] },
+  { note = [122, 80], label = "t" },
+]
 +++
 
 ## Stainless rectangular HSS column (AISC 370 E3, E7)

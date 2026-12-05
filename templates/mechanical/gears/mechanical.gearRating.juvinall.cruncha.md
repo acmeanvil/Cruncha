@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gearRating.juvinall"
 version = "1.0.0"
 title = "Spur and helical gear capacity (Juvinall)"
@@ -46,6 +46,28 @@ inputs = { m_n = "0.25 in", "φ_n" = "20°", "ψ" = "20°", N_P = "20", N_G = "5
 expect = { m_t = "0.2660444431 in", "φ_t" = "21.17283219°", d_P = "5.320888862 in", V = "1671.606536 ft/min", F_t = "592.2446333 lbf", K_v = "1.524170322", "K_(m,eff)" = "1.209", C_G = "0.85", "σ_P" = "3646.315311 psi", "σ_G" = "3155.465173 psi", "S_(n,P)" = "54244.96 psi", "S_(n,G)" = "48820.464 psi", "SF_(b,P)" = "14.87665091", "SF_(b,G)" = "15.47171695", C_p = "2289.834199 psi^0.5", I = "0.1202860323", CR = "1.520515957", "σ_H" = "48233.68264 psi", "S_(H,P)" = "108 ksi", "S_(H,G)" = "95 ksi", "SF_(s,P)" = "5.013565207", "SF_(s,G)" = "3.879237482", H_cap = "116.3771245 hp" }
 tolerance = "1e-8"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (gear pair; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { disc = [40, 52], radius = 25 },
+  { disc = [100, 52], radius = 41 },
+  { disc = [40, 52], radius = 25, fill = false },
+  { disc = [40, 52], radius = 22, fill = false, dashed = true },
+  { disc = [40, 52], radius = 20.67, fill = false },
+  { disc = [100, 52], radius = 41, fill = false },
+  { disc = [100, 52], radius = 38, fill = false, dashed = true },
+  { disc = [100, 52], radius = 35.71, fill = false },
+  { line = [[20.95, 41], [7.09, 33]] },
+  { note = [3.09, 33], label = "d_P" },
+  { line = [[50.37, 83.95], [73.63, 20.05]], accent = true },
+  { line = [[62, 18], [62, 82]], dashed = true },
+  { arc = [62, 52], radius = 30, from = 90, to = 70, label = "φ_t" },
+  { arrow = [[59, 22], [59, 51]] },
+  { note = [53, 19], label = "F_t" },
+  { arc = [40, 52], radius = 32, from = 235, to = 295, head = true, label = "n_P" },
+]
 +++
 
 ## Spur and helical gear capacity (Juvinall)

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.tensile.elongation"
 version = "1.0.0"
 title = "Tension member: elongation, axial stiffness, stress and breaking load"
@@ -53,6 +53,18 @@ inputs = { A = "1000 mm^2", E = "200 GPa", "ρ" = "7850 kg/m^3", "σ_u" = "400 M
 expect = { FS = "0.88888889" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (tension bar; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { ground = [[20, 36], [20, 64]], side = "left" },
+  { box = [[20, 46], [112, 54]] },
+  { box = [[112, 46], [122, 54]], dashed = true, fill = false },
+  { dimension = [[20, 46], [112, 46]], label = "L", offset = 8 },
+  { dimension = [[112, 54], [122, 54]], label = "δ", offset = -7 },
+  { arrow = [[125, 50], [144, 50]], label = "T" },
+]
 +++
 
 ## Tension member: elongation and stiffness

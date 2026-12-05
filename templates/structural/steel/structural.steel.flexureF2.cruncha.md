@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.steel.flexureF2"
 version = "1.1.0"
 title = "W-shape flexure with lateral-torsional buckling, AISC 360 F2 (LRFD or ASD)"
@@ -68,6 +68,25 @@ inputs = { LRFD = "1", F_y = "50 ksi", E = "29000 ksi", Z_x = "101 in^3", S_x = 
 expect = { M_n = "144.1 kip·ft" }
 tolerance = "0.2%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (unbraced segment; ADR-0049); edit freely.
+[figure]
+width = 190
+shapes = [
+  { box = [[25, 40], [125, 60]] },
+  { line = [[25, 44], [125, 44]] },
+  { line = [[25, 56], [125, 56]] },
+  { poly = [[25, 60], [20, 67], [30, 67]] },
+  { ground = [[17, 67], [33, 67]] },
+  { poly = [[125, 60], [120, 67], [130, 67]] },
+  { ground = [[117, 67], [133, 67]] },
+  { dimension = [[25, 84], [125, 84]], label = "L_b" },
+  { arc = [25, 50], radius = 12, from = 240, to = 120, head = true, label = "M_r" },
+  { arc = [125, 50], radius = 12, from = -60, to = 60, head = true },
+  { poly = [[152, 28], [178, 28], [178, 32], [166.5, 32], [166.5, 68], [178, 68], [178, 72], [152, 72], [152, 68], [163.5, 68], [163.5, 32], [152, 32]] },
+  { line = [[148, 50], [182, 50]], dashed = true },
+  { dimension = [[178, 30], [178, 70]], label = "h_o", offset = 6 },
+]
 +++
 
 ## W-shape flexure, AISC 360 F2

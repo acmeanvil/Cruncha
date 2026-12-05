@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.stainless.shearWeb"
 version = "1.0.0"
 title = "Stainless I-shape or channel web shear, AISC 370 G2.1 (LRFD and ASD)"
@@ -44,6 +44,20 @@ inputs = { F_y = "30 ksi", E = "28000 ksi", d = "12 in", t_w = "0.5 in", "λ_w" 
 expect = { "V_(n,ASD)" = "77.60479 kips" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (unbraced segment; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { poly = [[42, 28], [68, 28], [68, 32], [56.5, 32], [56.5, 68], [68, 68], [68, 72], [42, 72], [42, 68], [53.5, 68], [53.5, 32], [42, 32]] },
+  { line = [[38, 50], [72, 50]], dashed = true },
+  { dimension = [[68, 28], [68, 72]], label = "d", offset = 6 },
+  { line = [[56.5, 60], [67, 60]] },
+  { note = [71, 60], label = "t_w" },
+  { arrow = [[20, 30], [20, 70]] },
+  { note = [20, 25], label = "V_u" },
+  { note = [55, 92], text = "shear in the web" },
+]
 +++
 
 ## Stainless web shear (AISC 370 G2.1)

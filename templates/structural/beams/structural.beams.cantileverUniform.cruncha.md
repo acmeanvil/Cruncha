@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.cantileverUniform"
 version = "1.1.0"
 title = "Cantilever, uniform load: reaction, fixed-end moment, slope, deflection and diagrams"
@@ -33,6 +33,31 @@ expect = { R_A = "6 kips", M_A = "-36 kip·ft", "θ_tip" = "0.0014020284", y_tip
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (cantilever); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { ground = [[20, 38], [20, 62]], side = "left" },
+  { line = [[20, 30], [140, 30]] },
+  { arrow = [[22, 30], [22, 47.5]] },
+  { arrow = [[36.5, 30], [36.5, 47.5]] },
+  { arrow = [[51, 30], [51, 47.5]] },
+  { arrow = [[65.5, 30], [65.5, 47.5]] },
+  { arrow = [[80, 30], [80, 47.5]] },
+  { arrow = [[94.5, 30], [94.5, 47.5]] },
+  { arrow = [[109, 30], [109, 47.5]] },
+  { arrow = [[123.5, 30], [123.5, 47.5]] },
+  { arrow = [[138, 30], [138, 47.5]] },
+  { note = [80, 25], label = "w" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[21.5, 86], [21.5, 52.5]] },
+  { note = [28, 82], label = "R_A" },
+  { arc = [20, 50], radius = 13, from = -62, to = -10, head = true, label = "M_A" },
+  { poly = [[20, 50], [25, 50.04], [30, 50.14], [35, 50.31], [40, 50.55], [45, 50.85], [50, 51.2], [55, 51.61], [60, 52.07], [65, 52.58], [70, 53.14], [75, 53.74], [80, 54.38], [85, 55.05], [90, 55.76], [95, 56.49], [100, 57.26], [105, 58.05], [110, 58.86], [115, 59.69], [120, 60.53], [125, 61.39], [130, 62.25], [135, 63.13], [140, 64]], open = true, dashed = true },
+  { marker = [140, 64], label = "y_tip" },
+]
 +++
 
 ## Cantilever, uniform load

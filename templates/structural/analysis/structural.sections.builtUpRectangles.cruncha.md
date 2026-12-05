@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.sections.builtUpRectangles"
 version = "1.0.0"
 title = "Built-up section from rectangles: area, centroid, I, S, Z, principal axes and J"
@@ -52,6 +52,25 @@ inputs = { b = "[12; 78] mm", h = "[150; 12] mm", x = "[6; 51] mm", y = "[75; 6]
 expect = { A = "2736 mm^2", x_c = "21.394737 mm", y_c = "51.394737 mm", I_x = "6318005.684 mm^4", I_y = "1743125.684 mm^4", I_xy = "-1912026.316 mm^4", I_u = "7011878.547 mm^4", I_v = "1049252.821 mm^4", "θ_p" = "19.945795°", S_xt = "64073.71657 mm^3", S_xb = "122930.9862 mm^3", S_yl = "81474.50923 mm^3", S_yr = "25408.04603 mm^3", r_x = "48.054267 mm", r_y = "25.240985 mm", r_v = "19.583126 mm", y_p = "36 mm", Z_x = "113832 mm^3", x_p = "9.12 mm", Z_y = "46059.84 mm^3" }
 tolerance = "1e-7"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (built-up section; ADR-0049); edit freely.
+[figure]
+width = 115
+shapes = [
+  { line = [[16, 92], [104, 92]] },
+  { line = [[16, 92], [16, 8]] },
+  { note = [24, 96], text = "datum" },
+  { box = [[30, 15], [90, 20]] },
+  { box = [[58, 20], [62, 82]] },
+  { box = [[30, 82], [90, 87]] },
+  { dimension = [[30, 15], [90, 15]], label = "b", offset = 6 },
+  { dimension = [[62, 20], [62, 82]], label = "h", offset = 10 },
+  { dimension = [[16, 40], [60, 40]], label = "x" },
+  { line = [[90, 17.5], [102, 17.5]], dashed = true },
+  { dimension = [[100, 92], [100, 17.5]], label = "y" },
+  { line = [[22, 51.5], [57, 51.5]], dashed = true },
+  { dimension = [[24, 92], [24, 51.5]], label = "y_c" },
+]
 +++
 
 ## Built-up section from rectangles

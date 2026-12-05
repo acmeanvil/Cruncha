@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.brakeEnergy.rotatingStop"
 version = "1.0.0"
 title = "Brake energy and temperature rise, stopping a rotating inertia"
@@ -44,6 +44,18 @@ inputs = { I = "6.5 kg·m²", n_0 = "600 rpm", n_f = "0 rpm", T = "212 N·m", m 
 expect = { t = "1.9264483 s", N_rev = "9.6322416", P_avg = "6660.1764 W", P_peak = "13320.353 W", T_end = "21.283049 °C" }
 tolerance = "1e-7"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (rotating disc; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [52, 50], radius = 36, inner = 7 },
+  { box = [[82, 38], [92, 62]], accent = true },
+  { line = [[33.61, 65.43], [12, 92]] },
+  { note = [8, 92], label = "I" },
+  { arc = [52, 50], radius = 42, from = 110, to = 160, head = true, label = "n_0" },
+  { arc = [52, 50], radius = 44, from = 50, to = 15, head = true, label = "T" },
+]
 +++
 
 ## Stopping a rotating inertia

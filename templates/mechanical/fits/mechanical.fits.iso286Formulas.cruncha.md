@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fits.iso286Formulas"
 version = "1.0.0"
 title = "ISO 286 hole-basis clearance fit from the system's formulas"
@@ -81,6 +81,24 @@ inputs = { D_1 = "3150 mm", D_2 = "4000 mm", n_h = "7", n_s = "6", pos = "4" }
 expect = { D = "3549.6479 mm" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (fit; ADR-0049); edit freely.
+[figure]
+width = 146
+shapes = [
+  { line = [[8, 52], [140, 52]], dashed = true },
+  { line = [[8, 94], [120, 94]], dashed = true },
+  { note = [128, 48], text = "zero line" },
+  { box = [[36, 28], [60, 52]], accent = true },
+  { box = [[76, 63], [100, 80]] },
+  { note = [48, 23], text = "hole" },
+  { note = [88, 85], text = "shaft" },
+  { dimension = [[16, 94], [16, 52]], label = "D" },
+  { dimension = [[60, 52], [60, 28]], label = "IT_h", offset = -5 },
+  { dimension = [[100, 52], [100, 63]], label = "es", offset = 6 },
+  { dimension = [[100, 52], [100, 80]], label = "ei", offset = 14 },
+  { dimension = [[76, 80], [76, 63]], label = "IT_s", offset = 5 },
+]
 +++
 
 ## ISO 286 hole-basis clearance fit from the formulas

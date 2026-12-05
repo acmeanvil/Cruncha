@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.column.slenderness"
 version = "1.0.0"
 title = "Column effective length and slenderness"
@@ -44,6 +44,19 @@ inputs = { K = "2.1", L = "1 m", r = "6.25 mm", E = "200 GPa", F_y = "250 MPa" }
 expect = { L_c = "2.1 m", "λ" = "336" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column; ADR-0049); edit freely.
+[figure]
+width = 90
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { arrow = [[45, 0], [45, 21.5]] },
+  { disc = [45, 22], radius = 1.6, fill = false },
+  { dimension = [[48, 22], [48, 84]], label = "L", offset = 10 },
+]
 +++
 
 ## Column effective length and slenderness

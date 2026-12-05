@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fatigue.notchFactor"
 version = "1.0.0"
 title = "Fatigue: notch sensitivity and fatigue stress-concentration factors (Neuber, steels)"
@@ -28,6 +28,18 @@ name = "No notch: Kt = Kts = 1"
 source = "By hand: Kf = 1 + q(1 − 1) = 1 whatever q"
 inputs = { S_ut = "400 MPa", r = "1 mm", K_t = "1", K_ts = "1" }
 expect = { K_f = "1", K_fs = "1" }
+
+# Drawn by scripts/draw-figures.py (notch; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { poly = [[14, 24], [54, 24], [54.2, 28.55], [54.8, 30], [55.76, 31.24], [57, 32.2], [58.45, 32.8], [60, 33], [61.55, 32.8], [63, 32.2], [64.24, 31.24], [65.2, 30], [65.8, 28.55], [66, 24], [106, 24], [106, 76], [66, 76], [65.8, 71.45], [65.2, 70], [64.24, 68.76], [63, 67.8], [61.55, 67.2], [60, 67], [58.45, 67.2], [57, 67.8], [55.76, 68.76], [54.8, 70], [54.2, 71.45], [54, 76], [14, 76]] },
+  { line = [[8, 50], [112, 50]], dashed = true },
+  { line = [[64.2, 26.8], [76, 12]] },
+  { note = [80, 12], label = "r" },
+  { arrow = [[106, 50], [118, 50]] },
+  { arrow = [[14, 50], [2, 50]] },
+]
 +++
 
 ## Notch sensitivity and fatigue stress-concentration factors

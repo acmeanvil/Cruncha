@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.strainGauges.quarterBridge"
 version = "1.0.0"
 title = "Quarter bridge with lead wires and thermal output"
@@ -73,6 +73,40 @@ inputs = { w = "4" }
 expect = { F_T = "2.0" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (strain gauge bridge; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[60, 16], [24, 50]] },
+  { poly = [[56.19, 22.01], [50.37, 27.5], [47.97, 24.95], [53.79, 19.46]] },
+  { line = [[52.08, 23.48], [42.08, 11.48]] },
+  { note = [38.08, 11.48], label = "R_L" },
+  { poly = [[43.41, 35.11], [33.23, 44.72], [29.79, 41.09], [39.97, 31.48]], accent = true },
+  { line = [[36.6, 38.1], [20.6, 46.1]] },
+  { note = [16.6, 46.1], label = "R_g" },
+  { line = [[24, 50], [60, 84]] },
+  { poly = [[38.63, 60.38], [48.81, 69.99], [45.37, 73.62], [35.19, 64.01]], accent = false },
+  { note = [33, 72], text = "b" },
+  { line = [[60, 16], [96, 50]] },
+  { poly = [[74.63, 26.38], [84.81, 35.99], [81.37, 39.62], [71.19, 30.01]], accent = false },
+  { note = [87, 28], text = "d" },
+  { line = [[96, 50], [60, 84]] },
+  { poly = [[84.81, 64.01], [74.63, 73.62], [71.19, 69.99], [81.37, 60.38]], accent = false },
+  { note = [87, 72], text = "c" },
+  { disc = [60, 16], radius = 1.3, accent = true },
+  { disc = [60, 84], radius = 1.3, accent = true },
+  { disc = [24, 50], radius = 1.3, accent = true },
+  { disc = [96, 50], radius = 1.3, accent = true },
+  { line = [[60, 16], [122, 16]] },
+  { line = [[122, 16], [122, 46]] },
+  { line = [[122, 54], [122, 84]] },
+  { line = [[122, 84], [60, 84]] },
+  { line = [[114, 46], [130, 46]] },
+  { line = [[117, 54], [127, 54]] },
+  { note = [128, 34], label = "V_ex" },
+  { line = [[24, 50], [96, 50]], dashed = true, label = "V_o" },
+]
 +++
 
 ## Quarter bridge with lead wires and thermal output

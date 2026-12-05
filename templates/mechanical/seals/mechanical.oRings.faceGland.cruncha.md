@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.oRings.faceGland"
 version = "1.0.0"
 title = "O-ring in a face (axial) gland, Parker"
@@ -31,6 +31,21 @@ inputs = { W = "0.139 in", t_W = "0.004 in", L = "0.107 in", t_L = "0.002 in", G
 expect = { "δ" = "0.032 in", "δ_min" = "0.026 in", "δ_p" = "23.0215827", "δ_(p,max)" = "26.5734266", "φ_g" = "74.6417999", "φ_(g,min)" = "67.3435969", "φ_(g,max)" = "82.6800877" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (O-ring face gland; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[10, 18], [104, 40]], fill = false, dashed = true },
+  { note = [84, 29], text = "mating face" },
+  { poly = [[10, 40], [40, 40], [40, 62], [72, 62], [72, 40], [104, 40], [104, 84], [10, 84]] },
+  { disc = [51, 51], radius = 11, accent = true },
+  { dimension = [[40, 62], [72, 62]], label = "G", offset = -10 },
+  { dimension = [[72, 62], [72, 40]], label = "L", offset = -14 },
+  { disc = [122, 62], radius = 11, accent = true },
+  { dimension = [[111, 62], [133, 62]], label = "W", offset = 15 },
+  { note = [122, 88], text = "as made" },
+]
 +++
 
 ## O-ring in a face gland

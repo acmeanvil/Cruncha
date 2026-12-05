@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.naturalFrequencies.bar"
 version = "1.0.0"
 title = "Natural frequencies of a uniform bar, longitudinal and torsional"
@@ -36,6 +36,19 @@ inputs = { E = "200 GPa", G = "79 GPa", "ρ" = "7850 kg/m³", l = "1 m", ends = 
 expect = { c_L = "5047.5446 m/s", c_T = "3172.3326 m/s", "ω_(ax,1)" = "15857.329 rad/s", "f_(ax,1)" = "2523.7723 Hz", "ω_(tor,1)" = "9966.1769 rad/s", "f_(tor,1)" = "1586.1663 Hz", s = "0.0969456", "ω_ax" = "[15857.3292; 31714.6584; 47571.9876; 63429.3168; 79286.646] rad/s", "ω_tor" = "[9966.17686; 19932.3537; 29898.5306; 39864.7074; 49830.8843] rad/s" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (bar; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { ground = [[20, 26], [20, 74]], side = "left" },
+  { box = [[20, 40], [110, 60]] },
+  { line = [[14, 50], [128, 50]], dashed = true },
+  { dimension = [[20, 60], [110, 60]], label = "l", offset = -12 },
+  { arrow = [[112, 24], [128, 24]], text = "axial" },
+  { arc = [112, 50], radius = 12, from = 60, to = -60, head = true },
+  { note = [128, 68], text = "torsion" },
+]
 +++
 
 ## Natural frequencies of a uniform bar, longitudinal and torsional

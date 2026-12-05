@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fits.limits"
 version = "1.0.0"
 title = "Limits and fit of a hole and shaft"
@@ -65,6 +65,27 @@ inputs = { D = "34 mm", ES = "0 µm", EI = "160 µm", es = "-120 µm", ei = "-28
 expect = { T_h = "-0.160 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (fit; ADR-0049); edit freely.
+[figure]
+width = 146
+shapes = [
+  { line = [[8, 52], [140, 52]], dashed = true },
+  { line = [[8, 94], [120, 94]], dashed = true },
+  { note = [128, 48], text = "zero line" },
+  { box = [[36, 28], [60, 52]], accent = true },
+  { box = [[76, 63], [100, 80]] },
+  { note = [48, 23], text = "hole" },
+  { note = [88, 85], text = "shaft" },
+  { dimension = [[16, 94], [16, 52]], label = "D" },
+  { dimension = [[36, 52], [36, 28]], label = "ES", offset = 6 },
+  { line = [[40, 52], [32, 62]] },
+  { note = [28, 62], label = "EI" },
+  { dimension = [[60, 52], [60, 28]], label = "T_h", offset = -5 },
+  { dimension = [[100, 52], [100, 63]], label = "es", offset = 6 },
+  { dimension = [[100, 52], [100, 80]], label = "ei", offset = 14 },
+  { dimension = [[76, 80], [76, 63]], label = "T_s", offset = 5 },
+]
 +++
 
 ## Limits and fit of a hole and shaft

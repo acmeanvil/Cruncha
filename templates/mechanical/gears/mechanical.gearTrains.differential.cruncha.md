@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gearTrains.differential"
 version = "1.0.0"
 title = "Bevel gear differential: axle speeds and torques"
@@ -39,6 +39,28 @@ basis = "other-method"
 inputs = { "ω_A" = "100 rpm", "ω_L" = "96.3855421686747 rpm", T_A = "500 N·m" }
 expect = { "ω_R" = "103.614457831325 rpm", T_axle = "250 N·m" }
 tolerance = "1e-9"
+
+# Drawn by scripts/draw-figures.py (differential; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[4, 47], [44, 53]] },
+  { box = [[76, 47], [136, 53]] },
+  { box = [[40, 36], [46, 64]], accent = true },
+  { box = [[74, 36], [80, 64]], accent = true },
+  { box = [[52, 24], [68, 30]], accent = true },
+  { box = [[52, 70], [68, 76]], accent = true },
+  { line = [[60, 30], [60, 70]] },
+  { box = [[34, 18], [86, 82]], fill = false, dashed = true },
+  { box = [[86, 12], [92, 88]] },
+  { box = [[94, 78], [104, 86]] },
+  { box = [[97, 86], [101, 98]] },
+  { arc = [8, 50], radius = 8, from = 110, to = 250, head = true, label = "ω_L" },
+  { arc = [132, 50], radius = 8, from = 70, to = -70, head = true, label = "ω_R" },
+  { note = [89, 4], label = "ω_A" },
+  { note = [112, 20], label = "T_A" },
+  { note = [22, 62], label = "T_axle" },
+]
 +++
 
 ## Bevel gear differential

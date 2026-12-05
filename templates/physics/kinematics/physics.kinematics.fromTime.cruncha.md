@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "physics.kinematics.fromTime"
 version = "1.0.0"
 title = "Constant acceleration: velocity and distance after a time"
@@ -28,6 +28,23 @@ name = "Dropped from rest for 2 s at standard gravity"
 source = "By hand: v = 9.80665 × 2, s = 9.80665 × 2² / 2"
 inputs = { u = "0 m/s", a = "9.80665 m/s^2", t = "2 s" }
 expect = { v = "19.6133 m/s", s = "19.6133 m" }
+
+# Drawn by scripts/draw-figures.py (straight-line motion; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { ground = [[6, 70], [134, 70]] },
+  { box = [[14, 56], [30, 70]], fill = false, dashed = true },
+  { box = [[104, 56], [120, 70]] },
+  { arrow = [[22, 48], [36, 48]], label = "u" },
+  { arrow = [[112, 48], [132, 48]], label = "v" },
+  { arrow = [[58, 36], [76, 36]], label = "a" },
+  { dimension = [[22, 86], [112, 86]], label = "s" },
+  { line = [[22, 72], [22, 90]], dashed = true },
+  { line = [[112, 72], [112, 90]], dashed = true },
+  { note = [22, 98], text = "start" },
+  { note = [112, 98], text = "end" },
+]
 +++
 
 ## Constant acceleration: from the time

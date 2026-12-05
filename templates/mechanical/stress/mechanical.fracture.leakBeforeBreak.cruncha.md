@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fracture.leakBeforeBreak"
 version = "1.0.1"
 title = "Pressure vessel: leak before break and proof test"
@@ -44,6 +44,25 @@ inputs = { p = "1.83 MPa", r = "1067 mm", t = "7 mm", c_v = "2", K_Ic = "39 MPa�
 expect = { "σ" = "139.47 MPa", a_c = "6.7515 mm", "σ_LBB" = "136.97 MPa" }
 tolerance = "0.01%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (cracked vessel; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [52, 56], radius = 36, inner = 31 },
+  { line = [[52, 20], [52, 24]], accent = true },
+  { dimension = [[52, 56], [24.56, 75.21]], label = "r" },
+  { line = [[81.01, 72.75], [98, 86]] },
+  { note = [102, 86], label = "t" },
+  { arrow = [[60.66, 51], [78.41, 40.75]] },
+  { arrow = [[43.34, 51], [25.59, 40.75]] },
+  { arrow = [[52, 66], [52, 86.5]] },
+  { note = [56, 50], label = "p" },
+  { arrow = [[57, 14], [75, 16]], label = "σ" },
+  { arrow = [[47, 14], [29, 16]] },
+  { line = [[52, 20], [52, 4]] },
+  { note = [56, 4], label = "a_0" },
+]
 +++
 
 ## Pressure vessel: leak before break and proof test

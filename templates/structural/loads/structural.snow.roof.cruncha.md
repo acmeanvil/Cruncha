@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.snow.roof"
 version = "1.0.0"
 title = "Roof snow load, ASCE 7-10 Chapter 7"
@@ -76,6 +76,24 @@ source = "Lacewing Lab asce7_loads_test: Fig. 7-2c solid line, Cs = 1 up to 45°
 inputs = { p_g = "30 psf", C_e = "1.0", C_t = "1.2", I_s = "1.0", "θ" = "75 °", k_sl = "0", "W_(eave)" = "30 ft" }
 expect = { C_s = "0", p_s = "0 psf", "θ_0" = "45 °" }
 tolerance = "1e-9"
+
+# Drawn by scripts/draw-figures.py (gable roof with snow; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { poly = [[35, 84], [35, 58], [80, 30], [125, 58], [125, 84]], open = true },
+  { ground = [[5, 84], [145, 84]] },
+  { poly = [[35, 58], [80, 30], [125, 58], [127, 54], [80, 25], [33, 54]], accent = true },
+  { box = [[8, 81], [31, 84]], accent = true },
+  { line = [[35, 58], [61, 58]], dashed = true },
+  { arc = [35, 58], radius = 20, to = 31.89, label = "θ" },
+  { line = [[80, 30], [80, 96]], dashed = true },
+  { dimension = [[35, 94], [80, 94]], label = "W_(eave)" },
+  { line = [[102, 39.19], [110, 24]] },
+  { note = [114, 24], label = "p_s" },
+  { line = [[15, 81], [12, 70]] },
+  { note = [8, 70], label = "p_g" },
+]
 +++
 
 ## Roof snow load, ASCE 7-10

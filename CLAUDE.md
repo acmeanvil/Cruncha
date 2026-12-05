@@ -127,7 +127,8 @@ scripts/lacewing-status.py the Lacewing Lab conversion table in docs/research/02
 scripts/gen-constants.py   the constants library's CODATA set (ADR-0043) from scripts/codata/ (NIST's table, pinned by SHA-256, and our calc names; --check fails if stale)
 scripts/gen-table-templates.py  the table templates (ADR-0027) from a JSON dump of Lacewing's tables (scripts/lacewing-tables/dump.dart; see its docstring); keeps a table's figure
 scripts/gen-template-figures.py Lacewing's sketches as template figures (ADR-0049) from scripts/lacewing-figures/dump_test.dart (a Flutter test run in Lacewing; see its docstring)
-scripts/draw-figures.py    template figures drawn by shape family (ADR-0049 §5), each dimension only where the template names it
+scripts/draw-figures.py    template figures drawn by family (ADR-0049 §5), each dimension only where the template names it: scripts/figures/base.py (Fig, helpers), one module per area
+                           (shapes, fastening, structures, stress, machine_elements, general), each a FAMILIES list of (template id regex, draw function)
 scripts/check-npm-licenses.mjs  the npm licence check (CI)
 ```
 

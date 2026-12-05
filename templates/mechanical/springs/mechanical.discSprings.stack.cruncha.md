@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.discSprings.stack"
 version = "1.0.0"
 title = "Disc (Belleville) spring stack, DIN 2092 formulas"
@@ -70,6 +70,31 @@ inputs = { D_e = "45 mm", D_i = "22.4 mm", t = "1.75 mm", l_0 = "3.05 mm", "t′
 expect = { s_max = "1.3 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (disc spring stack; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { poly = [[56, 26], [30, 35], [30, 40], [56, 31]] },
+  { poly = [[84, 26], [110, 35], [110, 40], [84, 31]] },
+  { poly = [[56, 49], [30, 40], [30, 45], [56, 54]] },
+  { poly = [[84, 49], [110, 40], [110, 45], [84, 54]] },
+  { poly = [[56, 54], [30, 63], [30, 68], [56, 59]] },
+  { poly = [[84, 54], [110, 63], [110, 68], [84, 59]] },
+  { poly = [[56, 77], [30, 68], [30, 73], [56, 82]] },
+  { poly = [[84, 77], [110, 68], [110, 73], [84, 82]] },
+  { line = [[70, 8], [70, 96]], dashed = true },
+  { dimension = [[56, 26], [84, 26]], label = "D_i", offset = 18 },
+  { dimension = [[30, 82], [110, 82]], label = "D_e", offset = -8 },
+  { dimension = [[110, 82], [110, 26]], label = "L_0", offset = -8 },
+  { line = [[31, 37.5], [20, 29]] },
+  { note = [16, 29], label = "t" },
+  { arrow = [[56, 12], [56, 25]] },
+  { arrow = [[56, 96], [56, 83]] },
+  { arrow = [[84, 12], [84, 25]] },
+  { arrow = [[84, 96], [84, 83]] },
+  { note = [49, 16], label = "F_1" },
+]
 +++
 
 ## Disc (Belleville) spring stack

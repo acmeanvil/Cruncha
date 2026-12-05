@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.naturalFrequencies.springMass"
 version = "1.0.0"
 title = "Natural frequency of a mass on a spring that has mass"
@@ -39,6 +39,21 @@ inputs = { k = "1000 N/m", M = "1 kg", m_s = "3 kg", "α_m" = "0.23", "ω_f" = "
 expect = { "ω_n" = "24.325213 rad/s" }
 tolerance = "1e-7"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (spring and mass; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { ground = [[32, 10], [68, 10]], side = "above" },
+  { poly = [[50, 10], [50, 14], [55, 15.58], [45, 18.75], [55, 21.92], [45, 25.08], [55, 28.25], [45, 31.42], [55, 34.58], [45, 37.75], [55, 40.92], [45, 44.08], [55, 47.25], [45, 50.42], [50, 52], [50, 56]], open = true },
+  { box = [[34, 56], [66, 82]] },
+  { line = [[55, 30], [70, 30]] },
+  { note = [74, 30], label = "k" },
+  { line = [[45, 40], [30, 40]] },
+  { note = [26, 40], label = "m_s" },
+  { line = [[66, 70], [78, 70]] },
+  { note = [82, 70], label = "M" },
+]
 +++
 
 ## Natural frequency of a mass on a spring that has mass

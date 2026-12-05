@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.bearingFits.seats"
 version = "1.0.0"
 title = "Rolling bearing shaft and housing fits"
@@ -34,6 +34,30 @@ source = "By hand: 80 mm outside diameter 0/−13 µm in a J6 bore of +13/−6 �
 inputs = { d = "40 mm", D = "80 mm", "Δ_dmp" = "-12 µm", "Δ_Dmp" = "-13 µm", es = "13 µm", ei = "2 µm", ES = "13 µm", EI = "-6 µm" }
 expect = { "D_(h,max)" = "80.013 mm", "D_(h,min)" = "79.994 mm", "D_(o,min)" = "79.987 mm", c_max = "26 µm", c_min = "-6 µm" }
 tolerance = "1e-9"
+
+# Drawn by scripts/draw-figures.py (rolling bearing; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[8, 37], [66, 63]] },
+  { box = [[46, 37], [66, 31]] },
+  { box = [[46, 20], [66, 14]] },
+  { disc = [56, 25.5], radius = 5.5, accent = true },
+  { box = [[40, 14], [72, 5]] },
+  { box = [[46, 63], [66, 69]] },
+  { box = [[46, 80], [66, 86]] },
+  { disc = [56, 74.5], radius = 5.5, accent = true },
+  { box = [[40, 86], [72, 95]] },
+  { line = [[2, 50], [74, 50]], dashed = true },
+  { dimension = [[66, 37], [66, 63]], label = "d", offset = 9 },
+  { dimension = [[66, 14], [66, 86]], label = "D", offset = 41 },
+  { arrow = [[20, 6], [20, 36]] },
+  { note = [20, 1], label = "P" },
+  { line = [[47, 37], [34, 27]] },
+  { note = [30, 27], label = "i_max" },
+  { line = [[64, 14], [84, 4]] },
+  { note = [88, 4], label = "c_max" },
+]
 +++
 
 ## Rolling bearing shaft and housing fits

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.aluminum.compressionRoundTube"
 version = "1.0.0"
 title = "Aluminum round tube column, ADM 2015 E.2, E.3 and E.4 (LRFD and ASD)"
@@ -52,6 +52,24 @@ inputs = { F_ty = "35 ksi", F_cy = "35 ksi", E = "10100 ksi", A_g = "3.43 in^2",
 expect = { "P_(n,ASD)" = "72.75758 kips" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { arrow = [[45, 0], [45, 21.5]] },
+  { note = [51, 4], label = "P_u" },
+  { disc = [45, 22], radius = 1.6, fill = false },
+  { dimension = [[48, 22], [48, 84]], label = "L_cx", offset = 10 },
+  { dimension = [[42, 84], [42, 22]], label = "L_cy", offset = 10 },
+  { disc = [100, 50], radius = 16, inner = 13 },
+  { line = [[78, 50], [122, 50]], dashed = true },
+  { line = [[100, 28], [100, 72]], dashed = true },
+]
 +++
 
 ## Aluminum round tube column (ADM 2015)

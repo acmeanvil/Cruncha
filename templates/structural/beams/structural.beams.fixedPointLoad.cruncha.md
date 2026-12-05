@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.fixedPointLoad"
 version = "1.1.0"
 title = "Fixed-ended beam, point load: reactions, end moments, deflection and diagrams"
@@ -42,6 +42,29 @@ expect = { R_A = "8.8888889 kips", R_B = "3.1111111 kips", M_A = "-42.666667 kip
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (fixed); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { ground = [[20, 38], [20, 62]], side = "left" },
+  { ground = [[140, 38], [140, 62]], side = "right" },
+  { arrow = [[62, 24], [62, 47.5]] },
+  { note = [67, 26], label = "P" },
+  { dimension = [[20, 16], [62, 16]], label = "a" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[20, 86], [20, 52.5]] },
+  { note = [27, 82], label = "R_A" },
+  { arrow = [[140, 86], [140, 52.5]] },
+  { note = [133, 82], label = "R_B" },
+  { arc = [20, 50], radius = 13, from = -62, to = -10, head = true, label = "M_A" },
+  { arc = [140, 50], radius = 12, from = 260, to = 195, head = true, label = "M_B" },
+  { poly = [[20, 50], [25, 50.41], [30, 51.49], [35, 53.06], [40, 54.94], [45, 56.96], [50, 59], [55, 60.93], [60, 62.64], [65, 64.06], [70, 65.12], [75, 65.78], [80, 66], [85, 65.78], [90, 65.12], [95, 64.06], [100, 62.64], [105, 60.93], [110, 59], [115, 56.96], [120, 54.94], [125, 53.06], [130, 51.49], [135, 50.41], [140, 50]], open = true, dashed = true },
+  { marker = [80, 66], label = "y_max" },
+  { line = [[80, 68], [80, 95]], dashed = true },
+  { dimension = [[20, 93], [80, 93]], label = "x_m" },
+]
 +++
 
 ## Fixed-ended beam, point load

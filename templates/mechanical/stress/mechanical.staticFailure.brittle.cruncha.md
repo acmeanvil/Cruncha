@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.staticFailure.brittle"
 version = "1.0.0"
 title = "Static fracture of a brittle material, plane stress"
@@ -60,6 +60,23 @@ inputs = { "σ_x" = "25.668 ksi", "σ_y" = "0 ksi", "τ_xy" = "13.752 ksi", S_ut
 expect = { n_MM = "0.979638" }
 tolerance = "2e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (stress element; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { box = [[35, 30], [75, 70]] },
+  { arrow = [[75, 50], [93, 50]], label = "σ_x" },
+  { arrow = [[35, 50], [17, 50]] },
+  { arrow = [[55, 30], [55, 12]], label = "σ_y" },
+  { arrow = [[55, 70], [55, 88]] },
+  { arrow = [[81, 62], [81, 38]], label = "τ_xy" },
+  { arrow = [[29, 38], [29, 62]] },
+  { arrow = [[38, 26], [49, 26]] },
+  { arrow = [[72, 74], [61, 74]] },
+  { arrow = [[8, 94], [22, 94]], text = "x" },
+  { arrow = [[8, 94], [8, 80]], text = "y" },
+]
 +++
 
 ## Static fracture of a brittle material, plane stress

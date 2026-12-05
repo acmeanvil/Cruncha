@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.keysSplines.pin"
 version = "1.0.0"
 title = "Cross pin through a shaft in double shear (straight or taper pin)"
@@ -36,6 +36,20 @@ inputs = { D = "1 in", d_L = "0.25 in", L_p = "1.25 in", k_t = "0 in/ft", S_y = 
 expect = { d_p = "0.25 in", S_sy = "30 kpsi", T_cap = "1472.6216 lbf·in" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (cross pin; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { box = [[40, 18], [80, 82]] },
+  { box = [[6, 34], [90, 66]] },
+  { box = [[56, 10], [64, 90]], accent = true },
+  { line = [[0, 50], [96, 50]], dashed = true },
+  { dimension = [[90, 34], [90, 66]], label = "D", offset = 7 },
+  { dimension = [[56, 10], [64, 10]], label = "d_p", offset = 6 },
+  { dimension = [[64, 10], [64, 90]], label = "L_p", offset = 42 },
+  { arc = [6, 50], radius = 14, from = 110, to = 250, head = true, label = "T" },
+]
 +++
 
 ## Cross pin in double shear

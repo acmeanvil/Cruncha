@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gdtPosition.coordinates"
 version = "1.0.0"
 title = "Coordinate (±) tolerances and a positional zone"
@@ -66,6 +66,24 @@ inputs = { t_x = "0.1 mm", t_y = "0.1 mm", T = "0.3 mm" }
 expect = { T_c = "0.28 mm" }
 tolerance = "1.5%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (± square and zones; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [55, 50], radius = 34, fill = false, accent = true },
+  { disc = [55, 50], radius = 31.11, fill = false, dashed = true },
+  { box = [[33, 28], [77, 72]], fill = false },
+  { disc = [55, 50], radius = 22, fill = false, dashed = true },
+  { dimension = [[55, 50], [77, 50]], label = "t_x" },
+  { dimension = [[55, 50], [55, 28]], label = "t_y" },
+  { line = [[30.96, 25.96], [12, 10]] },
+  { note = [8, 10], label = "T" },
+  { line = [[33, 72], [12, 90]] },
+  { note = [8, 90], label = "T_c" },
+  { line = [[66, 69.05], [98, 92]] },
+  { note = [102, 92], label = "T_i" },
+]
 +++
 
 ## Coordinate tolerances and a positional zone

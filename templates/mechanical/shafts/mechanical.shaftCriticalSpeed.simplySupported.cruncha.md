@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.shaftCriticalSpeed.simplySupported"
 version = "1.0.0"
 title = "Shaft critical speed: uniform simply supported shaft with lumped masses (Rayleigh, Dunkerley)"
@@ -36,6 +36,28 @@ inputs = { W = "[1961.33; 980.665; 1470.9975] N", a = "[0.3; 0.6; 0.9] m", l = "
 expect = { "ω_R" = "116.03094 rad/s", "ω_D" = "111.00296 rad/s", "ω_1" = "116.01352 rad/s", "ω_11" = "180.32050 rad/s", "ω_s" = "527.93306 rad/s", "ω_(D,s)" = "108.62776 rad/s", r_cr = "2.593297" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (shaft on two supports; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[14, 42], [126, 46]] },
+  { poly = [[14, 44], [18.67, 45.7], [23.33, 47.36], [28, 48.97], [32.67, 50.5], [37.33, 51.91], [42, 53.19], [46.67, 54.31], [51.33, 55.26], [56, 56.01], [60.67, 56.56], [65.33, 56.89], [70, 57], [74.67, 56.89], [79.33, 56.56], [84, 56.01], [88.67, 55.26], [93.33, 54.31], [98, 53.19], [102.67, 51.91], [107.33, 50.5], [112, 48.97], [116.67, 47.36], [121.33, 45.7], [126, 44]], open = true, dashed = true, fill = false },
+  { poly = [[14, 46], [9, 55], [19, 55]] },
+  { ground = [[7, 55], [21, 55]] },
+  { poly = [[126, 46], [121, 55], [131, 55]] },
+  { ground = [[119, 55], [133, 55]] },
+  { box = [[45, 30], [51, 58]], accent = true },
+  { arrow = [[48, 4], [48, 28]] },
+  { note = [48, -1], label = "W" },
+  { box = [[77, 30], [83, 58]], accent = true },
+  { arrow = [[80, 4], [80, 28]] },
+  { note = [80, -1], label = "W" },
+  { dimension = [[14, 55], [48, 55]], label = "a", offset = -18 },
+  { dimension = [[14, 55], [126, 55]], label = "l", offset = -32 },
+  { line = [[112, 42], [118, 26]] },
+  { note = [122, 26], label = "d" },
+]
 +++
 
 ## Shaft critical speed: simply supported shaft with lumped masses

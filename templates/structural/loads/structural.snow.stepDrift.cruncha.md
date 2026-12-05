@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.snow.stepDrift"
 version = "1.0.0"
 title = "Snow drift at a roof step, ASCE 7-10 Sec. 7.7.1"
@@ -48,6 +48,29 @@ source = "By hand: pg 150 psf, γ = 0.13 × 150 + 14 = 33.5 → 30 pcf (Eq. 7.7-
 inputs = { p_g = "150 psf", p_s = "80 psf", h = "4 ft", "l_(u,up)" = "200 ft", "l_(u,low)" = "50 ft" }
 expect = { "γ" = "30 lbf/ft^3", h_c = "1.33333 ft", "h_(d,lee)" = "7.444 ft", h_d = "1.33333 ft", w_d = "10.6667 ft", p_d = "40 psf" }
 tolerance = "0.05%"
+
+# Drawn by scripts/draw-figures.py (roof step with drift; ADR-0049); edit freely.
+[figure]
+width = 170
+shapes = [
+  { poly = [[8, 96], [8, 62], [95, 62], [95, 22], [160, 22], [160, 96]], open = true },
+  { box = [[8, 58], [95, 62]], accent = true },
+  { poly = [[95, 58], [95, 36], [53, 58]], accent = true },
+  { line = [[95, 62], [109, 62]], dashed = true },
+  { dimension = [[103, 22], [103, 62]], label = "h" },
+  { line = [[95, 36], [122, 36]], dashed = true },
+  { line = [[122, 58], [140, 58]], dashed = true },
+  { dimension = [[120, 36], [120, 58]], label = "h_d" },
+  { dimension = [[138, 22], [138, 58]], label = "h_c" },
+  { dimension = [[53, 62], [95, 62]], label = "w_d", offset = -8 },
+  { dimension = [[8, 62], [95, 62]], label = "l_(u,low)", offset = -20 },
+  { dimension = [[95, 22], [160, 22]], label = "l_(u,up)", offset = 8 },
+  { line = [[20, 60], [24, 48]] },
+  { note = [28, 48], label = "h_b" },
+  { line = [[87, 53], [73, 24]] },
+  { note = [69, 24], label = "p_d" },
+  { arrow = [[70, 10], [40, 10]], text = "wind" },
+]
 +++
 
 ## Snow drift at a roof step, ASCE 7-10

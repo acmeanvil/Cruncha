@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.shaftDesign.diameter"
 version = "1.0.0"
 title = "Shaft design: diameter for a design factor (DE-Goodman, DE-Gerber, DE-ASME elliptic, DE-Soderberg)"
@@ -37,6 +37,19 @@ inputs = { M_a = "1260 lbf·in", M_m = "0 lbf·in", T_a = "0 lbf·in", T_m = "11
 expect = { d_Gerber = "1.1 in" }
 tolerance = "1e-8"
 
+# Drawn by scripts/draw-figures.py (shaft section; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[34, 32], [104, 68]] },
+  { line = [[28, 50], [110, 50]], dashed = true },
+  { dimension = [[34, 68], [34, 32]], label = "d_ASME", offset = 8 },
+  { arc = [104, 50], radius = 26, from = 105, to = 45, head = true, label = "M_a" },
+  { note = [126, 17], label = "M_m" },
+  { arrow = [[106, 50], [126, 50]], label = "T_a" },
+  { arrow = [[106, 50], [121, 50]] },
+  { note = [140, 50], label = "T_m" },
+]
 +++
 
 ## Shaft design: diameter for a design factor

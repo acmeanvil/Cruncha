@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rollingBearings.dutyCycle"
 version = "1.0.0"
 title = "Rolling bearing life under a duty cycle (Shigley)"
@@ -44,6 +44,23 @@ inputs = { kind = "2", C_10 = "8.5 kN", L_R = "90e6", t = "[0.5; 0.3; 0.2]", n =
 expect = { "L_(10,h)" = "8741 h" }
 tolerance = "0.2%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (rolling bearing; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[8, 37], [66, 63]] },
+  { box = [[46, 37], [66, 31]] },
+  { box = [[46, 20], [66, 14]] },
+  { disc = [56, 25.5], radius = 5.5, accent = true },
+  { box = [[46, 63], [66, 69]] },
+  { box = [[46, 80], [66, 86]] },
+  { disc = [56, 74.5], radius = 5.5, accent = true },
+  { line = [[2, 50], [74, 50]], dashed = true },
+  { arrow = [[20, 6], [20, 36]] },
+  { note = [20, 1], label = "F_e" },
+  { arc = [8, 50], radius = 11, from = 110, to = 250, head = true, label = "n" },
+]
 +++
 
 ## Rolling bearing life under a duty cycle

@@ -839,19 +839,19 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 
 <!-- status:begin (scripts/lacewing-status.py writes this table) -->
 
-132 of 286 calculators have at least one template (373 templates; 215 of them with a figure, ADR-0049).
+132 of 286 calculators have at least one template (373 templates; 351 of them with a figure, ADR-0049).
 
 | Section | Calculators | With templates | Templates | With figures |
 |---|---|---|---|---|
 | Materials | 10 | 0 | 0 | 0 |
 | Geometry | 6 | 1 | 2 | 2 |
-| Mechanical engineering | 101 | 100 | 243 | 144 |
+| Mechanical engineering | 101 | 100 | 243 | 230 |
 | Machining | 7 | 0 | 0 | 0 |
-| Structural engineering | 30 | 30 | 126 | 69 |
+| Structural engineering | 30 | 30 | 126 | 117 |
 | Thermal engineering | 18 | 0 | 0 | 0 |
 | Electrical engineering | 50 | 0 | 0 | 0 |
 | Mathematics | 23 | 0 | 0 | 0 |
-| Physics | 40 | 1 | 2 | 0 |
+| Physics | 40 | 1 | 2 | 2 |
 | Unit converter | 1 | 0 | 0 | 0 |
 
 | Section | Calculator | Status | Templates | Figures |
@@ -872,21 +872,21 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 | Geometry | `geometry.sectionStiffness` | Not started |  |  |
 | Geometry | `geometry.solids` | Not started |  |  |
 | Geometry | `geometry.compositeSolids` | Not started |  |  |
-| Mechanical engineering | `mechanical.staticFailure` | Templates | `mechanical.staticFailure.brittle`, `mechanical.staticFailure.planeStress`, `mechanical.staticFailure.triaxial` | 2 of 3 |
-| Mechanical engineering | `mechanical.fatigue` | Templates | `mechanical.fatigue.enduranceLimit`, `mechanical.fatigue.fluctuating`, `mechanical.fatigue.life`, `mechanical.fatigue.notchFactor` | 0 of 4 |
-| Mechanical engineering | `mechanical.stressConcentration` | Templates | `mechanical.stressConcentration.plateHole`, `mechanical.stressConcentration.shaftGroove`, `mechanical.stressConcentration.shaftShoulder` | 2 of 3 |
+| Mechanical engineering | `mechanical.staticFailure` | Templates | `mechanical.staticFailure.brittle`, `mechanical.staticFailure.planeStress`, `mechanical.staticFailure.triaxial` | 3 of 3 |
+| Mechanical engineering | `mechanical.fatigue` | Templates | `mechanical.fatigue.enduranceLimit`, `mechanical.fatigue.fluctuating`, `mechanical.fatigue.life`, `mechanical.fatigue.notchFactor` | 3 of 4 |
+| Mechanical engineering | `mechanical.stressConcentration` | Templates | `mechanical.stressConcentration.plateHole`, `mechanical.stressConcentration.shaftGroove`, `mechanical.stressConcentration.shaftShoulder` | 3 of 3 |
 | Mechanical engineering | `mechanical.curvedBeams` | Templates | `mechanical.curvedBeams.rectangle`, `mechanical.curvedBeams.round`, `mechanical.curvedBeams.trapezoid` | 3 of 3 |
-| Mechanical engineering | `mechanical.residualStresses` | Templates | `mechanical.residualStresses.rectangularBeam`, `mechanical.residualStresses.shaftTorsion` | 1 of 2 |
-| Mechanical engineering | `mechanical.fractureMechanics` | Templates | `mechanical.fracture.leakBeforeBreak`, `mechanical.fracture.parisLife` | 0 of 2 |
-| Mechanical engineering | `mechanical.kIcSolver` | Templates | `mechanical.fracture.criticalCrack`, `mechanical.fracture.thickPlateSurfaceCrack` | 0 of 2 |
+| Mechanical engineering | `mechanical.residualStresses` | Templates | `mechanical.residualStresses.rectangularBeam`, `mechanical.residualStresses.shaftTorsion` | 2 of 2 |
+| Mechanical engineering | `mechanical.fractureMechanics` | Templates | `mechanical.fracture.leakBeforeBreak`, `mechanical.fracture.parisLife` | 2 of 2 |
+| Mechanical engineering | `mechanical.kIcSolver` | Templates | `mechanical.fracture.criticalCrack`, `mechanical.fracture.thickPlateSurfaceCrack` | 2 of 2 |
 | Mechanical engineering | `mechanical.reliability` | Templates | `mechanical.reliability.allowableStress`, `mechanical.reliability.designFactor`, `mechanical.reliability.interference` | 0 of 3 |
-| Mechanical engineering | `mechanical.strainGauges` | Templates | `mechanical.strainGauges.bridge`, `mechanical.strainGauges.quarterBridge`, `mechanical.strainGauges.shaftTorque` | 0 of 3 |
-| Mechanical engineering | `mechanical.strainRosettes` | Templates | `mechanical.strainRosettes.equiangular`, `mechanical.strainRosettes.rectangular` | 0 of 2 |
+| Mechanical engineering | `mechanical.strainGauges` | Templates | `mechanical.strainGauges.bridge`, `mechanical.strainGauges.quarterBridge`, `mechanical.strainGauges.shaftTorque` | 3 of 3 |
+| Mechanical engineering | `mechanical.strainRosettes` | Templates | `mechanical.strainRosettes.equiangular`, `mechanical.strainRosettes.rectangular` | 2 of 2 |
 | Mechanical engineering | `mechanical.threads` | Templates | `mechanical.threads.basicSize` | 1 of 1 |
 | Mechanical engineering | `mechanical.threadsAnySize` | Templates | `mechanical.threads.strength` | 1 of 1 |
 | Mechanical engineering | `mechanical.powerScrews` | Templates | `mechanical.powerScrews.stresses`, `mechanical.powerScrews.torque` | 2 of 2 |
 | Mechanical engineering | `mechanical.boltTorqueSimple` | Templates | `mechanical.boltTorque.simple` | 1 of 1 |
-| Mechanical engineering | `mechanical.boltedJoint` | Templates | `mechanical.boltedJoint.fatigue`, `mechanical.boltedJoint.nasaMargins`, `mechanical.boltedJoint.tension` | 2 of 3 |
+| Mechanical engineering | `mechanical.boltedJoint` | Templates | `mechanical.boltedJoint.fatigue`, `mechanical.boltedJoint.nasaMargins`, `mechanical.boltedJoint.tension` | 3 of 3 |
 | Mechanical engineering | `mechanical.vdi2230` | Templates | `mechanical.vdi2230.loadFactor`, `mechanical.vdi2230.preloadChecks` | 2 of 2 |
 | Mechanical engineering | `mechanical.boltGroups` | Templates | `mechanical.boltGroups.eccentricShear`, `mechanical.boltGroups.tension` | 2 of 2 |
 | Mechanical engineering | `mechanical.rivetedJoints` | Templates | `mechanical.rivetedJoints.shear` | 1 of 1 |
@@ -897,71 +897,71 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 | Mechanical engineering | `mechanical.compressionSprings` | Templates | `mechanical.compressionSprings.fatigue`, `mechanical.compressionSprings.static` | 2 of 2 |
 | Mechanical engineering | `mechanical.extensionSprings` | Templates | `mechanical.extensionSprings.fatigue`, `mechanical.extensionSprings.static` | 2 of 2 |
 | Mechanical engineering | `mechanical.torsionSprings` | Templates | `mechanical.torsionSprings.helical` | 1 of 1 |
-| Mechanical engineering | `mechanical.discSprings` | Templates | `mechanical.discSprings.single`, `mechanical.discSprings.stack` | 0 of 2 |
+| Mechanical engineering | `mechanical.discSprings` | Templates | `mechanical.discSprings.single`, `mechanical.discSprings.stack` | 2 of 2 |
 | Mechanical engineering | `mechanical.waveSprings` | Templates | `mechanical.waveSprings.smalley` | 1 of 1 |
 | Mechanical engineering | `mechanical.conicalSprings` | Templates | `mechanical.conicalSprings.uniformPitch` | 1 of 1 |
 | Mechanical engineering | `mechanical.flatSprings` | Templates | `mechanical.flatSprings.table19` | 1 of 1 |
 | Mechanical engineering | `mechanical.spiralSprings` | Templates | `mechanical.spiralSprings.uniformBending` | 1 of 1 |
 | Mechanical engineering | `mechanical.leafSprings` | Templates | `mechanical.leafSprings.multiLeaf` | 1 of 1 |
 | Mechanical engineering | `mechanical.torsionBars` | Templates | `mechanical.torsionBars.rectangle`, `mechanical.torsionBars.round` | 2 of 2 |
-| Mechanical engineering | `mechanical.pressureVessels` | Templates | `mechanical.pressureVessels.thickCylinder`, `mechanical.pressureVessels.thickSphere`, `mechanical.pressureVessels.thinCone`, `mechanical.pressureVessels.thinCylinder`, `mechanical.pressureVessels.thinSphere` | 0 of 5 |
-| Mechanical engineering | `mechanical.pressureHeads` | Templates | `mechanical.pressureHeads.ellipsoidal`, `mechanical.pressureHeads.hemispherical`, `mechanical.pressureHeads.torispherical` | 0 of 3 |
+| Mechanical engineering | `mechanical.pressureVessels` | Templates | `mechanical.pressureVessels.thickCylinder`, `mechanical.pressureVessels.thickSphere`, `mechanical.pressureVessels.thinCone`, `mechanical.pressureVessels.thinCylinder`, `mechanical.pressureVessels.thinSphere` | 5 of 5 |
+| Mechanical engineering | `mechanical.pressureHeads` | Templates | `mechanical.pressureHeads.ellipsoidal`, `mechanical.pressureHeads.hemispherical`, `mechanical.pressureHeads.torispherical` | 3 of 3 |
 | Mechanical engineering | `mechanical.rectangularPlates` | Templates | `mechanical.rectangularPlates.coefficients`, `mechanical.rectangularPlates.simplySupported` | 2 of 2 |
 | Mechanical engineering | `mechanical.stiffenedPlates` | Templates | `mechanical.stiffenedPlates.frame`, `mechanical.stiffenedPlates.pitch`, `mechanical.stiffenedPlates.stiffener` | 3 of 3 |
-| Mechanical engineering | `mechanical.rollingBearings` | Templates | `mechanical.rollingBearings.dutyCycle`, `mechanical.rollingBearings.life`, `mechanical.rollingBearings.lubrication`, `mechanical.rollingBearings.taperedPair` | 1 of 4 |
+| Mechanical engineering | `mechanical.rollingBearings` | Templates | `mechanical.rollingBearings.dutyCycle`, `mechanical.rollingBearings.life`, `mechanical.rollingBearings.lubrication`, `mechanical.rollingBearings.taperedPair` | 4 of 4 |
 | Mechanical engineering | `mechanical.hertzContact` | Templates | `mechanical.hertzContact.cylinders`, `mechanical.hertzContact.elliptical`, `mechanical.hertzContact.spheres`, `mechanical.hertzContact.surfaceFatigue` | 3 of 4 |
-| Mechanical engineering | `mechanical.wear` | Templates | `mechanical.wear.archard`, `mechanical.wear.pinOnDisk` | 0 of 2 |
-| Mechanical engineering | `mechanical.bearingFits` | Templates | `mechanical.bearingFits.seats` | 0 of 1 |
+| Mechanical engineering | `mechanical.wear` | Templates | `mechanical.wear.archard`, `mechanical.wear.pinOnDisk` | 2 of 2 |
+| Mechanical engineering | `mechanical.bearingFits` | Templates | `mechanical.bearingFits.seats` | 1 of 1 |
 | Mechanical engineering | `mechanical.journalBearings` | Templates | `mechanical.journalBearings.lengthRatio`, `mechanical.journalBearings.petroff`, `mechanical.journalBearings.pressureFed`, `mechanical.journalBearings.raimondiBoyd` | 3 of 4 |
 | Mechanical engineering | `mechanical.boundaryBearings` | Templates | `mechanical.boundaryBearings.temperature`, `mechanical.boundaryBearings.wear` | 2 of 2 |
 | Mechanical engineering | `mechanical.lubricantViscosity` | Templates | `mechanical.lubricantViscosity.roelands`, `mechanical.lubricantViscosity.saeGrade`, `mechanical.lubricantViscosity.saybolt`, `mechanical.lubricantViscosity.viscosityIndex`, `mechanical.lubricantViscosity.walther` | 0 of 5 |
-| Mechanical engineering | `mechanical.shaftDesign` | Templates | `mechanical.shaftDesign.diameter`, `mechanical.shaftDesign.factorOfSafety`, `mechanical.shaftDesign.stiffness` | 0 of 3 |
-| Mechanical engineering | `mechanical.shaftCriticalSpeed` | Templates | `mechanical.shaftCriticalSpeed.influence`, `mechanical.shaftCriticalSpeed.simplySupported` | 0 of 2 |
-| Mechanical engineering | `mechanical.keysSplines` | Templates | `mechanical.keysSplines.involuteSpline`, `mechanical.keysSplines.parallelKey`, `mechanical.keysSplines.pin`, `mechanical.keysSplines.straightSpline` | 1 of 4 |
+| Mechanical engineering | `mechanical.shaftDesign` | Templates | `mechanical.shaftDesign.diameter`, `mechanical.shaftDesign.factorOfSafety`, `mechanical.shaftDesign.stiffness` | 3 of 3 |
+| Mechanical engineering | `mechanical.shaftCriticalSpeed` | Templates | `mechanical.shaftCriticalSpeed.influence`, `mechanical.shaftCriticalSpeed.simplySupported` | 2 of 2 |
+| Mechanical engineering | `mechanical.keysSplines` | Templates | `mechanical.keysSplines.involuteSpline`, `mechanical.keysSplines.parallelKey`, `mechanical.keysSplines.pin`, `mechanical.keysSplines.straightSpline` | 4 of 4 |
 | Mechanical engineering | `mechanical.interferenceFits` | Templates | `mechanical.interferenceFits.pressFit` | 1 of 1 |
-| Mechanical engineering | `mechanical.couplings` | Templates | `mechanical.couplings.flangeBolts`, `mechanical.couplings.hookeJoint`, `mechanical.couplings.twoJoints` | 1 of 3 |
-| Mechanical engineering | `mechanical.fits` | Templates | `mechanical.fits.iso286Formulas`, `mechanical.fits.limits` | 0 of 2 |
+| Mechanical engineering | `mechanical.couplings` | Templates | `mechanical.couplings.flangeBolts`, `mechanical.couplings.hookeJoint`, `mechanical.couplings.twoJoints` | 3 of 3 |
+| Mechanical engineering | `mechanical.fits` | Templates | `mechanical.fits.iso286Formulas`, `mechanical.fits.limits` | 2 of 2 |
 | Mechanical engineering | `mechanical.iso2768` | Templates | `mechanical.iso2768.general` | 0 of 1 |
 | Mechanical engineering | `mechanical.gdtFrame` | Templates | `mechanical.gdtFrame.virtualSize` | 0 of 1 |
 | Mechanical engineering | `mechanical.gdtSymbols` | Reference page, not converted: owner's decision |  |  |
-| Mechanical engineering | `mechanical.gdtBonus` | Templates | `mechanical.gdtBonus.lmc`, `mechanical.gdtBonus.mmc`, `mechanical.gdtBonus.rfs` | 0 of 3 |
-| Mechanical engineering | `mechanical.gdtPosition` | Templates | `mechanical.gdtPosition.coordinates`, `mechanical.gdtPosition.cylindrical`, `mechanical.gdtPosition.spherical` | 0 of 3 |
-| Mechanical engineering | `mechanical.gdtFasteners` | Templates | `mechanical.gdtFasteners.coaxial`, `mechanical.gdtFasteners.fixed`, `mechanical.gdtFasteners.fixedTilt`, `mechanical.gdtFasteners.floating` | 3 of 4 |
+| Mechanical engineering | `mechanical.gdtBonus` | Templates | `mechanical.gdtBonus.lmc`, `mechanical.gdtBonus.mmc`, `mechanical.gdtBonus.rfs` | 3 of 3 |
+| Mechanical engineering | `mechanical.gdtPosition` | Templates | `mechanical.gdtPosition.coordinates`, `mechanical.gdtPosition.cylindrical`, `mechanical.gdtPosition.spherical` | 3 of 3 |
+| Mechanical engineering | `mechanical.gdtFasteners` | Templates | `mechanical.gdtFasteners.coaxial`, `mechanical.gdtFasteners.fixed`, `mechanical.gdtFasteners.fixedTilt`, `mechanical.gdtFasteners.floating` | 4 of 4 |
 | Mechanical engineering | `mechanical.toleranceStack` | Templates | `mechanical.toleranceStack.worstCaseRss` | 1 of 1 |
-| Mechanical engineering | `mechanical.diskClutches` | Templates | `mechanical.diskClutches.annularPad`, `mechanical.diskClutches.buttonPad`, `mechanical.diskClutches.plate` | 2 of 3 |
+| Mechanical engineering | `mechanical.diskClutches` | Templates | `mechanical.diskClutches.annularPad`, `mechanical.diskClutches.buttonPad`, `mechanical.diskClutches.plate` | 3 of 3 |
 | Mechanical engineering | `mechanical.coneClutches` | Templates | `mechanical.coneClutches.capacity` | 1 of 1 |
 | Mechanical engineering | `mechanical.drumBrakes` | Templates | `mechanical.drumBrakes.longShoe`, `mechanical.drumBrakes.pivotedShoe`, `mechanical.drumBrakes.shortShoe` | 3 of 3 |
 | Mechanical engineering | `mechanical.bandBrakes` | Templates | `mechanical.bandBrakes.fromForce`, `mechanical.bandBrakes.fromPressure` | 2 of 2 |
-| Mechanical engineering | `mechanical.brakeEnergy` | Templates | `mechanical.brakeEnergy.clutchEngagement`, `mechanical.brakeEnergy.movingStop`, `mechanical.brakeEnergy.repeatedStops`, `mechanical.brakeEnergy.rotatingStop` | 0 of 4 |
-| Mechanical engineering | `mechanical.flywheels` | Templates | `mechanical.flywheels.energyFluctuation`, `mechanical.flywheels.punchPress` | 1 of 2 |
+| Mechanical engineering | `mechanical.brakeEnergy` | Templates | `mechanical.brakeEnergy.clutchEngagement`, `mechanical.brakeEnergy.movingStop`, `mechanical.brakeEnergy.repeatedStops`, `mechanical.brakeEnergy.rotatingStop` | 4 of 4 |
+| Mechanical engineering | `mechanical.flywheels` | Templates | `mechanical.flywheels.energyFluctuation`, `mechanical.flywheels.punchPress` | 2 of 2 |
 | Mechanical engineering | `mechanical.flatBelts` | Templates | `mechanical.flatBelts.capacity`, `mechanical.flatBelts.design`, `mechanical.flatBelts.metal` | 3 of 3 |
 | Mechanical engineering | `mechanical.vBelts` | Templates | `mechanical.vBelts.drive` | 1 of 1 |
 | Mechanical engineering | `mechanical.timingBelts` | Templates | `mechanical.timingBelts.drive` | 1 of 1 |
 | Mechanical engineering | `mechanical.rollerChains` | Templates | `mechanical.rollerChains.drive` | 1 of 1 |
 | Mechanical engineering | `mechanical.wireRope` | Templates | `mechanical.wireRope.hoist` | 1 of 1 |
-| Mechanical engineering | `mechanical.gearGeometry` | Templates | `mechanical.gearGeometry.centreDistance`, `mechanical.gearGeometry.external` | 0 of 2 |
-| Mechanical engineering | `mechanical.gearRating` | Templates | `mechanical.gearRating.agma`, `mechanical.gearRating.juvinall` | 0 of 2 |
+| Mechanical engineering | `mechanical.gearGeometry` | Templates | `mechanical.gearGeometry.centreDistance`, `mechanical.gearGeometry.external` | 2 of 2 |
+| Mechanical engineering | `mechanical.gearRating` | Templates | `mechanical.gearRating.agma`, `mechanical.gearRating.juvinall` | 2 of 2 |
 | Mechanical engineering | `mechanical.bevelGears` | Templates | `mechanical.bevelGears.geometry`, `mechanical.bevelGears.rating` | 2 of 2 |
 | Mechanical engineering | `mechanical.wormGears` | Templates | `mechanical.wormGears.agma` | 1 of 1 |
-| Mechanical engineering | `mechanical.gearTrains` | Templates | `mechanical.gearTrains.differential`, `mechanical.gearTrains.ordinary`, `mechanical.gearTrains.planetary` | 0 of 3 |
-| Mechanical engineering | `mechanical.toothThickness` | Templates | `mechanical.toothThickness.chordal`, `mechanical.toothThickness.overPins`, `mechanical.toothThickness.span` | 0 of 3 |
-| Mechanical engineering | `fluids.depthPressure` | Templates | `fluids.depthPressure.depth`, `fluids.depthPressure.gate`, `fluids.depthPressure.pressure` | 2 of 3 |
-| Mechanical engineering | `fluids.buoyancy` | Templates | `fluids.buoyancy.floatingBox`, `fluids.buoyancy.immersed` | 0 of 2 |
-| Mechanical engineering | `fluids.drag` | Templates | `fluids.drag.body`, `fluids.drag.cylinder`, `fluids.drag.sphereTerminal` | 2 of 3 |
+| Mechanical engineering | `mechanical.gearTrains` | Templates | `mechanical.gearTrains.differential`, `mechanical.gearTrains.ordinary`, `mechanical.gearTrains.planetary` | 3 of 3 |
+| Mechanical engineering | `mechanical.toothThickness` | Templates | `mechanical.toothThickness.chordal`, `mechanical.toothThickness.overPins`, `mechanical.toothThickness.span` | 3 of 3 |
+| Mechanical engineering | `fluids.depthPressure` | Templates | `fluids.depthPressure.depth`, `fluids.depthPressure.gate`, `fluids.depthPressure.pressure` | 3 of 3 |
+| Mechanical engineering | `fluids.buoyancy` | Templates | `fluids.buoyancy.floatingBox`, `fluids.buoyancy.immersed` | 2 of 2 |
+| Mechanical engineering | `fluids.drag` | Templates | `fluids.drag.body`, `fluids.drag.cylinder`, `fluids.drag.sphereTerminal` | 3 of 3 |
 | Mechanical engineering | `fluids.pipeFlow` | Templates | `fluids.pipes.darcyColebrook` | 1 of 1 |
 | Mechanical engineering | `dynamics.singleDof` | Templates | `dynamics.singleDof.forced` | 1 of 1 |
 | Mechanical engineering | `dynamics.absorber` | Templates | `dynamics.absorber.optimum`, `dynamics.absorber.response` | 2 of 2 |
-| Mechanical engineering | `dynamics.naturalFrequencies` | Templates | `dynamics.naturalFrequencies.bar`, `dynamics.naturalFrequencies.beam`, `dynamics.naturalFrequencies.circularPlate`, `dynamics.naturalFrequencies.rectangularPlate`, `dynamics.naturalFrequencies.springMass` | 0 of 5 |
-| Mechanical engineering | `dynamics.torsional` | Templates | `dynamics.torsional.holzer` | 0 of 1 |
+| Mechanical engineering | `dynamics.naturalFrequencies` | Templates | `dynamics.naturalFrequencies.bar`, `dynamics.naturalFrequencies.beam`, `dynamics.naturalFrequencies.circularPlate`, `dynamics.naturalFrequencies.rectangularPlate`, `dynamics.naturalFrequencies.springMass` | 5 of 5 |
+| Mechanical engineering | `dynamics.torsional` | Templates | `dynamics.torsional.holzer` | 1 of 1 |
 | Mechanical engineering | `dynamics.criticalSpeeds` | Templates | `dynamics.criticalSpeeds.shaft` | 1 of 1 |
-| Mechanical engineering | `dynamics.balancing` | Templates | `dynamics.balancing.iso1940`, `dynamics.balancing.singlePlane`, `dynamics.balancing.twoPlane` | 0 of 3 |
+| Mechanical engineering | `dynamics.balancing` | Templates | `dynamics.balancing.iso1940`, `dynamics.balancing.singlePlane`, `dynamics.balancing.twoPlane` | 3 of 3 |
 | Mechanical engineering | `mechanics.capstan` | Templates | `mechanics.capstan.tension`, `mechanics.capstan.wrap` | 2 of 2 |
 | Mechanical engineering | `mechanics.impact` | Templates | `mechanics.impact.central` | 1 of 1 |
-| Mechanical engineering | `mechanical.impactLoading` | Templates | `mechanical.impactLoading.beam`, `mechanical.impactLoading.drop`, `mechanical.impactLoading.energyCapacity`, `mechanical.impactLoading.moving`, `mechanical.impactLoading.torsion` | 3 of 5 |
+| Mechanical engineering | `mechanical.impactLoading` | Templates | `mechanical.impactLoading.beam`, `mechanical.impactLoading.drop`, `mechanical.impactLoading.energyCapacity`, `mechanical.impactLoading.moving`, `mechanical.impactLoading.torsion` | 5 of 5 |
 | Mechanical engineering | `mechanics.gyroscope` | Templates | `mechanics.gyroscope.roll`, `mechanics.gyroscope.turning` | 2 of 2 |
-| Mechanical engineering | `mechanical.oRings` | Templates | `mechanical.oRings.faceGland`, `mechanical.oRings.radialGland` | 0 of 2 |
-| Mechanical engineering | `mechanical.quadRings` | Templates | `mechanical.quadRings.radialGland` | 0 of 1 |
-| Mechanical engineering | `mechanical.lipSeals` | Templates | `mechanical.lipSeals.speed` | 0 of 1 |
+| Mechanical engineering | `mechanical.oRings` | Templates | `mechanical.oRings.faceGland`, `mechanical.oRings.radialGland` | 2 of 2 |
+| Mechanical engineering | `mechanical.quadRings` | Templates | `mechanical.quadRings.radialGland` | 1 of 1 |
+| Mechanical engineering | `mechanical.lipSeals` | Templates | `mechanical.lipSeals.speed` | 1 of 1 |
 | Mechanical engineering | `mechanical.hexScrews` | Templates | `mechanical.tables.asme.hexBolt`, `mechanical.tables.asme.hexCapScrew`, `mechanical.tables.iso.hexBolt` | 3 of 3 |
 | Mechanical engineering | `mechanical.heavyHexScrews` | Templates | `mechanical.tables.asme.heavyHexBolt`, `mechanical.tables.asme.heavyHexScrew`, `mechanical.tables.asme.structuralBolt`, `mechanical.tables.iso.heavyHexBolt` | 4 of 4 |
 | Mechanical engineering | `mechanical.socketHeadScrews` | Templates | `mechanical.tables.asme.socketHeadCapScrew`, `mechanical.tables.iso.socketHeadCapScrew` | 2 of 2 |
@@ -981,35 +981,35 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 | Machining | `machining.gcodeInterpreter` | Not started |  |  |
 | Machining | `machining.gcodeDictionary` | Not started |  |  |
 | Structural engineering | `structural.loadCombinations` | Templates | `structural.loads.combinations` | 0 of 1 |
-| Structural engineering | `structural.snow` | Templates | `structural.snow.roof`, `structural.snow.stepDrift`, `structural.tables.asce7.importance`, `structural.tables.asce7.snowExposure`, `structural.tables.asce7.snowThermal` | 0 of 5 |
-| Structural engineering | `structural.seismic` | Templates | `structural.seismic.baseShear`, `structural.seismic.verticalDistribution`, `structural.tables.asce7.periodCu`, `structural.tables.asce7.periodParameters`, `structural.tables.asce7.seismicSystems`, `structural.tables.asce7.siteFa`, `structural.tables.asce7.siteFv` | 0 of 7 |
-| Structural engineering | `structural.beam` | Templates | `structural.beams.cantileverPointLoad`, `structural.beams.cantileverUniform`, `structural.beams.fixedPointLoad`, `structural.beams.fixedUniform`, `structural.beams.proppedPointLoad`, `structural.beams.proppedUniform`, `structural.beams.simplePointLoad`, `structural.beams.simpleTriangular`, `structural.beams.simpleUniformDiagrams`, `structural.beams.twoSpanUniform` | 0 of 10 |
-| Structural engineering | `structural.frames` | Templates | `structural.frames.portalFixed`, `structural.frames.portalPinned` | 0 of 2 |
+| Structural engineering | `structural.snow` | Templates | `structural.snow.roof`, `structural.snow.stepDrift`, `structural.tables.asce7.importance`, `structural.tables.asce7.snowExposure`, `structural.tables.asce7.snowThermal` | 2 of 5 |
+| Structural engineering | `structural.seismic` | Templates | `structural.seismic.baseShear`, `structural.seismic.verticalDistribution`, `structural.tables.asce7.periodCu`, `structural.tables.asce7.periodParameters`, `structural.tables.asce7.seismicSystems`, `structural.tables.asce7.siteFa`, `structural.tables.asce7.siteFv` | 2 of 7 |
+| Structural engineering | `structural.beam` | Templates | `structural.beams.cantileverPointLoad`, `structural.beams.cantileverUniform`, `structural.beams.fixedPointLoad`, `structural.beams.fixedUniform`, `structural.beams.proppedPointLoad`, `structural.beams.proppedUniform`, `structural.beams.simplePointLoad`, `structural.beams.simpleTriangular`, `structural.beams.simpleUniformDiagrams`, `structural.beams.twoSpanUniform` | 10 of 10 |
+| Structural engineering | `structural.frames` | Templates | `structural.frames.portalFixed`, `structural.frames.portalPinned` | 2 of 2 |
 | Structural engineering | `structural.catenary` | Templates | `structural.catenary.horizontalTension`, `structural.catenary.lengthGiven`, `structural.catenary.sagGiven` | 3 of 3 |
-| Structural engineering | `structural.sectionBuilder` | Templates | `structural.sections.builtUpRectangles`, `structural.sections.iBeamUnequalFlanges` | 0 of 2 |
-| Structural engineering | `structural.tensileFrequency` | Templates | `structural.tensile.modesAtTension`, `structural.tensile.tensionFromFrequency`, `structural.tensile.tensionFromFrequencyClamped` | 0 of 3 |
-| Structural engineering | `structural.tensileElongation` | Templates | `structural.tensile.elongation` | 0 of 1 |
+| Structural engineering | `structural.sectionBuilder` | Templates | `structural.sections.builtUpRectangles`, `structural.sections.iBeamUnequalFlanges` | 2 of 2 |
+| Structural engineering | `structural.tensileFrequency` | Templates | `structural.tensile.modesAtTension`, `structural.tensile.tensionFromFrequency`, `structural.tensile.tensionFromFrequencyClamped` | 3 of 3 |
+| Structural engineering | `structural.tensileElongation` | Templates | `structural.tensile.elongation` | 1 of 1 |
 | Structural engineering | `structural.bolts` | Templates | `structural.bolts.shearTension` | 1 of 1 |
 | Structural engineering | `structural.boltedPlate` | Templates | `structural.boltedPlate.tension` | 1 of 1 |
 | Structural engineering | `structural.filletWelds` | Templates | `structural.welds.filletStrength` | 1 of 1 |
 | Structural engineering | `structural.grooveWelds` | Templates | `structural.grooveWelds.cjp`, `structural.grooveWelds.flare`, `structural.grooveWelds.pjp` | 3 of 3 |
 | Structural engineering | `structural.basePlates` | Templates | `structural.basePlates.concentric` | 1 of 1 |
-| Structural engineering | `structural.plateBuckling` | Templates | `structural.plateBuckling.compressionSS`, `structural.plateBuckling.general`, `structural.plateBuckling.shear` | 0 of 3 |
-| Structural engineering | `structural.columnBuckling` | Templates | `mechanical.columns.eulerJohnson` | 0 of 1 |
-| Structural engineering | `structural.columnEccentric` | Templates | `structural.column.secant` | 0 of 1 |
-| Structural engineering | `structural.columnSlenderness` | Templates | `structural.column.alignmentK`, `structural.column.slenderness` | 0 of 2 |
-| Structural engineering | `structural.steelMember` | Templates | `structural.steel.flexureF2` | 0 of 1 |
-| Structural engineering | `structural.stainlessMember` | Templates | `structural.stainless.compressionE3`, `structural.stainless.compressionRectHSS`, `structural.stainless.flexureF2`, `structural.stainless.shearWeb` | 0 of 4 |
-| Structural engineering | `structural.aluminumMember` | Templates | `structural.aluminum.compressionIBeam`, `structural.aluminum.compressionRoundTube`, `structural.aluminum.flexureIBeam` | 0 of 3 |
-| Structural engineering | `structural.lateralBuckling` | Templates | `structural.ltb.cbF1`, `structural.ltb.elasticMcr`, `structural.ltb.rectBarF11` | 0 of 3 |
+| Structural engineering | `structural.plateBuckling` | Templates | `structural.plateBuckling.compressionSS`, `structural.plateBuckling.general`, `structural.plateBuckling.shear` | 3 of 3 |
+| Structural engineering | `structural.columnBuckling` | Templates | `mechanical.columns.eulerJohnson` | 1 of 1 |
+| Structural engineering | `structural.columnEccentric` | Templates | `structural.column.secant` | 1 of 1 |
+| Structural engineering | `structural.columnSlenderness` | Templates | `structural.column.alignmentK`, `structural.column.slenderness` | 2 of 2 |
+| Structural engineering | `structural.steelMember` | Templates | `structural.steel.flexureF2` | 1 of 1 |
+| Structural engineering | `structural.stainlessMember` | Templates | `structural.stainless.compressionE3`, `structural.stainless.compressionRectHSS`, `structural.stainless.flexureF2`, `structural.stainless.shearWeb` | 4 of 4 |
+| Structural engineering | `structural.aluminumMember` | Templates | `structural.aluminum.compressionIBeam`, `structural.aluminum.compressionRoundTube`, `structural.aluminum.flexureIBeam` | 3 of 3 |
+| Structural engineering | `structural.lateralBuckling` | Templates | `structural.ltb.cbF1`, `structural.ltb.elasticMcr`, `structural.ltb.rectBarF11` | 3 of 3 |
 | Structural engineering | `structural.aiscShapes` | Templates | `structural.tables.aisc.2l`, `structural.tables.aisc.c`, `structural.tables.aisc.hp`, `structural.tables.aisc.hss`, `structural.tables.aisc.hssRound`, `structural.tables.aisc.l`, `structural.tables.aisc.m`, `structural.tables.aisc.mc`, `structural.tables.aisc.mt`, `structural.tables.aisc.pipe`, `structural.tables.aisc.s`, `structural.tables.aisc.st`, `structural.tables.aisc.w`, `structural.tables.aisc.wt` | 14 of 14 |
 | Structural engineering | `structural.enShapes` | Templates | `structural.tables.en.hd`, `structural.tables.en.heA`, `structural.tables.en.heAA`, `structural.tables.en.heB`, `structural.tables.en.heM`, `structural.tables.en.heX`, `structural.tables.en.hl`, `structural.tables.en.hp`, `structural.tables.en.ipe`, `structural.tables.en.ipeA`, `structural.tables.en.ipeAA`, `structural.tables.en.ipeO`, `structural.tables.en.ipeV`, `structural.tables.en.ipn`, `structural.tables.en.l`, `structural.tables.en.lu`, `structural.tables.en.pfc`, `structural.tables.en.ub`, `structural.tables.en.uc`, `structural.tables.en.upe`, `structural.tables.en.upn` | 21 of 21 |
 | Structural engineering | `structural.coldFormedShapes` | Templates | `structural.tables.sfia.hatFurringChannels`, `structural.tables.sfia.nonStructuralStuds`, `structural.tables.sfia.structuralStuds`, `structural.tables.sfia.tracks`, `structural.tables.sfia.uChannels` | 5 of 5 |
 | Structural engineering | `structural.admShapes` | Templates | `structural.tables.adm.table11`, `structural.tables.adm.table12`, `structural.tables.adm.table13`, `structural.tables.adm.table14`, `structural.tables.adm.table15`, `structural.tables.adm.table16`, `structural.tables.adm.table17`, `structural.tables.adm.table18`, `structural.tables.adm.table20`, `structural.tables.adm.table21`, `structural.tables.adm.table22`, `structural.tables.adm.table23`, `structural.tables.adm.table24`, `structural.tables.adm.table4`, `structural.tables.adm.table5`, `structural.tables.adm.table6`, `structural.tables.adm.table7`, `structural.tables.adm.table8`, `structural.tables.adm.table9` | 19 of 19 |
-| Structural engineering | `structural.windVelocity` | Templates | `structural.wind.topographicFactor`, `structural.wind.velocityPressure` | 0 of 2 |
-| Structural engineering | `structural.windBuilding` | Templates | `structural.wind.gustRigid`, `structural.wind.mwfrsDirectional` | 0 of 2 |
-| Structural engineering | `structural.windComponents` | Templates | `structural.wind.componentsLowRise` | 0 of 1 |
-| Structural engineering | `structural.windOther` | Templates | `structural.wind.solidSign`, `structural.wind.structureForce`, `structural.wind.trussedTower` | 0 of 3 |
+| Structural engineering | `structural.windVelocity` | Templates | `structural.wind.topographicFactor`, `structural.wind.velocityPressure` | 2 of 2 |
+| Structural engineering | `structural.windBuilding` | Templates | `structural.wind.gustRigid`, `structural.wind.mwfrsDirectional` | 2 of 2 |
+| Structural engineering | `structural.windComponents` | Templates | `structural.wind.componentsLowRise` | 1 of 1 |
+| Structural engineering | `structural.windOther` | Templates | `structural.wind.solidSign`, `structural.wind.structureForce`, `structural.wind.trussedTower` | 3 of 3 |
 | Thermal engineering | `thermal.steamTables` | Not started |  |  |
 | Thermal engineering | `thermal.refrigerants` | Not started |  |  |
 | Thermal engineering | `thermal.idealGases` | Not started |  |  |
@@ -1101,7 +1101,7 @@ A calculator has "Templates" once at least one built-in template names it in `fr
 | Mathematics | `math.waveEquation` | Not started |  |  |
 | Mathematics | `math.laplaceEquation` | Not started |  |  |
 | Mathematics | `math.fourierSeries` | Not started |  |  |
-| Physics | `physics.kinematics` | Templates | `physics.kinematics.fromDistance`, `physics.kinematics.fromTime` | 0 of 2 |
+| Physics | `physics.kinematics` | Templates | `physics.kinematics.fromDistance`, `physics.kinematics.fromTime` | 2 of 2 |
 | Physics | `physics.projectile` | Not started |  |  |
 | Physics | `physics.circular` | Not started |  |  |
 | Physics | `physics.gravitation` | Not started |  |  |

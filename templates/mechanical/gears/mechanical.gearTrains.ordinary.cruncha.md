@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gearTrains.ordinary"
 version = "1.0.0"
 title = "Ordinary gear train: train value, speed and torque"
@@ -48,6 +48,30 @@ source = "By hand: e = −(20 × 18 × 15)/(50 × 45 × 60) = −0.04, so 1750 r
 inputs = { N_dr = "[20, 18, 15]", N_dn = "[50, 45, 60]", i_m = "[0, 0, 0]", n_F = "1750 rpm", T_F = "12 N·m", "η" = "0.97" }
 expect = { k = "3", e = "-0.04", r_s = "25", n_L = "-70 rpm", "η_t" = "0.912673", T_L = "273.80190 N·m" }
 tolerance = "1e-7"
+
+# Drawn by scripts/draw-figures.py (gear train; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[4, 28], [44, 32]] },
+  { line = [[1, 30], [47, 30]], dashed = true },
+  { box = [[22, 58], [76, 62]] },
+  { line = [[19, 60], [79, 60]], dashed = true },
+  { box = [[52, 28], [116, 32]] },
+  { line = [[49, 30], [119, 30]], dashed = true },
+  { box = [[32, 20], [38, 40]], accent = true },
+  { box = [[32, 40], [38, 80]], accent = false },
+  { box = [[62, 50], [68, 70]], accent = true },
+  { box = [[62, 10], [68, 50]], accent = false },
+  { line = [[32, 24], [20, 12]] },
+  { note = [16, 12], label = "N_dr" },
+  { line = [[32, 74], [18, 88]] },
+  { note = [14, 88], label = "N_dn" },
+  { arc = [4, 30], radius = 9, from = 110, to = 250, head = true, label = "n_F" },
+  { arc = [116, 30], radius = 9, from = 70, to = -70, head = true, label = "n_L" },
+  { note = [8, 46], label = "T_F" },
+  { note = [112, 46], label = "T_L" },
+]
 +++
 
 ## Ordinary gear train

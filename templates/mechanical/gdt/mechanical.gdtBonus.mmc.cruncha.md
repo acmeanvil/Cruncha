@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gdtBonus.mmc"
 version = "1.0.0"
 title = "Bonus tolerance and virtual condition at MMC (ASME Y14.5)"
@@ -73,6 +73,23 @@ inputs = { hole = "1", LL = "30.1 mm", UL = "30.5 mm", t = "0.1 mm", t_MAX = "0 
 expect = { b = "0.5 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (feature boundaries; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { disc = [50, 50], radius = 32, fill = false, dashed = true },
+  { disc = [50, 50], radius = 26, fill = false },
+  { disc = [50, 50], radius = 20, fill = false, dashed = true },
+  { disc = [50, 50], radius = 3, accent = true },
+  { line = [[35.86, 35.86], [14, 12]] },
+  { note = [10, 12], label = "IB" },
+  { line = [[77.71, 34], [96, 22]] },
+  { note = [100, 22], label = "OB" },
+  { line = [[52, 52], [96, 62]] },
+  { note = [100, 62], label = "t" },
+  { dimension = [[24, 50], [76, 50]], label = "AS", offset = -38 },
+]
 +++
 
 ## Bonus tolerance and virtual condition at MMC

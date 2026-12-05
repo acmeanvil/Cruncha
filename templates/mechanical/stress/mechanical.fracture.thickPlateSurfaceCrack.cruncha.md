@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fracture.thickPlateSurfaceCrack"
 version = "1.0.1"
 title = "Fracture: surface crack in a thick plate (largest flaw, allowable stress)"
@@ -39,6 +39,20 @@ inputs = { a = "0.25 in", t = "1 in", "σ" = "87.6 ksi", K_Ic = "65 ksi·√in",
 expect = { K_I = "72.823 ksi·√in", "σ_c" = "78.772 ksi" }
 tolerance = "0.01%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (surface crack; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { box = [[22, 36], [112, 66]] },
+  { poly = [[66, 36], [68, 36], [67, 45]], accent = true },
+  { dimension = [[75, 36], [75, 45]], label = "a", offset = -0.01 },
+  { dimension = [[36, 66], [36, 36]], label = "t", offset = -0.01 },
+  { arrow = [[112, 51], [126, 51]], label = "σ" },
+  { arrow = [[22, 51], [8, 51]] },
+  { poly = [[41, 82], [93, 82], [85, 82], [84.39, 84.33], [82.59, 86.5], [79.73, 88.36], [76, 89.79], [71.66, 90.69], [67, 91], [62.34, 90.69], [58, 89.79], [54.27, 88.36], [51.41, 86.5], [49.61, 84.33], [49, 82]], fill = false, accent = true, open = true },
+  { note = [67, 96], text = "crack face" },
+]
 +++
 
 ## Fracture: surface crack in a thick plate

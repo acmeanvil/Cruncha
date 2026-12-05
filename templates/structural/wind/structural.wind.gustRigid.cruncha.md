@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.gustRigid"
 version = "1.1.0"
 title = "Gust-effect factor G of a rigid structure, ASCE 7-10"
@@ -59,6 +59,19 @@ source = "By hand: 0.6 × 20 = 12 ft < 30 ft, so z̄ = 30 ft; Iz̄ = 0.3 (33/30)
 inputs = { h = "20 ft", B = "80 ft", c = "0.30", "ℓ" = "320 ft", "ε̄" = "0.333333333333333", z_min = "30 ft" }
 expect = { "z̄" = "30 ft", I_z = "0.30480" }
 tolerance = "1e-4"
+
+# Drawn by scripts/draw-figures.py (building face; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[40, 24], [100, 84]], fill = false },
+  { ground = [[26, 84], [114, 84]] },
+  { dimension = [[40, 24], [100, 24]], label = "B", offset = 7 },
+  { dimension = [[100, 84], [100, 24]], label = "h", offset = -10 },
+  { line = [[40, 48], [24, 48]], dashed = true },
+  { dimension = [[26, 84], [26, 48]], label = "z̄" },
+  { note = [70, 96], text = "face normal to the wind" },
+]
 +++
 
 ## Gust-effect factor G of a rigid structure (ASCE 7-10)

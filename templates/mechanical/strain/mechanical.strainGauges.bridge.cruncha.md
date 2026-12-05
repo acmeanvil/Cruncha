@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.strainGauges.bridge"
 version = "1.0.0"
 title = "Strain gauge bridge: strain from the output, TN-507 arrangements"
@@ -87,6 +87,36 @@ inputs = { k = "8", F = "2.0", "ν" = "0.3", V_ex = "5 V", V_o = "12.5 mV" }
 expect = { "ε_i" = "5000 µm/m" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (strain gauge bridge; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { line = [[60, 16], [24, 50]] },
+  { poly = [[48.81, 30.01], [38.63, 39.62], [35.19, 35.99], [45.37, 26.38]], accent = true },
+  { note = [33, 28], text = "a" },
+  { line = [[24, 50], [60, 84]] },
+  { poly = [[38.63, 60.38], [48.81, 69.99], [45.37, 73.62], [35.19, 64.01]], accent = false },
+  { note = [33, 72], text = "b" },
+  { line = [[60, 16], [96, 50]] },
+  { poly = [[74.63, 26.38], [84.81, 35.99], [81.37, 39.62], [71.19, 30.01]], accent = false },
+  { note = [87, 28], text = "d" },
+  { line = [[96, 50], [60, 84]] },
+  { poly = [[84.81, 64.01], [74.63, 73.62], [71.19, 69.99], [81.37, 60.38]], accent = false },
+  { note = [87, 72], text = "c" },
+  { disc = [60, 16], radius = 1.3, accent = true },
+  { disc = [60, 84], radius = 1.3, accent = true },
+  { disc = [24, 50], radius = 1.3, accent = true },
+  { disc = [96, 50], radius = 1.3, accent = true },
+  { line = [[60, 16], [122, 16]] },
+  { line = [[122, 16], [122, 46]] },
+  { line = [[122, 54], [122, 84]] },
+  { line = [[122, 84], [60, 84]] },
+  { line = [[114, 46], [130, 46]] },
+  { line = [[117, 54], [127, 54]] },
+  { note = [128, 34], label = "V_ex" },
+  { line = [[24, 50], [96, 50]], dashed = true, label = "V_o" },
+]
 +++
 
 ## Strain gauge bridge: strain from the output

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fracture.parisLife"
 version = "1.0.1"
 title = "Fatigue crack growth: Paris-law life"
@@ -65,6 +65,24 @@ inputs = { Y = "1.07", "σ_max" = "115.2 ksi", "σ_min" = "0 ksi", c_1 = "0.004 
 expect = { N_cr = "64692" }
 tolerance = "0.01%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (crack in a plate; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[22, 22], [92, 78]] },
+  { line = [[37, 50], [77, 50]], dashed = true, accent = true },
+  { line = [[47, 50], [67, 50]], accent = true },
+  { dimension = [[57, 50], [67, 50]], label = "c_1", offset = 6 },
+  { dimension = [[57, 50], [77, 50]], label = "c_2", offset = -8 },
+  { arrow = [[35, 22], [35, 9]] },
+  { arrow = [[35, 78], [35, 91]] },
+  { arrow = [[57, 22], [57, 9]] },
+  { arrow = [[57, 78], [57, 91]] },
+  { arrow = [[79, 22], [79, 9]] },
+  { arrow = [[79, 78], [79, 91]] },
+  { note = [87, 14], label = "σ_max" },
+]
 +++
 
 ## Fatigue crack growth: Paris-law life

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.drag.sphereTerminal"
 version = "1.0.0"
 title = "Terminal velocity of a sphere"
@@ -29,6 +29,21 @@ source = "Lacewing Lab fluids_test (Stokes' law for a tiny sphere). By hand: v =
 inputs = { d = "0.01 mm", "ρ_b" = "2650 kg/m^3", "ρ" = "1000 kg/m^3", "μ" = "1 mPa·s" }
 expect = { v_St = "8.9894292e-5 m/s", Re_St = "8.9894292e-4" }
 tolerance = "1e-7"
+
+# Drawn by scripts/draw-figures.py (falling sphere; ADR-0049); edit freely.
+[figure]
+width = 110
+shapes = [
+  { box = [[10, 8], [90, 96]], accent = true },
+  { disc = [50, 42], radius = 14 },
+  { dimension = [[36, 28], [64, 28]], label = "d", offset = 4 },
+  { arrow = [[50, 58], [50, 80]], label = "v_t" },
+  { arrow = [[74, 52], [74, 34]], text = "drag" },
+  { line = [[58, 50], [70, 64]] },
+  { note = [74, 64], label = "ρ_b" },
+  { note = [20, 88], label = "ρ" },
+  { note = [32, 88], label = "μ" },
+]
 +++
 
 ## Terminal velocity of a sphere

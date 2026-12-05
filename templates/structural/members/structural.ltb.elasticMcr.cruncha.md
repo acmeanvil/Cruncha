@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.ltb.elasticMcr"
 version = "1.0.0"
 title = "Elastic lateral-torsional buckling moment, general theory"
@@ -57,6 +57,27 @@ inputs = { E = "200 GPa", G = "77.2 GPa", I_y = "133333.3333333 mm^4", J = "4997
 expect = { M_cr = "25191.39 N·m" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (unbraced segment; ADR-0049); edit freely.
+[figure]
+width = 190
+shapes = [
+  { box = [[25, 40], [125, 60]] },
+  { line = [[25, 44], [125, 44]] },
+  { line = [[25, 56], [125, 56]] },
+  { poly = [[25, 60], [20, 67], [30, 67]] },
+  { ground = [[17, 67], [33, 67]] },
+  { poly = [[125, 60], [120, 67], [130, 67]] },
+  { ground = [[117, 67], [133, 67]] },
+  { dimension = [[25, 84], [125, 84]], label = "L_b" },
+  { arc = [25, 50], radius = 12, from = 240, to = 120, head = true, label = "M_cr" },
+  { arc = [125, 50], radius = 12, from = -60, to = 60, head = true },
+  { poly = [[152, 28], [178, 28], [178, 32], [166.5, 32], [166.5, 68], [178, 68], [178, 72], [152, 72], [152, 68], [163.5, 68], [163.5, 32], [152, 32]] },
+  { line = [[148, 50], [167, 50]], dashed = true },
+  { arrow = [[165, 4], [165, 27.5]] },
+  { marker = [165, 50], text = "shear centre" },
+  { dimension = [[146, 50], [146, 28]], label = "g_0" },
+]
 +++
 
 ## Elastic lateral-torsional buckling moment

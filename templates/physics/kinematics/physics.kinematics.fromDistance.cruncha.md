@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "physics.kinematics.fromDistance"
 version = "1.0.0"
 title = "Constant acceleration: acceleration and time over a distance"
@@ -37,6 +37,23 @@ source = "u + v has the opposite sign to s, so the time comes out negative and t
 inputs = { u = "5 m/s", v = "-10 m/s", s = "100 m" }
 expect = { t = "-40 s" }
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (straight-line motion; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { ground = [[6, 70], [134, 70]] },
+  { box = [[14, 56], [30, 70]], fill = false, dashed = true },
+  { box = [[104, 56], [120, 70]] },
+  { arrow = [[22, 48], [36, 48]], label = "u" },
+  { arrow = [[112, 48], [132, 48]], label = "v" },
+  { arrow = [[58, 36], [76, 36]], label = "a" },
+  { dimension = [[22, 86], [112, 86]], label = "s" },
+  { line = [[22, 72], [22, 90]], dashed = true },
+  { line = [[112, 72], [112, 90]], dashed = true },
+  { note = [22, 98], text = "start" },
+  { note = [112, 98], text = "end" },
+]
 +++
 
 ## Constant acceleration: from the distance

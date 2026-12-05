@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "fluids.buoyancy.floatingBox"
 version = "1.0.0"
 title = "Floating box: draft and initial stability"
@@ -48,6 +48,35 @@ inputs = { "ρ_f" = "1000 kg/m^3", L = "20 m", B = "6 m", D = "2 m", m = "60000 
 expect = { GM = "-0.75 m" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (floating box; ADR-0049); edit freely.
+[figure]
+width = 165
+shapes = [
+  { box = [[4, 48], [112, 96]], accent = true },
+  { line = [[4, 48], [112, 48]] },
+  { box = [[34, 24], [94, 76]] },
+  { disc = [64, 53], radius = 1.3, accent = true },
+  { note = [58, 53], text = "G" },
+  { disc = [64, 63], radius = 1.3, accent = true },
+  { note = [58, 63], text = "CB" },
+  { disc = [64, 32], radius = 1.3, accent = true },
+  { note = [58, 32], text = "M" },
+  { dimension = [[34, 24], [94, 24]], label = "B", offset = 6 },
+  { dimension = [[34, 76], [34, 24]], label = "D", offset = 8 },
+  { dimension = [[94, 76], [94, 48]], label = "T", offset = -6 },
+  { dimension = [[94, 48], [94, 24]], label = "f", offset = -6 },
+  { line = [[108, 76], [158, 76]], dashed = true },
+  { line = [[108, 63], [158, 63]], dashed = true },
+  { line = [[108, 53], [158, 53]], dashed = true },
+  { line = [[108, 32], [158, 32]], dashed = true },
+  { dimension = [[118, 76], [118, 63]], label = "KB" },
+  { dimension = [[128, 76], [128, 53]], label = "KG" },
+  { dimension = [[140, 63], [140, 32]], label = "BM" },
+  { dimension = [[152, 53], [152, 32]], label = "GM" },
+  { note = [58, 88], text = "length L into the page" },
+  { note = [14, 88], label = "ρ_f" },
+]
 +++
 
 ## Floating box: draft and initial stability

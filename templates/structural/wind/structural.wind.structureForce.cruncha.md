@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.structureForce"
 version = "1.1.0"
 title = "Wind on chimneys, tanks, open signs and lattice frames, ASCE 7-10"
@@ -43,6 +43,25 @@ source = "By hand: as the open sign at 60 mph: qz = 24.763 × (60/115)² = 6.740
 inputs = { q_z = "6.740787 psf", h = "20 ft", z_b = "12 ft", D = "0.1 ft", C_f = "1.8", A_f = "32 ft^2" }
 expect = { F_struct = "330.03 lbf", "F_(struct,d)" = "512 lbf" }
 tolerance = "1e-4"
+
+# Drawn by scripts/draw-figures.py (chimney or tank; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { ground = [[20, 92], [125, 92]] },
+  { box = [[64, 18], [86, 72]] },
+  { line = [[67, 72], [62, 92]] },
+  { line = [[83, 72], [88, 92]] },
+  { dimension = [[64, 18], [86, 18]], label = "D", offset = 6 },
+  { arrow = [[114, 45], [87, 45]] },
+  { note = [126, 45], label = "F_struct" },
+  { line = [[64, 45], [36, 45]], dashed = true },
+  { line = [[64, 72], [48, 72]], dashed = true },
+  { line = [[64, 18], [24, 18]], dashed = true },
+  { dimension = [[50, 92], [50, 72]], label = "z_b" },
+  { dimension = [[38, 92], [38, 45]], label = "z_c" },
+  { dimension = [[26, 92], [26, 18]], label = "h" },
+]
 +++
 
 ## Wind on chimneys, tanks, open signs and lattice frames (ASCE 7-10)

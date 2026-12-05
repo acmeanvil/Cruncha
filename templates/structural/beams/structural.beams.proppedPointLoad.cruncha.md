@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.proppedPointLoad"
 version = "1.1.0"
 title = "Propped cantilever, point load: reactions, moments, slope, deflection and diagrams"
@@ -42,6 +42,29 @@ expect = { R_A = "6.2222222 kips", R_B = "5.7777778 kips", M_B = "-42.666667 kip
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (propped); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { poly = [[20, 52], [15, 59], [25, 59]] },
+  { ground = [[12, 59], [28, 59]] },
+  { ground = [[140, 38], [140, 62]], side = "right" },
+  { arrow = [[62, 24], [62, 47.5]] },
+  { note = [67, 26], label = "P" },
+  { dimension = [[20, 16], [62, 16]], label = "a" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[20, 86], [20, 64]] },
+  { note = [27, 82], label = "R_A" },
+  { arrow = [[140, 86], [140, 52.5]] },
+  { note = [133, 82], label = "R_B" },
+  { arc = [140, 50], radius = 12, from = 260, to = 195, head = true, label = "M_B" },
+  { poly = [[20, 50], [25, 54.13], [30, 57.56], [35, 60.34], [40, 62.5], [45, 64.1], [50, 65.19], [55, 65.8], [60, 66], [65, 65.82], [70, 65.31], [75, 64.52], [80, 63.5], [85, 62.29], [90, 60.94], [95, 59.49], [100, 58], [105, 56.51], [110, 55.06], [115, 53.71], [120, 52.5], [125, 51.48], [130, 50.69], [135, 50.18], [140, 50]], open = true, dashed = true },
+  { marker = [60.2, 66], label = "y_max" },
+  { line = [[60.2, 68], [60.2, 95]], dashed = true },
+  { dimension = [[20, 93], [60.2, 93]], label = "x_m" },
+]
 +++
 
 ## Propped cantilever, point load

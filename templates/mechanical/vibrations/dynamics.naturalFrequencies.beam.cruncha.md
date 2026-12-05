@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.naturalFrequencies.beam"
 version = "1.0.0"
 title = "Natural frequencies of a uniform beam in bending"
@@ -36,6 +36,25 @@ inputs = { E = "200 GPa", "ρ" = "7850 kg/m³", A = "314.15927 mm²", I = "7853.
 expect = { "μ_1" = "2.4661502 kg/m", "ω_1" = "88.836786 rad/s", f_1 = "14.138814 Hz", s = "0.01309384", "ω" = "[88.8367859; 555.229912; 1557.16752; 3053.76451; 5047.54465] rad/s", f = "[14.1388136; 88.367585; 247.830909; 486.021717; 803.341682] Hz" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (beam in bending; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 46], [120, 52]] },
+  { poly = [[20, 49], [24, 46.24], [28, 43.53], [32, 40.9], [36, 38.4], [40, 36.07], [44, 33.94], [48, 32.05], [52, 30.42], [56, 29.09], [60, 28.08], [64, 27.39], [68, 27.04], [72, 27.04], [76, 27.39], [80, 28.08], [84, 29.09], [88, 30.42], [92, 32.05], [96, 33.94], [100, 36.07], [104, 38.4], [108, 40.9], [112, 43.53], [116, 46.24], [120, 49]], open = true, dashed = true },
+  { poly = [[20, 52], [15, 60], [25, 60]] },
+  { ground = [[13, 60], [27, 60]] },
+  { poly = [[120, 52], [115, 60], [125, 60]] },
+  { ground = [[113, 60], [127, 60]] },
+  { dimension = [[20, 70], [120, 70]], label = "l" },
+  { box = [[138, 38], [148, 60]] },
+  { line = [[132, 49], [154, 49]], dashed = true },
+  { line = [[148, 42], [152, 30]] },
+  { note = [156, 30], label = "A" },
+  { note = [158, 49], label = "I" },
+  { note = [143, 70], text = "section" },
+]
 +++
 
 ## Natural frequencies of a uniform beam in bending

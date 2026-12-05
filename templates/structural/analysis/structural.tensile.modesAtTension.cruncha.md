@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.tensile.modesAtTension"
 version = "1.0.0"
 title = "Natural frequencies of a tensioned rod, bar or cable, pinned ends"
@@ -37,6 +37,22 @@ inputs = { "ρ" = "3000 kg/m^3", A = "1000 mm^2", E = "200 GPa", I = "2500 mm^4"
 expect = { "μ" = "3 kg/m", f = "[5.06972334; 20.2788934; 45.6275101; 81.1155735; 126.743084; 182.51004] Hz", f_1 = "5.0697233 Hz", f_2 = "20.278893 Hz", f_3 = "45.62751 Hz", s_b = "1" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (tensioned member; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { poly = [[25, 50], [20, 57], [30, 57]] },
+  { ground = [[17, 57], [33, 57]] },
+  { poly = [[125, 50], [120, 57], [130, 57]] },
+  { ground = [[117, 57], [133, 57]] },
+  { line = [[25, 50], [125, 50]] },
+  { poly = [[25, 50], [28.33, 48.54], [31.67, 47.09], [35, 45.67], [38.33, 44.31], [41.67, 43], [45, 41.77], [48.33, 40.63], [51.67, 39.6], [55, 38.67], [58.33, 37.88], [61.67, 37.21], [65, 36.69], [68.33, 36.31], [71.67, 36.08], [75, 36], [78.33, 36.08], [81.67, 36.31], [85, 36.69], [88.33, 37.21], [91.67, 37.88], [95, 38.67], [98.33, 39.6], [101.67, 40.63], [105, 41.77], [108.33, 43], [111.67, 44.31], [115, 45.67], [118.33, 47.09], [121.67, 48.54], [125, 50]], open = true, dashed = true },
+  { note = [75, 30], text = "first mode" },
+  { arrow = [[23, 42], [7, 42]] },
+  { arrow = [[127, 42], [145, 42]], label = "T" },
+  { dimension = [[25, 74], [125, 74]], label = "L" },
+]
 +++
 
 ## Natural frequencies at a tension (pinned ends)

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.componentsLowRise"
 version = "1.1.0"
 title = "Wind on components and cladding, h ≤ 60 ft, ASCE 7-10"
@@ -73,6 +73,25 @@ inputs = { h = "70 ft" }
 expect = { a = "6 ft" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (low-rise building; ADR-0049); edit freely.
+[figure]
+width = 200
+shapes = [
+  { box = [[20, 22], [120, 78]] },
+  { box = [[30, 32], [110, 68]], dashed = true, fill = false },
+  { box = [[20, 22], [30, 32]], accent = true },
+  { box = [[110, 22], [120, 32]], accent = true },
+  { box = [[20, 68], [30, 78]], accent = true },
+  { box = [[110, 68], [120, 78]], accent = true },
+  { dimension = [[20, 22], [30, 22]], label = "a", offset = 6 },
+  { dimension = [[120, 22], [120, 78]], label = "b_min", offset = 8 },
+  { note = [70, 92], text = "plan" },
+  { box = [[150, 40], [185, 78]], fill = false },
+  { ground = [[136, 78], [199, 78]] },
+  { dimension = [[185, 78], [185, 40]], label = "h", offset = -9 },
+  { note = [167, 92], text = "elevation" },
+]
 +++
 
 ## Wind on components and cladding, h ≤ 60 ft (ASCE 7-10)

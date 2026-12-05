@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.oRings.radialGland"
 version = "1.0.0"
 title = "O-ring in a radial gland (piston or rod), Parker"
@@ -44,6 +44,27 @@ inputs = { side = "2", motion = "1", ID = "0.984 in", t_ID = "0.010 in", W = "0.
 expect = { E_max = "0.006 in" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (O-ring radial gland; ADR-0049); edit freely.
+[figure]
+width = 175
+shapes = [
+  { poly = [[30, 8], [122, 8], [122, 24], [30, 24]] },
+  { poly = [[30, 28], [56, 28], [56, 50], [94, 50], [94, 28], [122, 28], [122, 95], [30, 95]] },
+  { line = [[8, 95], [168, 95]], dashed = true },
+  { disc = [69, 37], radius = 13, accent = true },
+  { dimension = [[30, 95], [30, 28]], label = "D_m", offset = 6 },
+  { dimension = [[30, 95], [30, 24]], label = "D_o", offset = 17 },
+  { dimension = [[94, 95], [94, 50]], label = "D_i", offset = -36 },
+  { dimension = [[56, 28], [94, 28]], label = "G", offset = 25 },
+  { dimension = [[91, 50], [91, 24]], label = "L" },
+  { line = [[110, 26], [130, 26]] },
+  { note = [134, 26], label = "E" },
+  { disc = [153, 58], radius = 12, accent = true },
+  { dimension = [[141, 58], [165, 58]], label = "W", offset = 16 },
+  { dimension = [[153, 95], [153, 70]], label = "ID" },
+  { note = [153, 30], text = "as made" },
+]
 +++
 
 ## O-ring in a radial gland

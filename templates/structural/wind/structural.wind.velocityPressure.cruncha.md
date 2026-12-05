@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.velocityPressure"
 version = "1.1.0"
 title = "Wind velocity pressure qz and qh, ASCE 7-10"
@@ -64,6 +64,28 @@ source = "Wind Design Manual Based on the 2018 IBC and ASCE/SEI 7-16, Design Exa
 inputs = { V = "250 mph", z = "12 ft", h = "12 ft", "α" = "9.5", z_g = "900 ft", K_d = "1.0" }
 expect = { K_h = "0.85", q_h = "136.0 psf" }
 tolerance = "0.2%"
+
+# Drawn by scripts/draw-figures.py (wind profile; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[70, 35], [110, 90]], fill = false },
+  { ground = [[56, 90], [124, 90]] },
+  { arrow = [[14, 79.75], [37.78, 79.75]] },
+  { arrow = [[14, 69.5], [42.28, 69.5]] },
+  { arrow = [[14, 59.25], [45.3, 59.25]] },
+  { arrow = [[14, 49], [47.64, 49]] },
+  { arrow = [[14, 38.75], [49.57, 38.75]] },
+  { arrow = [[14, 28.5], [51.22, 28.5]] },
+  { arrow = [[14, 18.25], [52.69, 18.25]] },
+  { arrow = [[14, 8], [54, 8]] },
+  { poly = [[14, 90], [37.78, 79.75], [42.28, 69.5], [45.3, 59.25], [47.64, 49], [49.57, 38.75], [51.22, 28.5], [52.69, 18.25], [54, 8]], open = true },
+  { line = [[14, 8], [14, 90]] },
+  { note = [60, 30], label = "V" },
+  { dimension = [[110, 90], [110, 35]], label = "h", offset = -24 },
+  { line = [[70, 62], [122, 62]], dashed = true },
+  { dimension = [[120, 90], [120, 62]], label = "z" },
+]
 +++
 
 ## Wind velocity pressure (ASCE 7-10)

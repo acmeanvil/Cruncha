@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.strainRosettes.equiangular"
 version = "1.0.0"
 title = "Equiangular (delta) strain rosette (0°, 120°, 240°)"
@@ -36,6 +36,32 @@ source = "By hand: centre (−750 + 400 + 1850)/3 = 500 µε; radius √((−150
 inputs = { "ε_a" = "-750 µm/m", "ε_b" = "400 µm/m", "ε_c" = "1850 µm/m", E = "71 GPa", "ν" = "0.35" }
 expect = { "ε_x" = "-750 µm/m", "ε_y" = "1750 µm/m", "γ_xy" = "1674.315781 µm/m", "ε_1" = "2004.43788 µm/m", "ε_2" = "-1004.43788 µm/m", "γ_max" = "3008.875759 µm/m", "θ_1" = "73.09436948 °", "σ_1" = "133.7376731 MPa", "σ_2" = "-24.50690386 MPa", "τ_max" = "79.12228848 MPa", "σ′" = "147.5257599 MPa", "ε_3" = "-538.4615385 µm/m", "σ_x" = "-11.12535613 MPa", "σ_y" = "120.3561254 MPa", "τ_xy" = "44.02830386 MPa" }
 tolerance = "1e-8"
+
+# Drawn by scripts/draw-figures.py (strain rosette; ADR-0049); edit freely.
+[figure]
+width = 120
+shapes = [
+  { line = [[52, 50], [104, 50]], dashed = true },
+  { poly = [[70, 47], [86, 47], [86, 53], [70, 53]], accent = true },
+  { line = [[85, 51.2], [71, 51.2]] },
+  { line = [[85, 50], [71, 50]] },
+  { line = [[85, 48.8], [71, 48.8]] },
+  { note = [92, 50], label = "ε_a" },
+  { poly = [[40.4, 35.91], [32.4, 22.06], [37.6, 19.06], [45.6, 32.91]], accent = true },
+  { line = [[36.54, 20.82], [43.54, 32.95]] },
+  { line = [[35.5, 21.42], [42.5, 33.55]] },
+  { line = [[34.46, 22.02], [41.46, 34.15]] },
+  { note = [32, 15.36], label = "ε_b" },
+  { poly = [[45.6, 67.09], [37.6, 80.94], [32.4, 77.94], [40.4, 64.09]], accent = true },
+  { line = [[34.46, 77.98], [41.46, 65.85]] },
+  { line = [[35.5, 78.58], [42.5, 66.45]] },
+  { line = [[36.54, 79.18], [43.54, 67.05]] },
+  { note = [32, 84.64], label = "ε_c" },
+  { arc = [52, 50], radius = 10, to = 120, text = "120°" },
+  { line = [[52, 50], [87.32, 68.78]], dashed = true },
+  { arc = [52, 50], radius = 17, to = -28, head = true, label = "θ_1" },
+  { note = [92.62, 71.6], label = "ε_1" },
+]
 +++
 
 ## Equiangular (delta) strain rosette (0°, 120°, 240°)

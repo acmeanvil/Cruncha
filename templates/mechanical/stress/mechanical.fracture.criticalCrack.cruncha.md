@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.fracture.criticalCrack"
 version = "1.0.1"
 title = "Fracture: stress intensity, critical crack and failure stress"
@@ -65,6 +65,25 @@ inputs = { Y = "1.07", c = "0.004 in", "σ" = "115.2 ksi", K_Ic = "73 ksi·√in
 expect = { c_cr = "0.112 in" }
 tolerance = "0.5%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (crack in a plate; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[22, 22], [92, 78]] },
+  { line = [[43, 50], [71, 50]], accent = true },
+  { dimension = [[57, 50], [71, 50]], label = "c", offset = 6 },
+  { arrow = [[35, 22], [35, 9]] },
+  { arrow = [[35, 78], [35, 91]] },
+  { arrow = [[57, 22], [57, 9]] },
+  { arrow = [[57, 78], [57, 91]] },
+  { arrow = [[79, 22], [79, 9]] },
+  { arrow = [[79, 78], [79, 91]] },
+  { note = [87, 14], label = "σ" },
+  { box = [[108, 22], [114, 78]] },
+  { line = [[104, 50], [118, 50]], dashed = true },
+  { dimension = [[108, 78], [114, 78]], label = "B", offset = -6 },
+]
 +++
 
 ## Fracture: stress intensity, critical crack and failure stress

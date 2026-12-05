@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.balancing.iso1940"
 version = "1.0.0"
 title = "Permissible residual unbalance, ISO 21940-11 (ISO 1940-1)"
@@ -37,6 +37,32 @@ inputs = { G = "6.3 mm/s", m = "100 kg", n = "3000 rpm", L_A = "0.2 m", L_B = "0
 expect = { "U_(per,A)" = "1403.7466 g·mm", "U_(per,B)" = "601.60569 g·mm" }
 tolerance = "1e-7"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (rotor (unbalance); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { line = [[4, 50], [156, 50]], dashed = true },
+  { box = [[10, 47], [150, 53]] },
+  { box = [[48, 30], [112, 70]] },
+  { box = [[20, 53], [30, 62]], accent = true },
+  { ground = [[17, 62], [33, 62]] },
+  { note = [25, 74], text = "A" },
+  { box = [[130, 53], [140, 62]], accent = true },
+  { ground = [[127, 62], [143, 62]] },
+  { note = [135, 74], text = "B" },
+  { marker = [72, 50], text = "G" },
+  { line = [[25, 79], [25, 90]], dashed = true },
+  { line = [[72, 70], [72, 90]], dashed = true },
+  { line = [[135, 79], [135, 90]], dashed = true },
+  { dimension = [[25, 86], [72, 86]], label = "L_A" },
+  { dimension = [[72, 86], [135, 86]], label = "L_B" },
+  { arrow = [[25, 44], [25, 26]], label = "U_A" },
+  { arrow = [[135, 44], [135, 26]], label = "U_B" },
+  { line = [[100, 30], [110, 18]] },
+  { note = [114, 18], label = "m" },
+  { arc = [150, 50], radius = 12, from = 60, to = -60, head = true, label = "n" },
+]
 +++
 
 ## Permissible residual unbalance, ISO 21940-11

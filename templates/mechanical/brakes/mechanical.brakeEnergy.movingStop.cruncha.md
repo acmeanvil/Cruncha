@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.brakeEnergy.movingStop"
 version = "1.0.0"
 title = "Brake energy and temperature rise, stopping a moving mass"
@@ -45,6 +45,22 @@ inputs = { M = "3210 lb", v_0 = "80 mph", v_f = "70 mph", h = "0 m", s_b = "1", 
 expect = { P_avg = "515 hp", a_g = "0.8" }
 tolerance = "0.5%"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (moving stop; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { ground = [[6, 30], [144, 72]] },
+  { poly = [[16, 33.04], [40.87, 40.61], [44.95, 27.22], [20.08, 19.65]], accent = true },
+  { poly = [[94, 56.78], [118.87, 64.35], [122.95, 50.96], [98.08, 43.39]], fill = false, dashed = true },
+  { arrow = [[46.74, 35.08], [62.05, 39.74]], label = "v_0" },
+  { line = [[24.65, 25.22], [12, 6]] },
+  { note = [8, 6], label = "M" },
+  { dimension = [[16, 33.04], [94, 56.78]], label = "d", offset = -8 },
+  { line = [[16, 33.04], [142, 33.04]], dashed = true },
+  { line = [[94, 56.78], [142, 56.78]], dashed = true },
+  { dimension = [[138, 33.04], [138, 56.78]], label = "h" },
+]
 +++
 
 ## Stopping a moving mass

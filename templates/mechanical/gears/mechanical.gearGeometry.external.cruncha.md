@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gearGeometry.external"
 version = "1.0.0"
 title = "Spur and helical gear pair geometry, tight mesh"
@@ -78,6 +78,36 @@ inputs = { m_n = "2 mm", "φ_n" = "20°", "ψ" = "0°", N_P = "17", N_G = "52", 
 expect = { "s_(n,P)" = "3.5783569 mm", "s_(n,G)" = "2.9960046 mm", inv_w = "0.017014356", "φ_w" = "20.870604°", a = "69.391767 mm", "d_(a,P)" = "39.2 mm", "d_(a,G)" = "107.6 mm", Z = "9.1459896 mm", m_p = "1.5490485", "r_(a,max,P)" = "29.433687 mm", "r_(a,max,G)" = "54.761671 mm" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (gear pair; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { disc = [40, 52], radius = 25 },
+  { disc = [100, 52], radius = 41 },
+  { disc = [40, 52], radius = 25, fill = false },
+  { disc = [40, 52], radius = 22, fill = false, dashed = true },
+  { disc = [40, 52], radius = 20.67, fill = false },
+  { disc = [100, 52], radius = 41, fill = false },
+  { disc = [100, 52], radius = 38, fill = false, dashed = true },
+  { disc = [100, 52], radius = 35.71, fill = false },
+  { line = [[20.95, 41], [7.09, 33]] },
+  { note = [3.09, 33], label = "d_P" },
+  { line = [[29.43, 29.34], [24.79, 19.37]] },
+  { note = [20.79, 19.37], label = "d_(a,P)" },
+  { line = [[23.07, 63.86], [9.69, 73.22]] },
+  { note = [5.69, 73.22], label = "d_(b,P)" },
+  { line = [[132.91, 33], [143.3, 27]] },
+  { note = [147.3, 27], label = "d_G" },
+  { line = [[120.5, 16.49], [124.5, 9.56]] },
+  { note = [128.5, 9.56], label = "d_(a,G)" },
+  { line = [[129.25, 72.48], [141.78, 81.25]] },
+  { note = [145.78, 81.25], label = "d_(b,G)" },
+  { dimension = [[40, 52], [100, 52]], label = "a", offset = -46 },
+  { line = [[50.37, 83.95], [73.63, 20.05]], accent = true },
+  { line = [[62, 18], [62, 82]], dashed = true },
+  { arc = [62, 52], radius = 30, from = 90, to = 70, label = "φ_w" },
+]
 +++
 
 ## Spur and helical gear pair geometry, tight mesh

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.aluminum.compressionIBeam"
 version = "1.0.0"
 title = "Aluminum I-beam column, ADM 2015 E.2, E.3.1 and E.4 (LRFD and ASD)"
@@ -52,6 +52,28 @@ inputs = { F_cy = "35 ksi", E = "10100 ksi", G = "3800 ksi", A_g = "5.26 in^2", 
 expect = { "P_(n,ASD)" = "92.40879 kips" }
 tolerance = "1e-5"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { arrow = [[45, 0], [45, 21.5]] },
+  { note = [51, 4], label = "P_u" },
+  { disc = [45, 22], radius = 1.6, fill = false },
+  { dimension = [[48, 22], [48, 84]], label = "L_cx", offset = 10 },
+  { dimension = [[42, 84], [42, 22]], label = "L_cy", offset = 10 },
+  { poly = [[87, 32], [113, 32], [113, 36], [101.5, 36], [101.5, 64], [113, 64], [113, 68], [87, 68], [87, 64], [98.5, 64], [98.5, 36], [87, 36]] },
+  { line = [[80, 50], [120, 50]], dashed = true },
+  { line = [[100, 26], [100, 74]], dashed = true },
+  { line = [[110, 34], [116, 22]] },
+  { note = [120, 22], label = "t_f" },
+  { line = [[101.5, 58], [114, 58]] },
+  { note = [118, 58], label = "t_w" },
+]
 +++
 
 ## Aluminum I-beam column (ADM 2015)

@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.shaftDesign.stiffness"
 version = "1.0.0"
 title = "Shaft design: twist, and the diameter for a deflection, slope or critical speed"
@@ -51,6 +51,26 @@ inputs = { d = "40 mm", d_i = "20 mm", T = "500 N·m", L = "0.8 m", G = "79.3 GP
 expect = { J = "235619.45 mm^4", "θ" = "0.021407979", "θ′" = "0.026759974 1/m", "d_θ" = "62.18610 mm", d_y = "46.33169 mm", d_s = "46.80695 mm", "d_ω" = "40 mm" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (shaft in torsion; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { ground = [[20, 28], [20, 72]], side = "left" },
+  { box = [[20, 38], [104, 62]] },
+  { line = [[20, 44], [104, 44]], dashed = true },
+  { line = [[20, 56], [104, 56]], dashed = true },
+  { line = [[90, 56], [100, 76]] },
+  { note = [104, 76], label = "d_i" },
+  { dimension = [[20, 62], [104, 62]], label = "L", offset = -10 },
+  { dimension = [[104, 38], [104, 62]], label = "d", offset = 7 },
+  { arrow = [[116, 50], [134, 50]], label = "T" },
+  { arrow = [[116, 50], [129, 50]] },
+  { disc = [126, 18], radius = 10 },
+  { line = [[126, 18], [126, 8]], dashed = true },
+  { line = [[126, 18], [131.74, 9.81]], accent = true },
+  { arc = [126, 18], radius = 14, from = 90, to = 55, head = true, label = "θ" },
+]
 +++
 
 ## Shaft design: stiffness

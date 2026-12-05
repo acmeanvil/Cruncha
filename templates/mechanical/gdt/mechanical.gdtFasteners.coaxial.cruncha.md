@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gdtFasteners.coaxial"
 version = "1.0.0"
 title = "Coaxial features: positional tolerance of two mating bores and diameters (ASME Y14.5 App. B)"
@@ -44,6 +44,22 @@ inputs = { H_1 = "20 mm", H_2 = "10 mm", F_1 = "19.89 mm", F_2 = "9.92 mm", T_1 
 expect = { T_tot = "0.19 mm" }
 tolerance = "1e-9"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (coaxial bores and shaft; ADR-0049); edit freely.
+[figure]
+width = 165
+shapes = [
+  { poly = [[10, 16], [70, 16], [70, 38], [40, 38], [40, 30], [10, 30]] },
+  { poly = [[10, 84], [70, 84], [70, 62], [40, 62], [40, 70], [10, 70]] },
+  { dimension = [[25, 70], [25, 30]], label = "H_1" },
+  { dimension = [[55, 62], [55, 38]], label = "H_2" },
+  { poly = [[92, 32], [122, 32], [122, 40], [150, 40], [150, 60], [122, 60], [122, 68], [92, 68]], accent = true },
+  { line = [[86, 50], [156, 50]], dashed = true },
+  { dimension = [[92, 68], [92, 32]], label = "F_1", offset = 6 },
+  { dimension = [[150, 40], [150, 60]], label = "F_2", offset = 6 },
+  { note = [40, 94], label = "T_1" },
+  { note = [121, 94], label = "T_2" },
+]
 +++
 
 ## Coaxial features

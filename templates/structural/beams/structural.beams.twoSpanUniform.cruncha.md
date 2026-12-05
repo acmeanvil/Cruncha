@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.twoSpanUniform"
 version = "1.1.0"
 title = "Two equal continuous spans, uniform load: reactions, moments, deflection and diagrams"
@@ -48,6 +48,47 @@ expect = { R_A = "9 kips", R_B = "30 kips", M_B = "-60 kip·ft", M_pos = "33.75 
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (two); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { poly = [[20, 52], [15, 59], [25, 59]] },
+  { ground = [[12, 59], [28, 59]] },
+  { poly = [[80, 52], [75, 58], [85, 58]] },
+  { disc = [77, 59.3], radius = 1.3, fill = false },
+  { disc = [83, 59.3], radius = 1.3, fill = false },
+  { ground = [[72, 60.6], [88, 60.6]] },
+  { poly = [[140, 52], [135, 58], [145, 58]] },
+  { disc = [137, 59.3], radius = 1.3, fill = false },
+  { disc = [143, 59.3], radius = 1.3, fill = false },
+  { ground = [[132, 60.6], [148, 60.6]] },
+  { line = [[20, 30], [140, 30]] },
+  { arrow = [[22, 30], [22, 47.5]] },
+  { arrow = [[36.5, 30], [36.5, 47.5]] },
+  { arrow = [[51, 30], [51, 47.5]] },
+  { arrow = [[65.5, 30], [65.5, 47.5]] },
+  { arrow = [[80, 30], [80, 47.5]] },
+  { arrow = [[94.5, 30], [94.5, 47.5]] },
+  { arrow = [[109, 30], [109, 47.5]] },
+  { arrow = [[123.5, 30], [123.5, 47.5]] },
+  { arrow = [[138, 30], [138, 47.5]] },
+  { note = [80, 25], label = "w" },
+  { dimension = [[20, 8], [80, 8]], label = "L" },
+  { dimension = [[80, 8], [140, 8]], label = "L" },
+  { arrow = [[20, 86], [20, 64]] },
+  { note = [27, 82], label = "R_A" },
+  { arrow = [[140, 86], [140, 64]] },
+  { note = [133, 82], label = "R_A" },
+  { arrow = [[80, 86], [80, 64]] },
+  { note = [87, 82], label = "R_B" },
+  { poly = [[20, 50], [23.75, 55.93], [27.5, 60.34], [31.25, 63.37], [35, 65.19], [38.75, 65.95], [42.5, 65.82], [46.25, 64.95], [50, 63.5], [53.75, 61.63], [57.5, 59.49], [61.25, 57.25], [65, 55.06], [68.75, 53.08], [72.5, 51.48], [76.25, 50.4], [80, 50]], open = true, dashed = true },
+  { poly = [[80, 50], [83.75, 50.4], [87.5, 51.48], [91.25, 53.08], [95, 55.06], [98.75, 57.25], [102.5, 59.49], [106.25, 61.63], [110, 63.5], [113.75, 64.95], [117.5, 65.82], [121.25, 65.95], [125, 65.19], [128.75, 63.37], [132.5, 60.34], [136.25, 55.93], [140, 50]], open = true, dashed = true },
+  { marker = [45.2, 65.26], label = "y_max" },
+  { line = [[45.2, 67.26], [45.2, 95]], dashed = true },
+  { dimension = [[20, 93], [45.2, 93]], label = "x_m" },
+]
 +++
 
 ## Two equal continuous spans, uniform load

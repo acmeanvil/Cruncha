@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.tensile.tensionFromFrequencyClamped"
 version = "1.0.0"
 title = "Tension from a measured frequency: rod or bar with clamped ends"
@@ -44,6 +44,20 @@ inputs = { "ρ" = "7850 kg/m^3", A = "201.06193 mm^2", E = "200 GPa", I = "3216.
 expect = { T_c = "51.30540 kN", f_c = "[40; 82.29565; 128.91193; 181.46112; 241.1414; 308.8096] Hz", "σ" = "255.17218 MPa", r_u = "0.63793046", T_s = "63.133446 kN", T_p = "62.117432 kN" }
 tolerance = "1e-5"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (tensioned member; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { ground = [[25, 38], [25, 62]], side = "left" },
+  { ground = [[125, 38], [125, 62]], side = "right" },
+  { line = [[25, 50], [125, 50]] },
+  { poly = [[25, 50], [28.33, 49.85], [31.67, 49.39], [35, 48.66], [38.33, 47.68], [41.67, 46.5], [45, 45.16], [48.33, 43.73], [51.67, 42.27], [55, 40.84], [58.33, 39.5], [61.67, 38.32], [65, 37.34], [68.33, 36.61], [71.67, 36.15], [75, 36], [78.33, 36.15], [81.67, 36.61], [85, 37.34], [88.33, 38.32], [91.67, 39.5], [95, 40.84], [98.33, 42.27], [101.67, 43.73], [105, 45.16], [108.33, 46.5], [111.67, 47.68], [115, 48.66], [118.33, 49.39], [121.67, 49.85], [125, 50]], open = true, dashed = true },
+  { note = [75, 30], text = "first mode" },
+  { line = [[105, 50], [115, 60]] },
+  { note = [119, 60], label = "T_c" },
+  { dimension = [[25, 74], [125, 74]], label = "L" },
+]
 +++
 
 ## Tension from a measured frequency (clamped ends)

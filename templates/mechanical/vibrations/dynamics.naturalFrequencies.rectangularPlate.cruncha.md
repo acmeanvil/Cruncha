@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "dynamics.naturalFrequencies.rectangularPlate"
 version = "1.0.0"
 title = "Natural frequencies of a simply supported rectangular plate"
@@ -41,6 +41,18 @@ inputs = { E = "200 GPa", "ν" = "0.3", "ρ" = "7850 kg/m³", t = "2 mm", a = "5
 expect = { "ω_11" = "455.61183 rad/s", s = "0.02131242", "μ_1" = "15.7 kg/m²", "ω" = "[455.611828, 1460.63792, 3135.68141; 817.421221, 1822.44731, 3497.4908; 1420.43688, 2425.46297, 4100.50645] rad/s" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (rectangular plate; ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[20, 14], [100, 68]] },
+  { dimension = [[20, 14], [100, 14]], label = "a", offset = 6 },
+  { dimension = [[100, 14], [100, 68]], label = "b", offset = 7 },
+  { box = [[20, 84], [100, 89]] },
+  { dimension = [[100, 84], [100, 89]], label = "t", offset = 7 },
+  { note = [60, 78], text = "edge" },
+]
 +++
 
 ## Natural frequencies of a simply supported rectangular plate

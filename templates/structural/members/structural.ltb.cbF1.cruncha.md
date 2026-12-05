@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.ltb.cbF1"
 version = "1.0.0"
 title = "Lateral-torsional buckling modification factor Cb, AISC 360 Eq. F1-1"
@@ -52,6 +52,26 @@ inputs = { M_max = "1 kip·ft", M_A = "0.5 kip·ft", M_B = "0 kip·ft", M_C = "0
 expect = { C_b = "2.272727" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (moment gradient; ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 18], [130, 22]] },
+  { poly = [[20, 22], [15, 29], [25, 29]] },
+  { ground = [[12, 29], [28, 29]] },
+  { poly = [[130, 22], [125, 29], [135, 29]] },
+  { ground = [[122, 29], [138, 29]] },
+  { line = [[20, 88], [130, 88]] },
+  { poly = [[20, 88], [23.67, 83.71], [27.33, 79.64], [31, 75.79], [34.67, 72.16], [38.33, 68.75], [42, 65.56], [45.67, 62.59], [49.33, 59.84], [53, 57.31], [56.67, 55], [60.33, 52.91], [64, 51.04], [67.67, 49.39], [71.33, 47.96], [75, 46.75], [78.67, 45.76], [82.33, 44.99], [86, 44.44], [89.67, 44.11], [93.33, 44], [97, 44.11], [100.67, 44.44], [104.33, 44.99], [108, 45.76], [111.67, 46.75], [115.33, 47.96], [119, 49.39], [122.67, 51.04], [126.33, 52.91], [130, 55]], open = true },
+  { line = [[130, 88], [130, 55]] },
+  { dimension = [[47.5, 88], [47.5, 61.19]], label = "M_A" },
+  { dimension = [[75, 88], [75, 46.75]], label = "M_B" },
+  { dimension = [[102.5, 88], [102.5, 44.69]], label = "M_C" },
+  { line = [[93.33, 44], [144, 44]], dashed = true },
+  { line = [[130, 88], [144, 88]], dashed = true },
+  { dimension = [[142, 44], [142, 88]], label = "M_max" },
+]
 +++
 
 ## Lateral-torsional buckling modification factor C_b

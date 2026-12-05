@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.rollingBearings.taperedPair"
 version = "1.0.0"
 title = "Tapered roller bearing pair: induced thrust and life (Shigley, Timken)"
@@ -47,6 +47,32 @@ inputs = { F_rA = "4000 N", F_rB = "2000 N", F_ae = "200 N", K_A = "1.5", K_B = 
 expect = { F_iA = "1253.3333 N", F_eA = "4000 N", F_eB = "2380 N", x_D = "16", R_i = "0.994987437", "C_(req,A)" = "16892.054 N", "C_(req,B)" = "10050.772 N", R = "0.99955462" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (tapered roller pair; ADR-0049); edit freely.
+[figure]
+width = 150
+shapes = [
+  { box = [[8, 42], [132, 58]] },
+  { line = [[2, 50], [140, 50]], dashed = true },
+  { box = [[26, 28], [44, 22]] },
+  { poly = [[28, 41], [28, 28], [42, 31], [42, 41]], accent = true },
+  { box = [[26, 72], [44, 78]] },
+  { poly = [[28, 59], [28, 72], [42, 69], [42, 59]], accent = true },
+  { box = [[96, 28], [114, 22]] },
+  { poly = [[112, 41], [112, 28], [98, 31], [98, 41]], accent = true },
+  { box = [[96, 72], [114, 78]] },
+  { poly = [[112, 59], [112, 72], [98, 69], [98, 59]], accent = true },
+  { arrow = [[35, 6], [35, 20]] },
+  { note = [35, 1], label = "F_rA" },
+  { arrow = [[105, 6], [105, 20]] },
+  { note = [105, 1], label = "F_rB" },
+  { arrow = [[148, 50], [134, 50]] },
+  { note = [153, 50], label = "F_ae" },
+  { arrow = [[24, 88], [46, 88]], label = "F_iA" },
+  { arrow = [[116, 88], [94, 88]], label = "F_iB" },
+  { note = [35, 98], text = "A" },
+  { note = [105, 98], text = "B" },
+]
 +++
 
 ## Tapered roller bearing pair

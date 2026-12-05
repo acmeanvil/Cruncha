@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.wind.trussedTower"
 version = "1.1.0"
 title = "Wind on a trussed tower segment, ASCE 7-10"
@@ -59,6 +59,31 @@ inputs = { q_z = "5 psf", h = "100 ft", z_b = "0 ft", section = '"square"', memb
 expect = { F_tower = "1519.8 lbf", "F_(tower,d)" = "1920 lbf" }
 tolerance = "1e-6"
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (tower segment; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { ground = [[20, 92], [125, 92]] },
+  { poly = [[64, 72], [68, 18], [82, 18], [86, 72]], fill = false },
+  { line = [[64, 72], [85, 58.5]] },
+  { line = [[86, 72], [65, 58.5]] },
+  { line = [[65, 58.5], [84, 45]] },
+  { line = [[85, 58.5], [66, 45]] },
+  { line = [[66, 45], [83, 31.5]] },
+  { line = [[84, 45], [67, 31.5]] },
+  { line = [[67, 31.5], [82, 18]] },
+  { line = [[83, 31.5], [68, 18]] },
+  { poly = [[64, 92], [64, 72], [86, 72], [86, 92]], open = true, dashed = true },
+  { arrow = [[114, 45], [87, 45]] },
+  { note = [126, 45], label = "F_tower" },
+  { line = [[64, 45], [36, 45]], dashed = true },
+  { line = [[64, 72], [48, 72]], dashed = true },
+  { line = [[68, 18], [24, 18]], dashed = true },
+  { dimension = [[50, 92], [50, 72]], label = "z_b" },
+  { dimension = [[38, 92], [38, 45]], label = "z_m" },
+  { dimension = [[26, 92], [26, 18]], label = "h" },
+]
 +++
 
 ## Wind on a trussed tower segment (ASCE 7-10)

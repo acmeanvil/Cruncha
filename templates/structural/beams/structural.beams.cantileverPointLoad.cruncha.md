@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.beams.cantileverPointLoad"
 version = "1.1.0"
 title = "Cantilever, point load: reaction, fixed-end moment, slope, deflection and diagrams"
@@ -33,6 +33,24 @@ expect = { R_A = "2 kips", M_A = "-20 kip·ft", "θ_tip" = "0.00097363083", y_P 
 tolerance = "1e-7"
 figures = 1
 checks = "pass"
+
+# Drawn by scripts/draw-figures.py (beam (cantilever); ADR-0049); edit freely.
+[figure]
+width = 160
+shapes = [
+  { box = [[20, 48], [140, 52]] },
+  { ground = [[20, 38], [20, 62]], side = "left" },
+  { arrow = [[100, 24], [100, 47.5]] },
+  { note = [105, 26], label = "P" },
+  { dimension = [[20, 16], [100, 16]], label = "a" },
+  { dimension = [[20, 8], [140, 8]], label = "L" },
+  { arrow = [[21.5, 86], [21.5, 52.5]] },
+  { note = [28, 82], label = "R_A" },
+  { arc = [20, 50], radius = 13, from = -62, to = -10, head = true, label = "M_A" },
+  { poly = [[20, 50], [25, 50.04], [30, 50.14], [35, 50.31], [40, 50.55], [45, 50.85], [50, 51.2], [55, 51.61], [60, 52.07], [65, 52.58], [70, 53.14], [75, 53.74], [80, 54.38], [85, 55.05], [90, 55.76], [95, 56.49], [100, 57.26], [105, 58.05], [110, 58.86], [115, 59.69], [120, 60.53], [125, 61.39], [130, 62.25], [135, 63.13], [140, 64]], open = true, dashed = true },
+  { marker = [100, 57.26], label = "y_P" },
+  { marker = [140, 64], label = "y_tip" },
+]
 +++
 
 ## Cantilever, point load

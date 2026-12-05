@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "mechanical.gearTrains.planetary"
 version = "1.0.0"
 title = "Planetary gear train (Willis' equation)"
@@ -68,6 +68,32 @@ inputs = { S = "20", R = "70", n = "5", e_x = "0", solve = "3", n_S = "100 rpm",
 expect = { q_n = "18", c_tip = "-0.5496635" }
 tolerance = "1e-6"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (planetary train; ADR-0049); edit freely.
+[figure]
+width = 140
+shapes = [
+  { disc = [50, 50], radius = 44, inner = 38 },
+  { disc = [50, 25], radius = 13 },
+  { disc = [28.35, 62.5], radius = 13 },
+  { disc = [71.65, 62.5], radius = 13 },
+  { disc = [50, 50], radius = 12, accent = true },
+  { line = [[50, 50], [50, 25]], accent = true },
+  { disc = [50, 25], radius = 2, accent = true },
+  { line = [[50, 50], [28.35, 62.5]], accent = true },
+  { disc = [28.35, 62.5], radius = 2, accent = true },
+  { line = [[50, 50], [71.65, 62.5]], accent = true },
+  { disc = [71.65, 62.5], radius = 2, accent = true },
+  { line = [[61.28, 45.9], [104, 34]] },
+  { note = [108, 34], label = "S" },
+  { line = [[82.91, 69], [104, 78]] },
+  { note = [108, 78], label = "P" },
+  { line = [[81.41, 23.65], [104, 14]] },
+  { note = [108, 14], label = "R" },
+  { line = [[37.01, 57.5], [8, 96]] },
+  { note = [8, 100], text = "arm" },
+  { arc = [50, 50], radius = 49, from = 110, to = 160, head = true, label = "ω_R" },
+]
 +++
 
 ## Planetary gear train

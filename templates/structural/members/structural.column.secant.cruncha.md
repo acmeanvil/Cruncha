@@ -1,5 +1,5 @@
 +++
-cruncha-template = 1
+cruncha-template = 2
 id = "structural.column.secant"
 version = "1.0.0"
 title = "Eccentrically loaded column: secant formula and short strut"
@@ -44,6 +44,26 @@ inputs = { P = "45 kN", e_P = "2 mm", A = "706.858347 mm^2", I = "39760.7820 mm^
 expect = { "ε" = "0.533333", "σ_max" = "301.09 MPa", "P_(E,o)" = "54.503 kN" }
 tolerance = "0.1%"
 checks = "fail"
+
+# Drawn by scripts/draw-figures.py (column (eccentric load); ADR-0049); edit freely.
+[figure]
+width = 130
+shapes = [
+  { box = [[42, 22], [48, 84]] },
+  { line = [[45, 14], [45, 94]], dashed = true },
+  { poly = [[45, 84], [40, 91], [50, 91]] },
+  { ground = [[37, 91], [53, 91]] },
+  { box = [[37, 19], [57, 22]] },
+  { arrow = [[54, 0], [54, 18.5]] },
+  { note = [60, 4], label = "P" },
+  { dimension = [[45, 10], [54, 10]], label = "e_P" },
+  { poly = [[45, 22], [46.41, 25.1], [47.78, 28.2], [49.09, 31.3], [50.29, 34.4], [51.36, 37.5], [52.28, 40.6], [53.02, 43.7], [53.56, 46.8], [53.89, 49.9], [54, 53], [53.89, 56.1], [53.56, 59.2], [53.02, 62.3], [52.28, 65.4], [51.36, 68.5], [50.29, 71.6], [49.09, 74.7], [47.78, 77.8], [46.41, 80.9], [45, 84]], open = true, dashed = true },
+  { dimension = [[42, 84], [42, 22]], label = "L_e", offset = 12 },
+  { box = [[86, 34], [110, 66]] },
+  { line = [[98, 28], [98, 72]], dashed = true },
+  { dimension = [[98, 66], [110, 66]], label = "c", offset = -6 },
+  { note = [98, 14], text = "section" },
+]
 +++
 
 ## Eccentrically loaded column: secant formula
