@@ -337,3 +337,21 @@ async fn a_worker_that_dies_at_start_says_why() {
     };
     assert!(why.contains("No module named 'cruncha_worker'"), "{why}");
 }
+
+/// ADR-0046 §3: a symbolic request is a tree in and a tree out, and one that runs too long is
+/// stopped and says so.
+#[tokio::test]
+async fn symbolic_requests_are_trees_in_and_out() {
+    let Some(mut k) = kernel().await else { return };
+    let x = json!({"s": "x"});
+    // d/dx x³ = 3x²
+    let expr = json!({"f": "derivative", "a": [{"f": "^", "a": [x, {"n": "3"}]}, x]});
+    let r = k.symbolic(&expr, Duration::from_secs(30)).await.unwrap();
+    assert_eq!(r["tree"], json!({"f": "*", "a": [{"n": "3"}, {"f": "^", "a": [x, {"n": "2"}]}]}), "{r}");
+    assert!(r["sympy"].as_str().is_some_and(|v| !v.is_empty()));
+    // What SymPy can't answer in the calc language comes back as an error, not a failure.
+    let erf = json!({"f": "integral", "a": [{"f": "exp", "a": [{"f": "neg", "a": [{"f": "^", "a": [x, {"n": "2"}]}]}]}, x]});
+    let r = k.symbolic(&erf, Duration::from_secs(30)).await.unwrap();
+    assert!(r["error"].as_str().is_some_and(|e| e.contains("can't write")), "{r}");
+    k.shutdown().await;
+}

@@ -681,6 +681,9 @@ pub struct Engine {
     pub here: crate::ran_here::Shared,
     /// The document's id, for [`Engine::here`].
     pub doc_id: String,
+    /// Symbolic answers by key, and from another environment by base key (ADR-0046 §3).
+    sym_answers: HashMap<String, SymAnswer>,
+    sym_foreign: HashMap<String, SymAnswer>,
 }
 
 /// A Python cell's hashes in one evaluation.
@@ -712,6 +715,69 @@ pub struct Run {
     /// doesn't hold from the run the document shows: they must run again first
     /// ([`Engine::evaluate_refilling`]).
     pub refill: Vec<String>,
+    /// `symbolic(…)` calcs whose answer isn't known: for the worker (ADR-0046 §3).
+    pub sym_jobs: Vec<SymJob>,
+}
+
+/// What changes a symbolic answer's key: bump it when the request's tree or the answer's
+/// form changes (ADR-0046 §3; as `RESULT_FORMAT` for code cells).
+pub const SYMBOLIC_FORMAT: &str = "symbolic-1";
+
+/// A `symbolic(…)` request for the worker (ADR-0046 §3).
+#[derive(Debug, Clone)]
+pub struct SymJob {
+    pub id: String,
+    /// [`sym_hashes`]: the request and the Python environment; without it.
+    pub key: String,
+    pub base: String,
+    pub request: cruncha_eval::symbolic::Request,
+}
+
+/// A symbolic answer: the calc expression, or why there is none; and its numeric check,
+/// once made where the calc stands.
+#[derive(Debug, Clone)]
+struct SymAnswer {
+    answer: Result<String, String>,
+    check: Option<Option<String>>,
+    /// Worked out with another Python environment (another SymPy).
+    other_env: bool,
+}
+
+/// What `symbolic(…)` gives a calc in one evaluation.
+enum SymStep {
+    /// The calc with the answer in the call's place, the call shown as mathematics, and a
+    /// warning (the numeric check, another environment).
+    /// `literal`: the answer has no names (`[-2; 2]`), so its echo would only repeat it.
+    Ready { source: String, op_tex: Option<String>, warnings: Vec<String>, literal: bool },
+    Pending,
+    Failed(String),
+}
+
+/// "Error. the answer has erf" as "Error. The answer has erf": SymPy's side words a reason
+/// as a clause. Applied when shown, so a stored answer reads the same.
+fn sentence(e: &str) -> String {
+    match e.strip_prefix("Error. ") {
+        Some(rest) => {
+            let mut c = rest.chars();
+            match c.next() {
+                Some(f) => format!("Error. {}{}", f.to_uppercase(), c.as_str()),
+                None => e.to_owned(),
+            }
+        }
+        None => e.to_owned(),
+    }
+}
+
+/// A symbolic request's key and its key without the environment (ADR-0019's split).
+pub fn sym_hashes(req: &cruncha_eval::symbolic::Request, env: &str) -> (String, String) {
+    use sha2::{Digest, Sha256};
+    let body = format!(
+        "{SYMBOLIC_FORMAT}\n{}\n{}",
+        canonical_json(&req.tree),
+        canonical_json(&serde_json::to_value(&req.quantities).unwrap_or_default())
+    );
+    let hex = |s: &str| Sha256::digest(s.as_bytes()).iter().map(|b| format!("{b:02x}")).collect::<String>();
+    (hex(&format!("{body}\n{env}")), hex(&body))
 }
 
 impl Engine {
@@ -746,6 +812,8 @@ impl Engine {
             must_run: HashSet::new(),
             here: Default::default(),
             doc_id: String::new(),
+            sym_answers: HashMap::new(),
+            sym_foreign: HashMap::new(),
         }
     }
 
@@ -1004,6 +1072,112 @@ impl Engine {
         }
     }
 
+    /// What `symbolic(…)` in `source` gives this evaluation (ADR-0046 §2, §3): the stored or
+    /// remembered answer in the call's place, a job for the worker, or why there is none.
+    fn symbolic_step(
+        &mut self,
+        id: &str,
+        source: &str,
+        call: std::ops::Range<usize>,
+        inner: std::ops::Range<usize>,
+        vars: &Vars,
+        jobs: &mut Vec<SymJob>,
+    ) -> SymStep {
+        let inner_src = &source[inner];
+        let req = match cruncha_eval::symbolic::request(inner_src, vars, &self.opts) {
+            Ok(r) => r,
+            Err(e) => return SymStep::Failed(format!("Error. {e}")),
+        };
+        let (key, base) = sym_hashes(&req, &self.env);
+        let foreign = !self.sym_answers.contains_key(&key) && self.sym_foreign.contains_key(&base) && (self.past || !self.python_available);
+        let slot = if foreign { self.sym_foreign.get_mut(&base) } else { self.sym_answers.get_mut(&key) };
+        let Some(found) = slot else {
+            self.missed.push(PyKey { id: id.to_owned(), key: key.clone(), base: base.clone() });
+            if self.past || !self.python_available {
+                return SymStep::Failed(
+                    "Error. The symbolic result isn't available on this computer: it is worked out by SymPy, which needs Python set up.".into(),
+                );
+            }
+            if !jobs.iter().any(|j| j.key == key) {
+                jobs.push(SymJob { id: id.to_owned(), key, base, request: req });
+            }
+            return SymStep::Pending;
+        };
+        let expr = match &found.answer {
+            Ok(e) => e.clone(),
+            Err(e) => return SymStep::Failed(sentence(e)),
+        };
+        let check = match &found.check {
+            Some(c) => c.clone(),
+            None => {
+                let c = cruncha_eval::symbolic::verify(&req, inner_src, &expr, vars);
+                found.check = Some(c.clone());
+                c
+            }
+        };
+        let mut warnings: Vec<String> = check.into_iter().collect();
+        if found.other_env || foreign {
+            warnings.push("This symbolic result was worked out with another Python environment (another SymPy).".into());
+        }
+        let literal = cruncha_eval::prepare(&format!("literal = ({expr}) = ?"), &self.opts).is_ok_and(|s| s.reads.is_empty());
+        // The whole right-hand side needs no parentheses: `V(x, w) = w × x`.
+        let (before, after) = (source[..call.start].trim_end(), source[call.end..].trim_start());
+        let whole = before.ends_with('=') && (after.is_empty() || after.starts_with('='));
+        let piece = if whole { expr } else { format!("({expr})") };
+        let rewritten = format!("{}{piece}{}", &source[..call.start], &source[call.end..]);
+        let op_tex = cruncha_lang::parse_calc(&source[..call.end], &Default::default())
+            .ok()
+            .map(|c| c.tex.replace(['〖', '〗'], ""));
+        SymStep::Ready { source: rewritten, op_tex, warnings, literal }
+    }
+
+    /// The worker's answer to a symbolic request (ADR-0046 §3): kept for this session, and,
+    /// when it is SymPy's (an answer or its refusal, not a worker that failed), for the
+    /// document's stored results.
+    pub fn record_symbolic(&mut self, job: &SymJob, outcome: Result<serde_json::Value, String>, ms: u64) {
+        let (answer, keep) = match outcome {
+            Ok(h) => match h.get("error").and_then(serde_json::Value::as_str) {
+                Some(e) => (Err(format!("Error. {e}")), true),
+                None => match cruncha_eval::symbolic::source(&h["tree"], &job.request) {
+                    Ok(s) => (Ok(s), true),
+                    Err(e) => (Err(format!("Error. {e}")), true),
+                },
+            },
+            Err(e) => (Err(format!("Error. The symbolic result couldn't be worked out: {e}")), false),
+        };
+        if keep && !self.past {
+            self.unstored.push(RunRecord {
+                cell_id: job.id.clone(),
+                input_hash: job.key.clone(),
+                base_hash: Some(job.base.clone()),
+                status: if answer.is_ok() { RunStatus::Done } else { RunStatus::Error },
+                values: serde_json::json!({ "symbolic": answer.as_ref().ok() }),
+                outputs: serde_json::json!([]),
+                stdout: String::new(),
+                stderr: String::new(),
+                error: answer.as_ref().err().cloned(),
+                duration_ms: ms,
+                env: self.env.clone(),
+                computed_at_us: std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_micros() as i64),
+                computed_by: self.computed_by.clone(),
+                doc_version: self.doc_version,
+            });
+        }
+        self.sym_answers.insert(job.key.clone(), SymAnswer { answer, check: None, other_env: false });
+    }
+
+    /// A stored row that is a symbolic answer (its `values` an object with `symbolic`).
+    fn sym_answer_of(&self, r: &RunRecord) -> Option<SymAnswer> {
+        let v = r.values.as_object()?.get("symbolic")?;
+        let answer = match v.as_str() {
+            Some(s) => Ok(s.to_owned()),
+            None => Err(r.error.clone().unwrap_or_else(|| "Error. The symbolic result couldn't be worked out.".into())),
+        };
+        Some(SymAnswer { answer, check: None, other_env: r.env != self.env })
+    }
+
     /// Queue a run to be stored, as [`Engine::record`] does.
     #[cfg(test)]
     pub fn push_unstored_for_tests(&mut self, r: RunRecord) {
@@ -1059,6 +1233,11 @@ impl Engine {
         let mut used = 0;
         for r in runs {
             if !source.contains_key(r.cell_id.as_str()) { continue }
+            if let Some(a) = self.sym_answer_of(&r) {
+                self.sym_answers.insert(r.input_hash.clone(), a);
+                used += 1;
+                continue;
+            }
             let (id, key) = (r.cell_id.clone(), r.input_hash.clone());
             let o = self.outcome_of(r, key);
             self.py_memo.insert(id, o);
@@ -1074,6 +1253,11 @@ impl Engine {
         let mut used = 0;
         for r in runs {
             let (true, Some(base)) = (source.contains_key(r.cell_id.as_str()), r.base_hash.clone()) else { continue };
+            if let Some(a) = self.sym_answer_of(&r) {
+                self.sym_foreign.insert(base, a);
+                used += 1;
+                continue;
+            }
             let id = r.cell_id.clone();
             let o = self.outcome_of(r, base);
             self.foreign.insert(id, o);
@@ -1219,6 +1403,7 @@ impl Engine {
         let mut vars = Vars::new();
         let mut out = HashMap::new();
         let mut jobs = Vec::new();
+        let mut sym_jobs: Vec<SymJob> = Vec::new();
         let mut live: HashSet<String> = HashSet::new();
         // Python cells that will produce values later (queued or running) / their keys.
         let mut py_pending: HashSet<String> = HashSet::new();
@@ -1329,6 +1514,31 @@ impl Engine {
                 out.insert(id.clone(), result);
                 continue;
             }
+            // `symbolic(…)` (ADR-0046 §2): the answer, worked out by the worker and kept with
+            // the document, takes the call's place before the calc is evaluated.
+            let mut sym_tex: Option<(String, bool)> = None;
+            let rewritten = match cruncha_eval::symbolic::span(source) {
+                None => None,
+                Some((call, inner)) => match self.symbolic_step(id, source, call, inner, &vars, &mut sym_jobs) {
+                    SymStep::Ready { source, op_tex, warnings, literal } => {
+                        result.warnings.extend(warnings);
+                        sym_tex = op_tex.map(|t| (t, literal));
+                        Some(source)
+                    }
+                    SymStep::Pending => {
+                        result.pending = true;
+                        out.insert(id.clone(), result);
+                        continue;
+                    }
+                    SymStep::Failed(e) => {
+                        result.not_calculated = Some(e.clone());
+                        result.error = Some(e);
+                        out.insert(id.clone(), result);
+                        continue;
+                    }
+                },
+            };
+            let source = rewritten.as_deref().unwrap_or(source);
             let stmt = match self.prepare(source) {
                 Ok(s) => s.clone(),
                 Err(e) => {
@@ -1360,6 +1570,9 @@ impl Engine {
             }
             result.values = value_views(&outcome.values);
             result.tex = outcome.tex;
+            if let Some((op, literal)) = sym_tex {
+                result.tex = with_operation(&op, &result.tex, literal);
+            }
             result.text = outcome.result;
             result.check = outcome.check;
             result.error = outcome.error.map(|e| clean_message(&e));
@@ -1375,7 +1588,7 @@ impl Engine {
         // A preview doesn't know where its calc stands; it gets the format at the end.
         vars.set_format(&format_at_end);
         self.vars = vars;
-        Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys, refill }
+        Run { results: out, jobs, missing: std::mem::take(&mut self.missed), keys: py_keys, refill, sym_jobs }
     }
 
     /// Why a cell can't use its inputs yet, if it can't. `done` holds the results of the cells
@@ -1668,6 +1881,35 @@ impl Engine {
         if source.is_empty() {
             return CellResult::default();
         }
+        // `symbolic(…)`: the answer if it is known; else it is worked out when the calc is
+        // saved (a preview never starts the worker).
+        let mut sym_tex: Option<(String, bool)> = None;
+        let mut sym_warnings = Vec::new();
+        let rewritten = match cruncha_eval::symbolic::span(source) {
+            None => None,
+            Some((call, inner)) => {
+                let missed = self.missed.len();
+                let vars = self.vars.clone();
+                let step = self.symbolic_step("", source, call, inner, &vars, &mut Vec::new());
+                self.missed.truncate(missed);
+                match step {
+                    SymStep::Ready { source, op_tex, warnings, literal } => {
+                        sym_tex = op_tex.map(|t| (t, literal));
+                        sym_warnings = warnings;
+                        Some(source)
+                    }
+                    SymStep::Pending => {
+                        return CellResult {
+                            pending: true,
+                            text: "SymPy works this out when the calc is saved.".into(),
+                            ..CellResult::default()
+                        };
+                    }
+                    SymStep::Failed(e) => return CellResult { error: Some(e), ..CellResult::default() },
+                }
+            }
+        };
+        let source = rewritten.as_deref().unwrap_or(source);
         let stmt = match self.prepare(source) {
             Ok(s) => s.clone(),
             Err(e) => {
@@ -1679,17 +1921,32 @@ impl Engine {
         let error = o.error.map(|e| clean_message(&e)).or_else(|| {
             (is_test(source) && o.check.is_none()).then(|| TEST_NEEDS_COMPARISON.to_owned())
         });
+        let tex = match sym_tex {
+            Some((op, literal)) => with_operation(&op, &o.tex, literal),
+            None => o.tex,
+        };
         CellResult {
-            tex: o.tex,
+            tex,
             text: o.result,
             error,
             check: o.check,
             values: value_views(&o.values),
             defines: stmt.defines,
             reads: stmt.reads,
-            warnings: several_statements(source).into_iter().chain(o.warnings).collect(),
+            warnings: several_statements(source).into_iter().chain(o.warnings).chain(sym_warnings).collect(),
             ..CellResult::default()
         }
+    }
+}
+
+/// A symbolic answer's TeX shown after the operation it answers (ADR-0046 §2): `op` is the
+/// calc up to its `symbolic(…)` (V(x) = d/dx(…)), `tex` the evaluated answer's (V(x) = w × x,
+/// or A = b h²/2 = 2 × 3²/2 = 9 m³). A literal answer's echo would repeat it: only the result.
+fn with_operation(op: &str, tex: &str, literal: bool) -> String {
+    let at = if literal { tex.rfind('=') } else { tex.find('=') };
+    match at {
+        Some(eq) => format!("{op} {}", &tex[eq..]),
+        None => tex.to_owned(),
     }
 }
 

@@ -188,3 +188,22 @@ test("many new calcs waiting for previews notify once each, not exponentially", 
   expect(renders).toBeLessThanOrEqual(25 * 3);
   expect(sources.every((s) => r.get(null, s) !== undefined)).toBe(true);
 });
+
+// The owner's report (2026-12-04): a wide preview's horizontal scroll bar couldn't be used.
+// Pressing it took the focus from the source, and leaving the source closed the editor.
+test("pressing inside the open editor, on the preview, doesn't close it; the source gets the focus back", async () => {
+  const { host } = mount([cell("C", "calc", "a0", "x = 1")]);
+  host.querySelector(".calc-display")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  const input = host.querySelector<HTMLTextAreaElement>("textarea.calc-input")!;
+  input.focus();
+  const preview = host.querySelector<HTMLElement>(".calc-preview")!;
+  preview.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  input.blur();
+  expect(host.querySelector("textarea.calc-input")).not.toBeNull();
+  window.dispatchEvent(new MouseEvent("mouseup"));
+  expect(document.activeElement).toBe(input);
+  // Leaving it for real still saves and closes it.
+  input.blur();
+  await flushPromises();
+  expect(host.querySelector("textarea.calc-input")).toBeNull();
+});

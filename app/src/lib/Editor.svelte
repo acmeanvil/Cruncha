@@ -1892,7 +1892,10 @@
     width: 100%; resize: none; font: 0.93em/1.5 var(--mono); color: var(--text);
     background: var(--sunken); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px;
   }
-  .editor :global(.calc-preview) { min-height: 1.6em; padding: 2px 0; }
+  .editor :global(.calc-preview) { min-height: 1.6em; padding: 2px 0 4px; }
+  /* Room under wide math for its horizontal scroll bar, which macOS draws over the content's
+     bottom edge: without it the bar sat on the description box (the owner's report). */
+  .editor :global(.calc-preview .calc-math) { padding-bottom: 12px; }
   .editor :global(.calc-hint) { font-size: 11px; color: var(--muted); }
   .editor :global(.calc-desc) {
     margin-left: auto; padding-left: 16px; flex: 0 1 auto; max-width: 45%; text-align: right;

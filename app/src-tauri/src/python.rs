@@ -128,6 +128,9 @@ impl Worker {
     }
 }
 
+/// How long SymPy may work on one symbolic result (ADR-0046 §3).
+pub const SYMBOLIC_TIMEOUT: Duration = Duration::from_secs(10);
+
 pub struct Python {
     base: PathBuf,
     worker_dir: PathBuf,
@@ -304,6 +307,27 @@ impl Python {
         k.rename(source, names).await.map_err(|e| e.to_string())
     }
 
+    /// A symbolic result (ADR-0046 §3), by the scanner's worker: it holds no cell's values, so
+    /// a request SymPy can't finish in [`SYMBOLIC_TIMEOUT`] is killed and nothing else is lost.
+    pub async fn symbolic(&self, expr: &serde_json::Value) -> Result<serde_json::Value, String> {
+        if self.interpreter().is_none() {
+            return Err("SymPy needs Python set up".into());
+        }
+        self.touch();
+        let mut slot = self.scanner.kernel.lock().await;
+        let k = self.ensure(&self.scanner, &mut slot).await.map_err(|e| e.to_string())?;
+        match k.symbolic(expr, SYMBOLIC_TIMEOUT).await {
+            Ok(h) => Ok(h),
+            Err(e) => {
+                drop(self.scanner.release(&mut slot));
+                Err(match e {
+                    KernelError::Killed => format!("SymPy took longer than {} s and was stopped", SYMBOLIC_TIMEOUT.as_secs()),
+                    other => other.to_string(),
+                })
+            }
+        }
+    }
+
     /// Scan these sources (empty when Python isn't set up).
     pub async fn scan(&self, sources: &[&str]) -> Vec<(String, PyNames)> {
         if sources.is_empty() || self.interpreter().is_none() {
@@ -412,6 +436,28 @@ impl Python {
             // Refilling: a cell due to run whose Python inputs the worker doesn't hold from
             // the runs the document shows makes those cells run first (ADR-0032, ENG-2).
             let run = engine.lock().unwrap().evaluate_refilling(&cells);
+            // Symbolic answers first (ADR-0046 §3): they need no cell's values, only SymPy.
+            if let Some(sj) = run.sym_jobs.first().cloned() {
+                drop(slot);
+                let started = std::time::Instant::now();
+                let answer = {
+                    let _op = crate::applog::Op::new("python", "work out a symbolic result");
+                    self.symbolic(&serde_json::json!(sj.request.tree)).await
+                };
+                if let Err(e) = &answer {
+                    crate::applog::warn("python", format!("a symbolic result failed: {}", e.len()));
+                }
+                let results = {
+                    let mut e = engine.lock().unwrap();
+                    e.record_symbolic(&sj, answer, started.elapsed().as_millis() as u64);
+                    e.run(&cells)
+                };
+                notify(results);
+                if !current() {
+                    return;
+                }
+                continue;
+            }
             let Some(job) = run.jobs.into_iter().next() else {
                 notify(run.results);
                 return;

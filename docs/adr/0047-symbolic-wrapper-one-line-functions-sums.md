@@ -74,5 +74,5 @@ The owner decided (2026-12-04): "1) let's try the wrapper 2) add one line functi
 1. [x] The owner accepts or amends this ADR. *(Accepted 2026-12-04.)*
 2. [x] One-line function definitions (§2). *(Built 2026-12-04: `compile.rs` `one_line_function`, compiled as a function block and shown as written; `tests/one_line_functions.rs`.)*
 3. [x] A sum's index kept out of the dependencies, every index shown as its name (§3). *(Built 2026-12-04: `parser.rs`, `sum_dep_start`; `tests/one_line_functions.rs` `a_sums_index_is_its_own`.)*
-4. [ ] `symbolic(…)` with ADR-0046's symbolic step.
+4. [x] `symbolic(…)` with ADR-0046's symbolic step. *(Built 2026-12-04: the parser quotes its argument, the app puts the stored answer in its place; outside it, `simplify` and the others say they work only inside `symbolic(…)`.)*
 5. [x] The owner decides whether a sum's body is evaluated with units. *(Decided 2026-12-04: "lets fix the summation units". Built the same day: a sum adds its terms as `+` does, in the calc's unit-awareness, so a quantity keeps its unit, terms must share one, and values on an offset scale can't be summed; an empty sum is 0. `tests/one_line_functions.rs` `a_sum_keeps_units`.)*

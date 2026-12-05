@@ -325,7 +325,7 @@ pub(crate) fn derivative(
     lib: Option<&HashMap<String, Value>>,
 ) -> Operand {
     if args.len() == 2 {
-        return err_msg("Error. derivative needs the point where it is taken: derivative(M(x), x, L / 2).");
+        return err_msg("Error. derivative needs the point where it is taken: derivative(M(x), x, L / 2); for a formula, symbolic(derivative(M(x), x)).");
     }
     if !(3..=4).contains(&args.len()) {
         return err_msg("Error. derivative takes an expression, its variable and the point: derivative(M(x), x, L / 2).");

@@ -1643,6 +1643,15 @@ pub(crate) fn eval_rpn(
                     let (value, dtype) = tryv!(multivar_function(Arity::Reduce, tkn, &args));
                     stack.push(Operand::new(value, expos_unit(expos), dtype).with_stated(stated));
                 }
+                "symbolic" | "simplify" | "expand" | "factor" | "limit" | "series" | "substitute" | "solve" => {
+                    // Worked out by SymPy through the app (ADR-0047 §1), which puts the answer in
+                    // the calc's place before it is evaluated: reaching here, it has none.
+                    return if tkn == "symbolic" {
+                        err_msg("Error. The symbolic result isn't available here: it is worked out by SymPy, which needs Python set up.")
+                    } else {
+                        err_msg(format!("Error. {tkn} works only inside symbolic(…): symbolic({tkn}(…))."))
+                    };
+                }
                 "integral" | "derivative" => {
                     // ADR-0046 §1: the expression (a quoted body), its variable, then limits or
                     // a point (and a tolerance).

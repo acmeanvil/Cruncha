@@ -673,6 +673,31 @@ impl Kernel {
             .ok_or_else(|| Error::Died("rename gave no source".into()))
     }
 
+    /// A symbolic result (ADR-0046 §3): `{"expr": tree}` in, `{"tree": …, "sympy": version}`
+    /// or `{"error": why, …}` out. The worker builds SymPy's expression from the tree's
+    /// allowlisted nodes and never parses text. Past `timeout` the request is interrupted, and
+    /// the worker killed if it doesn't stop (SymPy's `integrate` can run without end).
+    pub async fn symbolic(&mut self, expr: &Json, timeout: Duration) -> Result<Json> {
+        let interrupter = self.interrupter();
+        let kill_after = self.config.kill_after;
+        let fut = self.request(json!({"op": "symbolic", "expr": expr}), vec![]);
+        tokio::pin!(fut);
+        let (h, _) = match tokio::time::timeout(timeout, &mut fut).await {
+            Ok(r) => r?,
+            Err(_) => {
+                interrupter.interrupt();
+                match tokio::time::timeout(kill_after, &mut fut).await {
+                    Ok(r) => r?,
+                    Err(_) => {
+                        interrupter.kill();
+                        return Err(Error::Killed);
+                    }
+                }
+            }
+        };
+        Ok(h)
+    }
+
     /// Run a cell. With a `timeout`, the cell is interrupted when it expires (and the worker
     /// killed if it doesn't stop); the result then has status `interrupted`.
     pub async fn run(&mut self, req: &RunRequest, timeout: Option<Duration>) -> Result<RunResult> {

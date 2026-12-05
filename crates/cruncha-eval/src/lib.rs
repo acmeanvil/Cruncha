@@ -96,6 +96,7 @@ mod matrix;
 mod module;
 mod operations;
 mod result;
+pub mod symbolic;
 mod value;
 
 use attrs::{Attrs, Names};

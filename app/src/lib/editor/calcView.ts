@@ -116,6 +116,9 @@ export class CalcView implements NodeView {
   private panel: HTMLElement | null = null;
   private input: HTMLTextAreaElement | null = null;
   private descInput: HTMLInputElement | null = null;
+  /** The pointer is down in the open editor outside its two fields (on the preview's scroll
+   *  bar, say): their blur isn't leaving the editor, and the field gets the focus back. */
+  private holding = false;
   private previewEl: HTMLElement | null = null;
   private unsubscribe: () => void;
   private timer: number | undefined;
@@ -221,11 +224,26 @@ export class CalcView implements NodeView {
         this.close(false, 0);
       }
     });
-    // Leaving the editor saves it; moving between its two fields doesn't.
+    // Leaving the editor saves it; moving between its two fields doesn't, and neither does
+    // pressing elsewhere in it: the preview's scroll bar would close the editor at the press.
     const leave = (e: FocusEvent) => {
+      if (this.holding) return;
       if (this.panel && e.relatedTarget instanceof globalThis.Node && this.panel.contains(e.relatedTarget)) return;
       this.close(true, 0, false);
     };
+    this.panel.addEventListener("mousedown", (e) => {
+      if (e.target === input || e.target === desc) return;
+      const field = document.activeElement === desc ? desc : input;
+      this.holding = true;
+      window.addEventListener(
+        "mouseup",
+        () => {
+          this.holding = false;
+          if (this.panel && this.panel.contains(field)) field.focus({ preventScroll: true });
+        },
+        { once: true },
+      );
+    });
     desc.addEventListener("blur", leave);
     const fit = () => {
       input.style.height = "auto";

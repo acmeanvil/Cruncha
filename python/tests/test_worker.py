@@ -387,5 +387,68 @@ class Protocol(unittest.TestCase):
             f.close()
 
 
+class Symbolic(unittest.TestCase):
+    """ADR-0046 §3: trees in, trees out; SymPy never parses the document's text."""
+
+    @classmethod
+    def setUpClass(cls):
+        from cruncha_worker import symbolic
+
+        cls.sym = symbolic
+
+    def ask(self, expr):
+        return self.sym.symbolic({"expr": expr})
+
+    @staticmethod
+    def s(name):
+        return {"s": name}
+
+    @staticmethod
+    def n(v):
+        return {"n": str(v)}
+
+    @staticmethod
+    def f(name, *args):
+        return {"f": name, "a": list(args)}
+
+    def test_derivative_integral_and_friends(self):
+        f, s, n = self.f, self.s, self.n
+        # d/dx (w x^2 / 2) = w x
+        r = self.ask(f("derivative", f("/", f("*", s("w"), f("^", s("x"), n(2))), n(2)), s("x")))
+        self.assertEqual(r["tree"], f("*", s("w"), s("x")))
+        # ∫ b y dy from 0 to h = b h^2 / 2
+        r = self.ask(f("integral", f("*", s("b"), s("y")), s("y"), n(0), s("h")))
+        self.assertEqual(r["tree"], f("*", n("1/2"), s("b"), f("^", s("h"), n(2))))
+        # An indefinite integral, simplify, expand, factor, substitute, limit, series.
+        self.assertEqual(self.ask(f("integral", f("cos", s("x")), s("x")))["tree"], f("sin", s("x")))
+        self.assertEqual(self.ask(f("simplify", f("+", f("^", f("sin", s("x")), n(2)), f("^", f("cos", s("x")), n(2)))))["tree"], n(1))
+        self.assertEqual(self.ask(f("factor", f("-", f("^", s("x"), n(2)), n(1))))["tree"],
+                         f("*", f("+", s("x"), n(-1)), f("+", s("x"), n(1))))
+        self.assertEqual(self.ask(f("+", n(1), s("x")))["tree"], f("+", s("x"), n(1)))
+        self.assertEqual(self.ask(f("substitute", f("*", s("a"), s("x")), s("x"), n(3)))["tree"], f("*", n(3), s("a")))
+        self.assertEqual(self.ask(f("limit", f("/", f("sin", s("x")), s("x")), s("x"), n(0)))["tree"], n(1))
+        self.assertIn("tree", self.ask(f("series", f("exp", s("x")), s("x"), n(0), n(3))))
+        # solve gives a list.
+        r = self.ask(f("solve", f("==", f("-", f("^", s("x"), n(2)), n(4)), n(0)), s("x")))
+        self.assertEqual(r["tree"], f("list", n(-2), n(2)))
+        self.assertTrue(r["sympy"])
+
+    def test_what_cannot_be_written_back_says_so(self):
+        f, s, n = self.f, self.s, self.n
+        # ∫ e^(-x^2) dx is erf, which the calc language can't write.
+        r = self.ask(f("integral", f("exp", f("neg", f("^", s("x"), n(2)))), s("x")))
+        self.assertIn("error", r)
+        self.assertIn("can't write", r["error"])
+        self.assertIn("isn't available", self.ask(f("gamma", s("x")))["error"])
+        self.assertIn("malformed", self.ask("x**2")["error"])
+
+    def test_the_bridge_never_parses_text(self):
+        with open(os.path.join(HERE, "cruncha_worker", "symbolic.py"), encoding="utf-8") as fh:
+            source = fh.read()
+        code = "\n".join(line.split("#")[0] for line in source.splitlines() if not line.lstrip().startswith(("#", '"""', "-", "``")))
+        for banned in ("sympify(", "parse_expr(", "lambdify(", "eval(", "exec(", "S("):
+            self.assertNotIn(banned, code, banned)
+
+
 if __name__ == "__main__":
     unittest.main()

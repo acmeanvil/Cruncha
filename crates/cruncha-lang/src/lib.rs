@@ -40,7 +40,7 @@ pub mod hurmet {
         two_numbers_message,
     };
     pub use crate::parser::{
-        BUILT_IN_FUNCTIONS, BUILT_IN_REDUCER_FUNCTIONS, BODY_MARK, CALCULUS_FUNCTIONS, CALL_NEEDS_PARENS, unquote_body, Implied, ImpliedKind, ImpliedParse,
+        BUILT_IN_FUNCTIONS, BUILT_IN_REDUCER_FUNCTIONS, BODY_MARK, CALCULUS_FUNCTIONS, SYMBOLIC_FUNCTIONS, CALL_NEEDS_PARENS, unquote_body, Implied, ImpliedKind, ImpliedParse,
         with_implied,
     };
     pub use crate::utils::{

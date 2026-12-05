@@ -327,6 +327,17 @@ const TABLE: &[Row] = &[
     ("rand", NotNumbers, &[]),
     ("today", NotNumbers, &[]),
     ("savedate", NotNumbers, &[]),
+    // Symbolic results (ADR-0046 §2, ADR-0047 §1): worked out by SymPy through the app, never
+    // by the engine, so there is nothing to evaluate here. Units travel as symbols and come
+    // back as written; the answer is then an ordinary calc (crates/cruncha-eval/tests/symbolic.rs).
+    ("symbolic", Unavailable, &[]),
+    ("simplify", Unavailable, &[]),
+    ("expand", Unavailable, &[]),
+    ("factor", Unavailable, &[]),
+    ("limit", Unavailable, &[]),
+    ("series", Unavailable, &[]),
+    ("substitute", Unavailable, &[]),
+    ("solve", Unavailable, &[]),
     ("fetch", Unavailable, &[]),
     ("startSvg", Unavailable, &[]),
     ("beamDiagram", Unavailable, &[]),

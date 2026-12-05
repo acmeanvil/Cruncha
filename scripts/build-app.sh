@@ -27,6 +27,11 @@ fi
 command -v cargo >/dev/null || { echo "cargo isn't on PATH." >&2; exit 1; }
 command -v npm >/dev/null || { echo "npm isn't on PATH." >&2; exit 1; }
 
+# Build where this script packages from: a CARGO_TARGET_DIR set in the shell would send the
+# build elsewhere and leave an older app here to be packaged.
+export CARGO_TARGET_DIR="$root/target"
+started=$(date +%s)
+
 cd "$root/app"
 if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then
     npm ci
@@ -36,6 +41,10 @@ npm run tauri build -- --bundles app
 out="$root/target/release/bundle"
 app="$out/macos/Cruncha.app"
 [ -d "$app" ] || { echo "The build didn't produce $app." >&2; exit 1; }
+if [ "$(stat -f %m "$app/Contents/MacOS/cruncha-app")" -lt "$started" ]; then
+    echo "The app in $app is older than this build: refusing to package it." >&2
+    exit 1
+fi
 
 # The .dmg is made here with hdiutil, not by Tauri's bundler: that one lays the window out by
 # scripting Finder, which fails ("AppleEvent timed out") when Finder is busy or the terminal
@@ -49,6 +58,10 @@ if $dmg; then
     trap 'rm -rf "$stage"' EXIT
     cp -R "$app" "$stage/"
     ln -s /Applications "$stage/Applications"
+    # A copy of the last image still mounted (opened for a test, not ejected) keeps its path:
+    # macOS then won't open the new file at that path. Eject those first.
+    hdiutil info | awk -v img="$image" '$1 == "image-path" { on = ($3 == img) } on && $1 ~ /^\/dev\/disk[0-9]+$/ { print $1 }' |
+        while read -r dev; do hdiutil detach "$dev" -quiet || echo "Couldn't eject $dev (an old copy of the image); eject it in Finder." >&2; done
     rm -f "$image"
     hdiutil create -volname "Cruncha" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$image" >/dev/null
     # What a failed run of Tauri's bundler left beside the app.

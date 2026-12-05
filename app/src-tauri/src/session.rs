@@ -1727,7 +1727,7 @@ impl Session {
         // until something else made the document evaluate, since the older loop runs the
         // older cells (found by package 10's limit test).
         let running = doc.engine.lock().unwrap().is_running();
-        if !run.jobs.is_empty() || running {
+        if !run.jobs.is_empty() || !run.sym_jobs.is_empty() || running {
             let doc_id = doc.store.manifest().id.clone();
             let version = doc.store.version();
             let sink = self.on_results.clone();

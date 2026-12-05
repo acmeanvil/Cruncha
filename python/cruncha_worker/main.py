@@ -236,6 +236,11 @@ def handle(req, blobs_in):
         return scan.scan(req["source"]), blobs_out
     if op == "rename":
         return rename.rename(req["source"], req["names"]), blobs_out
+    if op == "symbolic":
+        # Imported here: SymPy loads only for a document that asks for a symbolic result.
+        from . import symbolic
+
+        return symbolic.symbolic(req), blobs_out
     if op == "run":
         return run(req, blobs_out), blobs_out
     if op == "drop":

@@ -107,7 +107,10 @@ pub const BUILT_IN_FUNCTIONS: &[&str] = &[
 pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "accumulate",
     "derivative",
+    "expand",
+    "factor",
     "integral",
+    "limit",
     "beamDiagram",
     "dataframe",
     "findfirst",
@@ -121,8 +124,13 @@ pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "rand",
     "range",
     "rms",
+    "series",
+    "simplify",
+    "solve",
     "stddev",
+    "substitute",
     "sum",
+    "symbolic",
     "variance",
 ];
 
@@ -669,7 +677,11 @@ fn err(what: &str) -> Error {
 
 /// The calculus built-ins (ADR-0046 §1): the first argument is an expression in a variable
 /// the call binds, the second that variable's name. `integral(w × x, x, 0, L)`.
-pub const CALCULUS_FUNCTIONS: &[&str] = &["integral", "derivative"];
+pub const CALCULUS_FUNCTIONS: &[&str] = &["integral", "derivative", "limit", "series", "substitute", "solve"];
+
+/// What only `symbolic(…)` does (ADR-0047 §1): the wrapper itself and the operations that
+/// have no numeric form. Outside it they are errors that say so.
+pub const SYMBOLIC_FUNCTIONS: &[&str] = &["symbolic", "simplify", "expand", "factor", "limit", "series", "substitute", "solve"];
 
 /// What a quoted calculus body starts with, so the evaluator and the echo know it.
 pub const BODY_MARK: char = '⦃';
@@ -684,6 +696,7 @@ fn calculus_tex(tex: &str) -> String {
     loop {
         let found = CALCULUS_FUNCTIONS
             .iter()
+            .chain(&["symbolic"])
             .filter_map(|f| rest.find(&format!("\\operatorname{{{f}}}\\left(")).map(|p| (p, *f)))
             .min();
         let Some((p, name)) = found else {
@@ -701,9 +714,14 @@ fn calculus_tex(tex: &str) -> String {
             ("integral", [body, var, from, to, ..]) => {
                 Some(format!("\\displaystyle\\int_{{{from}}}^{{{to}}} {} \\,\\mathrm{{d}}{var}", paren(body)))
             }
+            ("integral", [body, var]) => Some(format!("\\displaystyle\\int {} \\,\\mathrm{{d}}{var}", paren(body))),
             ("derivative", [body, var, at, ..]) => Some(format!(
                 "\\left.\\dfrac{{\\mathrm{{d}}}}{{\\mathrm{{d}}{var}}}\\left({body}\\right)\\right|_{{{var} = {at}}}"
             )),
+            ("derivative", [body, var]) => Some(format!("\\dfrac{{\\mathrm{{d}}}}{{\\mathrm{{d}}{var}}}\\left({body}\\right)")),
+            ("limit", [body, var, at]) => Some(format!("\\lim_{{{var} \\to {at}}} {}", paren(body))),
+            ("substitute", [body, var, value]) => Some(format!("\\left.{}\\right|_{{{var} = {value}}}", paren(body))),
+            ("symbolic", [inner]) => Some(inner.clone()),
             _ => None,
         };
         out.push_str(&rest[..p]);
@@ -787,7 +805,14 @@ impl<'a> Parser<'a> {
     /// second (a bare name) becomes the name as a string, and that name leaves the
     /// dependencies the two arguments added: it is the call's own, not the document's.
     fn bind_variable(&mut self, top: &Delim, name: &str) -> Result<(), Error> {
-        let example = if name == "integral" { "integral(w × x, x, 0 'ft', L)" } else { "derivative(M(x), x, L / 2)" };
+        let example = match name {
+            "integral" => "integral(w × x, x, 0 'ft', L)",
+            "derivative" => "derivative(M(x), x, L / 2)",
+            "limit" => "symbolic(limit(sin(x) / x, x, 0))",
+            "series" => "symbolic(series(exp(x), x, 0, 4))",
+            "substitute" => "symbolic(substitute(a × x^2, x, b + 1))",
+            _ => "symbolic(solve(a × x^2 + b × x + c == 0, x))",
+        };
         let sep = self.token_sep.chars().next().unwrap_or('\u{a0}');
         let trim = |s: &str| s.trim_matches(|c| c == sep || c == '\u{a0}').to_string();
         let Some(&(b, _)) = top.arg_starts.first() else {
@@ -825,6 +850,24 @@ impl<'a> Parser<'a> {
                 i += 1;
             }
         }
+        Ok(())
+    }
+
+    /// `symbolic(…)` (ADR-0047 §1): its one argument is quoted, never evaluated: the app puts
+    /// SymPy's answer in its place. Its names stay dependencies (the answer reads them).
+    fn quote_argument(&mut self, top: &Delim) -> Result<(), Error> {
+        if !top.arg_starts.is_empty() {
+            return Err(Error::Syntax("symbolic takes one operation: symbolic(derivative(M(x), x))".into()));
+        }
+        let sep = self.token_sep.chars().next().unwrap_or('\u{a0}');
+        let a = top.rpn_pos.min(self.rpn.len());
+        let body = self.rpn[a..].trim_matches(|c| c == sep || c == '\u{a0}').to_string();
+        if body.is_empty() {
+            return Err(Error::Syntax("symbolic takes one operation: symbolic(derivative(M(x), x))".into()));
+        }
+        let head = self.rpn[..a].trim_end_matches([sep, '\u{a0}']).to_string();
+        let lead = if head.is_empty() { String::new() } else { sep.to_string() };
+        self.rpn = format!("{head}{lead}\"{BODY_MARK}{}\"", quote_body(&body, sep));
         Ok(())
     }
 
@@ -2646,6 +2689,8 @@ impl<'a> Parser<'a> {
                         let mut symbol = self.pop_rpn()?.symbol;
                         if CALCULUS_FUNCTIONS.contains(&symbol.as_str()) {
                             self.bind_variable(&top, &symbol)?;
+                        } else if symbol == "symbolic" {
+                            self.quote_argument(&top)?;
                         }
                         let ends_bang = self.rpn.ends_with(&format!("{sep}!"));
                         if num_args == 2 {
@@ -2889,7 +2934,7 @@ impl<'a> Parser<'a> {
         for v in &index_variables {
             tex = tex.replace(&format!("〖{v}〗"), v);
         }
-        if self.is_calc && CALCULUS_FUNCTIONS.iter().any(|f| tex.contains(&format!("\\operatorname{{{f}}}"))) {
+        if self.is_calc && CALCULUS_FUNCTIONS.iter().chain(&["symbolic"]).any(|f| tex.contains(&format!("\\operatorname{{{f}}}"))) {
             tex = calculus_tex(&tex);
         }
         if self.must_align {

@@ -414,3 +414,85 @@ async fn a_closed_document_opens_again_at_once() {
     }
     session.close_all().await;
 }
+
+/// Poll until no calc in `ids` is waiting for a symbolic answer.
+async fn settle_symbolic(session: &mut Session, ids: &[&str]) -> HashMap<String, CellResult> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    loop {
+        let r = session.results(&At::default()).await.unwrap();
+        if ids.iter().all(|id| !r[*id].pending) {
+            return r;
+        }
+        assert!(std::time::Instant::now() < deadline, "symbolic answers never came: {:?}", ids.iter().map(|i| &r[*i].error).collect::<Vec<_>>());
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// ADR-0046 §2, §3 and ADR-0047 §1 end to end, with the real worker and SymPy: a symbolic
+/// derivative defines a function, a definite integral a value; the answers are calcs that
+/// evaluate with the document's values, are checked numerically, are stored with the
+/// document, and are used from there after reopening, with no Python run at all.
+#[tokio::test(flavor = "multi_thread")]
+async fn symbolic_results_are_worked_out_stored_and_reused() {
+    let Some(base) = python_base() else {
+        cruncha_kernel_py::env::test_skip("no Python environment");
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("sym.cruncha");
+    let mut session = Session::new(None).with_python(base, worker());
+    session.create(&path).await.unwrap();
+    session
+        .commit(
+            vec![
+                up(cell(CellKind::Calc, "M", "a0", "M(x, w) = w × x^2 / 2")),
+                up(cell(CellKind::Calc, "V", "a1", "V(x, w) = symbolic(derivative(M(x, w), x))")),
+                up(cell(CellKind::Calc, "VV", "a2", "v = V(3, 2) = ?")),
+                up(cell(CellKind::Calc, "B", "a3", "b = 2 'm'")),
+                up(cell(CellKind::Calc, "H", "a4", "h = 3 'm'")),
+                up(cell(CellKind::Calc, "A", "a5", "A = symbolic(integral(b × y, y, 0 'm', h)) = ?? m³")),
+                up(cell(CellKind::Calc, "E", "a6", "E = symbolic(integral(exp(-x^2), x)) = ?")),
+                up(cell(CellKind::Calc, "S", "a7", "s = symbolic(solve(x^2 - 4 == 0, x)) = ?")),
+            ],
+            "symbolic",
+        )
+        .await
+        .unwrap();
+    // No approval and no Run: a symbolic result is Cruncha's bridge, not document code.
+    let r = settle_symbolic(&mut session, &["V", "A", "E", "S"]).await;
+    // A literal answer is shown once: s = solve(…) = [−2; 2], not its echo and then itself.
+    assert_eq!(r["S"].tex.matches("\\begin").count(), 1, "{}", r["S"].tex);
+    assert!(r["S"].tex.contains("solve"), "{}", r["S"].tex);
+    // The open editor's preview shows the answer it knows (the owner saw "isn't available"),
+    // and says when an unknown one is worked out instead of failing.
+    let p = session.preview_calc("A = symbolic(integral(b × y, y, 0 'm', h)) = ?? m³").unwrap();
+    assert!(p.error.is_none() && p.text.ends_with("9 m³"), "{:?} {}", p.error, p.text);
+    let p = session.preview_calc("A = symbolic(integral(b × y^3, y, 0 'm', h)) = ?? m⁵").unwrap();
+    assert!(p.pending && p.error.is_none(), "{p:?}");
+    assert!(r["V"].error.is_none(), "{:?}", r["V"].error);
+    assert!(r["V"].tex.contains("\\dfrac{\\mathrm{d}}") && r["V"].tex.contains("w × x"), "{}", r["V"].tex);
+    assert!(r["V"].warnings.is_empty(), "the check agrees: {:?}", r["V"].warnings);
+    // V(3, 2) = 2 × 3 = 6.
+    assert!(r["VV"].text.ends_with("= 6"), "{}", r["VV"].text);
+    // ∫₀ʰ b y dy = b h²/2 = 2 m × 9 m² / 2 = 9 m³ (the zero limit leaves no term).
+    assert!(r["A"].text.ends_with("9 m³"), "{} {:?}", r["A"].text, r["A"].error);
+    assert!(!r["A"].text.contains("0 'm'"), "{}", r["A"].text);
+    assert!(r["A"].tex.contains("\\int_{0"), "{}", r["A"].tex);
+    // ∫ e^(−x²) dx is erf: SymPy's answer has no calc spelling, and the cell says so.
+    assert!(r["E"].error.as_deref().is_some_and(|e| e.starts_with("Error. The answer has erf") && e.contains("can't write")), "{:?}", r["E"].error);
+
+    // Reopened where Python isn't set up: the stored answers are used; nothing runs.
+    session.close_all().await;
+    let mut session = Session::new(None);
+    reopen(&mut session, &path).await;
+    let r = session.results(&At::default()).await.unwrap();
+    assert!(r["VV"].text.ends_with("= 6"), "{} {:?}", r["VV"].text, r["V"].error);
+    assert!(r["A"].text.ends_with("9 m³"), "{} {:?}", r["A"].text, r["A"].error);
+    assert!(!r["A"].pending && !r["V"].pending);
+
+    // A change to the expression is a new request: without Python, the cell says why.
+    session.commit(vec![up(cell(CellKind::Calc, "A", "a5", "A = symbolic(integral(b × y^2, y, 0 'm', h)) = ?? m³"))], "edit").await.unwrap();
+    let r = session.results(&At::default()).await.unwrap();
+    assert!(r["A"].error.as_deref().is_some_and(|e| e.contains("needs Python set up")), "{:?}", r["A"].error);
+    session.close_all().await;
+}
