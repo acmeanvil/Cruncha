@@ -132,7 +132,7 @@ fn show(x: f64, dims: &Dims) -> String {
 }
 
 /// A limit, point or tolerance as a real number in SI, with its dimensions.
-fn real(o: &Operand, what: &str, unit_aware: bool) -> Result<(f64, Dims), Operand> {
+pub(crate) fn real(o: &Operand, what: &str, unit_aware: bool) -> Result<(f64, Dims), Operand> {
     if o.dtype != dt::RATIONAL {
         return Err(err_msg(format!("Error. The {what} must be a number.")));
     }
@@ -153,13 +153,18 @@ fn real(o: &Operand, what: &str, unit_aware: bool) -> Result<(f64, Dims), Operan
     Ok((x, dims))
 }
 
-fn tolerance(o: Option<&Operand>, default: f64) -> Result<f64, Operand> {
+pub(crate) fn tolerance(o: Option<&Operand>, default: f64) -> Result<f64, Operand> {
     let Some(o) = o else { return Ok(default) };
     let (t, dims) = real(o, "tolerance", true)?;
     if dims.iter().any(|d| *d != 0.0) || !(t > 0.0 && t < 1.0) {
         return Err(err_msg("Error. The tolerance is a relative one: a plain number between 0 and 1, such as 1e-8."));
     }
     Ok(t)
+}
+
+/// A quoted body, as the parser made it, as RPN the evaluator runs.
+pub(crate) fn body_of(o: &Operand) -> Option<String> {
+    o.value.str().strip_prefix(cruncha_lang::hurmet::BODY_MARK).map(cruncha_lang::hurmet::unquote_body)
 }
 
 /// The body and the variable: the first two arguments, as the parser made them.
@@ -369,6 +374,13 @@ pub(crate) fn derivative(
 /// value itself would be done in SI, and a conversion to the display unit would then show
 /// noise in the last digit (5.99999999999933 lbf for 6 lbf).
 fn shown(ctx: &Ctx, value: f64, error: f64) -> f64 {
+    record_digits(ctx, value, error);
+    value
+}
+
+/// Limit the statement's shown digits to what `error` supports (only outside other calculus
+/// calls, whose own rounding would be noise to them).
+pub(crate) fn record_digits(ctx: &Ctx, value: f64, error: f64) {
     if ctx.calculus_depth.get() == 0 {
         let digits = if value == 0.0 || !error.is_finite() || error <= 0.0 {
             14
@@ -378,7 +390,6 @@ fn shown(ctx: &Ctx, value: f64, error: f64) -> f64 {
         let now = ctx.result_digits.get();
         ctx.result_digits.set(Some(now.map_or(digits, |n| n.min(digits))));
     }
-    value
 }
 
 /// Ridders' method (Numerical Recipes §5.7): central differences with steps shrinking by

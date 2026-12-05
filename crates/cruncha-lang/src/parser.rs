@@ -106,9 +106,14 @@ pub const BUILT_IN_FUNCTIONS: &[&str] = &[
 
 pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "accumulate",
+    "convection",
     "derivative",
     "expand",
     "factor",
+    "fixed",
+    "flux",
+    "heat",
+    "insulated",
     "integral",
     "limit",
     "beamDiagram",
@@ -120,6 +125,7 @@ pub const BUILT_IN_REDUCER_FUNCTIONS: &[&str] = &[
     "mean",
     "median",
     "min",
+    "ode",
     "product",
     "rand",
     "range",
@@ -849,6 +855,102 @@ impl<'a> Parser<'a> {
             } else {
                 i += 1;
             }
+        }
+        Ok(())
+    }
+
+    /// `ode(rate, t, y, t0, y0, t1[, tolerance])` (ADR-0048): the rate and the start value are
+    /// quoted as bodies (a vector of them, `[v; -k / m × x]`, is read element by element, each
+    /// with its own unit, which a calc vector can't hold), `t` becomes its name and `y` its
+    /// name or names (`[x; v]` as "x,v"); those names leave the dependencies the first three
+    /// arguments added.
+    fn bind_ode(&mut self, top: &Delim) -> Result<(), Error> {
+        const EXAMPLE: &str = "ode(-k × (T - T_a), t, T, 0 's', 90 '°C', 600 's')";
+        let sep = self.token_sep.chars().next().unwrap_or('\u{a0}');
+        let trim = |s: &str| s.trim_matches(|c| c == sep || c == '\u{a0}').to_string();
+        if top.arg_starts.len() < 5 {
+            return Err(Error::Syntax(format!("ode takes the rate, its variable, the unknown, the start, the start value and the end: {EXAMPLE}")));
+        }
+        let a = top.rpn_pos.min(top.arg_starts[0].0);
+        let mut bounds: Vec<usize> = vec![a];
+        bounds.extend(top.arg_starts.iter().map(|s| s.0));
+        bounds.push(self.rpn.len());
+        let args: Vec<String> = bounds.windows(2).map(|w| trim(&self.rpn[w[0]..w[1]])).collect();
+        let name = |s: &str| s.strip_prefix('¿').filter(|v| !v.is_empty() && !v.contains(sep) && !v.contains('\u{a0}')).map(str::to_string);
+        let t = name(&args[1]).ok_or_else(|| Error::Syntax(format!("the second argument of ode is its variable, a name such as t: {EXAMPLE}")))?;
+        // The unknown: a name, or a column of names (`[x; v]`).
+        let toks: Vec<&str> = args[2].split(['\u{a0}', sep]).filter(|t| !t.is_empty()).collect();
+        let unknowns: Vec<String> = match toks.as_slice() {
+            [one] => name(one).into_iter().collect(),
+            [names @ .., "matrix", n, "1"] if names.len().to_string() == *n => names.iter().filter_map(|t| name(t)).collect(),
+            _ => Vec::new(),
+        };
+        if unknowns.is_empty() || (toks.len() > 1 && unknowns.len() + 3 != toks.len()) {
+            return Err(Error::Syntax(format!("the third argument of ode is the unknown, a name such as y, or names such as [x; v]: {EXAMPLE}")));
+        }
+        let quoted = |body: &str| format!("\"{BODY_MARK}{}\"", quote_body(body, sep));
+        let mut parts = vec![quoted(&args[0]), format!("\"{t}\""), format!("\"{}\"", unknowns.join(","))];
+        parts.push(args[3].clone());
+        parts.push(quoted(&args[4]));
+        parts.extend(args[5..].iter().cloned());
+        let head = self.rpn[..a].trim_end_matches([sep, '\u{a0}']).to_string();
+        let lead = if head.is_empty() { String::new() } else { sep.to_string() };
+        self.rpn = format!("{head}{lead}{}", parts.join(&sep.to_string()));
+        // The bound names leave what the rate, the variable and the unknown added.
+        let end = top.arg_starts[2].1.min(self.dependencies.len());
+        let start = top.dep_start.min(end);
+        let bound: Vec<&String> = std::iter::once(&t).chain(&unknowns).collect();
+        let kept: Vec<String> = self.dependencies[start..end].iter().filter(|d| !bound.contains(d)).cloned().collect();
+        self.dependencies.splice(start..end, kept);
+        Ok(())
+    }
+
+    /// A call whose arguments at `bodies` are quoted (evaluated later, with the names bound)
+    /// and at `names` are the names it binds (ADR-0048): the names leave the dependencies the
+    /// bodies and the name arguments added.
+    fn bind_spec(&mut self, top: &Delim, func: &str, bodies: &[usize], names: &[usize], min_args: usize, example: &str) -> Result<(), Error> {
+        let sep = self.token_sep.chars().next().unwrap_or('\u{a0}');
+        let trim = |s: &str| s.trim_matches(|c| c == sep || c == '\u{a0}').to_string();
+        if top.arg_starts.len() + 1 < min_args {
+            return Err(Error::Syntax(format!("{func} takes {min_args} arguments: {example}")));
+        }
+        let a = top.rpn_pos.min(top.arg_starts[0].0);
+        let mut bounds: Vec<(usize, usize)> = vec![(a, top.dep_start)];
+        bounds.extend(top.arg_starts.iter().copied());
+        bounds.push((self.rpn.len(), self.dependencies.len()));
+        let args: Vec<String> = bounds.windows(2).map(|w| trim(&self.rpn[w[0].0..w[1].0])).collect();
+        let mut bound: Vec<String> = Vec::new();
+        for &k in names {
+            let v = args[k]
+                .strip_prefix('¿')
+                .filter(|v| !v.is_empty() && !v.contains(sep) && !v.contains('\u{a0}'))
+                .ok_or_else(|| Error::Syntax(format!("argument {} of {func} is a variable's name: {example}", k + 1)))?;
+            bound.push(v.to_string());
+        }
+        let parts: Vec<String> = args
+            .iter()
+            .enumerate()
+            .map(|(k, arg)| {
+                if bodies.contains(&k) {
+                    format!("\"{BODY_MARK}{}\"", quote_body(arg, sep))
+                } else if names.contains(&k) {
+                    format!("\"{}\"", bound[names.iter().position(|n| *n == k).unwrap_or(0)])
+                } else {
+                    arg.clone()
+                }
+            })
+            .collect();
+        let head = self.rpn[..a].trim_end_matches([sep, '\u{a0}']).to_string();
+        let lead = if head.is_empty() { String::new() } else { sep.to_string() };
+        self.rpn = format!("{head}{lead}{}", parts.join(&sep.to_string()));
+        // From the last argument back, so earlier ranges stay true.
+        for k in (0..args.len()).rev() {
+            if !bodies.contains(&k) && !names.contains(&k) {
+                continue;
+            }
+            let (start, end) = (bounds[k].1.min(self.dependencies.len()), bounds[k + 1].1.min(self.dependencies.len()));
+            let kept: Vec<String> = self.dependencies[start..end.max(start)].iter().filter(|d| !bound.contains(d)).cloned().collect();
+            self.dependencies.splice(start..end.max(start), kept);
         }
         Ok(())
     }
@@ -2689,6 +2791,12 @@ impl<'a> Parser<'a> {
                         let mut symbol = self.pop_rpn()?.symbol;
                         if CALCULUS_FUNCTIONS.contains(&symbol.as_str()) {
                             self.bind_variable(&top, &symbol)?;
+                        } else if symbol == "ode" {
+                            self.bind_ode(&top)?;
+                        } else if symbol == "heat" {
+                            // heat(α, x, x0, x1, t, t1, T0, left, right[, tolerance]): α, the
+                            // start and the two ends may depend on x and t (ADR-0048 stage 2).
+                            self.bind_spec(&top, "heat", &[0, 6, 7, 8], &[1, 4], 9, "heat(α, x, 0 'm', L, t, 600 's', 20 '°C', fixed(80 '°C'), insulated())")?;
                         } else if symbol == "symbolic" {
                             self.quote_argument(&top)?;
                         }

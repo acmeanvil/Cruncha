@@ -154,6 +154,17 @@ pub(crate) fn compile(input: &str, ctx: &Ctx) -> Result<Compiled, String> {
     };
     let opts = lang_opts(ctx);
 
+    // `T = ode(…)` defines its solution as a literal assigns (ADR-0048 §3): a statement needs a
+    // selector to define a name (Hurmet's rule), and a solution has no value to show, so it is
+    // computed with its display suppressed (`= !`).
+    static ODE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*[^=]+?=\s*(?:ode|heat)\(").unwrap());
+    if ODE_RE.is_match(input) && !input.trim_end().ends_with(['?', '!', '@', '%']) && !input.contains("= ?") {
+        let with = format!("{} = !", input.trim_end());
+        let mut c = compile(&with, ctx)?;
+        c.attrs.entry = input.to_string();
+        return Ok(c);
+    }
+
     // `f(x) = 3 × x^2` is a function, as `function f(x) return 3 × x^2 end` is (ADR-0047
     // §2), shown as the mathematics it was written as.
     if let Some((name, params, body)) = one_line_function(input) {

@@ -374,6 +374,8 @@ pub(crate) struct Udf {
     pub name: String,
     pub parameters: Vec<Parameter>,
     pub statements: Vec<FnStatement>,
+    /// A solution of `ode` (ADR-0048): called, it interpolates instead of running statements.
+    pub sampled: Option<crate::ode::Sampled>,
 }
 
 impl Udf {

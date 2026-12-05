@@ -141,6 +141,7 @@ fn scan_function(lines: &[&str], start: usize, ctx: &Ctx) -> Result<(Udf, usize)
         name: name.clone(),
         parameters,
         statements: Vec::new(),
+        sampled: None,
     };
     let mut stack_of_ctrls: Vec<usize> = Vec::new();
     let mut prev_continued = false;

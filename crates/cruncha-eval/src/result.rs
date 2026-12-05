@@ -409,7 +409,9 @@ pub(crate) fn condition_result(
         && !(result.dtype == dt::DATAFRAME
             || result.dtype & dt::MAP != 0
             || is_matrix(result.dtype)
-            || result.dtype & dt::TUPLE != 0)
+            || result.dtype & dt::TUPLE != 0
+            // A solution of `ode` (ADR-0048), which has no value to show.
+            || result.dtype == dt::MODULE)
     {
         error_result(stmt, &err0("BAD_DISPLAY"));
         return None;

@@ -209,6 +209,23 @@ const TABLE: &[Row] = &[
         ("integral(x, x, 0 'in', 1 's') = ?", "Error. The two limits of an integral must have the same kind of unit"),
         ("integral(x, x, 0 '°C', 10 '°C') = ?", "Error. The lower limit is on an offset scale"),
     ]),
+    ("ode", Converts, &[
+        // y′ = 2 m/s from y(0 s) = 0 m: y(3 s) = 6 m, read in ft (19.685 ft = 6 / 0.3048).
+        ("y = ode(2 'm/s', t, y, 0 's', 0 'm', 5 's')\nz = y(3 's') = ?? ft", "19.685039 ft"),
+        // The rate must have the unknown's unit per the variable's.
+        ("y = ode(2 'm', t, y, 0 's', 0 'm', 5 's') = ?", "Error. The rate of y must have y's unit per t's unit"),
+        ("y = ode(y, t, y, 0 '°C', 1, 5 '°C') = ?", "Error. The start is on an offset scale"),
+    ]),
+    ("heat", Converts, &[
+        // Both ends held at 30 °C from 30 °C: nothing changes, 30 °C = 86 °F everywhere.
+        ("T = heat(1e-5 'm²/s', x, 0 'm', 0.1 'm', t, 100 's', 30 '°C', fixed(30 '°C'), fixed(30 '°C'))\nz = T(0.05 'm', 50 's') = ?? °F", "86 °F"),
+        ("T = heat(1e-5 'm/s', x, 0 'm', 0.1 'm', t, 100 's', 30 '°C', fixed(30 '°C'), insulated()) = ?", "Error. α has the wrong kind of unit"),
+    ]),
+    // An end of the bar for heat: checked by heat, which knows the field's unit.
+    ("fixed", Unavailable, &[]),
+    ("insulated", Unavailable, &[]),
+    ("flux", Unavailable, &[]),
+    ("convection", Unavailable, &[]),
     ("derivative", Converts, &[
         // d/dx (3 lbf/ft × x) = 3 lbf/ft, at any x.
         ("derivative(3 'lbf/ft' × x, x, 2 'ft') = ?? lbf/ft", "3 lbf/ft"),

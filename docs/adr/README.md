@@ -51,6 +51,7 @@ Each significant, hard-to-reverse decision gets one numbered ADR. ADRs are immut
 | [0045](0045-find-replace-and-rename.md) | Find, replace and rename: find looks at everything in the document; replace changes prose, descriptions and captions, or only the code cell the cursor is in; a variable is renamed in the variable browser, with the insert's checks, across calcs, Python and Rust | Accepted |
 | [0046](0046-calculus-and-symbolic-math.md) | Calculus and symbolic math in calcs: numeric `integral` and `derivative` in the engine (bound variable, units, error estimates); symbolic results (`= ?sym`) from SymPy through an allowlisted bridge, returned as calc expressions, stored in `results/` and checked numerically | Accepted (§2's forms: amended by 0047) |
 | [0047](0047-symbolic-wrapper-one-line-functions-sums.md) | Symbolic results are asked for with `symbolic(…)` (not `= ?sym`, which is a unit); one-line function definitions (`f(x) = 3 × x^2`); a sum's index is its own, not a dependency (amends 0046 §2) | Accepted |
+| [0048](0048-differential-equations.md) | Differential equations: ODEs, then the engineering PDEs (1-D heat and wave, 2-D Laplace and Poisson), solved by the calc engine with units and an accuracy estimate; a solution is a sampled function | Proposed |
 
 **Status values:** Proposed → Accepted | Rejected; Accepted → Deprecated | Superseded by NNNN.
 

@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Differential equations (December 2026)
+
+- **`ode(…)` solves an ordinary differential equation:** `T = ode(-k × (T - T_a), t, T, 0 's', 90 '°C', 600 's')` solves Newton cooling from 90 °C over 10 minutes, and `T(300 's') = ?? °C` reads the temperature at 5 minutes. Systems take vectors, each element in its own unit: `x, v = ode([v; -k / m × x], t, [x; v], 0 's', [0.1 'm'; 0 'm/s'], 5 's')` for a spring and mass. A value read from a solution is shown to the digits its accuracy supports.
+- Stiff equations (fast and slow behaviour together) aren't handled yet: the solver stops and says the equation may be stiff.
+- **`heat(…)` solves the 1-D heat equation** (transient conduction or diffusion along a bar): `T = heat(α, x, 0 'm', L, t, 600 's', 20 '°C', fixed(80 '°C'), insulated())`, then `T(x, t)` reads the temperature anywhere along the bar at any time solved. Each end is `fixed(…)`, `insulated()`, `flux(q, k)` or `convection(h, T∞, k)`, with k the bar's conductivity. The answer's accuracy is estimated by solving again on a finer grid, and values are shown to the digits it supports. The wave equation and 2-D problems come next.
+
 ## Integrals and derivatives (December 2026)
 
 - **`integral(expression, x, from, to)`** gives a definite integral and **`derivative(expression, x, at)`** a derivative at a point, computed numerically. For example `M = integral(w × x, x, 0 'm', L) = ?? kN·m`. They're in the ƒx Functions palette under Calculus, and the calc shows them as ∫ and d/dx.

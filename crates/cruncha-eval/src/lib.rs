@@ -94,6 +94,8 @@ mod functions;
 mod literal;
 mod matrix;
 mod module;
+mod ode;
+mod pde;
 mod operations;
 mod result;
 pub mod symbolic;
@@ -507,10 +509,16 @@ fn bound_names(rpn: &str) -> Vec<String> {
     let mark = cruncha_lang::hurmet::BODY_MARK;
     let tokens: Vec<&str> = rpn.split(['\u{a0}', '§']).collect();
     let mut out = Vec::new();
-    for (i, t) in tokens.iter().enumerate() {
+    for t in &tokens {
         let Some(body) = t.strip_prefix('"').and_then(|t| t.strip_prefix(mark)) else { continue };
-        if let Some(name) = tokens.get(i + 1).and_then(|n| n.strip_prefix('"')).and_then(|n| n.strip_suffix('"')) {
-            out.push(name.to_string());
+        // The names a call with bodies binds are its quoted names: one for `integral`, the
+        // variable and the unknowns ("x,v") for `ode`, x and t for `heat` (not next to its
+        // first body). Any quoted name in such a calc is taken as one.
+        if out.is_empty() {
+            for n in &tokens {
+                let Some(name) = n.strip_prefix('"').and_then(|n| n.strip_suffix('"')).filter(|n| !n.starts_with(mark)) else { continue };
+                out.extend(name.split(',').filter(|s| !s.is_empty() && !s.contains(' ')).map(str::to_string));
+            }
         }
         out.extend(bound_names(&cruncha_lang::hurmet::unquote_body(body.strip_suffix('"').unwrap_or(body))));
     }

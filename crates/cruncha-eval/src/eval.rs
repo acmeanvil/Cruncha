@@ -1652,6 +1652,48 @@ pub(crate) fn eval_rpn(
                         err_msg(format!("Error. {tkn} works only inside symbolic(…): symbolic({tkn}(…))."))
                     };
                 }
+                "heat" => {
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    let o = crate::pde::heat(args, scope, ctx, unit_aware, lib);
+                    if o.is_error() {
+                        return o;
+                    }
+                    stack.push(o);
+                }
+                "fixed" | "insulated" | "flux" | "convection" => {
+                    // An end of the bar for heat (ADR-0048 stage 2).
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    let o = crate::pde::condition(tkn, args, unit_aware);
+                    if o.is_error() {
+                        return o;
+                    }
+                    stack.push(o);
+                }
+                "ode" => {
+                    // ADR-0048: the rate (quoted), the variable, the unknowns, the start, the start
+                    // value (quoted), the end (and a tolerance).
+                    let num_args = next_num(i);
+                    i += 1;
+                    if stack.len() < num_args || num_args < 3 {
+                        return err0("ERROR");
+                    }
+                    let args = stack.split_off(stack.len() - num_args);
+                    let o = crate::ode::ode(args, scope, ctx, unit_aware, lib);
+                    if o.is_error() {
+                        return o;
+                    }
+                    stack.push(o);
+                }
                 "integral" | "derivative" => {
                     // ADR-0046 §1: the expression (a quoted body), its variable, then limits or
                     // a point (and a tolerance).
@@ -2061,6 +2103,7 @@ pub(crate) fn eval_rpn(
                             stype: "return".into(),
                             ..Default::default()
                         }],
+                        sampled: None,
                     };
                     stack.push(Operand::new(V::Udf(Arc::new(udf)), OUnit::Null, dt::MODULE));
                 }
@@ -2345,7 +2388,10 @@ pub(crate) fn eval_custom_function(
         return err_msg("Error. Too many nested function calls.");
     }
     ctx.depth.set(depth + 1);
-    let r = run_function(udf, args, ctx, unit_aware, lib);
+    let r = match &udf.sampled {
+        Some(s) => s.call(args, ctx, unit_aware),
+        None => run_function(udf, args, ctx, unit_aware, lib),
+    };
     ctx.depth.set(depth);
     r
 }
