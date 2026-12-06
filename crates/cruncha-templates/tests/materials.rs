@@ -255,3 +255,77 @@ fn a_model_outside_annex_3d_says_so() {
         assert!(rows.iter().any(|r| r.contains(label)), "{label} isn't a row: {rows:?}");
     }
 }
+
+// ADR-0053 §5: with E, S_y and S_u against temperature, the model is inserted at a temperature
+// T_d, and its curves follow it (made-up values).
+fn warm(t0: f64) -> Library {
+    let mut lib = with_model("ferritic", 450.0);
+    let m = &mut lib.materials[0];
+    let curve = |key: &str, unit: &str, pts: [[f64; 2]; 3]| materials::Curve {
+        key: key.into(), name: format!("{key} against temperature"), x: "T".into(), x_unit: "°C".into(), y_unit: unit.into(),
+        points: pts.to_vec(), log: false, basis: String::new(), source: 0, reference: String::new(),
+    };
+    m.curves = vec![
+        curve("E_T", "GPa", [[t0, 205.0], [200.0, 190.0], [400.0, 170.0]]),
+        curve("S_yT", "MPa", [[t0, 310.0], [200.0, 260.0], [400.0, 210.0]]),
+        curve("S_uT", "MPa", [[t0, 460.0], [200.0, 420.0], [400.0, 380.0]]),
+    ];
+    lib
+}
+
+fn evaluate(sources: &[String], extra: &[&str]) -> Vars {
+    let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
+    let mut vars = Vars::new();
+    for s in sources.iter().map(String::as_str).chain(extra.iter().copied()) {
+        let shown = calculate(s, &mut vars, &opts);
+        assert!(!shown.contains("Error"), "{s} → {shown}");
+    }
+    vars
+}
+
+#[test]
+fn a_model_with_values_against_temperature_follows_t_d() {
+    let lib = warm(0.0);
+    let picks = ["m0".to_string()];
+    let cells = materials::material_cells(&lib, "unobtainium", Some(&picks)).unwrap();
+    let sources: Vec<String> = calcs(&cells).into_iter().map(|(s, _)| s).collect();
+    for want in ["T_d = 20 °C", "E = E_T(T_d) = ?? GPa", "S_y = S_yT(T_d) = ?? MPa", "S_u = S_uT(T_d) = ?? MPa"] {
+        assert!(sources.iter().any(|s| s == want), "{want}: {sources:?}");
+    }
+    assert!(sources.iter().any(|s| s.starts_with("E_T(T) = lerp(")), "the curves' functions come with it");
+    let at = |t: &str| {
+        let changed: Vec<String> = sources.iter().map(|s| if s.starts_with("T_d = ") { format!("T_d = {t}") } else { s.clone() }).collect();
+        let v = evaluate(&changed, &[]);
+        let n = |x: &str| v.get(x).and_then(|v| v.as_f64()).unwrap();
+        (n("E"), n("σ_(t,u)"), n("n_RO"), n("n_fit"))
+    };
+    let (e20, top20, n20, fit20) = at("20 °C");
+    let (e300, top300, _, _) = at("300 °C");
+    assert!((e20 - 203.5).abs() < 1e-9, "E at 20 °C is read off its curve: {e20}");
+    assert!((e300 - 180.0).abs() < 1e-9, "{e300}");
+    assert!(top300 < top20, "a hotter steel's true ultimate is lower");
+    assert!((n20 - fit20).abs() < 1e-12);
+}
+
+#[test]
+fn the_whole_record_keeps_room_values_and_names_the_ones_at_temperature() {
+    let lib = warm(0.0);
+    let cells = materials::material_cells(&lib, "unobtainium", None).unwrap();
+    let sources: Vec<String> = calcs(&cells).into_iter().map(|(s, _)| s).collect();
+    assert!(sources.contains(&"E = 200 GPa".to_string()), "the room value stays E");
+    assert!(sources.contains(&"E_3D = E_T(T_d) = ?? GPa".to_string()), "{sources:?}");
+    assert!(sources.contains(&"S_(y,3D) = S_yT(T_d) = ?? MPa".to_string()), "{sources:?}");
+    assert!(sources.contains(&"E_RO = E_3D = ?? GPa".to_string()), "Ramberg–Osgood reads the values at temperature: {sources:?}");
+    assert!(sources.contains(&"σ_y = S_(y,3D) = ?? MPa".to_string()), "{sources:?}");
+    let v = evaluate(&sources, &[]);
+    assert!((v.get("E_3D").and_then(|x| x.as_f64()).unwrap() - 203.5).abs() < 1e-9);
+    assert_eq!(materials::validate(&lib, false), Vec::<String>::new());
+}
+
+#[test]
+fn curves_that_miss_20_c_start_where_they_all_reach() {
+    // Data from 50 °C up: T_d starts at 50 °C, inside every curve.
+    let lib = warm(50.0);
+    let cells = materials::material_cells(&lib, "unobtainium", Some(&["m0".to_string()])).unwrap();
+    assert!(calcs(&cells).iter().any(|(s, _)| s == "T_d = 50 °C"));
+}

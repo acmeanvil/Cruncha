@@ -69,6 +69,10 @@ The model applies while R = S_y/S_u is below the class's r₀ (so m₂ > 0) and 
 
 ### Inputs
 
+```calc {description="Temperature of E, S_y and S_u (with values against temperature, set them as functions of it)"}
+T_d = 20 °C_
+```
+
 ```calc {description="Young's modulus at the temperature"}
 E = 200 GPa_
 ```
@@ -97,10 +101,6 @@ r_0 = 1_
 
 ```calc {description="Upper temperature of the model for the class (Table 3-D.1)"}
 T_lim = 480 °C_
-```
-
-```calc {description="Temperature of E, S_y and S_u"}
-T_d = 20 °C_
 ```
 
 ### Parameters

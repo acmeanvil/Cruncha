@@ -267,7 +267,14 @@ impl Materials {
             let (title, value) = match x.kind.as_str() {
                 "asme-3d" => (
                     "ASME VIII-2 Annex 3-D curve, with Ramberg–Osgood fitted beside it".to_owned(),
-                    format!("class {label}{}", if x.basis.is_empty() { String::new() } else { format!(" ({})", x.basis) }),
+                    format!(
+                        "class {label}{}{}",
+                        if x.basis.is_empty() { String::new() } else { format!(" ({})", x.basis) },
+                        match materials::model_temperature(m) {
+                            Some(t) => format!("; at a temperature T_d (from {}), E, S_y and S_u read off their curves", with_unit_c(t)),
+                            None => "; room-temperature E, S_y and S_u".to_owned(),
+                        }
+                    ),
                 ),
                 "linear-to-fracture" => ("Linear to fracture".to_owned(), x.basis.clone()),
                 _ => ("Elastic only".to_owned(), x.basis.clone()),
@@ -361,6 +368,11 @@ impl Materials {
         std::fs::write(self.dir.join(&name), text).map_err(|e| e.to_string())?;
         Ok(format!("user:{name}"))
     }
+}
+
+/// `20 °C`.
+fn with_unit_c(t: f64) -> String {
+    format!("{} °C", cruncha_units::jsnum::to_string(t))
 }
 
 #[cfg(test)]

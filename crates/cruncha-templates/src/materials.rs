@@ -573,15 +573,17 @@ fn rename_names(source: &str, renames: &[(String, String)]) -> String {
 }
 
 /// A template's cells for a composite insert: each input it doesn't need (already defined) left
-/// out, each input in `values` set to that expression, and each other name it defines that the
-/// insert already has renamed with `sfx`. The names it defines are added to `have`.
-fn template_part(t: &crate::Template, values: &[(&str, String)], have: &mut BTreeSet<String>, sfx: &str) -> Vec<Cell> {
+/// out, each input in `values` set to that expression, and each name it defines that the
+/// insert already has renamed with `sfx` (an input set to a value too: `E` → `E_3D`). The
+/// names it defines are added to `have`; the renames are returned, for a later part to read.
+fn template_part(t: &crate::Template, values: &[(&str, String)], have: &mut BTreeSet<String>, sfx: &str) -> (Vec<Cell>, Vec<(String, String)>) {
     let inputs = &t.manifest.inputs;
+    let valued = |n: &String| values.iter().any(|(k, _)| k == n);
     let mut renames: Vec<(String, String)> = Vec::new();
     for c in &t.cells {
         if let Cell::Calc { source, .. } = c {
             for n in defines(source) {
-                if !inputs.contains(&n) && have.contains(&n) {
+                if (!inputs.contains(&n) || valued(&n)) && have.contains(&n) && !renames.iter().any(|(a, _)| *a == n) {
                     let mut new = suffixed(&n, sfx);
                     while have.contains(&new) {
                         new = suffixed(&new, sfx);
@@ -601,22 +603,57 @@ fn template_part(t: &crate::Template, values: &[(&str, String)], have: &mut BTre
                 let input = names.iter().find(|n| inputs.contains(n));
                 if let Some(n) = input {
                     if let Some((_, v)) = values.iter().find(|(k, _)| k == n) {
-                        out.push(Cell::Calc { source: format!("{n} = {v}"), description: description.clone() });
-                        have.insert(n.clone());
+                        let name = renames.iter().find(|(a, _)| a == n).map_or(n.clone(), |(_, b)| b.clone());
+                        out.push(Cell::Calc { source: format!("{name} = {v}"), description: description.clone() });
+                        have.insert(name);
                     } else if !have.contains(n) {
                         out.push(c.clone());
                         have.insert(n.clone());
                     }
                     continue;
                 }
-                let source = rename_names(source, &renames);
+                // A function's parameters are its own (functions are pure): only its name is
+                // renamed, never its parameters or body.
+                let function = names.first().filter(|n| source.trim_start().starts_with(&format!("{n}(")));
+                let source = match function {
+                    Some(n) => match renames.iter().find(|(a, _)| a == n) {
+                        Some((_, b)) => format!("{b}{}", &source.trim_start()[n.len()..]),
+                        None => source.clone(),
+                    },
+                    None => rename_names(source, &renames),
+                };
                 have.extend(defines(&source));
                 out.push(Cell::Calc { source, description: description.clone() });
             }
             other => out.push(other.clone()),
         }
     }
-    out
+    (out, renames)
+}
+
+/// The temperature range all of `curves` cover, when they share one.
+fn common_range(curves: &[&Curve]) -> Option<(f64, f64)> {
+    let lo = curves.iter().map(|c| c.points.first().map_or(f64::NAN, |p| p[0])).fold(f64::NEG_INFINITY, f64::max);
+    let hi = curves.iter().map(|c| c.points.last().map_or(f64::NAN, |p| p[0])).fold(f64::INFINITY, f64::min);
+    (lo.is_finite() && hi.is_finite() && lo <= hi).then_some((lo, hi))
+}
+
+/// Whether a material's Annex 3-D model is inserted at a temperature T_d (ADR-0053 §5): it has
+/// E, S_y and S_u against temperature over a common range, and the temperature T_d starts at.
+pub fn model_temperature(m: &Material) -> Option<f64> {
+    at_temperature(m).map(|(_, t)| t)
+}
+
+/// A material's E, S_y and S_u against temperature, in one temperature unit, with the
+/// temperature they all cover nearest 20 °C (ADR-0053 §5): `None` when it hasn't all three.
+fn at_temperature(m: &Material) -> Option<([&Curve; 3], f64)> {
+    let find = |k: &str| m.curves.iter().find(|c| c.key == k && c.x == "T" && !c.log);
+    let curves = [find("E_T")?, find("S_yT")?, find("S_uT")?];
+    if curves.iter().any(|c| c.x_unit != curves[0].x_unit) || curves[0].x_unit != "°C" {
+        return None;
+    }
+    let (lo, hi) = common_range(&curves)?;
+    Some((curves, 20f64.clamp(lo, hi)))
 }
 
 /// The cells of a stress–strain model (ADR-0053 §4). `have` holds the names the insert defines
@@ -632,14 +669,34 @@ fn model_cells(lib: &Library, m: &Material, model: &Model, have: &mut BTreeSet<S
     }
     let label = ASME3D_CLASSES.iter().find(|(k, _)| *k == model.class).map(|(_, l)| *l).ok_or_else(|| format!("{}: unknown Annex 3-D class {:?}", m.name, model.class))?;
     let mut out = vec![prose(format!("Stress–strain model, {}: ASME VIII-2 Annex 3-D, class {label}{basis} ({cite})", m.name))];
-    for key in ["E", "S_y", "S_u"] {
-        if have.contains(key) {
-            continue;
+    // At temperature (ADR-0053 §5): T_d, the three curves' functions, and E, S_y and S_u read
+    // from them at T_d; else the room-temperature values.
+    let warm = at_temperature(m);
+    let mut values: Vec<(&str, String)> = vec![("T_d", "20 °C".into())];
+    match warm {
+        Some((curves, t)) => {
+            values[0].1 = with_unit(t, "°C");
+            for c in curves {
+                if !have.contains(&c.key) {
+                    out.push(curve_cells(lib, m, c).remove(0));
+                    have.insert(c.key.clone());
+                }
+            }
+            for (input, c) in ["E", "S_y", "S_u"].into_iter().zip(curves) {
+                values.push((input, format!("{}(T_d) = ?? {}", c.key, c.y_unit).trim_end().to_owned()));
+            }
         }
-        let p = m.properties.iter().find(|p| p.key == key).ok_or_else(|| format!("{}: the Annex 3-D model needs {key}", m.name))?;
-        let basis = if p.basis.is_empty() { String::new() } else { format!(" · {}", p.basis) };
-        out.push(calc(format!("{} = {}", p.key, with_unit(p.value, &p.unit)), format!("{}, {}{basis} · {}", p.name, m.name, lib.cite(p.source, &p.reference))));
-        have.insert(key.to_owned());
+        None => {
+            for key in ["E", "S_y", "S_u"] {
+                if have.contains(key) {
+                    continue;
+                }
+                let p = m.properties.iter().find(|p| p.key == key).ok_or_else(|| format!("{}: the Annex 3-D model needs {key}", m.name))?;
+                let basis = if p.basis.is_empty() { String::new() } else { format!(" · {}", p.basis) };
+                out.push(calc(format!("{} = {}", p.key, with_unit(p.value, &p.unit)), format!("{}, {}{basis} · {}", p.name, m.name, lib.cite(p.source, &p.reference))));
+                have.insert(key.to_owned());
+            }
+        }
     }
     for c in crate::table::table_cells(template(&CLASS_TABLE)?, label, None)? {
         if let Cell::Calc { source, .. } = &c {
@@ -647,15 +704,21 @@ fn model_cells(lib: &Library, m: &Material, model: &Model, have: &mut BTreeSet<S
         }
         out.push(c);
     }
-    out.extend(template_part(template(&ASME3D_TEMPLATE)?, &[("T_d", "20 °C".into())], have, "3D"));
-    let ro = [
-        ("σ_y", "S_y = ?? MPa".to_owned()),
-        ("n", "n_RO = ??".into()),
-        ("σ_max", "S_u = ?? MPa".into()),
-        ("σ_u", "S_u = ?? MPa".into()),
-        ("ε_u", "ε_(u,3D) = ??".into()),
+    let (cells, renamed) = template_part(template(&ASME3D_TEMPLATE)?, &values, have, "3D");
+    out.extend(cells);
+    // The Ramberg–Osgood part reads the Annex 3-D part's names, renamed or not.
+    let name = |n: &str| renamed.iter().find(|(a, _)| a == n).map_or(n.to_owned(), |(_, b)| b.clone());
+    let mut ro = vec![
+        ("σ_y", format!("{} = ?? MPa", name("S_y"))),
+        ("n", format!("{} = ??", name("n_RO"))),
+        ("σ_max", format!("{} = ?? MPa", name("S_u"))),
+        ("σ_u", format!("{} = ?? MPa", name("S_u"))),
+        ("ε_u", format!("{} = ??", name("ε_(u,3D)"))),
     ];
-    out.extend(template_part(template(&RO_TEMPLATE)?, &ro, have, "RO"));
+    if name("E") != "E" {
+        ro.push(("E", format!("{} = ?? GPa", name("E"))));
+    }
+    out.extend(template_part(template(&RO_TEMPLATE)?, &ro, have, "RO").0);
     Ok(out)
 }
 
