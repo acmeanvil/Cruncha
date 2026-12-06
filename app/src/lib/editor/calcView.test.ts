@@ -258,6 +258,11 @@ test("with the popup open ↓ moves, Esc closes it and not the editor; text-only
   expect(key(input, "ArrowDown")).toBe(true);
   expect(key(input, "Tab")).toBe(true);
   expect(input.value).toBe("T = 20 '°");
+  // Enter takes the highlighted entry while the list is open, and the editor stays open.
+  type(input, "T = 20 '\\deg");
+  expect(key(input, "Enter")).toBe(true);
+  expect(input.value).toBe("T = 20 '°C");
+  expect(host.querySelector("textarea.calc-input")).not.toBeNull();
   type(input, "a = 2 \\p");
   expect(document.querySelector(".symbol-row.text-only")).not.toBeNull();
   expect(key(input, "Escape")).toBe(true);
@@ -295,4 +300,9 @@ test("in prose \\degC then Tab gives °C; Tab elsewhere is the list's", () => {
   expect(tab()).toBe(true);
   expect(view.state.doc.child(0).textContent).toBe("at 20 °C");
   expect(tab()).toBeFalsy();
+  // Enter with the list open takes the highlighted entry; with it closed, it's Enter.
+  view.dispatch(view.state.tr.insertText(" \\alpha"));
+  const enter = () => view.someProp("handleKeyDown", (f) => f(view, new KeyboardEvent("keydown", { key: "Enter" })));
+  expect(enter()).toBe(true);
+  expect(view.state.doc.child(0).textContent).toBe("at 20 °C α");
 });

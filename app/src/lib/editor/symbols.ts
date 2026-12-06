@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Backslash completion (ADR-0052 §1), as in Julia and Jupyter: `\alpha` then Tab gives α, `\α`
 // then Tab gives `\alpha`. After `\` and one character a popup lists the matches; while it is
-// open Tab (or a click) takes the highlighted one, ↑/↓ move and Esc closes it. Without a
+// open Tab, Enter (or a click) takes the highlighted one, ↑/↓ move and Esc closes it. Without a
 // backslash name before the caret every key keeps its meaning. Space never converts.
 //
 // The table is `cruncha_lang::symbols`, served by the `symbol_table` command; `loadSymbols`
@@ -214,6 +214,12 @@ export class FieldCompletion {
         this.popup.close();
         return true;
       }
+      // Enter takes the highlighted entry too, while the list is open.
+      if (e.key === "Enter" && !e.shiftKey && this.popup.items.length) {
+        e.preventDefault();
+        this.accept(this.popup.items[this.popup.index] ?? this.popup.items[0]);
+        return true;
+      }
     }
     if (e.key === "Tab" && !e.shiftKey) {
       const at = this.current();
@@ -297,6 +303,10 @@ export function symbolPlugin(): Plugin {
           }
           if (e.key === "Escape") {
             popup.close();
+            return true;
+          }
+          if (e.key === "Enter" && !e.shiftKey && popup.items.length) {
+            accept(popup.items[popup.index] ?? popup.items[0]);
             return true;
           }
         }

@@ -147,12 +147,15 @@
 </aside>
 
 <style>
+  /* min-width 0: the panel keeps to its column (a grid item is otherwise as wide as its
+     content, and pushed the Materials tab's Insert button out of the window). */
   .ref {
-    display: grid; grid-template-rows: auto auto 1fr; min-height: 0; height: 100%;
+    display: grid; grid-template-rows: auto auto 1fr; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; height: 100%; overflow: hidden;
     background: var(--panel); border-left: 1px solid var(--border);
   }
-  header { display: flex; align-items: center; padding: 4px 12px 0; border-bottom: 1px solid var(--border); }
-  .tabs { display: flex; gap: 2px; }
+  header { display: flex; align-items: flex-start; padding: 4px 12px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+  /* Seven tabs: they wrap to a second line rather than widen the panel. */
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
   .tabs button {
     border: none; background: none; border-radius: 0; padding: 6px 7px 5px; font-size: 13px; color: var(--muted);
     border-bottom: 2px solid transparent; margin-bottom: -1px;

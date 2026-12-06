@@ -1652,8 +1652,9 @@
 {/if}
 
 {#if editable}
-  <!-- A grid: a label, then six equal columns. Row 1 inserts blocks; row 2 opens the reference
-       panel's tabs, and its last column holds the two move buttons. -->
+  <!-- A grid: a label, then six equal columns, then the move buttons. Row 1 inserts blocks,
+       row 2 opens the reference panel's tabs, row 3 formats text; ↑ and ↓ are stacked in the
+       last column, together as tall as the three rows. -->
   <div class="tools" role="toolbar" aria-label="Insert and reference" bind:this={toolsEl}>
     <span class="small muted label">Insert</span>
     <button onclick={() => (logAction("Insert text"), insert(newParagraph()))} title="Text paragraph">Text</button>
@@ -1826,7 +1827,7 @@
   /* Sticky under the version bar (its height is --bar-h, set by App), spanning the page's
      padding so text never shows beside it. */
   .tools {
-    display: grid; grid-template-columns: auto repeat(6, minmax(0, 112px)); gap: 6px; align-items: center;
+    display: grid; grid-template-columns: auto repeat(6, minmax(0, 112px)) minmax(0, 53px); gap: 6px; align-items: center;
     position: sticky; top: var(--bar-h, 0px); z-index: 8;
     margin: calc(-1 * var(--pad-t, 28px)) calc(-1 * var(--pad-r, 64px)) 8px calc(-1 * var(--pad-l, 104px));
     padding: 10px var(--pad-r, 64px) 10px var(--pad-l, 104px);
@@ -1834,7 +1835,9 @@
   }
   .tools button { padding: 3px 2px; font-size: 13px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tools .label { grid-column: 1; padding-right: 4px; }
-  .tools .move, .tools .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tools .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tools .move { grid-column: 8; grid-row: 1 / 4; align-self: stretch; display: flex; flex-direction: column; gap: 6px; }
+  .tools .move button { flex: 1; font-size: 15px; }
   .tools .style { width: 100%; min-width: 0; font-size: 13px; padding: 2px 2px; }
   .tools .glyph { line-height: 1.25; min-height: 25px; text-align: center; }
   .tools .glyph svg { vertical-align: -2px; }
