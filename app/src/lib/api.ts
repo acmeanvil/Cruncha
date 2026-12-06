@@ -249,7 +249,8 @@ export interface MaterialView {
 export interface MaterialItem {
   /** What `materialInsert` takes: `p3`, `c0`, `f1`, `t2`. */
   pick: string;
-  kind: "property" | "curve" | "fit" | "fact";
+  /** `model`: a stress–strain model (ADR-0053), its preview the true curve (strain, MPa). */
+  kind: "property" | "curve" | "fit" | "fact" | "model";
   /** The calc name it inserts as (a curve's or fit's function), or a fact's label. */
   name: string;
   title: string;

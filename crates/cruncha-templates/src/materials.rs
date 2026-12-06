@@ -76,6 +76,96 @@ pub struct Material {
     pub fits: Vec<Fit>,
     #[serde(default)]
     pub facts: Vec<Fact>,
+    /// Its stress–strain models (ADR-0053 §3). Optional and additive: a reader that doesn't know
+    /// them ignores them, so the format stays at version 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub models: Vec<Model>,
+}
+
+/// A material's stress–strain model (ADR-0053 §3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Model {
+    /// `asme-3d`, `elastic` or `linear-to-fracture`.
+    pub kind: String,
+    /// For `asme-3d`: the Table 3-D.1 class, by its key in [`ASME3D_CLASSES`].
+    #[serde(default)]
+    pub class: String,
+    /// How the class was chosen: empty when the source assigned it, else what Cruncha inferred
+    /// it from ("inferred from type and group").
+    #[serde(default)]
+    pub basis: String,
+    #[serde(default)]
+    pub source: usize,
+    #[serde(default)]
+    pub reference: String,
+}
+
+/// ASME VIII-2 Table 3-D.1's classes: the key a library uses (Lacewing's) and the row of the
+/// class table template `materials.tables.asme3dClasses` (ADR-0053 §2).
+pub const ASME3D_CLASSES: &[(&str, &str)] = &[
+    ("ferritic", "Ferritic steel"),
+    ("stainlessAndNickel", "Stainless steel and nickel base alloys"),
+    ("duplex", "Duplex stainless steel"),
+    ("precipitationHardeningNickel", "Precipitation-hardening, nickel-based austenitic alloys"),
+    ("aluminum", "Aluminum"),
+    ("copper", "Copper"),
+    ("titanium", "Titanium and zirconium"),
+];
+
+/// Whether Annex 3-D applies to a material of `class` with these strengths (in one unit): R =
+/// S_y / S_u below the class's r₀, so m₂ > 0.
+pub fn asme3d_applies(class: &str, s_y: f64, s_u: f64) -> bool {
+    let Some(label) = ASME3D_CLASSES.iter().find(|(k, _)| *k == class).map(|(_, l)| *l) else { return false };
+    let Ok(t) = template(&CLASS_TABLE) else { return false };
+    let Some(row) = t.manifest.table.as_ref().and_then(|t| t.row(label)) else { return false };
+    let n = |i: usize| match row.get(i) {
+        Some(crate::table::Value::Number(v)) => *v,
+        _ => f64::NAN,
+    };
+    s_y > 0.0 && s_u > s_y && n(0) * (n(1) - s_y / s_u) > 0.0
+}
+
+/// An inferred Annex 3-D model for a metal with E, S_y and S_u (ADR-0053 §3), when its class can
+/// be inferred and the model applies.
+pub fn inferred_model(m: &Material, source: usize) -> Option<Model> {
+    let value = |k: &str| m.properties.iter().find(|p| p.key == k);
+    let (_, y, u) = (value("E")?, value("S_y")?, value("S_u")?);
+    let class = infer_asme3d_class(&m.kind, &m.group, &m.name)?;
+    (y.unit == u.unit && asme3d_applies(class, y.value, u.value)).then(|| Model {
+        kind: "asme-3d".into(),
+        class: class.into(),
+        basis: "class inferred from type and group".into(),
+        source,
+        reference: String::new(),
+    })
+}
+
+/// The model kinds a library may give.
+pub const MODEL_KINDS: [&str; 3] = ["asme-3d", "elastic", "linear-to-fracture"];
+
+/// The class a metal's type, group and name suggest, by Lacewing Lab's rule
+/// (`CurveModel.infer`): `None` for a non-metal or a group with no class.
+pub fn infer_asme3d_class(kind: &str, group: &str, name: &str) -> Option<&'static str> {
+    if !kind.is_empty() && kind != "Metal" {
+        return None;
+    }
+    let name = name.to_lowercase();
+    Some(if name.contains("duplex") {
+        "duplex"
+    } else if name.contains("17-4") {
+        "ferritic"
+    } else if name.contains("718") {
+        "precipitationHardeningNickel"
+    } else {
+        match group {
+            "Stainless Steel" | "Super Alloy" => "stainlessAndNickel",
+            "Carbon Steel" => "ferritic",
+            "Aluminum" => "aluminum",
+            "Copper" | "Brass/Bronze" => "copper",
+            "Titanium" => "titanium",
+            _ => return None,
+        }
+    })
 }
 
 /// A scalar: `E = 205 GPa`.
@@ -340,8 +430,17 @@ pub fn material_cells(lib: &Library, id: &str, picks: Option<&[String]>) -> Resu
     for t in m.facts.iter().enumerate().filter(|(i, _)| picked(picks, 't', *i)).map(|(_, t)| t) {
         out.push(prose(format!("{}: {} ({}).", t.label, t.text, lib.cite(t.source, &t.reference))));
     }
+    // Stress–strain models last: they read E, S_y and S_u (ADR-0053 §4).
+    for c in out.iter() {
+        if let Cell::Calc { source, .. } = c {
+            keys.extend(defines(source));
+        }
+    }
+    for x in m.models.iter().enumerate().filter(|(i, _)| picked(picks, 'm', *i)).map(|(_, x)| x) {
+        out.extend(model_cells(lib, m, x, &mut keys)?);
+    }
     if out.len() == 1 && !whole {
-        return Err("Pick at least one property, curve, fit or fact".to_owned());
+        return Err("Pick at least one property, curve, fit, fact or model".to_owned());
     }
     Ok(out)
 }
@@ -371,7 +470,26 @@ pub fn validate(lib: &Library, builtin: bool) -> Vec<String> {
 /// One material's problems: its sources, its curves' order, and every calc it inserts.
 pub fn material_problems(lib: &Library, m: &Material) -> Vec<String> {
     let mut out = Vec::new();
-    let sources = m.properties.iter().map(|p| p.source).chain(m.curves.iter().map(|c| c.source)).chain(m.fits.iter().map(|f| f.source)).chain(m.facts.iter().map(|f| f.source));
+    let sources = m.properties.iter().map(|p| p.source).chain(m.curves.iter().map(|c| c.source)).chain(m.fits.iter().map(|f| f.source)).chain(m.facts.iter().map(|f| f.source)).chain(m.models.iter().map(|x| x.source));
+    for x in &m.models {
+        if !MODEL_KINDS.contains(&x.kind.as_str()) {
+            out.push(format!("stress–strain model {:?}: the kinds are {}", x.kind, MODEL_KINDS.join(", ")));
+        } else if x.kind == "asme-3d" {
+            if !ASME3D_CLASSES.iter().any(|(k, _)| *k == x.class) {
+                out.push(format!("Annex 3-D class {:?} isn't one of Table 3-D.1's", x.class));
+            }
+            let value = |k: &str| m.properties.iter().find(|p| p.key == k);
+            match (value("E"), value("S_y"), value("S_u")) {
+                (Some(_), Some(y), Some(u)) => {
+                    if ASME3D_CLASSES.iter().any(|(k, _)| *k == x.class) && !(y.unit == u.unit && asme3d_applies(&x.class, y.value, u.value)) {
+                        let r = if y.unit == u.unit { num(y.value / u.value) } else { "in different units".into() };
+                        out.push(format!("Annex 3-D needs S_y / S_u below the class's r₀ (m₂ > 0); here it is {r}"));
+                    }
+                }
+                _ => out.push("the Annex 3-D model needs E, S_y and S_u".to_owned()),
+            }
+        }
+    }
     for s in sources {
         if s >= lib.sources.len() {
             out.push(format!("cites source {s}, which the library doesn't have"));
@@ -399,4 +517,181 @@ pub fn material_problems(lib: &Library, m: &Material) -> Vec<String> {
         }
     }
     out
+}
+
+// The templates a stress–strain model inserts (ADR-0053 §4), built into Cruncha as the library
+// bundles them.
+static ASME3D_TEMPLATE: std::sync::LazyLock<Result<crate::Template, String>> =
+    std::sync::LazyLock::new(|| crate::parse(include_str!("../../../templates/materials/materials.asme3d.curve.cruncha.md")));
+static RO_TEMPLATE: std::sync::LazyLock<Result<crate::Template, String>> =
+    std::sync::LazyLock::new(|| crate::parse(include_str!("../../../templates/materials/materials.rambergOsgood.curve.cruncha.md")));
+static CLASS_TABLE: std::sync::LazyLock<Result<crate::Template, String>> =
+    std::sync::LazyLock::new(|| crate::parse(include_str!("../../../templates/materials/tables/materials.tables.asme3dClasses.cruncha.md")));
+
+fn template(t: &'static std::sync::LazyLock<Result<crate::Template, String>>) -> Result<&'static crate::Template, String> {
+    t.as_ref().map_err(|e| format!("a built-in template doesn't read: {e}"))
+}
+
+/// The names a calc defines (`x = …`, `f(a) = …`), or none.
+fn defines(source: &str) -> Vec<String> {
+    let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
+    cruncha_eval::prepare(source, &opts).map(|s| s.defines).unwrap_or_default()
+}
+
+/// `name` with a suffix, as ADR-0014's `suffix` writes it: `α` → `α_RO`, `S_y` → `S_(y,RO)`,
+/// `ε_(t,y)` → `ε_(t,y,RO)`.
+fn suffixed(name: &str, sfx: &str) -> String {
+    match name.split_once('_') {
+        None => format!("{name}_{sfx}"),
+        Some((base, sub)) => match sub.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
+            Some(inner) => format!("{base}_({inner},{sfx})"),
+            None => format!("{base}_({sub},{sfx})"),
+        },
+    }
+}
+
+/// `source` with each whole name in `renames` replaced: a name is bounded by characters that
+/// can't continue one (letters, digits, `_`, `′`, and a subscript's parentheses).
+fn rename_names(source: &str, renames: &[(String, String)]) -> String {
+    let mut out = source.to_owned();
+    for (from, to) in renames {
+        let mut result = String::with_capacity(out.len());
+        let mut rest = out.as_str();
+        let cont = |c: char| c.is_alphanumeric() || c == '_' || c == '′';
+        while let Some(i) = rest.find(from.as_str()) {
+            let before = rest[..i].chars().next_back();
+            let after = rest[i + from.len()..].chars().next();
+            let bounded = !before.is_some_and(cont) && !after.is_some_and(|c| cont(c) || (c == '(' && from.ends_with('_')));
+            result.push_str(&rest[..i]);
+            result.push_str(if bounded { to } else { from });
+            rest = &rest[i + from.len()..];
+        }
+        result.push_str(rest);
+        out = result;
+    }
+    out
+}
+
+/// A template's cells for a composite insert: each input it doesn't need (already defined) left
+/// out, each input in `values` set to that expression, and each other name it defines that the
+/// insert already has renamed with `sfx`. The names it defines are added to `have`.
+fn template_part(t: &crate::Template, values: &[(&str, String)], have: &mut BTreeSet<String>, sfx: &str) -> Vec<Cell> {
+    let inputs = &t.manifest.inputs;
+    let mut renames: Vec<(String, String)> = Vec::new();
+    for c in &t.cells {
+        if let Cell::Calc { source, .. } = c {
+            for n in defines(source) {
+                if !inputs.contains(&n) && have.contains(&n) {
+                    let mut new = suffixed(&n, sfx);
+                    while have.contains(&new) {
+                        new = suffixed(&new, sfx);
+                    }
+                    renames.push((n, new));
+                }
+            }
+        }
+    }
+    // Longer names first, so `ε_(t,y)` isn't caught by a rename of `ε`.
+    renames.sort_by_key(|(a, _)| std::cmp::Reverse(a.chars().count()));
+    let mut out = Vec::new();
+    for c in &t.cells {
+        match c {
+            Cell::Calc { source, description } => {
+                let names = defines(source);
+                let input = names.iter().find(|n| inputs.contains(n));
+                if let Some(n) = input {
+                    if let Some((_, v)) = values.iter().find(|(k, _)| k == n) {
+                        out.push(Cell::Calc { source: format!("{n} = {v}"), description: description.clone() });
+                        have.insert(n.clone());
+                    } else if !have.contains(n) {
+                        out.push(c.clone());
+                        have.insert(n.clone());
+                    }
+                    continue;
+                }
+                let source = rename_names(source, &renames);
+                have.extend(defines(&source));
+                out.push(Cell::Calc { source, description: description.clone() });
+            }
+            other => out.push(other.clone()),
+        }
+    }
+    out
+}
+
+/// The cells of a stress–strain model (ADR-0053 §4). `have` holds the names the insert defines
+/// so far; the material's E, S_y and S_u are added when the insert doesn't have them yet.
+fn model_cells(lib: &Library, m: &Material, model: &Model, have: &mut BTreeSet<String>) -> Result<Vec<Cell>, String> {
+    let cite = lib.cite(model.source, &model.reference);
+    let basis = if model.basis.is_empty() { String::new() } else { format!(", {}", model.basis) };
+    match model.kind.as_str() {
+        "elastic" => return Ok(vec![prose(format!("Stress–strain model, {}: elastic only, the line of E ({cite}).", m.name))]),
+        "linear-to-fracture" => return Ok(vec![prose(format!("Stress–strain model, {}: linear to fracture, the line of E up to S_u ({cite}).", m.name))]),
+        "asme-3d" => {}
+        k => return Err(format!("{}: unknown stress–strain model {k:?}", m.name)),
+    }
+    let label = ASME3D_CLASSES.iter().find(|(k, _)| *k == model.class).map(|(_, l)| *l).ok_or_else(|| format!("{}: unknown Annex 3-D class {:?}", m.name, model.class))?;
+    let mut out = vec![prose(format!("Stress–strain model, {}: ASME VIII-2 Annex 3-D, class {label}{basis} ({cite})", m.name))];
+    for key in ["E", "S_y", "S_u"] {
+        if have.contains(key) {
+            continue;
+        }
+        let p = m.properties.iter().find(|p| p.key == key).ok_or_else(|| format!("{}: the Annex 3-D model needs {key}", m.name))?;
+        let basis = if p.basis.is_empty() { String::new() } else { format!(" · {}", p.basis) };
+        out.push(calc(format!("{} = {}", p.key, with_unit(p.value, &p.unit)), format!("{}, {}{basis} · {}", p.name, m.name, lib.cite(p.source, &p.reference))));
+        have.insert(key.to_owned());
+    }
+    for c in crate::table::table_cells(template(&CLASS_TABLE)?, label, None)? {
+        if let Cell::Calc { source, .. } = &c {
+            have.extend(defines(source));
+        }
+        out.push(c);
+    }
+    out.extend(template_part(template(&ASME3D_TEMPLATE)?, &[("T_d", "20 °C".into())], have, "3D"));
+    let ro = [
+        ("σ_y", "S_y = ?? MPa".to_owned()),
+        ("n", "n_RO = ??".into()),
+        ("σ_max", "S_u = ?? MPa".into()),
+        ("σ_u", "S_u = ?? MPa".into()),
+        ("ε_u", "ε_(u,3D) = ??".into()),
+    ];
+    out.extend(template_part(template(&RO_TEMPLATE)?, &ro, have, "RO"));
+    Ok(out)
+}
+
+/// The true curve of a material's Annex 3-D model, for a preview: (true strain, true stress in
+/// MPa) at 24 even steps of stress to the true ultimate; empty when it can't be drawn.
+pub fn model_preview(lib: &Library, id: &str, index: usize) -> Vec<[f64; 2]> {
+    let Some(m) = lib.find(id) else { return vec![] };
+    let Some(model) = m.models.get(index).filter(|x| x.kind == "asme-3d") else { return vec![] };
+    let mut have = BTreeSet::new();
+    let Ok(cells) = model_cells(lib, m, model, &mut have) else { return vec![] };
+    let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
+    let mut vars = Vars::new();
+    for c in &cells {
+        if let Cell::Calc { source, .. } = c {
+            if source.contains("plot(") || source.contains("samples(") {
+                continue;
+            }
+            cruncha_eval::calculate(source, &mut vars, &opts);
+            if source.starts_with("ε_(t,u)") {
+                break; // the 3-D model is complete
+            }
+        }
+    }
+    let top = vars.get("σ_(t,u)").and_then(|v| v.as_base_f64()).unwrap_or(f64::NAN);
+    if top.is_nan() || top <= 0.0 {
+        return vec![];
+    }
+    (0..=24)
+        .filter_map(|i| {
+            let s = top * f64::from(i) / 24.0;
+            calc_value(&format!("x_pv = ε_3D({} 'Pa', E, S_y, S_u, K, m_1, m_2, A_1, A_2, ε_p) = ??", num(s)), &mut vars, &opts).map(|e| [e, s * 1e-6])
+        })
+        .collect()
+}
+
+fn calc_value(source: &str, vars: &mut Vars, opts: &Options) -> Option<f64> {
+    cruncha_eval::calculate(source, vars, opts);
+    vars.get("x_pv").and_then(|v| v.as_base_f64()).filter(|x| x.is_finite())
 }

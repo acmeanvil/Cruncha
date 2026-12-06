@@ -185,3 +185,73 @@ fn a_puzzle_export_reads_with_its_families_tables_and_strain_life() {
     assert_eq!(materials_import::import(FIXTURE, "x", "x").unwrap().library.id, "test");
     assert!(materials_import::import(r#"{"format": "something"}"#, "x", "x").unwrap_err().contains("cicada-materials"));
 }
+
+// ADR-0053: a material's Annex 3-D model inserts the class row, the Annex 3-D template and the
+// Ramberg–Osgood template fitted beside it, all reading the material's E, S_y and S_u.
+fn with_model(class: &str, s_u: f64) -> Library {
+    let mut lib = materials::parse(FIXTURE).unwrap();
+    let m = &mut lib.materials[0];
+    m.properties.push(materials::Property {
+        key: "S_u".into(), name: "Tensile strength".into(), value: s_u, unit: "MPa".into(), basis: String::new(), source: 0, reference: String::new(),
+    });
+    m.properties.push(materials::Property {
+        key: "α".into(), name: "Mean coefficient of thermal expansion".into(), value: 12.0, unit: "µm/(m·K)".into(), basis: String::new(), source: 0, reference: String::new(),
+    });
+    m.models.push(materials::Model { kind: "asme-3d".into(), class: class.into(), basis: "inferred from type and group".into(), source: 0, reference: String::new() });
+    lib
+}
+
+#[test]
+fn a_stress_strain_model_inserts_annex_3d_with_ramberg_osgood_beside_it() {
+    let lib = with_model("ferritic", 450.0);
+    let picks = ["m0".to_string()];
+    let cells = materials::material_cells(&lib, "unobtainium", Some(&picks)).unwrap();
+    let c = calcs(&cells);
+    let sources: Vec<&str> = c.iter().map(|(s, _)| s.as_str()).collect();
+    // The material's E, S_y and S_u, the class row, then the two templates' calcs.
+    for want in ["E = 200 GPa", "S_y = 300 MPa", "S_u = 450 MPa", "c_m2 = 0.6", "T_d = 20 °C", "σ_y = S_y = ?? MPa", "n = n_RO = ??", "σ_max = S_u = ?? MPa", "ε_u = ε_(u,3D) = ??"] {
+        assert!(sources.contains(&want), "{want} missing: {sources:?}");
+    }
+    assert!(!sources.iter().any(|s| s.starts_with("E = 200 GPa_") || s.ends_with('_')), "no placeholder is left: {sources:?}");
+    // Every calc evaluates, and the Ramberg–Osgood fit agrees with the Annex 3-D one.
+    let opts = Options { unit_aware: UnitAware::Always, ..Options::default() };
+    let mut vars = Vars::new();
+    for (s, _) in &c {
+        let shown = calculate(s, &mut vars, &opts);
+        assert!(!shown.contains("Error"), "{s} → {shown}");
+    }
+    let n = |x: &str| vars.get(x).and_then(|v| v.as_f64()).unwrap_or_else(|| panic!("{x}: {:?}", vars.iter().map(|(k, _)| k.clone()).collect::<Vec<_>>()));
+    assert!((n("n_fit") - n("n_RO")).abs() < 1e-12);
+    assert!(n("m₂") > 0.0);
+    // The preview draws the true curve to the true ultimate.
+    let pv = materials::model_preview(&lib, "unobtainium", 0);
+    assert_eq!(pv.len(), 25);
+    assert!((pv[24][1] - n("σ_(t,u)")).abs() < 1e-6, "{pv:?}");
+}
+
+#[test]
+fn the_whole_record_keeps_its_own_alpha_and_renames_the_fits() {
+    let lib = with_model("ferritic", 450.0);
+    let cells = materials::material_cells(&lib, "unobtainium", None).unwrap();
+    let sources: Vec<String> = calcs(&cells).into_iter().map(|(s, _)| s).collect();
+    assert!(sources.contains(&"α = 12 µm/(m·K)".to_string()));
+    assert!(sources.iter().any(|s| s.starts_with("α_RO = ")), "the Ramberg–Osgood α is renamed: {sources:?}");
+    assert_eq!(materials::validate(&lib, false), Vec::<String>::new());
+}
+
+#[test]
+fn a_model_outside_annex_3d_says_so() {
+    // R = 300/305 is above r₀ = 0.95 for duplex: m₂ < 0.
+    let lib = with_model("duplex", 305.0);
+    assert!(materials::validate(&lib, false).iter().any(|p| p.contains("below the class's r₀")), "{:?}", materials::validate(&lib, false));
+    let lib = with_model("unknownClass", 450.0);
+    assert!(materials::validate(&lib, false).iter().any(|p| p.contains("isn't one of Table 3-D.1's")));
+    assert_eq!(materials::infer_asme3d_class("Metal", "Aluminum", "6061 T6, AL"), Some("aluminum"));
+    assert_eq!(materials::infer_asme3d_class("Polymer", "Plastic Unfilled", "PEEK"), None);
+    // Every class is a row of the class table.
+    let table = cruncha_templates::parse(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates/materials/tables/materials.tables.asme3dClasses.cruncha.md")).unwrap()).unwrap();
+    let rows: Vec<String> = table.manifest.table.unwrap().rows.iter().map(|r| format!("{:?}", r[0])).collect();
+    for (_, label) in materials::ASME3D_CLASSES {
+        assert!(rows.iter().any(|r| r.contains(label)), "{label} isn't a row: {rows:?}");
+    }
+}

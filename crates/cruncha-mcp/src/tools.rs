@@ -837,7 +837,7 @@ fn material_text(m: &crate::MaterialDetail) -> String {
     if !m.notes.is_empty() {
         out.push_str(&format!("Notes: {}\n", m.notes));
     }
-    for (kind, title) in [("property", "Values"), ("curve", "Curves (a function of its points, then its chart)"), ("fit", "Fits"), ("fact", "Other data (text)")] {
+    for (kind, title) in [("property", "Values"), ("curve", "Curves (a function of its points, then its chart)"), ("fit", "Fits"), ("model", "Stress–strain model (insert it as \"stress–strain\": the ASME VIII-2 Annex 3-D curve, with Ramberg–Osgood fitted beside it)"), ("fact", "Other data (text)")] {
         let items: Vec<_> = m.items.iter().filter(|x| x.kind == kind).collect();
         if items.is_empty() {
             continue;

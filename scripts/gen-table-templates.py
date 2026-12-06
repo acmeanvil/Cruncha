@@ -4,7 +4,7 @@ templates/structural/shapes/ (the AISC, EN, cold-formed and aluminium shape data
 JSON dump of Lacewing Lab's tables:
 
     dart run --packages=$LACEWING/.dart_tool/package_config.json scripts/lacewing-tables/dump.dart > tables.json
-    python3 scripts/gen-table-templates.py tables.json
+    python3 scripts/gen-table-templates.py tables.json [--only standard|pipe|shapes|asce7|asme3d]
 
 ($LACEWING is ~/Developer/Tension_Meter/App.) Lacewing's generators read the numbers from the
 owner's licensed copies of the standards and record the table and page of each; the files
@@ -587,9 +587,38 @@ def asce7_tables(dump):
     return out
 
 
+ASME3D = ROOT / "templates/materials/tables"
+
+
+def asme3d_tables(dump):
+    """ASME VIII-2 Table 3-D.1's material classes for the Annex 3-D stress–strain curve (ADR-0053,
+    cleared by the owner 2026-12-05): numbers only, as Lacewing's model reads them. The column
+    names are the inputs of materials.asme3d.curve, so a row binds to them."""
+    if "asme3d" not in dump:
+        return []
+    tid = "materials.tables.asme3dClasses"
+    locator = "Annex 3-D, Table 3-D.1"
+    num = lambda sym, name, var, unit=None: {"symbol": sym, "name": name, "kind": "number", "unit": unit, "var": var}
+    cols = [num("m2 coefficient", "Coefficient of m₂ = c (r₀ − R)", "c_m2"), num("r0", "Ratio limit r₀ (R = yield / ultimate below it)", "r_0"),
+            num("εp", "Proportional-limit strain", "ε_p"), num("Tmax", "Upper temperature for the model", "T_lim", "°C")]
+    head = {"id": tid, "version": VERSION, "title": "Material classes of the Annex 3-D stress–strain curve, ASME VIII-2",
+            "summary": f"Material classes of ASME BPVC VIII-2 {locator}: pick a class to insert c_m2, r_0, ε_p and T_lim for materials.asme3d.curve.",
+            "category": ["Materials", "Stress–strain"], "tags": ["ASME VIII-2", "Annex 3-D", "stress-strain", "material class", "true stress"],
+            "from": "lacewing:materials.rambergOsgood", "references": [{"work": "ASME BPVC Section VIII Division 2 (2023)", "locator": locator}]}
+    path = ASME3D / f"{tid}.cruncha.md"
+    write(path, head, cols, [[c["label"], c["m2"], c["r0"], c["ep"], c["tmax"]] for c in dump["asme3d"]], {},
+          ["The model applies only while R = S_y / S_u is below the class's r₀ (m₂ > 0), and up to the class's upper temperature."],
+          "in", "Class", "Material class", f"ASME BPVC Section VIII Division 2 (2023), {locator}")
+    return [path]
+
+
 def main():
     dump = json.loads(pathlib.Path(sys.argv[1]).read_text())
-    written = standard_tables(dump) + pipe_tables(dump) + shape_tables(dump) + asce7_tables(dump)
+    only = sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == "--only" else None
+    makers = {"standard": standard_tables, "pipe": pipe_tables, "shapes": shape_tables, "asce7": asce7_tables, "asme3d": asme3d_tables}
+    if only and only not in makers:
+        sys.exit(f"--only takes one of {', '.join(makers)}")
+    written = [p for k, f in makers.items() if not only or k == only for p in f(dump)]
     print(f"{len(written)} table templates")
 
 

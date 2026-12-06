@@ -261,6 +261,31 @@ impl Materials {
                 ..blank()
             });
         }
+        // ADR-0053: its stress–strain models, the Annex 3-D one with a preview of its true curve.
+        for (i, x) in m.models.iter().enumerate() {
+            let label = materials::ASME3D_CLASSES.iter().find(|(k, _)| *k == x.class).map(|(_, l)| *l).unwrap_or_default();
+            let (title, value) = match x.kind.as_str() {
+                "asme-3d" => (
+                    "ASME VIII-2 Annex 3-D curve, with Ramberg–Osgood fitted beside it".to_owned(),
+                    format!("class {label}{}", if x.basis.is_empty() { String::new() } else { format!(" ({})", x.basis) }),
+                ),
+                "linear-to-fracture" => ("Linear to fracture".to_owned(), x.basis.clone()),
+                _ => ("Elastic only".to_owned(), x.basis.clone()),
+            };
+            items.push(ItemView {
+                pick: format!("m{i}"),
+                kind: "model",
+                name: "stress–strain".into(),
+                title,
+                value,
+                source: src(x.source),
+                reference: x.reference.clone(),
+                points: materials::model_preview(&lib, &m.id, i),
+                x_unit: String::new(),
+                y_unit: "MPa".into(),
+                ..blank()
+            });
+        }
         Ok(MaterialView {
             library: key.to_owned(),
             library_title: lib.library.title.clone(),

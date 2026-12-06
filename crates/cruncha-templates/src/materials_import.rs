@@ -152,6 +152,7 @@ fn blank(id: String, name: String) -> Material {
         curves: Vec::new(),
         fits: Vec::new(),
         facts: Vec::new(),
+        models: Vec::new(),
     }
 }
 
@@ -180,6 +181,8 @@ fn cicada(json: &Value, id: &str, title: &str) -> Result<Library, String> {
         if let Some(v) = num("ultimateStrengthPa") {
             out.properties.push(prop("S_u", "Tensile strength", round(v * 1e-6), "MPa", src));
         }
+        // ADR-0053 §3: a metal's Annex 3-D model, its class inferred as Lacewing infers it.
+        out.models.extend(materials::inferred_model(&out, src));
         lib.materials.push(out);
     }
     Ok(lib)
@@ -328,6 +331,7 @@ fn puzzle(json: &Value, id: &str, title: &str) -> Result<Library, String> {
         if out.properties.is_empty() && out.curves.is_empty() && out.fits.is_empty() {
             continue; // a family with nothing of its own to insert
         }
+        out.models.extend(materials::inferred_model(&out, src));
         lib.materials.push(out);
     }
     if lib.materials.is_empty() {

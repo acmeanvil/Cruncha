@@ -296,9 +296,72 @@ def convert(m, b, only_public, catalog_source):
 
     if not (props or curves or fits or facts):
         return None
-    return {"id": slug(m["name"]), "name": m["name"], "type": m.get("type") or "", "group": m.get("group") or "",
-            "specification": m.get("specification") or "", "notes": "" if only_public else (m.get("notes") or ""),
-            "properties": props, "curves": curves, "fits": fits, "facts": facts}
+    out = {"id": slug(m["name"]), "name": m["name"], "type": m.get("type") or "", "group": m.get("group") or "",
+           "specification": m.get("specification") or "", "notes": "" if only_public else (m.get("notes") or ""),
+           "properties": props, "curves": curves, "fits": fits, "facts": facts}
+    models = stress_strain_models(m, out, b, only_public, catalog_source)
+    if models:
+        out["models"] = models
+    return out
+
+
+# ADR-0053: the class table (cleared, numbers only), for whether Annex 3-D applies.
+ASME3D_TABLE = REPO / "templates/materials/tables/materials.tables.asme3dClasses.cruncha.md"
+ASME3D_LABELS = {"ferritic": "Ferritic steel", "stainlessAndNickel": "Stainless steel and nickel base alloys",
+                 "duplex": "Duplex stainless steel", "precipitationHardeningNickel": "Precipitation-hardening, nickel-based austenitic alloys",
+                 "aluminum": "Aluminum", "copper": "Copper", "titanium": "Titanium and zirconium"}
+
+
+def asme3d_rows():
+    import tomllib
+    text = ASME3D_TABLE.read_text()
+    front = text.split("+++")[1]
+    return {r[0]: r[1:] for r in tomllib.loads(front)["table"]["rows"]}
+
+
+def applies(cls, sy, su):
+    row = asme3d_rows().get(ASME3D_LABELS.get(cls, ""))
+    return bool(row) and sy > 0 and su > sy and row[0] * (row[1] - sy / su) > 0
+
+
+def infer_class(kind, group, name):
+    """Lacewing's CurveModel.infer (cruncha-templates materials.rs infer_asme3d_class)."""
+    if kind and kind != "Metal":
+        return None
+    n = name.lower()
+    if "duplex" in n:
+        return "duplex"
+    if "17-4" in n:
+        return "ferritic"
+    if "718" in n:
+        return "precipitationHardeningNickel"
+    return {"Stainless Steel": "stainlessAndNickel", "Super Alloy": "stainlessAndNickel", "Carbon Steel": "ferritic",
+            "Aluminum": "aluminum", "Copper": "copper", "Brass/Bronze": "copper", "Titanium": "titanium"}.get(group)
+
+
+def stress_strain_models(m, out, b, only_public, catalog_source):
+    """A material's stress–strain model (ADR-0053 §3): Lacewing's own in the user library; in
+    the built-in one, a class inferred for a metal whose E, S_y and S_u are kept. Annex 3-D only
+    where it applies (R below the class's r₀), as Lacewing falls back to the elastic line."""
+    have = {p["key"]: p for p in out["properties"]}
+    def asme(cls, basis, source):
+        sy, su = have.get("S_y"), have.get("S_u")
+        if "E" in have and sy and su and sy["unit"] == su["unit"] and applies(cls, sy["value"], su["value"]):
+            return [{"kind": "asme-3d", "class": cls, "basis": basis, "source": source, "reference": "Annex 3-D"}]
+        return None
+    if only_public:
+        cls = infer_class(out["type"], out["group"], out["name"])
+        src = have["S_u"]["source"] if "S_u" in have else 0
+        return (asme(cls, "class inferred from type and group", src) if cls else None) or []
+    model = m.get("curveModel") or {}
+    kind = model.get("kind")
+    if kind == "asme3D" and model.get("asmeClass"):
+        return asme(model["asmeClass"], "", catalog_source) or [{"kind": "elastic", "class": "", "basis": "Annex 3-D doesn't apply (R at or above the class's r₀)", "source": catalog_source, "reference": ""}]
+    if kind == "linearToFracture":
+        return [{"kind": "linear-to-fracture", "class": "", "basis": "", "source": catalog_source, "reference": ""}]
+    if kind == "elasticOnly":
+        return [{"kind": "elastic", "class": "", "basis": "", "source": catalog_source, "reference": ""}]
+    return []
 
 
 def generic(b):

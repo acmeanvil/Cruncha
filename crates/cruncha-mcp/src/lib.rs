@@ -303,7 +303,7 @@ pub struct MaterialInfo {
 /// One thing a material can insert: a value, a curve, a fit or a fact.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct MaterialItemInfo {
-    /// `property`, `curve`, `fit` or `fact`.
+    /// `property`, `curve`, `fit`, `fact` or `model` (a stress–strain model, ADR-0053).
     pub kind: String,
     /// The calc name it inserts as (`E`, `E_T`), or the fact's label.
     pub name: String,

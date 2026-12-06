@@ -15,6 +15,7 @@ import 'package:engineering_core/sections/en_shapes.dart';
 import 'package:engineering_core/sections/sfia_shapes.dart';
 import 'package:engineering_core/standards/standard_tables.dart';
 import 'package:engineering_core/structural/asce7_loads.dart';
+import 'package:cicada_core/profiles/stress_strain.dart';
 
 Map<String, Object?> table(DimTable t) => {
       'id': t.id,
@@ -123,6 +124,14 @@ Map<String, Object?> asce7() => {
       'cu': [for (final x in [0.1, 0.15, 0.2, 0.3, 0.4]) {'sd1': x, 'cu': periodCu(x)}],
     };
 
+/// ASME VIII-2 Table 3-D.1's material classes as Lacewing's Annex 3-D model reads them
+/// (ADR-0053): m2 = coefficient × (r0 − R), the proportional-limit strain εp and the upper
+/// temperature, °C.
+List<Map<String, Object?>> asme3d() => [
+      for (final c in Asme3DClass.values)
+        {'key': c.name, 'label': c.label, 'm2': c.m2Coefficient, 'r0': c.r0, 'ep': c.epsilonP, 'tmax': c.temperatureLimitC},
+    ];
+
 void main() {
   print(const JsonEncoder.withIndent(' ').convert({
     'tables': [for (final t in allStandardTables) table(t)],
@@ -130,5 +139,6 @@ void main() {
     'stainlessPipe': [for (final p in stainlessPipeSizes) pipe(p)],
     'shapes': shapes(),
     'asce7': asce7(),
+    'asme3d': asme3d(),
   }));
 }

@@ -1065,8 +1065,9 @@ impl Session {
                 let mut picks = Vec::new();
                 for n in names {
                     let n = n.trim();
+                    let dash = |s: &str| s.replace('–', "-").to_lowercase();
                     let found = page.items.iter().find(|x| {
-                        x.pick == n || x.name == n || x.name.split('(').next() == Some(n) || x.title.eq_ignore_ascii_case(n)
+                        x.pick == n || x.name == n || x.name.split('(').next() == Some(n) || x.title.eq_ignore_ascii_case(n) || dash(&x.name) == dash(n)
                     });
                     match found {
                         Some(x) if !picks.contains(&x.pick) => picks.push(x.pick.clone()),

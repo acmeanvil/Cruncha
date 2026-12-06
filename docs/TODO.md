@@ -47,7 +47,7 @@ Order of work agreed on 2026-11-22: ADR-0022's second set (done 2026-11-22) → 
 | 0048 | 3 (rest)–6. An implicit ODE method for stiff equations; a solution's samples for Python cells (`T.t`, `T.values`); u-dependent coefficients in heat; Laplace and Poisson on a disk and an annulus; templates from Lacewing's ODE and PDE calculators | **Partial** | `ode(…)`, `heat(…)`, `wave(…)` and `poisson(…)` on a rectangle built 2026-12-04 |
 | 0050 | §8's later stage: Python cells returning chart data; lines through `heat` and `poisson` fields; pan | Accepted | Items 1–7 done 2026-12-05 |
 | 0052 | 8. Later, optional: Mathcad's Ctrl+G (§4). Item 6: the help system, when there is one, says how to type symbols | Partial | Items 1–5 and 7 done 2026-12-05 |
-| 0051 | From item 7: the stress–strain model inserting the Ramberg–Osgood template (Lacewing's model is ASME VIII-2 Annex 3-D with a Ramberg–Osgood fit through it; needs the owner's decision) | Partial | Items 1–8 done 2026-12-05; exports read |
+| 0053 | 7. At temperature: the model bound to E_T, S_yT and S_uT with T | Partial | Items 1–6 and 8 done 2026-12-05 |
 
 ## Later
 

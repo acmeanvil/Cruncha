@@ -931,6 +931,58 @@ mod tests {
         assert!(cells.iter().any(|c| c.source.starts_with("plot_ET = plot(E_T(T), T,")), "the chart follows");
     }
 
+    /// ADR-0053: a material's stress–strain model inserts the Annex 3-D curve with Ramberg–Osgood
+    /// beside it, and the accepted document evaluates without an error (made-up values).
+    #[tokio::test]
+    async fn agents_insert_a_materials_stress_strain_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let user = dir.path().join("materials");
+        std::fs::create_dir_all(&user).unwrap();
+        std::fs::write(
+            user.join("mine.cruncha-materials.json"),
+            r#"{"format": "cruncha-materials", "version": 1, "library": {"id": "mine", "title": "Mine", "version": "1"},
+              "sources": [{"title": "Made-up handbook", "link": "", "licence": "see source"}],
+              "materials": [{"id": "unobtainium", "name": "Unobtainium 1", "type": "Metal", "group": "Carbon Steel",
+                "properties": [{"key": "E", "name": "Young's modulus", "value": 200, "unit": "GPa", "source": 0},
+                  {"key": "S_y", "name": "Yield strength", "value": 300, "unit": "MPa", "source": 0},
+                  {"key": "S_u", "name": "Tensile strength", "value": 450, "unit": "MPa", "source": 0}],
+                "models": [{"kind": "asme-3d", "class": "ferritic", "source": 0}]}]}"#,
+        )
+        .unwrap();
+        let builtin = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../materials/cruncha.cruncha-materials.json"));
+        let mut session = Session::new(None).with_materials(builtin, user);
+        session.create_sample(&dir.path().join("beam.cruncha")).await.unwrap();
+        let backend = AppBackend(Arc::new(crate::applog::SessionLock::new(session)), "ai:test".into(), None, None);
+        let id = "user:mine.cruncha-materials.json/unobtainium";
+        let page = backend.material(id.into()).await.unwrap();
+        assert!(page.items.iter().any(|x| x.kind == "model" && x.value.contains("Ferritic steel")), "{:?}", page.items);
+        // The sample document already defines E: the insert says so, and a suffix resolves it.
+        let insert = |suffix: Option<&str>| cruncha_mcp::TemplateInsert {
+            id: format!("material:{id}"),
+            message: "its curve".into(),
+            material_items: Some(vec!["stress-strain".into()]),
+            suffix: suffix.map(str::to_owned),
+            ..Default::default()
+        };
+        let p = match backend.propose_template(insert(None)).await {
+            Ok(p) => p,
+            Err(e) => {
+                assert!(e.contains("already defines"), "{e}");
+                backend.propose_template(insert(Some("U1"))).await.unwrap()
+            }
+        };
+        let mut s = backend.0.lock("test").await;
+        s.accept_proposal(&p.id, false).await.unwrap();
+        let cells = s.cells(None).await.unwrap();
+        let results = s.results(&crate::session::At::default()).await.unwrap();
+        let inserted: Vec<_> = cells.iter().filter(|c| matches!(c.provenance, cruncha_store::Provenance::AiAccepted { .. })).collect();
+        assert!(inserted.iter().any(|c| c.source.starts_with("ε_3D") || c.source.contains("ε_3D")), "the Annex 3-D model is in");
+        for c in inserted.iter().filter(|c| c.kind == CellKind::Calc) {
+            let r = results.get(&c.id);
+            assert!(r.is_none_or(|r| r.error.is_none()), "{} → {:?}", c.source, r.and_then(|r| r.error.clone()));
+        }
+    }
+
     #[tokio::test]
     async fn agents_work_across_open_documents() {
         let dir = tempfile::tempdir().unwrap();

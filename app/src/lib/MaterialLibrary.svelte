@@ -106,6 +106,7 @@
     ["property", "Properties"],
     ["curve", "Curves"],
     ["fit", "Fits"],
+    ["model", "Stress–strain"],
     ["fact", "Other data"],
   ];
 
@@ -163,9 +164,9 @@
             title="{it.source}{it.reference ? `, ${it.reference}` : ''}">
             <input type="checkbox" checked={pickedSet.has(it.pick)} aria-label="Insert {it.title}" onclick={(e) => e.stopPropagation()} onchange={() => tick(it.pick)} />
             <div class="what">
-              <div class="name">{#if kind !== "fact"}<code>{it.name}</code>{/if} <span>{it.title}</span></div>
+              <div class="name">{#if kind !== "fact" && kind !== "model"}<code>{it.name}</code>{/if} <span>{it.title}</span></div>
               <div class="value"><code>{it.value}</code>{#if it.basis}<span class="small muted">{it.basis}</span>{/if}</div>
-              {#if kind === "curve"}
+              {#if (kind === "curve" || kind === "model") && it.points.length > 1}
                 <svg class="preview" viewBox="0 0 120 36" aria-hidden="true"><path d={preview(it)} /></svg>
               {/if}
               <div class="small muted src">{it.source}{it.reference ? `, ${it.reference}` : ""}</div>
@@ -177,7 +178,7 @@
   </div>
   <div class="go">
     {#if error}<p class="small err">{error}</p>{/if}
-    <p class="small muted">Each value goes in as a calc with its source; a curve as a function you can read at any point, with its chart.</p>
+    <p class="small muted">Each value goes in as a calc with its source; a curve as a function you can read at any point, with its chart; a stress–strain model as the Annex 3-D curve with Ramberg–Osgood fitted beside it.</p>
     <div class="bar">
       <button disabled={!editable || busy} onmousedown={keep} onclick={() => insert(null)}
         title="A heading, its sources, every value and curve with its chart: for a report's appendix">Insert the whole record</button>
