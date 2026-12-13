@@ -490,7 +490,9 @@
             <p class="small reach" class:computer={chosen.reach === "computer"}>{chosen.warning}</p>
           {/if}
           <p class="small muted">
-            {chosen?.note ?? ""}. The adapters run with <code>npx</code> (Node.js).
+            {chosen?.note ?? ""}.
+            {#if chosen?.command === "npx"}It runs with <code>npx</code> (Node.js).{:else if chosen?.command === "agy"}Install
+              the Antigravity CLI and sign in once with <code>agy</code> in a terminal.{/if}
             <button class="link" onclick={() => onsettings("agents")}>Agent settings…</button> ·
             <button class="link" onclick={() => onsettings("external")}>Use an agent outside Cruncha…</button>
           </p>

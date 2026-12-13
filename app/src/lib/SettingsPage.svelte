@@ -383,7 +383,7 @@
           Let adapter agents act outside the document
         </label>
         <p class="hint">
-          Claude Code, Codex, Gemini CLI and Qwen Code are programs on this computer with tools of their own. Off, Cruncha
+          Claude Code, Codex, Gemini CLI, Qwen Code and Google Antigravity are programs on this computer with tools of their own. Off, Cruncha
           refuses every request they make to change files, run commands or fetch web pages, and says so in the panel.
           On, each request is shown for you to allow or reject, once each (never "always"). Either way they can read
           your files without asking, and anything their own settings pre-approve never reaches Cruncha. The built-in

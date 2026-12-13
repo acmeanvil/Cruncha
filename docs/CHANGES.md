@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what you will notice and what, if anything, to do about your documents.
 
+## Google Antigravity in the Agent panel (December 2026)
+
+- **Google Antigravity** is now in the Agent panel's agent menu and in Settings → Agents, beside Claude Code, Codex, Gemini CLI and Qwen Code. It runs the Antigravity CLI (`agy acp`), so install it from antigravity.google and sign in once by running `agy` in a terminal. It runs on your Google login only. Like the other agents that are programs on your computer, it can read your files without asking. Its actions outside the document are refused unless you allow them in Settings → Agents.
+
 ## Typing symbols (December 2026)
 
 - **Type `\alpha` then Tab for α**, as in Julia and Jupyter: in a calc, its description and prose. `\degC` gives °C, `\ohm` Ω, `\micro` µ, `\^2` ², `\_1` ₁, `\le` ≤, `\cdot` ·. After `\` and a letter a list of matches appears: ↑/↓ to choose, Tab or Enter to take one, Esc to close it. `\α` then Tab gives its name. Tab still moves to the description when no name is before the cursor, and a space never converts anything.

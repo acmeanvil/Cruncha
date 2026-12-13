@@ -90,6 +90,18 @@ pub fn catalog() -> Vec<AgentDef> {
         npx("gemini", "Gemini CLI", &["-y", "@google/gemini-cli", "--acp"], "your Google login"),
         npx("qwen-code", "Qwen Code", &["-y", "@qwen-code/qwen-code", "--acp"], "your Qwen login"),
     ]);
+    // Google Antigravity's CLI has its own ACP server (`agy acp`); it is a program the user
+    // installs (antigravity.google/cli), not an npm package.
+    list.push(AgentDef {
+        id: ANTIGRAVITY_ID.into(),
+        name: "Google Antigravity".into(),
+        command: "agy".into(),
+        args: vec!["acp".into()],
+        env: BTreeMap::new(),
+        note: "your Google login, through the Antigravity CLI (agy)".into(),
+        reach: "computer".into(),
+        warning: ADAPTER_WARNING.into(),
+    });
     list
 }
 
@@ -105,6 +117,10 @@ pub fn key_vars() -> Vec<String> {
 /// The built-in agent's id (kept from when it was looking_glass's `lg-agent`, so saved
 /// settings still apply).
 pub const BUILTIN_ID: &str = "looking-glass";
+
+/// Google Antigravity's id. It runs on its own login only: its CLI ignores `GEMINI_API_KEY`
+/// unless its own settings name the Gemini provider, so no connection is offered.
+pub const ANTIGRAVITY_ID: &str = "antigravity";
 
 /// `cruncha-app --acp-agent [flags]` runs the built-in agent on stdin/stdout.
 pub const AGENT_FLAG: &str = "--acp-agent";
@@ -468,7 +484,8 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     f.write_all(bytes)
 }
 
-/// Copy the skills into `dir/.claude/skills/<name>/SKILL.md` and write `AGENTS.md`/`CLAUDE.md`.
+/// Copy the skills into `dir/.claude/skills/<name>/SKILL.md` and `dir/.agents/skills/…`
+/// (where Antigravity looks) and write `AGENTS.md`/`CLAUDE.md`.
 /// `dir` (`agents/<doc id>/`) and its conversations are this user's only.
 fn prepare_dir(dir: &Path, skills: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir.join("conversations"))?;
@@ -486,9 +503,11 @@ fn prepare_dir(dir: &Path, skills: &Path) -> std::io::Result<()> {
         for e in entries.flatten() {
             let src = e.path().join("SKILL.md");
             if src.is_file() {
-                let dest = dir.join(".claude/skills").join(e.file_name());
-                std::fs::create_dir_all(&dest)?;
-                std::fs::copy(&src, dest.join("SKILL.md"))?;
+                for root in [".claude/skills", ".agents/skills"] {
+                    let dest = dir.join(root).join(e.file_name());
+                    std::fs::create_dir_all(&dest)?;
+                    std::fs::copy(&src, dest.join("SKILL.md"))?;
+                }
             }
         }
     }
@@ -1102,6 +1121,8 @@ mod tests {
         let skills = concat!(env!("CARGO_MANIFEST_DIR"), "/../../skills");
         prepare_dir(dir.path(), Path::new(skills)).unwrap();
         assert!(dir.path().join(".claude/skills/cruncha-core/SKILL.md").is_file());
+        // Antigravity reads workspace skills from `.agents/skills/`.
+        assert!(dir.path().join(".agents/skills/cruncha-core/SKILL.md").is_file());
         assert!(std::fs::read_to_string(dir.path().join("AGENTS.md")).unwrap().contains("read_doc"));
         assert!(catalog().iter().any(|a| a.id == "claude"));
     }
@@ -1147,6 +1168,12 @@ mod tests {
             assert_eq!(a.reach, "computer", "{}", a.id);
             assert!(a.warning.contains("read your files without asking"), "{}", a.warning);
         }
+        // Claude Code and Google Antigravity are offered; Antigravity runs `agy acp` on its own
+        // login only (its CLI ignores a bare GEMINI_API_KEY), so it takes no connection.
+        assert!(list.iter().any(|a| a.id == "claude" && a.command == "npx"));
+        let agy = list.iter().find(|a| a.id == ANTIGRAVITY_ID).expect("Antigravity in the catalog");
+        assert_eq!((agy.command.as_str(), agy.args.as_slice()), ("agy", &["acp".to_owned()][..]));
+        assert_eq!(compatible_providers(ANTIGRAVITY_ID), Some(&[][..]));
         // No key of another provider is inherited; the bridge's token neither.
         let vars = key_vars();
         for v in ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "CRUNCHA_MCP_AUTH"] {
