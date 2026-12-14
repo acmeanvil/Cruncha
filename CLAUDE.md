@@ -142,7 +142,7 @@ scripts/check-npm-licenses.mjs  the npm licence check (CI)
 
 ## Commands
 
-**Use Homebrew's Rust** (`/usr/local/bin/cargo`, 1.99, built against by this tree's `target/`). A rustup install in `~/.rustup` (1.98) is first on PATH in shells that source `~/.profile` (`. "$HOME/.cargo/env"`); its `cargo` rebuilds everything from scratch (about 10 minutes). Check `cargo --version` says Homebrew, or call `/usr/local/bin/cargo`. MacPorts' rustc in `/opt/local/bin` is unused. Rust cells use Cruncha's own toolchain instead: a rustup home with `wasm32-wasip2` under `~/Library/Application Support/io.github.acmeanvil.cruncha/rust`. Don't `brew install uv` (no bottle for this macOS: Homebrew rebuilds Rust); the app and `setup_env` install uv into their own venv.
+**Rust is rustup's stable toolchain** (`~/.cargo/bin/cargo`; `~/.zshenv` and `~/.profile` source `~/.cargo/env`, so it is first on PATH). There is no Homebrew or MacPorts Rust. `target/` is built with it; a different compiler version (a `rustup update`) rebuilds everything from scratch, about 6 minutes for `cargo test -p cruncha-app` and longer for a release build. Rust cells use Cruncha's own toolchain instead: a rustup home with `wasm32-wasip2` under `~/Library/Application Support/io.github.acmeanvil.cruncha/rust`. Don't `brew install uv` (no bottle for this macOS: Homebrew rebuilds Rust); the app and `setup_env` install uv into their own venv.
 
 ```sh
 cargo clippy --all-targets -- -D warnings      # the whole workspace (CI runs the same)
@@ -289,4 +289,4 @@ Each names the test that keeps it; "no test" means none does, and is in `docs/TO
 - `skills/` is the agent-facing spec of the calc syntax, the MCP tools and code cells. When an implementation changes syntax, tools or semantics, update the matching skill **in the same change**; `skills.rs` and `skill_example.rs` fail when a skill's example stops evaluating.
 - A user-visible change gets a line in `docs/CHANGES.md`, written for the user.
 - The agent interface reuses the user's own `~/Developer/looking_glass` (MIT; `lg-acp` and `lg-agent`); its UX (session view, permission prompts, model menus, usage, history) is the spec for the agent panel.
-- Keep this file current when layout, commands or invariants change; a new invariant names its test.
+- Keep this file current when layout, commands or invariants change; a new invariant names its test. `GEMINI.md` (read by Google Antigravity and Gemini CLI) only points here and lists the rules easiest to miss: keep it short (Antigravity cuts a rules file off at 24,000 bytes) and change it only if one of those rules changes.
